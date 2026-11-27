@@ -113,3 +113,28 @@ describe('PlayerStatsPage: who has left the team (issue #1082)', () => {
     expect(left.asked).toContainEqual(['LF_CHALLENGE', '101'])
   })
 })
+
+// Issue #1132: a figure the source does not give is «—», never a 0 that reads as a real one (the plus-minus of ACB, FIBA, NCAA and Euroleague; the valuation of NCAA).
+describe('PlayerStatsPage: a figure the source does not give (issue #1132)', () => {
+  const cellsOf = async (name: string) => {
+    renderPage()
+    await chooseTeam()
+    const row = (await screen.findByText(name)).closest('tr')!
+    const headers = screen.getAllByRole('columnheader').map(h => h.textContent ?? '')
+    const cells = within(row).getAllByRole('cell').map(c => c.textContent ?? '')
+    return (header: string) => cells[headers.findIndex(h => h.startsWith(header))]
+  }
+
+  it('shows — for a plus-minus and a valuation that are null, and keeps the figures it has', async () => {
+    api.getPlayerStats.mockResolvedValue([{ ...player('1', 'E. EXTERNA', 14), pllss_per_game: null, valoracion_per_game: null }])
+    const cell = await cellsOf('E. EXTERNA')
+    expect([cell('+/-'), cell('VAL')]).toEqual(['—', '—'])
+    expect(cell('PTS')).toBe('14.0')
+  })
+
+  it('a real zero is written 0.0', async () => {
+    api.getPlayerStats.mockResolvedValue([{ ...player('1', 'F. FEB', 14), pllss_per_game: 0, valoracion_per_game: 0 }])
+    const cell = await cellsOf('F. FEB')
+    expect([cell('+/-'), cell('VAL')]).toEqual(['0.0', '0.0'])
+  })
+})

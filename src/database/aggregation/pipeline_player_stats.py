@@ -7,6 +7,11 @@ from .fbcyl_date_expr import parse_day_stages
 from src.live_core.four_factors import FT_POSSESSION_COST
 
 
+def _int_or_null(path: str) -> Dict:
+    """The integer of a field the source may not give: null when it is missing or null (not 0, #1132). Written with ``$cond`` because ``$toInt`` of a null is null in MongoDB but fails in mongomock."""
+    return {"$cond": [{"$eq": [{"$ifNull": [path, None]}, None]}, None, {"$toInt": path}]}
+
+
 def player_game_fields() -> Dict:
     """The ``$project`` of a player in a game (id, team, date, minutes in seconds and the box-score counting stats, all as integers).
 
@@ -20,7 +25,8 @@ def player_game_fields() -> Dict:
         "date": "$parsedDate",
         # minutes: keep raw seconds from FEB min field; conversion happens in Stage 7
         "minutes": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.min", "0"]}},
-        "pllss": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.pllss", "0"]}},
+        # what the source does not give is null, not 0 (#1132): no external converter writes ``pllss`` and NCAA leaves ``rf`` and ``val`` empty; a missing or null field stays null
+        "pllss": _int_or_null("$BOXSCORE.TEAM.PLAYER.pllss"),
         "p1m": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.p1m", "0"]}},
         "p1a": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.p1a", "0"]}},
         "p2m": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.p2m", "0"]}},
@@ -36,8 +42,8 @@ def player_game_fields() -> Dict:
         "to": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.to", "0"]}},
         "bs": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.bs", "0"]}},
         "pf": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.pf", "0"]}},
-        "rf": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.rf", "0"]}},
-        "val": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.val", "0"]}}
+        "rf": _int_or_null("$BOXSCORE.TEAM.PLAYER.rf"),
+        "val": _int_or_null("$BOXSCORE.TEAM.PLAYER.val")
     }
 
 

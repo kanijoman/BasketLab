@@ -336,6 +336,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 - Lo que «no» se puede cerrar o no se decide en #1101 (asistencias, `derived`, calendario)
 - los tiros de FIBA y la baja y racha sin jugar (FEB) son por origen.
+- ACB y Euroliga no están en la matriz: no tienen nada publicado (en pausa en el catálogo; `web-data-ext` solo trae NCAA y FIBA) y la matriz se mide sobre manifiestos reales; entran al activarlas. Los huecos por campo (el +/- de todas las externas, RF y VAL de NCAA) no se declaran en el manifiesto: van en el propio dato, `null` en cada fila (DATA_FORMATS, #1132).
 
 ### Páginas que dependen de una sección de `web-data` (`RequirePublished`, `useVisibleNavGroups`, #780)
 - `NavItem.requires` (sección y dataset) en `lib/nav.ts`

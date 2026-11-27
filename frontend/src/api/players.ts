@@ -49,8 +49,9 @@ export interface PlayerStat {
   total_to?: number
   total_bs?: number
   total_pf?: number
-  total_val?: number
-  total_pllss?: number
+  /** `null` where the source does not give the figure (#1132): the screen writes «—» */
+  total_val?: number | null
+  total_pllss?: number | null
   // per-game
   points_per_game: number
   rebounds_per_game: number
@@ -61,8 +62,8 @@ export interface PlayerStat {
   blocks_per_game: number
   turnovers_per_game: number
   fouls_per_game?: number
-  valoracion_per_game?: number
-  pllss_per_game?: number
+  valoracion_per_game?: number | null
+  pllss_per_game?: number | null
   // shooting percentages (0–100 scale)
   fg1_percentage?: number   // free throw %
   fg2_percentage?: number
