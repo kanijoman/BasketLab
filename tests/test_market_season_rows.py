@@ -214,3 +214,68 @@ def test_one_person_in_two_teams_keeps_her_link():
     out = attach_bio(rows, [], "2026", linked={"fbcyl:u1": "feb:9"})
 
     assert [r["linked_to"] for r in out] == ["feb:9", "feb:9"] and all(r["link_conflict"] == [] for r in out)
+
+
+# Issue #1182: a game in which NOBODY of a team has minutes is not a game of those players (the box did not record them: about half of the youth games of FBCYL), but it must not vanish without a mark:
+# the row says how many there were. A player who simply did not play (0 minutes while his team has them) is not that: he has no game and no mark. Real FBCYL games from which the minutes are taken out
+# as the box leaves them. The rows of the Talent publication keep the players without minutes (``played_only=False``); the web tables do not (they never counted them).
+def _gap_payload(name, whole_team=None, one_player=None):
+    games = fbcyl_games.build_games()
+    removed = set()
+    if whole_team:
+        game, team = whole_team
+        for player in games[game]["stats"]["teams"][team]["players"]:
+            if player.get("timePlayed"):
+                removed.add(str(player["uuid"]))
+                player["timePlayed"] = 0
+    if one_player:
+        game, team = one_player
+        player = next(p for p in games[game]["stats"]["teams"][team]["players"] if p.get("timePlayed"))
+        removed.add(str(player["uuid"]))
+        player["timePlayed"] = 0
+    collection = new_mock_db(name)[name]
+    collection.insert_many(games)
+    team_id = str(games[(whole_team or one_player)[0]]["stats"]["teams"][(whole_team or one_player)[1]]["teamIdExtern"])
+    return export_collection(collection, name, played_only=False), removed, team_id
+
+
+def _by_key(rows):
+    return {(r["person_id"], r["team_id"]): r for r in rows}
+
+
+def test_a_game_without_minutes_is_counted_apart_not_lost_silently_regression():
+    whole = _by_key(season_player_rows([("A", _payload("FBCYL_FULL_2026_", fbcyl_games.build_games()))]))
+    payload, removed, team = _gap_payload("FBCYL_GAP_2026_", whole_team=(0, 0))
+    got = _by_key(season_player_rows([("A", payload)]))
+
+    affected = {k for k in got if k[0].removeprefix("fbcyl:") in removed and k[1] == team}
+    assert affected
+    for key in affected:
+        assert got[key]["games_without_minutes"] == 1
+        assert got[key]["games"] == whole[key]["games"] - 1                        # the game does not count for the player, and the row says it
+    assert all(r["games_without_minutes"] == 0 for k, r in got.items() if k not in affected)
+
+
+def test_a_player_who_did_not_play_is_not_a_game_without_minutes():
+    payload, removed, team = _gap_payload("FBCYL_DNP_2026_", one_player=(0, 0))
+    got = _by_key(season_player_rows([("A", payload)]))
+
+    assert all(r["games_without_minutes"] == 0 for r in got.values())
+
+
+def test_the_web_rows_still_leave_out_the_players_without_minutes():
+    games = fbcyl_games.build_games()
+    for player in games[0]["stats"]["teams"][0]["players"]:
+        player["timePlayed"] = 0
+    collection = new_mock_db("FBCYL_WEB_2026_")["FBCYL_WEB_2026_"]
+    collection.insert_many(games)
+
+    web = export_collection(collection, "FBCYL_WEB_2026_")["player_rows"]
+    talent = export_collection(collection, "FBCYL_WEB_2026_", played_only=False)["player_rows"]
+
+    assert all(r["minutes"] > 0 for r in web) and any(r["minutes"] == 0 for r in talent) and len(talent) > len(web)
+
+
+def test_every_row_says_how_many_games_were_left_out_even_with_none(feb):
+    rows = season_player_rows([("Liga Regular", feb)])
+    assert rows and all(r["games_without_minutes"] == 0 for r in rows)

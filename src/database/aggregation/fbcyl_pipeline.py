@@ -42,24 +42,23 @@ def _start_of_day(date_filter: Dict) -> Dict:
 # The players that count in the season tables (after ``$unwind`` of ``stats.teams.players``): the ones with playing time, without the phantoms
 # (inscribed but never played: FBCYL gives them timePlayed=40 while every activity stat stays zero). ``$nor`` excludes a player with
 # timePlayed==40 AND every listed stat zero or absent. Shared with the rows of the local-first contract (``fbcyl_player_rows``, #644).
-PLAYED_PLAYER_STAGE: Dict = {
-    "$match": {
-        "stats.teams.players.timePlayed": {"$gt": 0},
-        "$nor": [{
-            "stats.teams.players.timePlayed": 40,
-            "stats.teams.players.data.score":               {"$in": [0, None]},
-            "stats.teams.players.data.shotsOfTwoAttempted":   {"$in": [0, None]},
-            "stats.teams.players.data.shotsOfThreeAttempted": {"$in": [0, None]},
-            "stats.teams.players.data.shotsOfOneAttempted":   {"$in": [0, None]},
-            "stats.teams.players.data.offensiveRebound":      {"$in": [0, None]},
-            "stats.teams.players.data.defensiveRebound":      {"$in": [0, None]},
-            "stats.teams.players.data.assists":               {"$in": [0, None]},
-            "stats.teams.players.data.lost":                  {"$in": [0, None]},
-            "stats.teams.players.data.block":                 {"$in": [0, None]},
-            "stats.teams.players.data.steals":                {"$in": [0, None]},
-        }],
-    }
+_PHANTOM: Dict = {
+    "stats.teams.players.timePlayed": 40,
+    "stats.teams.players.data.score":               {"$in": [0, None]},
+    "stats.teams.players.data.shotsOfTwoAttempted":   {"$in": [0, None]},
+    "stats.teams.players.data.shotsOfThreeAttempted": {"$in": [0, None]},
+    "stats.teams.players.data.shotsOfOneAttempted":   {"$in": [0, None]},
+    "stats.teams.players.data.offensiveRebound":      {"$in": [0, None]},
+    "stats.teams.players.data.defensiveRebound":      {"$in": [0, None]},
+    "stats.teams.players.data.assists":               {"$in": [0, None]},
+    "stats.teams.players.data.lost":                  {"$in": [0, None]},
+    "stats.teams.players.data.block":                 {"$in": [0, None]},
+    "stats.teams.players.data.steals":                {"$in": [0, None]},
 }
+PLAYED_PLAYER_STAGE: Dict = {"$match": {"stats.teams.players.timePlayed": {"$gt": 0}, "$nor": [_PHANTOM]}}
+# The same without the requirement of playing time: the rows of the Talent publication keep the players with no minutes (a game in which nobody of a team has any is a box that did not record them,
+# #1182), and still leave the phantoms out.
+INSCRIBED_PLAYER_STAGE: Dict = {"$match": {"$nor": [_PHANTOM]}}
 
 
 class FBCYLPipelineBuilder:

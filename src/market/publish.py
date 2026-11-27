@@ -78,7 +78,7 @@ def competition_rows(connection: Any, members: Sequence[Any], roster_rows: Itera
     """The rows of one competition and season: totals, bio, advanced figures in the context of each team, and rates, role and percentiles of the whole competition."""
     parts = []
     for member in members:
-        parts.append((member.group, export_collection(connection.get_collection(member.collection), member.collection)))
+        parts.append((member.group, export_collection(connection.get_collection(member.collection), member.collection, played_only=False)))      # with the players of no minutes: the games the box did not record are counted (#1182)
     rows = season_player_rows(parts)
     rows = attach_bio(rows, roster_rows, season, external=external_bio, linked=links)
     rows = add_advanced(rows, team_context(r for _, payload in parts for r in payload["team_rows"]))

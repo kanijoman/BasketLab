@@ -32,17 +32,24 @@ def _person(row: Mapping[str, Any], league: str) -> str:
 def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[Dict[str, Any]]:
     """``[{person_id, name, team_id, team_name, league, groups, games, minutes, <counts>}]`` of one competition and season, sorted by person and team.
 
-    ``parts`` is ``(group label, export payload)`` for each collection of the competition. A row without minutes is not a game."""
+    ``parts`` is ``(group label, export payload)`` for each collection of the competition (the payload of ``export_collection(..., played_only=False)``: it keeps the players with no minutes). A row
+    without minutes is not a game of the player. If nobody of his team has minutes in that game, the box did not record them (about half of the youth games of FBCYL): it is counted apart
+    (``games_without_minutes``, #1182), not lost without a mark. A player who simply did not play (his team does have minutes) has no game and no mark, and one with no game with minutes at all has no row."""
     totals: Dict[Tuple[str, str], Dict[str, Any]] = {}
     for group, payload in parts:
         league = payload.get("league", "feb")
         scale = FBCYL_SECONDS_PER_MINUTE if league == "fbcyl" else 1
+        recorded = {(str(r["match_id"]), str(r["team_id"])) for r in payload["player_rows"] if _number(r.get("minutes")) > 0}          # the games of a team with minutes in its box
         for row in payload["player_rows"]:
             minutes = _number(row.get("minutes")) * scale
-            if minutes <= 0:
-                continue
+            unrecorded = minutes <= 0 and (str(row["match_id"]), str(row["team_id"])) not in recorded
+            if minutes <= 0 and not unrecorded:
+                continue                                                  # did not play
             key = (_person(row, league), str(row["team_id"]))
-            entry = totals.setdefault(key, {"league": league, "groups": set(), "names": Counter(), "teams": Counter(), "games": 0, "minutes": 0.0, **{c: 0.0 for c in COUNTS}})
+            entry = totals.setdefault(key, {"league": league, "groups": set(), "names": Counter(), "teams": Counter(), "games": 0, "games_without_minutes": 0, "minutes": 0.0, **{c: 0.0 for c in COUNTS}})
+            if unrecorded:
+                entry["games_without_minutes"] += 1
+                continue
             entry["groups"].add(group)
             entry["names"][str(row.get("player_name") or "")] += 1
             entry["teams"][str(row.get("team_name") or "")] += 1
@@ -52,9 +59,11 @@ def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[D
                 entry[field] += _number(row.get(field))
     out = []
     for (person, team), e in sorted(totals.items()):
+        if not e["games"]:
+            continue                                                  # only games without minutes: no row (the entry only existed to count them)
         out.append({"person_id": person, "name": min(e["names"].items(), key=lambda kv: (-kv[1], kv[0]))[0], "team_id": team,
                     "team_name": min(e["teams"].items(), key=lambda kv: (-kv[1], kv[0]))[0], "league": e["league"], "groups": sorted(e["groups"]),
-                    "games": e["games"], "minutes": _whole(e["minutes"]), **{c: _whole(e[c]) for c in COUNTS}})
+                    "games": e["games"], "games_without_minutes": e["games_without_minutes"], "minutes": _whole(e["minutes"]), **{c: _whole(e[c]) for c in COUNTS}})
     return out
 
 

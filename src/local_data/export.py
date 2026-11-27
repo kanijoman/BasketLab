@@ -50,10 +50,10 @@ def in_out_balance(diffs: List[Optional[int]]) -> int:
     return total
 
 
-def fbcyl_player_rows(collection: Any) -> List[Dict]:
+def fbcyl_player_rows(collection: Any, played_only: bool = True) -> List[Dict]:
     """The FBCYL player rows of the contract: ``player_uuid`` completed (the raw one, else the one the same player has in another game of the
     season, else his normalised name), the plus-minus as ``pllss`` and no pipeline leftovers; sorted like the rest of the rows."""
-    rows = _rows(collection, build_fbcyl_season_player_rows_pipeline())
+    rows = _rows(collection, build_fbcyl_season_player_rows_pipeline(played_only))
     for row in rows:                                                  # Mongo leaves a field that is missing out of a ``$project``: these are None
         for field in ("uuid", "player_id", "player_name"):
             row.setdefault(field, None)
@@ -83,11 +83,12 @@ def _outside_division_one(collection: Any, name: str) -> set:
     return outside
 
 
-def export_collection(collection: Any, name: str) -> Dict[str, Any]:
-    """The payload of one competition: its team rows, its player rows (FEB; ``None`` for FBCYL) and how many games they come from."""
+def export_collection(collection: Any, name: str, played_only: bool = True) -> Dict[str, Any]:
+    """The payload of one competition: its team rows, its player rows (FEB; ``None`` for FBCYL) and how many games they come from. ``played_only=False`` keeps the players with no minutes (Talent counts the
+    games without minutes, #1182); the web never asks for them."""
     fbcyl = is_fbcyl(name)
     team_rows = _rows(collection, build_fbcyl_season_rows_pipeline() if fbcyl else AggregationPipelineBuilder.build_season_rows_pipeline())
-    player_rows = fbcyl_player_rows(collection) if fbcyl else _rows(collection, AggregationPipelineBuilder.build_season_player_rows_pipeline())
+    player_rows = fbcyl_player_rows(collection, played_only) if fbcyl else _rows(collection, AggregationPipelineBuilder.build_season_player_rows_pipeline(played_only))
     outside = _outside_division_one(collection, name)
     if outside:
         team_rows = [r for r in team_rows if (r["match_id"], r["is_local"]) not in outside]
