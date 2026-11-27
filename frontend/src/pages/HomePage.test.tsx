@@ -144,3 +144,19 @@ describe('HomePage selectors with the real names of the competitions', () => {
     expect(screen.getByRole('link', { name: /SEGUNDA FEB 2026\/2027 Liga Regular A/ })).toHaveAttribute('href', '/SEGUNDA_FEB_2026_2027_Liga_Regular_A')
   })
 })
+
+// Issue #1133: a recent competition carries the badge of its source, not «FEB» for everything that is not FBCYL.
+describe('HomePage: the source of the recents (issue #1133)', () => {
+  it('an NCAA, a FIBA and an ACB competition are not badged FEB', async () => {
+    const { saveRecent } = await import('@/lib/recents')
+    for (const name of ['LF2_2026_A', 'NCAA_D1_2026_SEC', 'FIBA_AMERICUP_2026', 'ACB_LIGA_ENDESA_2025_2026']) saveRecent(name, false)
+    api.getCollectionList.mockResolvedValue([])
+    renderPage()
+    const recents = (await screen.findAllByRole('link')).filter(a => /NCAA|FIBA|ACB|LF2/.test(a.getAttribute('href') ?? '') && a.textContent!.includes('·'))
+    const badge = (name: string) => recents.find(a => decodeURIComponent(a.getAttribute('href')!) === `/${name}`)!.querySelector('span')!.textContent
+    expect(badge('LF2_2026_A')).toBe('FEB')
+    expect(badge('NCAA_D1_2026_SEC')).toBe('NCAA')
+    expect(badge('FIBA_AMERICUP_2026')).toBe('FIBA')
+    expect(badge('ACB_LIGA_ENDESA_2025_2026')).toBe('ACB')
+  })
+})

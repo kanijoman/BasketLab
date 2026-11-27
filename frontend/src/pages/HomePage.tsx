@@ -17,6 +17,7 @@ import CollectionPicker from '@/components/CollectionPicker'
 import { collectionLabel, levelsOf, pickCollection, type Selection } from '@/lib/collectionPicker'
 import { loadRecents, pruneRecents, saveRecent, saveRecents, type RecentCollection } from '@/lib/recents'
 import { DataUnavailable } from '@/datasource/resolve'
+import { sourceLabel } from '@/webdata/sources'
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
@@ -114,7 +115,7 @@ export default function HomePage() {
                           ? 'bg-secondary/20 text-secondary-text'
                           : 'bg-accent/20 text-accent-text'
                       }`}>
-                        {r.isFbcyl ? 'FBCYL' : 'FEB'}
+                        {sourceLabel(r.name)}
                       </span>
                       <span className="text-sm text-ink truncate">{r.label}</span>
                     </div>

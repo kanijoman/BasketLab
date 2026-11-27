@@ -15,6 +15,7 @@ import PageHeader from '@/components/ui/PageHeader'
 import PageTransition from '@/components/ui/PageTransition'
 import { useVisibleNavGroups } from '@/lib/useVisibleNav'
 import { fmt } from '@/lib/utils'
+import { sourceTitle } from '@/webdata/sources'
 
 // ── Highlights derived from data ──────────────────────────────────────────────
 interface Highlights {
@@ -77,7 +78,7 @@ export default function CollectionHub() {
     <PageTransition>
       <div className="space-y-8">
         {/* Title */}
-        <PageHeader title={collection.label} subtitle={collection.isFbcyl ? 'FBCYL — Castilla y León' : 'FEB — Liga Nacional'} />
+        <PageHeader title={collection.label} subtitle={sourceTitle(collection.name)} />
 
         {/* Highlight stats */}
         {loading ? (

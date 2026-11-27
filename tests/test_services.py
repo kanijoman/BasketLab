@@ -560,6 +560,26 @@ class TestCollectionServiceListAvailable:
         results = svc.list_available()
         assert results[0]["league"] == "FEB"
 
+    @pytest.mark.parametrize("name, league", [
+        ("NCAA_D1_2026_SEC", "NCAA"),
+        ("FIBA_AMERICUP_2026", "FIBA"),
+        ("ACB_LIGA_ENDESA_2025_2026", "ACB"),
+        ("EUROLEAGUE_2025_2026", "EUROLEAGUE"),
+        ("NCAAX_2026", "FEB"),                      # only the exact prefix of a source counts
+    ])
+    def test_an_external_competition_is_not_tagged_feb_regression(self, name, league):
+        """Bug (#1133): every collection that was not FBCYL was tagged ``FEB``, so an NCAA, FIBA or ACB competition read as a FEB one. The ámbito is its source, as the manifest says it."""
+        from src.services import CollectionService
+        results = CollectionService(_make_db_handler_with_collections([name])).list_available()
+        assert results[0]["league"] == league
+
+    def test_the_siblings_of_an_external_competition_are_of_its_own_source(self):
+        """A FEB competition with the same competition and season names is not a phase of an NCAA one."""
+        from src.services import CollectionService
+        svc = CollectionService(_make_db_handler_with_collections([]))
+        found = svc.get_sibling_collections("NCAA_D1_2026_SEC", ["NCAA_D1_2026_SEC", "NCAA_D1_2026_ACC", "FIBA_D1_2026_SEC", "D1_2026_SEC"])
+        assert found == ["NCAA_D1_2026_ACC", "NCAA_D1_2026_SEC"]
+
     def test_group_parsed_from_feb_collection_name(self):
         """Group suffix (last token matching [A-Z0-9]{1,2}) is extracted."""
         from src.services import CollectionService
