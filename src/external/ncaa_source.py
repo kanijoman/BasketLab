@@ -30,6 +30,8 @@ SEASON_LAST_DAY = (4, 20)                      # after the Final Four of both se
 class NcaaSource:
     name = "ncaa"
     light_history = True                         # #967: play-by-play and shots only of the current season and the previous one (the older ones keep the box)
+    # #1195: the NCAA men games stored before #1131 have no ``HEADER.PERIODS`` (they are still counted as four quarters of 10 and their play-by-play was built with them): they are asked for again
+    refetch_filter = {"HEADER.PERIODS": {"$exists": False}, "HEADER.competition": {"$regex": "(^| )Men$"}}
 
     def __init__(self, client: NcaaClient, today: Optional[Callable[[], date]] = None) -> None:
         self.client, self.today = client, today or date.today

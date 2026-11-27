@@ -17,11 +17,14 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(HERE), str(HERE.parent)]
 
 from market_helpers import FixtureSource  # noqa: E402
+from ncaa_helpers import fixture  # noqa: E402
 from mongomock_handler import mongomock_handler  # noqa: E402
 
 import mongomock  # noqa: E402
 
 from src.external import registry  # noqa: E402
+from src.external.ncaa_canonical import to_canonical  # noqa: E402
+from src.external.ncaa_page import parse_summary  # noqa: E402
 from src.external.publish import publish_external  # noqa: E402
 from src.external.refresh import refresh_source  # noqa: E402
 from src.live_prep.package_sealing import ScopedSealer  # noqa: E402
@@ -38,6 +41,12 @@ ENTRIES = [
 ]
 
 
+def real_ncaa_men_game() -> dict:
+    """A REAL NCAA men game (Washington State against Gonzaga, both Division I) through the real converter: two halves of 20 (``HEADER.PERIODS``, #1131). The other games of the source are FEB games with
+    another label, so without this one the complete publication never saw a game of 40 minutes in two periods (#1195)."""
+    return to_canonical(parse_summary(fixture("game_mens_401829197")), ENTRIES[1], {})
+
+
 def build(out_dir: Path) -> dict:
     """The publication in ``out_dir`` (returns its manifest): FIBA fresh on 18/11, NCAA good on 17/11 and failed on 18/11."""
     saved = dict(registry.SOURCES)
@@ -48,7 +57,7 @@ def build(out_dir: Path) -> dict:
         catalogue_path.write_text(json.dumps({"competitions": ENTRIES}), encoding="utf-8")
         catalogue = load_catalogue(catalogue_path)
         registry.register(FixtureSource("fiba"))
-        ncaa = registry.register(FixtureSource("ncaa"))
+        ncaa = registry.register(FixtureSource("ncaa", docs=[*FixtureSource("ncaa").docs, real_ncaa_men_game()]))
         archive = work / "archive-ext"
         db = lambda: mongomock.MongoClient()["BASKETBALL"]  # noqa: E731 - one database per run, as each job has its own
         refresh_source("ncaa", catalogue, db(), archive, DAY)
