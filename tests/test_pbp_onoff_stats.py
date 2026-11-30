@@ -192,3 +192,22 @@ def test_a_feb_change_at_the_tip_off_is_not_the_five_of_the_game():
     doc = match.document()
     starters = tip_off_starters(doc, game_events(doc, False), is_fbcyl=False)
     assert sorted(pid for pid, team in starters.items() if team == OWN) == _five(OWN)
+
+
+def test_the_rebounds_of_the_replay_are_the_box_plus_the_team_rebounds():
+    """FEB's ``TOTAL`` leaves out the team rebounds (DATA_FORMATS) and the engine counts them, offensive for the team that missed (LIVE, «Ofensivo = rebota el mismo equipo
+    que falló»): in 2536901 the replay has the official rebounds of the players plus every team rebound line (#1217: not a bug, the comparison with ``TOTAL`` was)."""
+    from src.pbp.game_events import game_events
+    from src.pbp.game_possessions import rebound_sides
+
+    game = _load("onoff/feb_2536901.json.gz")
+    onoff = game_onoff(game, False)
+    events = sorted(game_events(game, False), key=lambda e: (e.elapsed, e.num))
+    team_lines = {(e.team_id, side): 0 for e in events for side in ("orb", "drb")}
+    for event, side in rebound_sides(events):
+        if not event.player_id:
+            team_lines[(event.team_id, side)] += 1
+    for team in game["BOXSCORE"]["TEAM"]:
+        tid, total = str(team["id"]), team["TOTAL"]
+        assert onoff.team_totals[tid]["orb"] == int(total["ro"]) + team_lines[(tid, "orb")]
+        assert onoff.team_totals[tid]["drb"] == int(total["rd"]) + team_lines[(tid, "drb")]
