@@ -6,6 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass, fields
 from typing import Any, Dict, Iterable, Optional, Tuple
 
+from .clutch import CLOSE_MARGIN
+
 # Ids of the alert rules, in evaluation order (advice.RULES). A package can switch any of them off with
 # ``rule_config["rules_off"]``. ``team_fouls`` covers both team_fouls_bonus and rival_near_bonus.
 RULE_IDS: Tuple[str, ...] = (
@@ -63,7 +65,7 @@ class RuleConfig:
     rest_important_avg_min_s: int = 1200
     rest_important_today_s: int = 600
     decided_remaining_s: int = 480
-    close_margin: int = 6
+    close_margin: int = CLOSE_MARGIN          # the close game of the clutch window too (``clutch.CLOSE_MARGIN``)
     close_remaining_s: int = 120   # 2:00 since #932 (feedback 2536159); it was 4:00
     # Shooting streaks (last N attempts, oldest first): own cold field goals / threes (made at most), rival hot field goals /
     # threes (made at least), own free throws at or below this share with at least this many attempts (issue #243).

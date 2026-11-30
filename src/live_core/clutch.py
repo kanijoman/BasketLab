@@ -1,6 +1,6 @@
 """Clutch analytics (issue #274): what a player does in a close finish (standard library only).
 
-The window is a margin of ``close_margin`` (6) or less in the last ``CLUTCH_WINDOW_S`` (4:00) of the 4th period, or in overtime. It was
+The window is a margin of ``CLOSE_MARGIN`` (6, the default ``close_margin`` of ``RuleConfig``) or less in the last ``CLUTCH_WINDOW_S`` (4:00) of the 4th period, or in overtime. It was
 the ``close_late`` of ``game_context`` until #932 moved that alert to 2:00: the sample of the packages keeps its 4:00 (a window of 2:00 would
 leave most players under ``MIN_SECONDS``). ``state.LiveGame`` adds up, per player and per game, the field-goal
 attempts, free throws, turnovers, points and seconds on court inside the window (``empty()`` is one set of totals), and the same for
@@ -22,7 +22,6 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from .clock import period_length, period_start
-from .config import RuleConfig
 from .four_factors import FT_POSSESSION_COST
 
 FIELDS = ("fga", "fta", "ftm", "tov", "pts", "sec")
@@ -32,8 +31,9 @@ SHRINK_SECONDS = 600       # responsibility: prior weight of 10 minutes
 PPS_PRIOR_SHOTS = 60       # accuracy: a much stronger prior than the 30 attempts of the efficiency rates
 FT_PRIOR_ATTEMPTS = 10     # free-throw percentage: prior weight in attempts
 LAST_REGULATION_PERIOD = 4
-
-_CFG = RuleConfig()
+# a close game: the largest margin of the window. Here and not read from ``RuleConfig`` (which takes its default from here): ``LiveGame`` imports this module, the publication
+# replays games with ``LiveGame`` (#1215), and the thresholds of the live rules must shape nothing it publishes (#945). The window never followed the overrides of a package.
+CLOSE_MARGIN = 6
 
 
 def empty() -> Dict[str, int]:
@@ -51,12 +51,12 @@ def window_start(period: int) -> int:
 
 def in_window_margin() -> int:
     """The largest margin that still counts as a close game."""
-    return _CFG.close_margin
+    return CLOSE_MARGIN
 
 
 def in_window(period: int, elapsed: int, margin: int) -> bool:
     """Is a moment of the game (period, game-second, score margin) inside the clutch window?"""
-    return abs(margin) <= _CFG.close_margin and period >= LAST_REGULATION_PERIOD and elapsed >= window_start(period)
+    return abs(margin) <= CLOSE_MARGIN and period >= LAST_REGULATION_PERIOD and elapsed >= window_start(period)
 
 
 def summarize(clutch: Dict[str, int], q4: Dict[str, int], usage_per10: float, pps_season: float,
