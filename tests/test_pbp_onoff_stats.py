@@ -1,0 +1,96 @@
+"""What each five and each player ON and OFF the court did in a finished game (#1215): ``game_onoff`` replays the game with the court model and the box rules of the live
+engine (``LiveGame`` with the starters of the box) and the exact possessions of the tracker (``analyse_game``, what ``DERIVED`` stores). Convention (approved 30/11/2026): an
+event, and a possession, belong to the five on court when they happen (a possession, at the event that ends it).
+
+The checks are properties a real game must hold: the fives add up to the score and the possessions of the tracker, ON + OFF of a player is her team, and her ON +/- is the
+official one of the box score (``pllss``).
+"""
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+
+from src.pbp.game_possessions import analyse_game
+from src.pbp.onoff_stats import game_onoff
+from tests.builders import OWN, RIVAL, Match
+
+FIXTURES = Path(__file__).parent / "fixtures"
+COUNTERS = ("fgm_2", "fga_2", "fgm_3", "fga_3", "ftm", "fta", "orb", "drb", "ast", "stl", "blk", "tov", "pf", "points_for", "points_against", "possessions", "opp_possessions")
+
+
+def _load(name):
+    return json.loads(gzip.decompress((FIXTURES / name).read_bytes()))
+
+
+@pytest.fixture(scope="module", params=["onoff/feb_2536901.json.gz", "fbcyl_game_ok.json.gz"], ids=["feb", "fbcyl"])
+def real(request):
+    game = _load(request.param)
+    return game, game_onoff(game, request.param.startswith("fbcyl"))
+
+
+def test_the_fives_add_up_to_the_score_and_to_the_time_of_the_game(real):
+    game, onoff = real
+    for team in onoff.team_ids:
+        fives = onoff.fives[team].values()
+        assert sum(f["points_for"] for f in fives) + onoff.gap[team]["points_for"] == onoff.score[team]
+        assert sum(f["seconds"] for f in fives) + onoff.gap[team]["seconds"] == onoff.game_seconds
+
+
+def test_the_possessions_of_the_fives_are_the_ones_of_the_tracker(real):
+    game, onoff = real
+    analysis = analyse_game(game)
+    for team in onoff.team_ids:
+        counted = sum(1 for p in analysis.possessions if p.team_id == team and p.counted)
+        assert sum(f["possessions"] for f in onoff.fives[team].values()) + onoff.gap[team]["possessions"] == counted
+        other = next(t for t in onoff.team_ids if t != team)
+        assert sum(f["opp_possessions"] for f in onoff.fives[team].values()) + onoff.gap[team]["opp_possessions"] == sum(
+            1 for p in analysis.possessions if p.team_id == other and p.counted)
+
+
+def test_on_plus_off_of_every_player_is_her_team(real):
+    _, onoff = real
+    for player in onoff.players.values():
+        total = onoff.team_totals[player["team"]]
+        assert {k: player["on"][k] + player["off"][k] for k in COUNTERS} == {k: total[k] for k in COUNTERS}
+
+
+def test_the_on_court_plus_minus_is_the_official_one_of_the_box_score():
+    """FEB's box score has each player's +/- (``pllss``): the court model of the engine with the starters of the box gives the same one for every player of the game."""
+    game = _load("onoff/feb_2536901.json.gz")
+    onoff = game_onoff(game, False)
+    official = {str(p["id"]): int(p["pllss"]) for team in game["BOXSCORE"]["TEAM"] for p in team["PLAYER"] if str(p.get("min") or "0") != "0"}
+    ours = {pid: p["on"]["points_for"] - p["on"]["points_against"] for pid, p in onoff.players.items() if pid in official}
+    assert ours == official
+
+
+def _five(team, at=0):
+    return ["a", "b", "c", "d", "e"] if team == OWN else ["r1", "r2", "r3", "r4", "r5"]
+
+
+def test_a_possession_ended_by_a_basket_belongs_to_the_five_that_played_it_not_to_the_one_after_the_stoppage():
+    """The rival scores and, in the dead ball, we change «e» for «f»: that possession of the rival is defended by the five with «e», even though the tracker only closes it
+    when we play the next one."""
+    match = Match().lineup(OWN, _five(OWN)).lineup(RIVAL, _five(RIVAL))
+    match.score(OWN, 2, 20, player="a").score(RIVAL, 2, 40, player="r1").substitution(OWN, "e", "f", at=40).score(OWN, 2, 60, player="a")
+    onoff = game_onoff(match.document(), False)
+    with_e, with_f = (onoff.fives[OWN][key] for key in (("a", "b", "c", "d", "e"), ("a", "b", "c", "d", "f")))
+    assert (with_e["possessions"], with_e["opp_possessions"], with_e["points_against"]) == (1, 1, 2)
+    assert (with_f["possessions"], with_f["opp_possessions"], with_f["points_for"]) == (1, 0, 2)
+
+
+def test_a_combination_keeps_one_segment_while_a_change_does_not_split_it():
+    """{a, b} stays on court while «e» goes out and comes back: one segment for the pair, two for the five with «e»."""
+    match = Match().lineup(OWN, _five(OWN)).lineup(RIVAL, _five(RIVAL))
+    match.score(OWN, 2, 20, player="a").substitution(OWN, "e", "f", at=100).score(OWN, 2, 120, player="b").substitution(OWN, "f", "e", at=200).score(OWN, 2, 260, player="a")
+    onoff = game_onoff(match.document(), False)
+    combos = onoff.combinations(OWN, 2)
+    assert combos[("a", "b")]["segments"] == 1 and combos[("a", "b")]["seconds"] == 260
+    fives = onoff.combinations(OWN, 5)
+    assert fives[("a", "b", "c", "d", "e")]["segments"] == 2 and fives[("a", "b", "c", "d", "f")]["segments"] == 1
+
+
+def test_the_result_is_the_same_on_a_second_pass():
+    game = _load("onoff/feb_2536901.json.gz")
+    first, second = game_onoff(game, False), game_onoff(game, False)
+    assert first.fives == second.fives and first.players == second.players
