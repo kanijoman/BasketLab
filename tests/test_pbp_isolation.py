@@ -24,7 +24,7 @@ BLOCK_AND_IMPORT = textwrap.dedent(
                 raise ImportError("pymongo is blocked in this test")
 
     sys.meta_path.insert(0, _Block())
-    import src.pbp.playbyplay_core, src.pbp.event_helpers, src.pbp.possession_core
+    import src.pbp.game_events, src.pbp.onoff_stats, src.pbp.possession_core
     bad = [m for m in sys.modules if m in ("pymongo", "src.database", "src.services")]
     assert not bad, f"DB-bound modules were imported: {bad}"
     print("OK")

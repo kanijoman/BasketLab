@@ -8,9 +8,9 @@ from src.database.aggregation.pipeline_builder import AggregationPipelineBuilder
 from src.external.ncaa_canonical import to_canonical
 from src.external.ncaa_page import parse_summary
 from src.live_core.clock import FEB_SCHEME, Scheme
-from src.pbp.event_helpers import get_timestamp
+from src.pbp.game_events import game_events
+from src.pbp.onoff_stats import game_onoff
 from src.pbp.period_scheme import scheme_of
-from src.pbp.playbyplay_core import PlayByPlayAnalyzer
 
 ENTRY_M = {"competition": "D1 Men", "season_value": "2025", "season_label": "2025/2026", "gender": "M", "conference": "WCC"}
 ENTRY_F = {"competition": "D1 Women", "season_value": "2025", "season_label": "2025/2026", "gender": "F", "conference": "Big East"}
@@ -41,22 +41,17 @@ def test_the_minutes_of_a_game_follow_its_scheme_regression(name, entry, minutes
 
 
 def test_the_second_half_starts_where_the_first_ends_regression():
-    """Half 2 at 20:00 remaining is the minute 20 of the game, not the minute 10 of a quarter-based clock."""
-    men = Scheme(2, 20)
-    assert [get_timestamp({"quarter": q, "time": t}, False, men) for q, t in ((1, "20:00"), (1, "00:00"), (2, "20:00"), (2, "00:00"), (3, "05:00"))] == [0, 1200, 1200, 2400, 2400 + 0]
-    assert get_timestamp({"quarter": 2, "time": "20:00"}, False) == 600          # FEB's four quarters: unchanged
+    """Half 2 at 20:00 remaining is the minute 20 of the game, not the minute 10 of a quarter-based clock (#1216: the plays as the replay of the engine reads them)."""
+    events = game_events(doc(MENS), False)
+    first, second = [e.elapsed for e in events if e.period == 1], [e.elapsed for e in events if e.period == 2]
+    assert min(first) >= 0 and max(first) <= 1200 <= min(second) and max(second) <= 2400
 
 
-def test_every_play_of_a_real_mens_game_is_inside_the_game_and_in_order_regression():
-    game = doc(MENS)
-    analyzer = PlayByPlayAnalyzer(game)
-    times = [analyzer._time_to_seconds(line["quarter"], line["time"]) for line in analyzer.lines]
-
-    assert min(times) >= 0 and max(times) <= 2400
-    first_half = [t for t, line in zip(times, analyzer.lines) if str(line["quarter"]) == "1"]
-    second_half = [t for t, line in zip(times, analyzer.lines) if str(line["quarter"]) == "2"]
-    assert max(first_half) <= 1200 <= min(second_half)
-    assert analyzer.game_seconds == 2400
+def test_every_play_of_a_real_mens_game_is_inside_the_game_and_the_replay_lasts_two_halves_regression():
+    onoff = game_onoff(doc(MENS), False)
+    assert onoff.game_seconds == 2400
+    for team in onoff.team_ids:
+        assert sum(f["seconds"] for f in onoff.fives[team].values()) + onoff.gap[team]["seconds"] == 2400
 
 
 def test_the_minutes_checks_of_a_real_mens_game_cover_two_halves_of_twenty_regression():
@@ -72,18 +67,16 @@ def test_the_minutes_checks_of_a_real_mens_game_cover_two_halves_of_twenty_regre
 
 
 def test_the_lineup_duration_and_the_inout_minutes_follow_the_scheme():
-    from src.database.lineup_extractor import LineupExtractor
-    game = doc(MENS_OT)
-    analyzer = PlayByPlayAnalyzer(game)
+    """Two halves of 20 and an overtime of 5: the replay lasts 2700 seconds, every five and gap of each team add up to it (#1216, the replay of the lineups and the IN/OUT)."""
+    onoff = game_onoff(doc(MENS_OT), False)
+    assert onoff.game_seconds == 2400 + 300
+    for team in onoff.team_ids:
+        assert sum(f["seconds"] for f in onoff.fives[team].values()) + onoff.gap[team]["seconds"] == 2400 + 300
 
-    assert LineupExtractor(analyzer)._get_game_duration() == 2400 + 300
 
-
-def test_a_player_still_on_court_when_an_overtime_ends_has_a_segment_up_to_its_end_regression():
-    """CodeRabbit (#1196): open segments were closed at the end of the regulation, so a player on court at the end of an overtime got a segment (2694, 2400) that subtracted time played."""
-    game = doc(MENS_OT)
-    analyzer = PlayByPlayAnalyzer(game)
-    segments = [seg for team in game["BOXSCORE"]["TEAM"] for p in team["PLAYER"] for seg in analyzer.get_player_court_segments(str(p["id"]))]
-
-    assert segments and all(end >= start for start, end in segments)
-    assert max(end for _, end in segments) == 2400 + 300
+def test_a_player_still_on_court_when_an_overtime_ends_is_counted_up_to_its_end_regression():
+    """CodeRabbit (#1196): a player on court at the end of an overtime lost the time played after the regulation. ON + OFF of every player is the whole game, overtime included."""
+    onoff = game_onoff(doc(MENS_OT), False)
+    for player in onoff.players.values():
+        assert player["on"]["seconds"] + player["off"]["seconds"] == 2400 + 300
+    assert max(c for p in onoff.players.values() for c in p["changes"] or [0]) <= 2400 + 300

@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from src.pbp.onoff_stats import game_onoff
-from src.pbp.playbyplay_core import PlayByPlayAnalyzer
 
 SAMPLE = Path(__file__).resolve().parents[1] / "src/JSON_samples/fbcyl_game.json"
 
@@ -60,17 +59,3 @@ def test_the_plus_minus_on_court_matches_the_box_of_every_player_regression(game
     assert wrong == []
 
 
-def test_the_substitutions_have_the_seconds_of_the_moves_not_the_whole_minute(game):
-    """MARIA GONZALEZ GARCIA enters in the 1st period with 4:35 left (elapsed 5:25 = 325 s; the box says minute 6 = 360 s) and leaves with 2:05."""
-    analyzer = PlayByPlayAnalyzer(game, is_fbcyl=True)
-    license_id = analyzer._fbcyl_actor_to_license[607091]
-    first = analyzer.get_player_court_segments(license_id)[0]
-    assert first == (325, 475)
-
-
-def test_a_game_without_substitution_moves_keeps_using_the_box_minutes():
-    """The old fixtures (and a feed that lacks the moves) still give a timeline: the box's ``inOutsList``."""
-    game = {"moves": [], "stats": {"teams": [{"teamIdIntern": 1, "players": [
-        {"actorId": 7, "inOutsList": [{"type": "IN_TYPE", "minuteAbsolut": 5, "pointDiff": 0}, {"type": "OUT_TYPE", "minuteAbsolut": 9, "pointDiff": 3}]}]},
-        {"teamIdIntern": 2, "players": []}]}}
-    assert PlayByPlayAnalyzer(game, is_fbcyl=True).get_player_court_segments("7") == [(300, 540)]

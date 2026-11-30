@@ -767,75 +767,29 @@ class TestGetRotationAnalysisFBCYL:
 
 
 class TestAccumulateStints:
-    """Unit tests for RotationService._accumulate_stints."""
+    """``RotationService._accumulate_stints`` over the court of the replay (#1216: ``game_onoff``, the times each player came on court)."""
     svc = RotationService.__new__(RotationService)
 
-    def test_single_player_one_stint(self):
-        # Player starts on court (implicit True), exits at 600s
-        timeline = {"p1": [(0, True), (600, False)]}
-        game_min = {"p1": 10.0}
+    def test_the_stints_of_the_replay_and_the_minutes_of_the_box_are_added(self):
         pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert pm == {"p1": 10.0}
-        assert ps == {"p1": 1}
+        self.svc._accumulate_stints({"p1": {"stints": 1}, "p2": {"stints": 2}}, {"p1": 10.0, "p2": 25.0}, pm, ps)
+        assert (pm, ps) == ({"p1": 10.0, "p2": 25.0}, {"p1": 1, "p2": 2})
 
-    def test_player_with_two_stints(self):
-        # Player enters, exits, re-enters
-        timeline = {"p1": [(0, True), (600, False), (1200, True)]}
-        game_min = {"p1": 25.0}
+    def test_a_player_not_in_the_minutes_of_the_box_or_without_minutes_is_skipped(self):
         pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert ps["p1"] == 2
-        assert pm["p1"] == 25.0
+        self.svc._accumulate_stints({"p1": {"stints": 1}, "p2": {"stints": 1}, "p3": {"stints": 1}}, {"p1": 10.0, "p3": 0.0}, pm, ps)
+        assert (pm, ps) == ({"p1": 10.0}, {"p1": 1})
 
-    def test_player_not_in_game_min_is_skipped(self):
-        # p2 is in timeline but not in game_min (wrong team / data gap)
-        timeline = {"p1": [(0, True)], "p2": [(500, True)]}
-        game_min = {"p1": 10.0}
+    def test_a_player_with_minutes_the_replay_never_saw_on_court_played_one_stint(self):
         pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert "p2" not in pm
-        assert "p2" not in ps
+        self.svc._accumulate_stints({"p2": {"stints": 0}}, {"p1": 35.0, "p2": 5.0}, pm, ps)
+        assert (pm, ps) == ({"p1": 35.0, "p2": 5.0}, {"p1": 1, "p2": 1})
 
-    def test_player_with_zero_minutes_is_skipped(self):
-        # Phantom player in boxscore with 0 minutes
-        timeline = {"p1": [(0, True)]}
-        game_min = {"p1": 0.0}
+    def test_it_accumulates_across_games(self):
         pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert pm == {}
-        assert ps == {}
-
-    def test_player_with_no_timeline_events_counts_as_one_stint(self):
-        # Starter who plays the entire game and is never subbed out has no PBP events.
-        # They must be counted as 1 continuous stint (not excluded entirely).
-        timeline = {}
-        game_min = {"p1": 35.0}
-        pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert pm == {"p1": 35.0}
-        assert ps == {"p1": 1}
-
-    def test_player_with_events_all_false_is_skipped(self):
-        # Malformed data: only OUT events, no IN events, non-empty timeline.
-        # Should NOT count as 1 stint (data is present but looks corrupted).
-        timeline = {"p1": [(500, False), (1000, False)]}
-        game_min = {"p1": 10.0}
-        pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert pm == {}
-        assert ps == {}
-
-    def test_accumulates_across_multiple_calls(self):
-        # Two games with same player; totals should accumulate
-        timeline = {"p1": [(0, True), (600, False)]}
-        game_min = {"p1": 10.0}
-        pm, ps = {}, {}
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        self.svc._accumulate_stints(timeline, game_min, pm, ps)
-        assert pm["p1"] == 20.0
-        assert ps["p1"] == 2
-
+        self.svc._accumulate_stints({"p1": {"stints": 2}}, {"p1": 20.0}, pm, ps)
+        self.svc._accumulate_stints({"p1": {"stints": 1}}, {"p1": 15.0}, pm, ps)
+        assert (pm, ps) == ({"p1": 35.0}, {"p1": 3})
 
 class TestComputeStintAverages:
     """Unit tests for RotationService._compute_stint_averages."""

@@ -247,7 +247,7 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 
 ### Coste de la publicación de NCAA: inout y lineups (#888)
 
-- **Coste de la publicación de NCAA y qué se hizo (23/11/2026, #888)**: **`inout`**: `export_inout` pide **todos los jugadores en un solo recorrido** (`get_players_in_out_stats`: un partido se lee una vez y su analizador lo comparten sus jugadores; el resultado de cada jugador es idéntico al de la consulta por jugador, que sigue existiendo como oráculo): 10 partidos, 7 s; 30, 16 s, y ya lineal. (2) **`lineups`** recalculaba, por cada quinteto, quién estaba en pista en cada instante del partido: `LineupExtractor` lo recuerda por (equipo, instante) (3× en quintetos).
+- **Coste de la publicación de NCAA y qué se hizo (23/11/2026, #888)**: **`inout`**: `export_inout` pide **todos los jugadores en un solo recorrido** (`get_players_in_out_stats`: un partido se lee una vez y su analizador lo comparten sus jugadores; el resultado de cada jugador es idéntico al de la consulta por jugador, que sigue existiendo como oráculo): 10 partidos, 7 s; 30, 16 s, y ya lineal. (2) **`lineups`** recalculaba, por cada quinteto, quién estaba en pista en cada instante del partido: `LineupExtractor` lo recordaba por (equipo, instante) (3× en quintetos); desde #1215/#1216 una sola reproducción por partido sirve a todos los tamaños y a las Rotaciones.
 - Las dos aceleran también el `web-data` de FEB, que usa el mismo código.
 ### Workflows de las fuentes externas: archive-ext-refresh.yml y web-data-ext.yml (#884)
 

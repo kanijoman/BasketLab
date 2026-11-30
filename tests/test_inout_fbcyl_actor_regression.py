@@ -5,7 +5,6 @@ asks for the ``actorId`` of the game, which the moves and the box give: the key 
 """
 import pytest
 
-from src.database.playbyplay_analyzer import PlayByPlayAnalyzer
 from src.pbp.onoff_stats import game_onoff
 from tests import inout_repo_corpus as corpus
 
@@ -20,16 +19,6 @@ def starter(game):
     """(actorId, licenseId, team id) of a player of the game who entered the court."""
     move = next(m for m in game["moves"] if str(m.get("move", "")).lower().startswith("entra al campo"))
     return move["actorId"], str(move["licenseId"]), move["idTeam"]
-
-
-def test_the_court_segments_of_a_player_are_the_same_by_actor_id_and_by_licence_id(game, starter):
-    actor, licence, _ = starter
-    analyzer = PlayByPlayAnalyzer(game, is_fbcyl=True)
-    assert analyzer.get_player_court_segments(licence)                      # the licence key works
-    assert analyzer.get_player_court_segments(actor) == analyzer.get_player_court_segments(licence)
-    assert analyzer.get_player_court_segments(str(actor)) == analyzer.get_player_court_segments(licence)
-    assert analyzer.get_player_move_spans(actor) == analyzer.get_player_move_spans(licence)
-    assert analyzer.calculate_time_played(actor) == analyzer.calculate_time_played(licence) > 0
 
 
 def test_the_in_side_of_a_player_asked_by_actor_id_has_minutes_and_plays(game, starter):

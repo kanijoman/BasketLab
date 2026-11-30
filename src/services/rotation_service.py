@@ -11,15 +11,13 @@ Computes season-level rotation metrics for a team:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, TYPE_CHECKING
+from typing import Any, Callable, Dict, List, Optional, Set, TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from database import MongoDBHandler
 
 from src.utils.collection_utils import is_fbcyl as _is_fbcyl
-from src.database.playbyplay_analyzer import PlayByPlayAnalyzer
-from src.database.lineup_extractor import LineupExtractor
 from src.services import rotation_metrics
 
 @dataclass
@@ -187,31 +185,39 @@ class RotationService:
         return scan
 
     def _scan_playbyplay(self, game: Dict, game_min: Optional[Dict[str, float]], team_id: str, is_fbcyl: bool, scan: _Scan) -> None:
-        analyzer = PlayByPlayAnalyzer(game, is_fbcyl=is_fbcyl)
-        starters = LineupExtractor(analyzer).detect_starting_lineup(team_id)
-        timeline = analyzer.parse_substitutions()
-        if is_fbcyl:           # the moves know a player by her licence id and the analysis by what the box gives (#839)
-            key_of = self._fbcyl_key_by_licence(game, analyzer)
-            starters = {key_of.get(pid, pid) for pid in starters}
-            timeline = {key_of.get(pid, pid): events for pid, events in timeline.items()}
+        """Starters, substitutions and stints of one game, from the court model of the live engine (#1216, as the lineups and the IN/OUT, #1215): the starters of the
+        box are on court from the tip-off and an entry FEB did not write is found at the player's first play."""
+        from src.pbp.onoff_stats import game_onoff
+
+        onoff = game_onoff(game, is_fbcyl)
+        team = self._replay_team(game, team_id, is_fbcyl)
+        if onoff is None or team not in onoff.team_ids:
+            return
+        key_of = self._fbcyl_key_by_actor(game) if is_fbcyl else {}
+        court = {key_of.get(pid, pid): player for pid, player in onoff.players.items() if player["team"] == team}
+        starters = {pid for pid, player in court.items() if player["started"]}
         if starters:
             scan.per_game_starters.append(starters)
-        scan.all_sub_timestamps.extend(self._extract_sub_timestamps(analyzer, team_id, is_fbcyl))
+        scan.all_sub_timestamps.extend(t for player in court.values() for t in player["changes"] if t > 0)
         if game_min:       # stint accumulation needs the per-game minutes captured from the box
-            self._accumulate_stints(timeline, game_min, scan.pbp_minutes_acc, scan.pbp_stints_acc)
+            self._accumulate_stints(court, game_min, scan.pbp_minutes_acc, scan.pbp_stints_acc)
 
     @staticmethod
-    def _fbcyl_key_by_licence(game: Dict, analyzer: PlayByPlayAnalyzer) -> Dict[str, str]:
-        """``{licence id: the key ``_accumulate_fbcyl`` gives the player}`` of this game: the moves carry ``actorId`` + ``licenseId`` and the box ``actorId`` + ``uuid`` (a box
-        that has ``licenseId`` keeps it, so the key is the licence itself)."""
-        mapping: Dict[str, str] = {}
+    def _replay_team(game: Dict, team_id: str, is_fbcyl: bool) -> str:
+        """The id the replay knows the team by: FEB's id; in FBCYL the ``teamIdIntern`` of the moves, whatever id of the team is asked for."""
+        if not is_fbcyl:
+            return str(team_id)
         for team in game.get("stats", {}).get("teams", []):
-            for player in team.get("players", []):
-                licence = analyzer._fbcyl_actor_to_license.get(player.get("actorId"))
-                key = str(player.get("licenseId") or player.get("uuid", ""))
-                if licence and key:
-                    mapping[str(licence)] = key
-        return mapping
+            if str(team_id) in (str(team.get("teamIdIntern")), str(team.get("teamIdExtern"))):
+                return str(team.get("teamIdIntern"))
+        return str(team_id)
+
+    @staticmethod
+    def _fbcyl_key_by_actor(game: Dict) -> Dict[str, str]:
+        """``{actorId of the moves: the key ``_accumulate_fbcyl`` gives the player}`` of this game (the licence when the box has it, else its uuid, #839)."""
+        return {str(player.get("actorId")): str(player.get("licenseId") or player.get("uuid", ""))
+                for team in game.get("stats", {}).get("teams", []) for player in team.get("players", [])
+                if player.get("actorId") is not None and (player.get("licenseId") or player.get("uuid"))}
 
     def _starting_five(self, per_game_starters: List[Set[str]], significant_ids: Set[str], minutes: Dict[str, float]):
         """``(the five most frequent starters among the significant players, the starter count of every player, the games in which those five started together,
@@ -289,36 +295,19 @@ class RotationService:
 
     @staticmethod
     def _accumulate_stints(
-        timeline: Dict[str, List[Tuple[int, bool]]],
+        court: Dict[str, Dict[str, Any]],
         game_min: Dict[str, float],
         pbp_minutes_acc: Dict[str, float],
         pbp_stints_acc: Dict[str, int],
     ) -> None:
-        """Accumulate per-game stint data for players present in game_min.
-
-        For each player in game_min (current team), count the number of
-        on-court stints they have in this game's PBP timeline and add their
-        game minutes and stint count to the accumulators.
-
-        A stint is defined as a continuous on-court interval (one IN event).
-        Starters have an implicit (0, True) event, so each starting spell also
-        counts as a stint.
-        """
+        """Add the minutes of the box and the stints of the replay (the times she came on court, a starter's first spell included) of every player of the team who
+        played. A player with minutes whom the replay never saw on court played one continuous stint."""
         for pid, minutes in game_min.items():
             if minutes <= 0:
                 continue
-            # PBP IDs may be str or int; try both
-            events = timeline.get(pid) or timeline.get(str(pid)) or []
-            n_stints = sum(1 for _, is_on in events if is_on)
-            # A player with boxscore minutes but NO PBP events at all played one
-            # continuous stint (most common for starters who are never substituted).
-            # Only apply the fallback when events is truly empty (not malformed data
-            # where events exist but all are OUT — those are skipped deliberately).
-            if n_stints == 0 and not events:
-                n_stints = 1
-            if n_stints > 0:
-                pbp_minutes_acc[pid] = pbp_minutes_acc.get(pid, 0.0) + minutes
-                pbp_stints_acc[pid] = pbp_stints_acc.get(pid, 0) + n_stints
+            n_stints = (court.get(pid) or court.get(str(pid)) or {}).get("stints") or 1
+            pbp_minutes_acc[pid] = pbp_minutes_acc.get(pid, 0.0) + minutes
+            pbp_stints_acc[pid] = pbp_stints_acc.get(pid, 0) + n_stints
 
     @staticmethod
     def _compute_stint_averages(
@@ -465,59 +454,3 @@ class RotationService:
             }
         return result
 
-    def _extract_sub_timestamps(
-        self, analyzer: PlayByPlayAnalyzer, team_id: str, is_fbcyl: bool
-    ) -> List[int]:
-        """Extract substitution event timestamps (seconds) for a team's players."""
-        timeline = analyzer.parse_substitutions()
-        team_players = self._get_team_player_ids(analyzer.game_data, team_id, is_fbcyl, analyzer)
-        timestamps: List[int] = []
-
-        for pid in team_players:
-            events = timeline.get(pid) or timeline.get(str(pid)) or []
-            for ts, _ in events:
-                # Skip the implicit (0, True) game-start event
-                if ts > 0:
-                    timestamps.append(ts)
-        return timestamps
-
-    @staticmethod
-    def _get_team_player_ids(
-        game: Dict, team_id: str, is_fbcyl: bool, analyzer: PlayByPlayAnalyzer
-    ) -> Set[str]:
-        """Return the set of player IDs belonging to the team in this game."""
-        players: Set[str] = set()
-        if is_fbcyl:
-            try:
-                tid_int = int(team_id)
-            except (ValueError, TypeError):
-                tid_int = None
-            for team in game.get("stats", {}).get("teams", []):
-                intern_id = team.get("teamIdIntern")
-                extern_id = team.get("teamIdExtern")
-                match = (
-                    str(intern_id) == str(team_id)
-                    or str(extern_id) == str(team_id)
-                    or (tid_int is not None and intern_id == tid_int)
-                    or (tid_int is not None and extern_id == tid_int)
-                )
-                if match:
-                    for p in team.get("players", []):
-                        actor_id = p.get("actorId")
-                        pid = (
-                            analyzer._fbcyl_actor_to_license.get(actor_id)
-                            if actor_id is not None
-                            else None
-                        ) or str(p.get("licenseId") or p.get("uuid", ""))
-                        if pid:
-                            players.add(pid)
-                    break
-        else:
-            for team in game.get("BOXSCORE", {}).get("TEAM", []):
-                if str(team.get("id")) == str(team_id):
-                    for p in team.get("PLAYER", []):
-                        pid = str(p.get("id", ""))
-                        if pid:
-                            players.add(pid)
-                    break
-        return players

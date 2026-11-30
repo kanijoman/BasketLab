@@ -6770,6 +6770,8 @@
     "tests/test_rotation_fbcyl_identity_regression.py::test_the_five_who_open_the_game_are_the_starters[1]": 0.024257699958980083,
     "tests/test_rotation_fbcyl_identity_regression.py::test_the_stints_of_a_player_are_those_of_her_substitutions[0]": 0.007563000079244375,
     "tests/test_rotation_fbcyl_identity_regression.py::test_the_stints_of_a_player_are_those_of_her_substitutions[1]": 0.009328000247478485,
+    "tests/test_rotation_onoff.py::test_a_player_whose_entry_was_lost_has_her_stint_and_her_substitution": 0.006888300005812198,
+    "tests/test_rotation_onoff.py::test_a_starter_who_never_comes_off_is_a_starter_of_the_rotation_regression": 0.007386999961454421,
     "tests/test_rotation_service.py::TestAccumulateStints::test_accumulates_across_multiple_calls": 0.00039719988126307726,
     "tests/test_rotation_service.py::TestAccumulateStints::test_player_not_in_game_min_is_skipped": 0.0003817001124843955,
     "tests/test_rotation_service.py::TestAccumulateStints::test_player_with_events_all_false_is_skipped": 0.000443900004029274,
