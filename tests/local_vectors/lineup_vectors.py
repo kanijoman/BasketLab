@@ -22,7 +22,7 @@ FREE = {"min_minutes": 0, "min_games": 0}
 # ``(configuration, sizes)``: every size with the defaults and with no minimums; the rest on the sizes that show them (a file of every size of every case would weigh megabytes)
 CONFIGS = [
     ({"name": "defaults (15 minutes, 5 games)"}, (3, 5)), ({"name": "no minimums", **FREE}, (2, 3, 4, 5)),
-    ({"name": "two games", "min_minutes": 0, "min_games": 2}, (4,)), ({"name": "game log", "include_game_log": True, **FREE}, (5,)),
+    ({"name": "two games", "min_minutes": 0, "min_games": 2}, (4,)), ({"name": "game log", "include_game_log": True, **FREE}, (4, 5)),
     ({"name": "last 7 days", "period": 7, **FREE}, (5,)), ({"name": "last 30 days", "period": 30, "min_minutes": 0, "min_games": 3}, (4,)),
     ({"name": "last 200 days", "period": 200, **FREE}, (5,)), ({"name": "the last game", "last_game": True, **FREE}, (3,)),
     ({"name": "by DRtg (lower is better)", "stat": "drtg", **FREE}, (5,)), ({"name": "by TOV% (lower is better)", "stat": "tov_pct", **FREE}, (5,)),

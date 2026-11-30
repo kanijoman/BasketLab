@@ -190,6 +190,10 @@ class Match:
             self._event("sub_in", team, at, player_id=pid)
         return self
 
+    def exit(self, team: str, player: str, at: int) -> "Match":
+        """A player leaves the court and the feed has no line for who comes in (FEB lost it, as real games show: ``LiveGame`` finds her at her first action)."""
+        return self._event("sub_out", team, at, player_id=player)
+
     def substitution(self, team: str, out: str, into: str, at: int) -> "Match":
         self._event("sub_out", team, at, player_id=out)
         return self._event("sub_in", team, at, player_id=into)

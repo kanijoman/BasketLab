@@ -73,8 +73,11 @@ class _Team:
 
 
 class LiveGame:
-    def __init__(self, teams: Iterable[Tuple[str, str]], roster: Optional[Dict[str, Tuple[str, str]]] = None, numbers: Optional[Dict[str, str]] = None):
-        """``teams``: (id, name) pairs. ``roster``: player id -> (name, team id). ``numbers``: player id -> jersey number (text), when the box score has them."""
+    def __init__(self, teams: Iterable[Tuple[str, str]], roster: Optional[Dict[str, Tuple[str, str]]] = None, numbers: Optional[Dict[str, str]] = None,
+                 starters: Optional[Dict[str, str]] = None):
+        """``teams``: (id, name) pairs. ``roster``: player id -> (name, team id). ``numbers``: player id -> jersey number (text), when the box score has them.
+        ``starters``: player id -> team id of the five of the tip-off, known in a finished game (``src.pbp.onoff_stats.tip_off_starters``, #1215); live it is None and a starter is
+        put on court at her first event."""
         self.teams: Dict[str, _Team] = {tid: _Team(name) for tid, name in teams}
         self.score: Dict[str, int] = {tid: 0 for tid in self.teams}
         self.players: Dict[str, _Player] = {
@@ -98,6 +101,14 @@ class LiveGame:
         # Chronological [elapsed, team_id, kind, value, player_id] (player None when the event has none):
         # pts (points of a made shot), fg2/fg3/ft (an attempt: 1 made, 0 missed), tov, orb, stl, timeout.
         self.log: list = []
+        # A finished game knows its starters (#1215): nobody else is guessed on court from the tip-off, a player who is not one of them comes on with her entry or with a
+        # play only someone on court makes (a lost entry), from that moment
+        self._starters_known = starters is not None
+        for pid, team_id in (starters or {}).items():
+            player = self.players.setdefault(pid, _Player(pid, team_id))
+            player.team_id, player.on_court, player.stint_start = player.team_id or team_id, True, 0
+        if starters:
+            self.lineups.refresh(self.players, 0)
 
     # -- event application -------------------------------------------------------
 
@@ -210,7 +221,10 @@ class LiveGame:
             player.name = ev.name
         if player.team_id is None:
             player.team_id = ev.team_id
-        if not player.on_court and ev.kind != "sub_in" and player.closed == 0 and player.stint_start == 0:
+        if self._starters_known:
+            if not player.on_court and ev.kind in _PLAYS_ON_COURT and ev.elapsed > player.left_at + REENTRY_GRACE_S:      # as ``_re_enters`` (``left_at`` -1: never left)
+                player.on_court, player.stint_start, player.credit, player.stint_pm = True, ev.elapsed, 0, 0
+        elif not player.on_court and ev.kind != "sub_in" and player.closed == 0 and player.stint_start == 0:
             # First sighting through something other than "enters": already on court.
             player.on_court = True
             player.stint_start = 0 if ev.period == 1 else ev.elapsed
@@ -398,3 +412,4 @@ class LiveGame:
             "home_id": next(iter(self.teams), None),
             **self.lineups.snapshot(),
         }
+

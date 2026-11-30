@@ -61,6 +61,16 @@ describe('the lineup tables: the corners', () => {
     expect(lineupAnalysis(published, 'NOBODY', { size: 5 })).toBeNull()
   })
 
+  it('a lineup that only defended rates its defence over all its rival possessions (review of #1218)', () => {
+    // two games of a five that came in for one rival possession and conceded 2 and then 3 points: no possession of its own, DRtg 250 over the two games (not the 200 of the first)
+    const columns = published.columns
+    const game = (index: number, against: number) => columns.map(c => ({ game: index, points_against: against, opp_possessions: 1, drtg: against * 100, minutes: 0.3, segments: 1 } as Record<string, number>)[c] ?? 0)
+    const team = { team_id: 'T', team_name: 'T', games: [{ date: '2026-11-01', at: '2026-11-01T12:00:00' }, { date: '2026-11-08', at: '2026-11-08T12:00:00' }], players: {},
+      sizes: { '5': [[['a', 'b', 'c', 'd', 'f'], [game(0, 2), game(1, 3)]]] } } as unknown as Lineups['teams'][number]
+    const [row] = lineupAnalysis({ ...published, teams: [team] }, 'T', { size: 5, minMinutes: 0, minGames: 0 }) as LineupRow[]
+    expect([row.possessions, row.opp_possessions, row.drtg, row.net_rating]).toEqual([0, 2, 250, -250])
+  })
+
   it('an unreadable date keeps the game out of every period and the last game, but not out of the season', () => {
     const undated: Lineups = { ...published, teams: [{ ...published.teams[0], games: published.teams[0].games.map((game, i) => (i === 4 ? { ...game, at: null } : game)) }] }
     const last = lineupAnalysis(undated, febVectors.team, { size: 5, lastGame: true, minMinutes: 0, minGames: 0 }) as LineupRow[]

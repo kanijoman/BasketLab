@@ -56,6 +56,7 @@ function gameStats(game: Counters): Counters {
   const denominator = fga + 0.44 * fta + tov
   return {
     ...game,
+    opp_possessions: game.opp_possessions ?? 0,          // a publication from before #1215 has no column: DRtg falls back to the own possessions, as the service does
     plus_minus: game.points_for - game.points_against,
     net_rating: pyRound(game.ortg - game.drtg, 1),
     efg_pct: fga > 0 ? pyRound(((fgm + 0.5 * fg3m) / fga) * 100, 1) : 0,
@@ -66,7 +67,7 @@ function gameStats(game: Counters): Counters {
 }
 
 /** The fields of a lineup of the API, in the order the calculator writes them. */
-const FIELDS = ['points_for', 'points_against', 'plus_minus', 'possessions', 'ortg', 'drtg', 'net_rating', 'efg_pct', 'tov_pct', 'orb_pct', 'ftr', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta',
+const FIELDS = ['points_for', 'points_against', 'plus_minus', 'possessions', 'opp_possessions', 'ortg', 'drtg', 'net_rating', 'efg_pct', 'tov_pct', 'orb_pct', 'ftr', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta',
   'orb', 'opp_drb', 'drb', 'trb', 'ast', 'stl', 'blk', 'tov', 'pf', 'minutes', 'games_played', 'segments_count', 'avg_minutes_per_game'] as const
 
 const pick = (stats: Counters): Counters => Object.fromEntries(FIELDS.map(field => [field, stats[field]]))
@@ -76,6 +77,7 @@ function merged(games: Counters[]): Counters {
   const total: Counters = { ...gameStats(games[0]), games_played: 1, segments_count: games[0].segments, avg_minutes_per_game: games[0].minutes }
   for (const game of games.slice(1)) {
     for (const name of [...COUNTERS, 'minutes', 'possessions']) total[name] += game[name]
+    total.opp_possessions += game.opp_possessions ?? 0
     total.games_played += 1
     total.segments_count += game.segments
   }
@@ -83,11 +85,12 @@ function merged(games: Counters[]): Counters {
   total.trb = total.orb + total.drb
   total.avg_minutes_per_game = pyRound(total.minutes / total.games_played, 1)
   total.plus_minus = total.points_for - total.points_against
-  if (total.possessions > 0) {
-    total.ortg = pyRound((total.points_for / total.possessions) * 100, 1)
-    total.drtg = pyRound((total.points_against / total.possessions) * 100, 1)
-    total.net_rating = pyRound(total.ortg - total.drtg, 1)
-  }
+  // #1215: each rating over the possessions of its side (a publication without `opp_possessions`: the own ones), each one when its side has any (a lineup can defend
+  // possessions without playing one of its own), as `_merge_lineup_stats`
+  const defended = total.opp_possessions || total.possessions
+  if (total.possessions > 0) total.ortg = pyRound((total.points_for / total.possessions) * 100, 1)
+  if (defended > 0) total.drtg = pyRound((total.points_against / defended) * 100, 1)
+  if (total.possessions > 0 || defended > 0) total.net_rating = pyRound(total.ortg - total.drtg, 1)
   if (total.fga > 0) {
     total.efg_pct = pyRound(((total.fgm + 0.5 * total.fg3m) / total.fga) * 100, 1)
     total.ftr = pyRound(total.fta / total.fga, 2)

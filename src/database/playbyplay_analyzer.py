@@ -1,20 +1,17 @@
 """Compatibility re-export module for play-by-play analysis classes.
 
-The three classes were split into dedicated modules for maintainability:
+The classes were split into dedicated modules for maintainability:
 
 - src.pbp.playbyplay_core      -> PlayByPlayAnalyzer
-- database.inout_calculator    -> InOutStatsCalculator
 - database.possession_analyzer -> PossessionAnalyzer
 
-All existing imports that target *this* module continue to work unchanged.
+The IN/OUT calculator was retired with #1215 (the IN/OUT is ``src.pbp.onoff_stats``).
 """
 
 from src.pbp.playbyplay_core import PlayByPlayAnalyzer
-from .inout_calculator import InOutStatsCalculator
 from .possession_analyzer import PossessionAnalyzer
 
 __all__ = [
     "PlayByPlayAnalyzer",
-    "InOutStatsCalculator",
     "PossessionAnalyzer",
 ]

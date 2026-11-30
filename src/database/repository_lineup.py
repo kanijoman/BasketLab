@@ -7,6 +7,12 @@ from src.utils.time_utils import fbcyl_game_day
 from src.live_core.four_factors import FT_POSSESSION_COST
 
 
+# What the replay of a lineup game reads (``src.pbp.onoff_stats.game_onoff``, #1215), and nothing heavier: the play-by-play, the header (date, teams, ``PERIODS``) and, of
+# the box, the team and player ids and the starters (``inn``: without it a bench player whose entry FEB lost would start the game). The publication reads the same.
+LINEUP_FEB_PROJECTION = {"PLAYBYPLAY": 1, "HEADER": 1, "BOXSCORE.TEAM.id": 1, "BOXSCORE.TEAM.PLAYER.id": 1, "BOXSCORE.TEAM.PLAYER.inn": 1}
+LINEUP_FBCYL_PROJECTION = {"moves": 1, "stats.teams": 1, "stats.time": 1}
+
+
 class LineupRepositoryMixin:
     """Mixin providing lineup analysis query methods."""
 
@@ -46,17 +52,7 @@ class LineupRepositoryMixin:
         """
 
         try:
-            # Define a projection to avoid loading large BOXSCORE/stats.players fields —
-            # the lineup extractor only needs play-by-play data + team/date metadata.
-            # FEB also needs the BOXSCORE roster (team ids + player ids): without it
-            # LineupExtractor._get_team_players() is empty and no lineups are found.
-            if is_fbcyl:
-                projection = {"moves": 1, "stats.teams": 1, "stats.time": 1}
-            else:
-                projection = {
-                    "PLAYBYPLAY": 1, "HEADER": 1,
-                    "BOXSCORE.TEAM.id": 1, "BOXSCORE.TEAM.PLAYER.id": 1,
-                }
+            projection = LINEUP_FBCYL_PROJECTION if is_fbcyl else LINEUP_FEB_PROJECTION
 
             # Get all games with play-by-play for this team; apply date filter and
             # projection inside MongoDB to avoid Python-side filtering and memory waste.
@@ -184,23 +180,23 @@ class LineupRepositoryMixin:
         The loop of ``get_lineup_analysis``, apart so that the local-first publication (#686) reads the same games the same way. A game that fails midway raises from here,
         where the caller decides what to do with it.
         """
-        from .playbyplay_analyzer import PlayByPlayAnalyzer
-        from .lineup_extractor import LineupExtractor
-        from .lineup_stats_calculator import LineupStatsCalculator
+        for _, lineup_key, stats, game_date in self.iter_game_lineup_sizes(game, team_id, (combination_size,), is_fbcyl):
+            yield lineup_key, stats, game_date
+
+    def iter_game_lineup_sizes(self, game: Dict, team_id: str, sizes, is_fbcyl: bool):
+        """Yield ``(size, lineup_key, stats, date)`` for every size of ``sizes`` with ONE replay of the game (#1215: ``src.pbp.onoff_stats.game_onoff``, the court model and the
+        box of the live engine and the possessions of the tracker). FBCYL keys a player by the licence that lasts from game to game, not by the actor of this game."""
+        from src.pbp.onoff_stats import fbcyl_licences, game_onoff, lineup_row
 
         game_date = self.iter_game_date(game, is_fbcyl)
-
-        analyzer = PlayByPlayAnalyzer(game, is_fbcyl)
-        extractor = LineupExtractor(analyzer)
-        calculator = LineupStatsCalculator(analyzer)
-
-        # FBCYL: moves use teamIdIntern, but team_id is teamIdExtern — resolve
-        effective_team_id = self._resolve_fbcyl_team_id(game, team_id) if is_fbcyl else team_id
-
-        # Get all lineup combinations for this game (NO minimum threshold per game)
-        lineup_times = extractor.get_lineup_combinations(effective_team_id, combination_size, min_seconds=0)
-        for lineup_key in lineup_times:
-            yield lineup_key, calculator.calculate_lineup_stats_single_game(analyzer, extractor, effective_team_id, lineup_key), game_date
+        effective_team_id = str(self._resolve_fbcyl_team_id(game, team_id) if is_fbcyl else team_id)       # FBCYL: the moves use teamIdIntern
+        onoff = game_onoff(game, is_fbcyl)
+        if onoff is None or effective_team_id not in onoff.team_ids:
+            return
+        rename = fbcyl_licences(game) if is_fbcyl else {}
+        for size in sizes:
+            for combo, bucket in onoff.combinations(effective_team_id, size).items():
+                yield size, frozenset(rename.get(pid, pid) for pid in combo), lineup_row(bucket), game_date
 
     def _parse_fbcyl_date(self, raw_time: str) -> str:
         """The ISO day of a FBCYL ``stats.time`` (``Oct 3, 2026, 6:30:00 PM`` or the older ``Oct 4, 2025 7:00:00 PM``); ``''`` if it cannot be read (#681)."""
@@ -248,6 +244,7 @@ class LineupRepositoryMixin:
         new_minutes = new_stats.get('minutes', 0)
         existing['minutes'] = old_minutes + new_minutes
         existing['possessions'] = existing.get('possessions', 0) + new_stats.get('possessions', 0)
+        existing['opp_possessions'] = existing.get('opp_possessions', 0) + new_stats.get('opp_possessions', 0)
         existing['games_played'] = existing.get('games_played', 0) + new_stats.get('games_played', 0)
         existing['segments_count'] = existing.get('segments_count', 0) + new_stats.get('segments_count', 0)
         
@@ -260,11 +257,16 @@ class LineupRepositoryMixin:
         # Recalculate derived stats
         existing['plus_minus'] = existing['points_for'] - existing['points_against']
         
+        # #1215: each rating over the possessions of its side (a row without ``opp_possessions``: the own ones), each one when its side has any: a lineup can defend
+        # possessions without playing one of its own
         possessions = existing['possessions']
+        opp_possessions = existing['opp_possessions'] or possessions
         if possessions > 0:
             existing['ortg'] = round((existing['points_for'] / possessions) * 100, 1)
-            existing['drtg'] = round((existing['points_against'] / possessions) * 100, 1)
-            existing['net_rating'] = round(existing['ortg'] - existing['drtg'], 1)
+        if opp_possessions > 0:
+            existing['drtg'] = round((existing['points_against'] / opp_possessions) * 100, 1)
+        if possessions > 0 or opp_possessions > 0:
+            existing['net_rating'] = round(existing.get('ortg', 0) - existing.get('drtg', 0), 1)
         
         # Recalculate percentages
         fga = existing.get('fga', 0)

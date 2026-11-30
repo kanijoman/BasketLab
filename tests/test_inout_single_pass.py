@@ -98,17 +98,18 @@ class TestTheWorkIsDoneOnce:
         repo.get_players_in_out_stats(corpus.FEB_COLLECTION, ["P1", "P2", "Q1"])
         assert len(reads) == 1
 
-    def test_the_analyzer_of_a_game_is_built_once_and_shared_by_its_players(self, monkeypatch):
-        import src.database.playbyplay_analyzer as module
+    def test_the_onoff_of_a_game_is_built_once_and_shared_by_its_players(self, monkeypatch):
+        """#1215: what each game costs is ``game_onoff`` (the replay with the engine); two games and three players build it twice, not six times."""
+        import src.pbp.onoff_stats as module
 
         built = []
+        real = module.game_onoff
 
-        class Counting(module.PlayByPlayAnalyzer):
-            def __init__(self, *a, **k):
-                built.append(1)
-                super().__init__(*a, **k)
+        def counting(*a, **k):
+            built.append(1)
+            return real(*a, **k)
 
-        monkeypatch.setattr(module, "PlayByPlayAnalyzer", Counting)
+        monkeypatch.setattr(module, "game_onoff", counting)
         repo_for([corpus.feb_game(), corpus.feb_game()], corpus.FEB_COLLECTION, corpus.FEB_PLAYER_DOC).get_players_in_out_stats(corpus.FEB_COLLECTION, ["P1", "P2", "Q1"])
         assert len(built) == 2                                                                 # two games, three players: not six
         built.clear()

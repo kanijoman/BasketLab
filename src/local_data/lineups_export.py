@@ -11,6 +11,7 @@ import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from src.database.repository_lineup import LINEUP_FBCYL_PROJECTION, LINEUP_FEB_PROJECTION
 from src.local_data.payload_format import FORMAT
 from src.utils.collection_utils import is_fbcyl
 from src.utils.time_utils import fbcyl_game_instant
@@ -19,9 +20,8 @@ SIZES = (2, 3, 4, 5)
 # ``[game, minutes, segments, possessions, ortg, drtg, orb_pct, ...counters]``: ``game`` is the index in the team's ``games``; the three ratios are the game's own (ORtg and DRtg
 # use the possessions before rounding, ORB% the opponent's rebounds) and the rest are the counters the browser sums (``opp_drb`` too: the ORB% of several games is over the sums, #691)
 COLUMNS = ("game", "minutes", "segments", "possessions", "ortg", "drtg", "orb_pct", "points_for", "points_against", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta",
-           "orb", "opp_drb", "drb", "ast", "stl", "blk", "tov", "pf")
-_FEB_PROJECTION = {"PLAYBYPLAY": 1, "HEADER": 1, "BOXSCORE.TEAM.id": 1, "BOXSCORE.TEAM.PLAYER.id": 1}
-_FBCYL_PROJECTION = {"moves": 1, "stats.teams": 1, "stats.time": 1}
+           "orb", "opp_drb", "drb", "ast", "stl", "blk", "tov", "pf", "opp_possessions")        # the rival's possessions, appended (#1215): DRtg over them
+_FEB_PROJECTION, _FBCYL_PROJECTION = LINEUP_FEB_PROJECTION, LINEUP_FBCYL_PROJECTION          # the service's (#1215: one definition)
 
 
 def game_at(raw: Any, fbcyl: bool) -> Optional[str]:
@@ -51,14 +51,13 @@ def _team(handler: Any, name: str, team_id: str, team_name: str, fbcyl: bool) ->
     for index, game in enumerate(games):
         raw = (game.get("stats") or {}).get("time") if fbcyl else (game.get("HEADER") or {}).get("starttime")
         listed.append({"date": repository.iter_game_date(game, fbcyl), "at": game_at(raw, fbcyl)})
-        for size in SIZES:
-            try:
-                found = [(key, stats) for key, stats, _ in repository.iter_game_lineups(game, team_id, size, fbcyl)]
-            except Exception as error:                                                          # as the service: a game with an incomplete play-by-play is skipped
-                print(f"Error processing game for lineup export: {error}")
-                continue
-            for key, stats in found:
-                sizes[size].setdefault(key, []).append(_row(index, stats))
+        try:
+            found = list(repository.iter_game_lineup_sizes(game, team_id, SIZES, fbcyl))          # one replay of the game for every size (#1215)
+        except Exception as error:                                                              # as the service: a game with an incomplete play-by-play is skipped
+            print(f"Error processing game for lineup export: {error}")
+            continue
+        for size, key, stats, _ in found:
+            sizes[size].setdefault(key, []).append(_row(index, stats))
     ids = sorted({player for table in sizes.values() for key in table for player in key}, key=str)
     names = repository._bulk_load_player_names(name, ids, fbcyl)
     return {

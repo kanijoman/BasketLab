@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from src.database.inout_calculator import InOutStatsCalculator
+from src.pbp.onoff_stats import game_onoff
 from src.pbp.playbyplay_core import PlayByPlayAnalyzer
 
 SAMPLE = Path(__file__).resolve().parents[1] / "src/JSON_samples/fbcyl_game.json"
@@ -50,13 +50,11 @@ def players_with_box(game):
 
 
 def test_the_plus_minus_on_court_matches_the_box_of_every_player_regression(game):
-    """Before #378: 2 of the 23 players exact, mean error 2.5 points (whole-minute substitutions)."""
-    analyzer = PlayByPlayAnalyzer(game, is_fbcyl=True)
-    calc = InOutStatsCalculator(analyzer)
+    """Before #378: 2 of the 23 players exact, mean error 2.5 points (whole-minute substitutions). Since #1215 the IN/OUT is ``game_onoff`` (the court model of the engine)."""
+    onoff = game_onoff(game, True)
     wrong = []
-    for team, p, final in players_with_box(game):
-        license_id = analyzer._fbcyl_actor_to_license[p["actorId"]]
-        on = calc.calculate_in_out_stats(license_id, str(team["teamIdIntern"]))["in"]
+    for _team, p, final in players_with_box(game):
+        on = onoff.players[str(p["actorId"])]["on"]
         if on["points_for"] - on["points_against"] != box_plus_minus(p, final):
             wrong.append((p["name"], on["points_for"] - on["points_against"], box_plus_minus(p, final)))
     assert wrong == []
