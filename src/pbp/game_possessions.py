@@ -154,19 +154,16 @@ def team_game_possessions(game_doc: Dict[str, Any]) -> Optional[Dict[str, Dict[s
 def game_pace(game_doc: Dict[str, Any], minutes: Optional[float] = None) -> Optional[float]:
     """The pace of a game, the one definition (#1174): the mean possessions of both teams as ``DERIVED`` stores them (the tracker's, or the box estimate in a game that is
     not reliable) per 40 minutes PLAYED, overtime included (``minutes``, by default the ones of the game: its regulation and 5 per overtime). The web reads the same from the
-    rows of the season pipelines (``gameLog.gamePace``). The stored ``DERIVED`` is read when the game has it (what the pipelines read; a projected game may lack the box
-    totals the estimate needs); else it is worked out. None when the game cannot be read."""
+    rows of the season pipelines (``gameLog.gamePace``). The stored ``DERIVED`` is read when the game has it; a game without it is the estimate of its box totals, as the
+    pipelines read it. None when the game cannot be read."""
     view = game_teams(game_doc)
     if view is None:
         return None
     stored = [team.get("possessions") for team in ((game_doc.get("DERIVED") or {}).get("TEAM") or [])]
     if len(stored) == 2 and all(isinstance(p, (int, float)) for p in stored):
         possessions = sum(stored) / 2
-    else:
-        teams = team_game_possessions(game_doc)
-        if not teams:
-            return None
-        possessions = sum(t["possessions"] for t in teams.values()) / len(teams)
+    else:              # a game stored without ``DERIVED`` yet: the box estimate, as the pipelines read it (``possession_expr``), not the tracker (review of #1221)
+        possessions = sum(estimate_possessions(_int(t.get("p2a")) + _int(t.get("p3a")), _int(t.get("ro")), _int(t.get("to")), _int(t.get("p1a"))) for t in view[2]) / 2
     if minutes is None:
         is_fbcyl = view[0]
         periods = [e.period for e in game_events(game_doc, is_fbcyl)]

@@ -42,8 +42,11 @@ def _real_feb(overtime=False):
     return game
 
 
-def test_the_pace_of_a_feb_game_is_the_one_the_web_reads_from_its_rows():
-    game = _real_feb()
+@pytest.mark.parametrize("stored", [True, False], ids=["with DERIVED", "without DERIVED"])
+def test_the_pace_of_a_feb_game_is_the_one_the_web_reads_from_its_rows(stored):
+    """With ``DERIVED`` both read its possessions; a game stored without it yet (before ``run_backfill_derived``) is the box estimate for the pipelines, and so for
+    ``game_pace`` (review of #1221: the tracker's count of a reliable game is not what the rows say)."""
+    game = _real_feb() if stored else json.loads(gzip.decompress((FIXTURES / "onoff" / "feb_2536901.json.gz").read_bytes()))
     rows = _feb_rows(copy.deepcopy(game))
     assert len(rows) == 2
     for row in rows:
