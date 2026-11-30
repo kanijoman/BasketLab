@@ -224,10 +224,12 @@ class TestLineupAnalysisRepository(unittest.TestCase):
         # Ratings should remain at 0 or not be calculated
         self.assertEqual(existing['possessions'], 0)
     
-    @patch('src.database.lineup_stats_calculator.LineupStatsCalculator')
-    @patch('src.database.lineup_extractor.LineupExtractor')
-    @patch('src.database.playbyplay_analyzer.PlayByPlayAnalyzer')
-    def test_get_lineup_analysis_filters_by_min_time_and_games(self, mock_analyzer, mock_extractor, mock_calc):
+    def _games_with_one_lineup(self, stats):
+        """Every game yields the same five with ``stats``: the replay of a game (``iter_game_lineup_sizes``, #1215) is the boundary of the filter under test."""
+        key = frozenset(['P1', 'P2', 'P3', 'P4', 'P5'])
+        self.repo.iter_game_lineup_sizes = Mock(side_effect=lambda game, team, sizes, fbcyl: iter([(5, key, dict(stats), game['_id'])]))
+
+    def test_get_lineup_analysis_filters_by_min_time_and_games(self):
         """Test that lineups are filtered by minimum time and games played."""
         # Mock repository method dependencies
         self.repo.get_games_for_team = Mock(return_value=[
@@ -237,18 +239,7 @@ class TestLineupAnalysisRepository(unittest.TestCase):
             {'_id': 'game4', 'HEADER': {'starttime': '2024-01-04 - 18:00'}},
             {'_id': 'game5', 'HEADER': {'starttime': '2024-01-05 - 18:00'}},
         ])
-        
-        # Mock extractor to return lineup combinations
-        mock_extractor_instance = Mock()
-        mock_extractor.return_value = mock_extractor_instance
-        mock_extractor_instance.get_lineup_combinations.return_value = {
-            frozenset(['P1', 'P2', 'P3', 'P4', 'P5']): 180  # 3 minutes in this game
-        }
-        
-        # Mock calculator to return stats
-        mock_calc_instance = Mock()
-        mock_calc.return_value = mock_calc_instance
-        mock_calc_instance.calculate_lineup_stats_single_game.return_value = {
+        self._games_with_one_lineup({
             'minutes': 3.0,
             'games_played': 1,
             'segments_count': 2,
@@ -262,8 +253,8 @@ class TestLineupAnalysisRepository(unittest.TestCase):
             'fgm': 0, 'fga': 0, 'fg3m': 0, 'fg3a': 0,
             'ftm': 0, 'fta': 0, 'orb': 0, 'drb': 0, 'trb': 0,
             'ast': 0, 'stl': 0, 'blk': 0, 'tov': 0, 'pf': 0
-        }
-        
+        })
+
         # Mock _get_player_names_for_lineup
         self.repo._get_player_names_for_lineup = Mock(return_value=(
             ['Player1', 'Player2', 'Player3', 'Player4', 'Player5'],
@@ -282,10 +273,7 @@ class TestLineupAnalysisRepository(unittest.TestCase):
         # Should PASS filter (min 15 minutes, 5 games)
         self.assertGreater(len(result), 0)
     
-    @patch('src.database.lineup_stats_calculator.LineupStatsCalculator')
-    @patch('src.database.lineup_extractor.LineupExtractor')
-    @patch('src.database.playbyplay_analyzer.PlayByPlayAnalyzer')
-    def test_get_lineup_analysis_excludes_insufficient_data(self, mock_analyzer, mock_extractor, mock_calc):
+    def test_get_lineup_analysis_excludes_insufficient_data(self):
         """Test that lineups with insufficient time/games are excluded."""
         # Mock only 3 games (below 5 minimum)
         self.repo.get_games_for_team = Mock(return_value=[
@@ -293,16 +281,7 @@ class TestLineupAnalysisRepository(unittest.TestCase):
             {'_id': 'game2', 'HEADER': {'starttime': '2024-01-02 - 18:00'}},
             {'_id': 'game3', 'HEADER': {'starttime': '2024-01-03 - 18:00'}},
         ])
-        
-        mock_extractor_instance = Mock()
-        mock_extractor.return_value = mock_extractor_instance
-        mock_extractor_instance.get_lineup_combinations.return_value = {
-            frozenset(['P1', 'P2', 'P3', 'P4', 'P5']): 300  # 5 minutes per game
-        }
-        
-        mock_calc_instance = Mock()
-        mock_calc.return_value = mock_calc_instance
-        mock_calc_instance.calculate_lineup_stats_single_game.return_value = {
+        self._games_with_one_lineup({
             'minutes': 5.0,
             'games_played': 1,
             'segments_count': 2,
@@ -316,8 +295,8 @@ class TestLineupAnalysisRepository(unittest.TestCase):
             'fgm': 0, 'fga': 0, 'fg3m': 0, 'fg3a': 0,
             'ftm': 0, 'fta': 0, 'orb': 0, 'drb': 0, 'trb': 0,
             'ast': 0, 'stl': 0, 'blk': 0, 'tov': 0, 'pf': 0
-        }
-        
+        })
+
         self.repo._get_player_names_for_lineup = Mock(return_value=(
             ['P1', 'P2', 'P3', 'P4', 'P5'],
             [None, None, None, None, None]

@@ -15,6 +15,7 @@ from itertools import combinations as subsets
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from src.live_core.events import Event
+from src.live_core.four_factors import FT_POSSESSION_COST
 from src.live_core.state import LiveGame
 
 from .game_events import game_events
@@ -210,3 +211,28 @@ def inout_blocks(onoff: OnOff, player_id: str, team_id: str) -> Dict[str, Dict[s
         out["minutes"] = bucket["seconds"] / 60.0
         return out
     return {"in": block(on), "out": block(off)}
+
+
+def _rate(part: float, whole: float, scale: float = 100.0, digits: int = 1) -> float:
+    return round(part / whole * scale, digits) if whole > 0 else 0.0
+
+
+def lineup_row(bucket: Dict[str, int]) -> Dict[str, Any]:
+    """The figures of a combination in one game as the lineups publish them: the counters, the minutes, the possessions of each side and the ratios (ORtg over the own
+    possessions, DRtg over the rival's, #1215; the Four Factors of ``config/formulas.json``)."""
+    fgm, fga = bucket["fgm_2"] + bucket["fgm_3"], bucket["fga_2"] + bucket["fga_3"]
+    ortg, drtg = _rate(bucket["points_for"], bucket["possessions"]), _rate(bucket["points_against"], bucket["opp_possessions"])
+    return {
+        "points_for": bucket["points_for"], "points_against": bucket["points_against"], "plus_minus": bucket["points_for"] - bucket["points_against"],
+        "possessions": bucket["possessions"], "opp_possessions": bucket["opp_possessions"], "ortg": ortg, "drtg": drtg, "net_rating": round(ortg - drtg, 1),
+        "efg_pct": _rate(fgm + 0.5 * bucket["fgm_3"], fga), "tov_pct": _rate(bucket["tov"], fga + FT_POSSESSION_COST * bucket["fta"] + bucket["tov"]),
+        "orb_pct": _rate(bucket["orb"], bucket["orb"] + bucket["opp_drb"]), "ftr": _rate(bucket["fta"], fga, 1.0, 2),
+        "fgm": fgm, "fga": fga, "fg3m": bucket["fgm_3"], "fg3a": bucket["fga_3"], "ftm": bucket["ftm"], "fta": bucket["fta"], "orb": bucket["orb"], "opp_drb": bucket["opp_drb"],
+        "drb": bucket["drb"], "trb": bucket["orb"] + bucket["drb"], "ast": bucket["ast"], "stl": bucket["stl"], "blk": bucket["blk"], "tov": bucket["tov"], "pf": bucket["pf"],
+        "minutes": round(bucket["seconds"] / 60.0, 1), "games_played": 1, "segments_count": bucket.get("segments", 0),
+    }
+
+
+def fbcyl_licences(game: Dict[str, Any]) -> Dict[str, str]:
+    """``actorId`` -> ``licenseId`` of the moves of an FBCYL game: the actor changes from game to game, the licence is the player's (the key of the lineups)."""
+    return {str(m["actorId"]): str(m["licenseId"]) for m in game.get("moves") or [] if m.get("actorId") is not None and m.get("licenseId")}

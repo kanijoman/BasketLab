@@ -184,23 +184,23 @@ class LineupRepositoryMixin:
         The loop of ``get_lineup_analysis``, apart so that the local-first publication (#686) reads the same games the same way. A game that fails midway raises from here,
         where the caller decides what to do with it.
         """
-        from .playbyplay_analyzer import PlayByPlayAnalyzer
-        from .lineup_extractor import LineupExtractor
-        from .lineup_stats_calculator import LineupStatsCalculator
+        for _, lineup_key, stats, game_date in self.iter_game_lineup_sizes(game, team_id, (combination_size,), is_fbcyl):
+            yield lineup_key, stats, game_date
+
+    def iter_game_lineup_sizes(self, game: Dict, team_id: str, sizes, is_fbcyl: bool):
+        """Yield ``(size, lineup_key, stats, date)`` for every size of ``sizes`` with ONE replay of the game (#1215: ``src.pbp.onoff_stats.game_onoff``, the court model and the
+        box of the live engine and the possessions of the tracker). FBCYL keys a player by the licence that lasts from game to game, not by the actor of this game."""
+        from src.pbp.onoff_stats import fbcyl_licences, game_onoff, lineup_row
 
         game_date = self.iter_game_date(game, is_fbcyl)
-
-        analyzer = PlayByPlayAnalyzer(game, is_fbcyl)
-        extractor = LineupExtractor(analyzer)
-        calculator = LineupStatsCalculator(analyzer)
-
-        # FBCYL: moves use teamIdIntern, but team_id is teamIdExtern — resolve
-        effective_team_id = self._resolve_fbcyl_team_id(game, team_id) if is_fbcyl else team_id
-
-        # Get all lineup combinations for this game (NO minimum threshold per game)
-        lineup_times = extractor.get_lineup_combinations(effective_team_id, combination_size, min_seconds=0)
-        for lineup_key in lineup_times:
-            yield lineup_key, calculator.calculate_lineup_stats_single_game(analyzer, extractor, effective_team_id, lineup_key), game_date
+        effective_team_id = str(self._resolve_fbcyl_team_id(game, team_id) if is_fbcyl else team_id)       # FBCYL: the moves use teamIdIntern
+        onoff = game_onoff(game, is_fbcyl)
+        if onoff is None or effective_team_id not in onoff.team_ids:
+            return
+        rename = fbcyl_licences(game) if is_fbcyl else {}
+        for size in sizes:
+            for combo, bucket in onoff.combinations(effective_team_id, size).items():
+                yield size, frozenset(rename.get(pid, pid) for pid in combo), lineup_row(bucket), game_date
 
     def _parse_fbcyl_date(self, raw_time: str) -> str:
         """The ISO day of a FBCYL ``stats.time`` (``Oct 3, 2026, 6:30:00 PM`` or the older ``Oct 4, 2025 7:00:00 PM``); ``''`` if it cannot be read (#681)."""
@@ -248,6 +248,7 @@ class LineupRepositoryMixin:
         new_minutes = new_stats.get('minutes', 0)
         existing['minutes'] = old_minutes + new_minutes
         existing['possessions'] = existing.get('possessions', 0) + new_stats.get('possessions', 0)
+        existing['opp_possessions'] = existing.get('opp_possessions', 0) + new_stats.get('opp_possessions', 0)
         existing['games_played'] = existing.get('games_played', 0) + new_stats.get('games_played', 0)
         existing['segments_count'] = existing.get('segments_count', 0) + new_stats.get('segments_count', 0)
         
@@ -261,9 +262,10 @@ class LineupRepositoryMixin:
         existing['plus_minus'] = existing['points_for'] - existing['points_against']
         
         possessions = existing['possessions']
+        opp_possessions = existing['opp_possessions'] or possessions           # #1215: the defence over the rival's possessions (a row without them: the own ones)
         if possessions > 0:
             existing['ortg'] = round((existing['points_for'] / possessions) * 100, 1)
-            existing['drtg'] = round((existing['points_against'] / possessions) * 100, 1)
+            existing['drtg'] = round((existing['points_against'] / opp_possessions) * 100, 1)
             existing['net_rating'] = round(existing['ortg'] - existing['drtg'], 1)
         
         # Recalculate percentages

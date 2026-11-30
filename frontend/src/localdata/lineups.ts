@@ -56,6 +56,7 @@ function gameStats(game: Counters): Counters {
   const denominator = fga + 0.44 * fta + tov
   return {
     ...game,
+    opp_possessions: game.opp_possessions ?? 0,          // a publication from before #1215 has no column: DRtg falls back to the own possessions, as the service does
     plus_minus: game.points_for - game.points_against,
     net_rating: pyRound(game.ortg - game.drtg, 1),
     efg_pct: fga > 0 ? pyRound(((fgm + 0.5 * fg3m) / fga) * 100, 1) : 0,
@@ -66,7 +67,7 @@ function gameStats(game: Counters): Counters {
 }
 
 /** The fields of a lineup of the API, in the order the calculator writes them. */
-const FIELDS = ['points_for', 'points_against', 'plus_minus', 'possessions', 'ortg', 'drtg', 'net_rating', 'efg_pct', 'tov_pct', 'orb_pct', 'ftr', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta',
+const FIELDS = ['points_for', 'points_against', 'plus_minus', 'possessions', 'opp_possessions', 'ortg', 'drtg', 'net_rating', 'efg_pct', 'tov_pct', 'orb_pct', 'ftr', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta',
   'orb', 'opp_drb', 'drb', 'trb', 'ast', 'stl', 'blk', 'tov', 'pf', 'minutes', 'games_played', 'segments_count', 'avg_minutes_per_game'] as const
 
 const pick = (stats: Counters): Counters => Object.fromEntries(FIELDS.map(field => [field, stats[field]]))
@@ -76,6 +77,7 @@ function merged(games: Counters[]): Counters {
   const total: Counters = { ...gameStats(games[0]), games_played: 1, segments_count: games[0].segments, avg_minutes_per_game: games[0].minutes }
   for (const game of games.slice(1)) {
     for (const name of [...COUNTERS, 'minutes', 'possessions']) total[name] += game[name]
+    total.opp_possessions += game.opp_possessions ?? 0
     total.games_played += 1
     total.segments_count += game.segments
   }
@@ -85,7 +87,7 @@ function merged(games: Counters[]): Counters {
   total.plus_minus = total.points_for - total.points_against
   if (total.possessions > 0) {
     total.ortg = pyRound((total.points_for / total.possessions) * 100, 1)
-    total.drtg = pyRound((total.points_against / total.possessions) * 100, 1)
+    total.drtg = pyRound((total.points_against / (total.opp_possessions || total.possessions)) * 100, 1)        // over the rival's possessions (#1215)
     total.net_rating = pyRound(total.ortg - total.drtg, 1)
   }
   if (total.fga > 0) {
