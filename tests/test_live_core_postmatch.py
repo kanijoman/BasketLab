@@ -190,3 +190,23 @@ def test_each_period_of_the_report_carries_its_pace(report):
     assert all(text.startswith("Ritmo: ") and "posesiones por 40 min" in text for text in paces)
     assert "antes" not in paces[0] and "antes" in paces[1]          # the first quarter has nothing before it
     assert all(p["pace"]["per40"] > 0 for p in report["match"]["periods"])
+
+
+def _fouls_of_the_first_quarter_then_more():
+    from tests.builders import OWN, RIVAL, Match
+    match = Match().lineup(OWN, ["a", "b", "c", "d", "e"]).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"])
+    for at, who in ((100, "a"), (200, "a"), (300, "b"), (400, "b"), (500, "b")):
+        match.foul(OWN, who, at)                    # 5 team fouls in the 1st quarter: a with 2 and b with 3
+    match.period_end(1).period_end(2)
+    for at in (1300, 1400):
+        match.foul(OWN, "a", at)                   # a has 4 at the end of the game, 2 in the 1st quarter
+    match.period_end(3).score(OWN, 2, 1900).period_end(4)
+    return match.document()
+
+
+def test_the_fouls_of_a_period_are_the_ones_of_that_period_not_of_the_end_of_the_game_regression():
+    """2536901 (feedback 0.8.0, #1212): the report named, in the 1st quarter, the fouls the player had at the end of the game."""
+    from tests.builders import OWN
+    periods = {p["period"]: p for p in build_report(_fouls_of_the_first_quarter_then_more(), OWN)["match"]["periods"]}
+    text = " ".join(periods[1]["keys"])
+    assert "b (3)" in text and "a (2)" in text and "a (4)" not in text, periods[1]["keys"]

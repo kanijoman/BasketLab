@@ -1,6 +1,6 @@
 """Player foul alerts. A player is eliminated with 5 fouls, so warnings fire early
 enough to act: threshold = min(period + 1, 3); 4 fouls is critical; the 5th foul
-is never alerted (it is already a fact)."""
+is a warning that she is out (#1211, feedback 0.8.0: the staff wants to be told)."""
 
 import pytest
 
@@ -31,10 +31,24 @@ def test_four_fouls_is_critical_in_any_period(period):
     assert alert is not None and alert.severity == "critical"
 
 
-@pytest.mark.parametrize("pf", [5, 6])
-def test_fifth_foul_is_never_alerted(pf):
-    assert evaluate_player_fouls("p1", "Ana", pf, 4) is None
-    assert evaluate_player_fouls("p1", "Ana", pf, 1) is None
+@pytest.mark.parametrize("period", [1, 2, 3, 4, 5])
+def test_the_fifth_foul_is_a_warning_that_she_is_out_regression(period):
+    """2536901 (feedback 0.8.0, #1211): S. De la Fuente got her 3rd and 4th foul alerts but nothing at the 5th."""
+    alert = evaluate_player_fouls("p1", "Ana", 5, period)
+    assert alert is not None and alert.severity == "warning" and alert.pf == 5
+    assert "eliminada" in alert.message
+
+
+def test_the_fifth_foul_is_said_once_and_a_sixth_count_says_nothing():
+    assert evaluate_player_fouls("p1", "Ana", 5, 4, last_alerted_pf=5) is None
+    assert evaluate_player_fouls("p1", "Ana", 6, 4) is None
+
+
+@pytest.mark.parametrize("pf", [2, 3])
+def test_the_message_counts_the_fouls_of_the_game_not_of_the_period(pf):
+    """The count is the personal fouls of the whole game: «3 faltas personales en el periodo 4» was wrong (#1211)."""
+    alert = evaluate_player_fouls("p1", "Ana", pf, 1 if pf == 2 else 4, early_notice=True)
+    assert f"{pf} faltas personales" in alert.message and "en el periodo" not in alert.message
 
 
 def test_no_repeat_for_the_same_foul_count():
@@ -78,3 +92,22 @@ def test_an_own_player_with_two_fouls_in_the_first_quarter_gets_a_warning_before
     assert alert.severity == "warning" and alert.evidence["pf"] == 2      # #929 (2536159, A. Reyes): at least a warning, never info
     m.foul(OWN, "p1", at=420, drawn_by="r1")
     assert [a.evidence["pf"] for a in m.evaluate() if a.id == "foul_trouble"] == [3]       # each count is new: the 3rd one is said as before
+
+
+def _five_fouls(at_fifth):
+    from tests.builders import OWN, RIVAL, Match
+    match = Match().lineup(OWN, ["a", "b", "c", "d", "e"]).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"])
+    for t in (100, 200, 300, 400):
+        match.foul(OWN, "a", t)
+    return match, match.foul(OWN, "a", at_fifth)
+
+
+def test_a_real_match_with_five_fouls_of_one_player_alerts_the_fifth():
+    match, _ = _five_fouls(500)
+    fifth = [a for a in match.evaluate() if a.id == "foul_trouble" and a.evidence["pf"] == 5]
+    assert len(fifth) == 1 and fifth[0].severity == "warning" and fifth[0].key.endswith(":5")
+
+
+def test_the_fifth_foul_in_the_last_seconds_of_the_game_stays_quiet():
+    match, _ = _five_fouls(2390)                  # 10 s before the end of the 4th quarter
+    assert not [a for a in match.evaluate() if a.id == "foul_trouble" and a.evidence["pf"] == 5]

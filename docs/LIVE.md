@@ -457,7 +457,7 @@ Una regla **no se repite por tiempo**: cada cosa nueva es una clave nueva y, si 
 
 #### Detalle de la tabla: Revisión de las reglas actuales
 - **R4** `foul_trouble` · Cambio (sigue):
-  - 3 faltas solo con más de `foul_min_left_s` (6:00) de partido por jugar: **aviso en cualquier parte** (#929: antes info en la 1.ª, por debajo de la 2.ª falta); 4 faltas, crítica siempre.
+  - 3 faltas solo con más de `foul_min_left_s` (6:00) de partido por jugar: **aviso en cualquier parte** (#929: antes info en la 1.ª, por debajo de la 2.ª falta); 4 faltas, crítica siempre; **5 faltas (eliminada): aviso una vez por jugadora propia, «Reorganizar el quinteto»** (#1211, feedback 0.8.0). Los mensajes dicen las faltas del partido, sin «en el periodo».
   - **Ninguna alerta de faltas en los últimos `foul_quiet_last_s` (40 s) del partido** (#403, `rules_fouls.game_end_quiet`; la prórroga cuenta su propio periodo):
   - ni la 3.ª ni la 4.ª propia, ni `rival_foul_trouble`, ni `rival_foul_pair` (apenas queda tiempo para usarlas). No afecta al final de un cuarto.
   - `evaluate_player_fouls(…, seconds_left, min_left_s)`; `clock.game_seconds_left`
@@ -595,7 +595,7 @@ Umbrales **provisionales** en `RuleConfig`.
 - **T1** `timeout_review` · `timeout_review` (`rules_timeout_review.py` + `timeout_review.py`, 23/10/2026) · Texto y propuesta (sigue):
   - la mayor de `timeout_review_window_s` (120 s) y `run_window_s` (150 s)** (#931, 2536159: un 6-0 que el aviso de parcial veía salía «sin motivo claro» porque empezó hace 140 s). info, una vez por tiempo muerto:
   - «Tiempo muerto propio/del rival (2.º cuarto, 3:38, 17-22): <motivo>. Ha ido bien: … Ha ido mal: …» con el **motivo** leído de los `timeout_review_window_s` (120 s) anteriores, sin cruzar el cuarto:
-  - parcial en contra del que lo pide (`timeout_run_net` 6), última posesión del cuarto (≤ `timeout_last_possession_s` 45 s), `timeout_tov_n` (3) pérdidas, `timeout_drought_s` (90 s) sin anotar, jugadores cansados (índice de fatiga),
+  - parcial en contra del que lo pide (`timeout_run_net` 6; sin otra causa, un parcial de `timeout_good_net` (4) ya es el motivo, #1213: el motivo y el «ha ido bien/mal» no se contradicen), última posesión del cuarto (≤ `timeout_last_possession_s` 45 s), `timeout_tov_n` (3) pérdidas, `timeout_drought_s` (90 s) sin anotar, jugadores cansados (índice de fatiga),
   - el rival anota casi todo (`timeout_scoring_n` 3 canastas con ≥ `timeout_scoring_pct` 75 %, #565),
   - el marcador en contra de ≥ `timeout_deficit` (6) en el partido (**nunca las faltas**, propias o rivales: una falta no es el motivo de un tiempo muerto, #563),
   - o «sin motivo claro: descanso o preparar una jugada»;
@@ -1028,6 +1028,7 @@ Estado, faltas por jugador, totales de equipo (tiros, ORB/DRB, pérdidas, robos,
   - Los botones se desactivan con una conexión en marcha (el motor es de un solo hilo).
   - Los plugins nuevos entran en el APK con el siguiente release del viernes (`cap sync` en el workflow).
 - **El informe por cuartos (#419)**: cada cuarto de `build_report` lleva su `pace` y `pace_text` (la misma línea de ritmo) y sus claves se miden dentro del cuarto, como el resumen.
+  - Las faltas de las claves son las de **ese momento**, no las del final del partido (#1212): `rules_summary._foul_trouble` resta del recuento las de los periodos posteriores (`pf_by_period`).
 
 ### El paquete debe ser el del partido (#417)
 - **El paquete debe ser el del partido (#417)** (`LiveSession.package_match`, `ui/PackageMismatch.tsx`): cada salida de `update`/`replay` lleva `package_match: {ok, expected, found}` con los ids de equipo del paquete (propio y rival) y los de la cabecera del documento de FEB.
