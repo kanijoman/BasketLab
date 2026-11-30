@@ -42,9 +42,12 @@ def enrich_stat_block(block: Dict) -> Dict:
     fgm = fg2m + fg3m
     opp_fga = opp_fg2a + opp_fg3a
 
-    # Possessions
-    poss     = estimate_possessions(fga, orb, tov, fta) if (fga + fta + tov) > 0 else 0
-    opp_poss = estimate_possessions(opp_fga, opp_orb, opp_tov, opp_fta_) if (opp_fga + opp_fta_ + opp_tov) > 0 else 0
+    # Possessions: the exact ones of the tracker when the block carries them (#1215), else the estimate of the box
+    if "opp_possessions" in block:
+        poss, opp_poss = _s("possessions"), _s("opp_possessions")
+    else:
+        poss     = estimate_possessions(fga, orb, tov, fta) if (fga + fta + tov) > 0 else 0
+        opp_poss = estimate_possessions(opp_fga, opp_orb, opp_tov, opp_fta_) if (opp_fga + opp_fta_ + opp_tov) > 0 else 0
 
     def _pct(a, b): return round(a / b * 100, 2) if b > 0 else 0.0
 

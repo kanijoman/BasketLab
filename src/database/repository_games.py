@@ -15,16 +15,16 @@ from utils.collection_utils import is_fbcyl as _is_fbcyl
 # ---------------------------------------------------------------------------
 # Field projections for play-by-play queries
 # ---------------------------------------------------------------------------
-# Only fetch the fields actually consumed by PlayByPlayAnalyzer and
-# InOutStatsCalculator. This avoids loading large BOXSCORE totals, shot-chart
-# data, etc. into memory and is the primary defence against OOM errors when
-# processing a full season of games.
+# Only fetch the fields the IN/OUT replay consumes (``src.pbp.onoff_stats``, #1215). This avoids loading large BOXSCORE totals, shot-chart
+# data, etc. into memory and is the primary defence against OOM errors when processing a full season of games.
 
 _FEB_PBP_PROJECTION: Dict = {
-    "HEADER.TEAM": 1,           # team ID mapping (PlayByPlayAnalyzer._get_team_mapping)
+    "HEADER.TEAM": 1,           # team ID mapping
+    "HEADER.PERIODS": 1,        # the regulation of the game (``pbp.period_scheme``: NCAA men's two halves)
     "BOXSCORE.TEAM.id": 1,      # team ID lookup
     "BOXSCORE.TEAM.PLAYER.id": 1,   # player identity
     "BOXSCORE.TEAM.PLAYER.min": 1,  # minutes played check
+    "BOXSCORE.TEAM.PLAYER.inn": 1,  # the starters (#1215: without it a lost entry would start the game)
     "PLAYBYPLAY.LINES": 1,      # play-by-play actions (core of analysis)
 }
 
@@ -167,7 +167,7 @@ class GamesRepositoryMixin:
         Returns a pymongo cursor (not a materialised list) so callers can
         iterate one document at a time without loading the full result set into
         memory.  Each document is projected to only the fields required by
-        PlayByPlayAnalyzer and InOutStatsCalculator (see _FEB_PBP_PROJECTION /
+        the IN/OUT replay (see _FEB_PBP_PROJECTION /
         _FBCYL_PBP_PROJECTION).
 
         Args:

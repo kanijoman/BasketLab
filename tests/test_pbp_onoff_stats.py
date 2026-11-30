@@ -94,3 +94,15 @@ def test_the_result_is_the_same_on_a_second_pass():
     game = _load("onoff/feb_2536901.json.gz")
     first, second = game_onoff(game, False), game_onoff(game, False)
     assert first.fives == second.fives and first.players == second.players
+
+
+def test_the_team_box_of_the_replay_is_the_official_one():
+    """What the fives and the ON/OFF add up to is the box score of FEB for every counter the engine reads as the box does: the shots, points, turnovers, assists, steals,
+    blocks and the fouls (every foul of a player, as the ``pf`` column counts them, not only the team fouls of the bonus)."""
+    game = _load("onoff/feb_2536901.json.gz")
+    onoff = game_onoff(game, False)
+    names = {"fga_2": "p2a", "fgm_2": "p2m", "fga_3": "p3a", "fgm_3": "p3m", "fta": "p1a", "ftm": "p1m", "points_for": "pts", "tov": "to", "ast": "assist", "stl": "st",
+             "blk": "bs", "pf": "pf"}
+    for team in game["BOXSCORE"]["TEAM"]:
+        ours = onoff.team_totals[str(team["id"])]
+        assert {k: ours[k] for k in names} == {k: int(team["TOTAL"][v]) for k, v in names.items()}

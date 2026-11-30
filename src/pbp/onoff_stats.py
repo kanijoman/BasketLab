@@ -143,7 +143,9 @@ def _side(before: Dict[str, Any], after: Dict[str, Any], team: str) -> Dict[str,
 
 
 def _state(game: LiveGame) -> Dict[str, Any]:
-    return {"stats": {t: dict(team.stats) for t, team in game.teams.items()}, "fouls": {t: team.fouls_game for t, team in game.teams.items()}, "score": dict(game.score)}
+    # the fouls as the box counts them: every foul of a player (``pf`` of each player), not only the team fouls of the bonus (``fouls_game``)
+    fouls = {t: sum(p.pf for p in game.players.values() if p.team_id == t) for t in game.teams}
+    return {"stats": {t: dict(team.stats) for t, team in game.teams.items()}, "fouls": fouls, "score": dict(game.score)}
 
 
 def _apply(replay: _Replay, event: Event) -> None:
@@ -194,3 +196,17 @@ def _credit_possessions(replay: _Replay, possessions: Iterable[Any], order: List
         other = next(t for t in replay.team_ids if t != possession.team_id)
         replay.credit(possession.team_id, {"possessions": 1}, where)
         replay.credit(other, {"opp_possessions": 1}, where)
+
+
+def inout_blocks(onoff: OnOff, player_id: str, team_id: str) -> Dict[str, Dict[str, float]]:
+    """``{"in", "out"}`` of a player in the counters of the IN/OUT (``database/pbp_stat_counters`` names, ``minutes``, ``possessions`` and ``opp_possessions``). A player of the
+    team who never appeared in the moves was OFF the whole game."""
+    player = onoff.players.get(str(player_id))
+    on = player["on"] if player else empty()
+    off = player["off"] if player else onoff.team_totals.get(str(team_id), empty())
+
+    def block(bucket: Dict[str, int]) -> Dict[str, float]:
+        out: Dict[str, float] = {k: v for k, v in bucket.items() if k != "seconds"}
+        out["minutes"] = bucket["seconds"] / 60.0
+        return out
+    return {"in": block(on), "out": block(off)}

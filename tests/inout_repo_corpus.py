@@ -37,22 +37,25 @@ def _line(quarter: str, time: str, team: str, player: str | None, text: str, act
 
 
 def feb_game(minutes: Dict[str, Any] | None = None, team_b_players: bool = True) -> Dict[str, Any]:
-    """A small FEB game: player P1 of team A enters at 10:00 of the first quarter and leaves at 05:00; lines are stored newest first."""
+    """A small FEB game in the format of the real feed (``action`` codes and texts as FEB writes them, line numbers): player P1 of team A enters at 10:00 of the first quarter
+    and leaves at 05:00; lines are stored newest first. #1215: the lines had no ``action`` and the engine's parser, which reads it as FEB writes it, did not see the entries."""
     minutes = minutes or {}
     chrono = [
-        _line("1", "10:00", "A", "P1", "Entra a pista"),
-        _line("1", "09:50", "A", "P1", "Tiro de 2 anotado", "shoot"),
-        _line("1", "09:40", "B", "Q1", "Tiro de 3 fallado", "shoot"),
-        _line("1", "09:39", "A", "P2", "Rebote defensivo", "rebound"),
-        _line("1", "09:20", "A", "P1", "Pérdida de balón", "turnover"),
-        _line("1", "09:00", "B", "Q1", "Tiro de 2 anotado", "shoot"),
-        _line("1", "08:30", "A", "P2", "Tiro de 3 fallado", "shoot"),
-        _line("1", "08:29", "A", "P2", "Rebote ofensivo", "rebound"),
-        _line("1", "05:00", "A", "P1", "Sale de pista"),
-        _line("1", "04:30", "B", "Q1", "Falta personal", "foul"),
-        _line("1", "04:00", "A", "P2", "Tiro libre anotado", "fthrow"),
-        _line("1", "03:00", "A", "P2", "Asistencia", "assist"),
+        _line("1", "10:00", "A", "P1", "(A) P1: Sustitución (Entra a pista)", "subst"),
+        _line("1", "09:50", "A", "P1", "(A) P1: TIRO DE 2 ANOTADO", "shoot"),
+        _line("1", "09:40", "B", "Q1", "(B) Q1: TIRO DE 3 FALLADO", "shoot"),
+        _line("1", "09:39", "A", "P2", "(A) P2: REBOTE (Rebotes: 1)", "rebound"),
+        _line("1", "09:20", "A", "P1", "(A) P1: PÉRDIDA (Pérdidas: 1)", "lose"),
+        _line("1", "09:00", "B", "Q1", "(B) Q1: TIRO DE 2 ANOTADO", "shoot"),
+        _line("1", "08:30", "A", "P2", "(A) P2: TIRO DE 3 FALLADO", "shoot"),
+        _line("1", "08:29", "A", "P2", "(A) P2: REBOTE (Rebotes: 2)", "rebound"),
+        _line("1", "05:00", "A", "P1", "(A) P1: Sustitución (Sale de pista)", "subst"),
+        _line("1", "04:30", "B", "Q1", "(B) Q1: FALTA Personal (Faltas: 1. Faltas de equipo: 1). Tiros libres: 1", "foul"),
+        _line("1", "04:00", "A", "P2", "(A) P2: TIRO DE 1 ANOTADO", "fthrow"),
+        _line("1", "03:00", "A", "P2", "(A) P2: ASISTENCIA (Asistencias: 1)", "assist"),
     ]
+    for number, line in enumerate(chrono, start=1):
+        line["num"] = str(number)
     return {
         "_id": "feb-1",
         "BOXSCORE": {"TEAM": [

@@ -25,7 +25,7 @@ class InOutRepositoryMixin:
     @staticmethod
     def _empty_in_out_totals() -> Dict:
         totals = empty_stats()
-        totals.update({'minutes': 0, 'games': 0})
+        totals.update({'minutes': 0, 'games': 0, 'possessions': 0, 'opp_possessions': 0})
         return totals
 
     @staticmethod
@@ -45,108 +45,10 @@ class InOutRepositoryMixin:
         except Exception:
             pass
 
-    def get_player_in_out_stats(self, collection_name: str, player_id: str,
-                                 date_filter: Dict = None, debug: bool = False,
-                                 progress_callback=None) -> Dict:
-        """
-        Get IN/OUT statistics for a specific player using play-by-play data.
-
-        Args:
-            collection_name: Name of the collection
-            player_id: Player's ID (idPlayer from JSON)
-            date_filter: Optional MongoDB date filter dict with datetime object
-            progress_callback: Optional callback function(current, total) for progress reporting
-
-        Returns:
-            Dictionary with 'in' and 'out' statistics and metadata
-        """
-        if not self.connection.is_connected():
-            return {}
-
-        try:
-            from .playbyplay_analyzer import PlayByPlayAnalyzer, InOutStatsCalculator
-
-            is_fbcyl = _is_fbcyl(collection_name)
-            # count_documents: no docs loaded
-            total_games = self.count_games_with_playbyplay(collection_name, date_filter)
-            if progress_callback:
-                progress_callback(0, max(total_games, 1))
-
-            # FBCYL: player_id is the UUID (stable across games), while the actorId and the team id of the moves change per game, so both are
-            # looked up in each game. FEB: the player id is stable and so is its team.
-            player_team_id = None
-            if not is_fbcyl:
-                player_team_id = self._find_feb_player_team_id(collection_name, player_id)
-                if not player_team_id:
-                    return {}
-
-            games = self.get_games_with_playbyplay(collection_name, date_filter)     # lazy cursor: one document in memory at a time
-            if progress_callback and total_games > 0:
-                progress_callback(1, total_games)
-
-            total_stats_in, total_stats_out = self._empty_in_out_totals(), self._empty_in_out_totals()
-            games_analyzed = games_participated = 0
-            debug_outputs: List[Dict] = []
-            if progress_callback:
-                progress_callback(0, max(total_games, 1))
-
-            for game_index, game in enumerate(games):
-                if progress_callback:
-                    progress_callback(game_index + 1, max(total_games, 1))
-
-                if is_fbcyl:
-                    identity = find_fbcyl_player(game, player_id)
-                    if identity is None:
-                        continue
-                    pid_for_game, team_id_for_game = identity
-                else:
-                    pid_for_game, team_id_for_game = player_id, player_team_id
-
-                minutes_played = player_minutes_played(game, pid_for_game, is_fbcyl)
-                team_played = team_participated(game, team_id_for_game, is_fbcyl)
-                if minutes_played > 0.0:
-                    games_participated += 1          # the games where the player actually played (min > 0): the denominator of Min/J
-
-                game_stats = {}
-                try:
-                    if not team_played:
-                        if debug:
-                            debug_outputs.append({'game_id': game.get('_id'), 'skipped': True, 'reason': 'team_not_participating',
-                                                  'in': None, 'out': None, 'minutes_played': minutes_played, 'player_id': player_id})
-                        continue
-                    calculator = InOutStatsCalculator(PlayByPlayAnalyzer(game, is_fbcyl=is_fbcyl))
-                    game_stats = calculator.calculate_in_out_stats(pid_for_game, team_id_for_game)
-                    self._add_in_out_game(total_stats_in, game_stats.get('in', {}))
-                    self._add_in_out_game(total_stats_out, game_stats.get('out', {}))
-                    games_analyzed += 1
-                except Exception:
-                    if debug:
-                        import traceback
-                        traceback.print_exc()
-                    continue
-                finally:
-                    if debug and team_played:
-                        debug_outputs.append({
-                            'game_id': game.get('_id'), 'skipped': False,
-                            'in': game_stats.get('in') if isinstance(game_stats, dict) else None,
-                            'out': game_stats.get('out') if isinstance(game_stats, dict) else None,
-                            'minutes_played': minutes_played, 'player_id': player_id})
-
-            total_stats_in['games'] = total_stats_out['games'] = games_participated
-            if debug:
-                self._write_in_out_debug(player_id, debug_outputs)
-
-            return {
-                'in': total_stats_in,
-                'out': total_stats_out,
-                'player_id': player_id,
-                'player_team_id': player_team_id,
-                'games_analyzed': games_analyzed
-            }
-
-        except PyMongoError:
-            return {}
-
+    def get_player_in_out_stats(self, collection_name: str, player_id: str, date_filter: Dict = None, debug: bool = False, progress_callback=None) -> Dict:
+        """IN/OUT statistics of one player: ``{'in', 'out', 'player_id', 'player_team_id', 'games_analyzed'}``, or ``{}`` when the player is not found. The pass for all the
+        players with only this one (#1215: one implementation); ``debug`` and ``progress_callback`` are kept for the callers and no longer used."""
+        return self.get_players_in_out_stats(collection_name, [player_id], date_filter).get(player_id, {})
 
     def get_players_in_out_stats(self, collection_name: str, player_ids: Iterable[str], date_filter: Dict = None) -> Dict[str, Dict]:
         """``{player id: what get_player_in_out_stats gives for him}`` for several players in ONE pass over the games.
@@ -158,7 +60,7 @@ class InOutRepositoryMixin:
         if not self.connection.is_connected():
             return {player_id: {} for player_id in ids}
         try:
-            from .playbyplay_analyzer import PlayByPlayAnalyzer, InOutStatsCalculator
+            from src.pbp.onoff_stats import game_onoff, inout_blocks
 
             is_fbcyl = _is_fbcyl(collection_name)
             runs: Dict[str, Dict] = {}
@@ -171,7 +73,7 @@ class InOutRepositoryMixin:
                 runs[player_id] = {'team': player_team_id, 'in': self._empty_in_out_totals(), 'out': self._empty_in_out_totals(), 'analyzed': 0, 'participated': 0}
             if runs:
                 for game in self.get_games_with_playbyplay(collection_name, date_filter):          # lazy cursor: one document in memory at a time
-                    analyzer, failed = None, False
+                    onoff, failed = None, False
                     for player_id, run in runs.items():
                         if is_fbcyl:
                             identity = find_fbcyl_player(game, player_id)
@@ -185,14 +87,15 @@ class InOutRepositoryMixin:
                         if not team_participated(game, team_id_for_game, is_fbcyl):
                             continue
                         try:
-                            if analyzer is None and not failed:
+                            if onoff is None and not failed:
                                 try:
-                                    analyzer = PlayByPlayAnalyzer(game, is_fbcyl=is_fbcyl)       # once per game, shared by its players
+                                    onoff = game_onoff(game, is_fbcyl)              # once per game, shared by its players (#1215: the court model and the possessions of the engine)
                                 except Exception:
-                                    failed = True                                   # as the query of one player: that game adds nothing
-                            if analyzer is None:
+                                    failed = True                                   # that game adds nothing
+                                failed = failed or onoff is None
+                            if onoff is None:
                                 continue
-                            game_stats = InOutStatsCalculator(analyzer).calculate_in_out_stats(pid_for_game, team_id_for_game)
+                            game_stats = inout_blocks(onoff, str(pid_for_game), str(team_id_for_game))
                             self._add_in_out_game(run['in'], game_stats.get('in', {}))
                             self._add_in_out_game(run['out'], game_stats.get('out', {}))
                             run['analyzed'] += 1
