@@ -16,10 +16,13 @@ def box_estimate(team: str) -> Dict[str, Any]:
 
 
 def game_minutes() -> Dict[str, Any]:
-    """The minutes of the regulation of an FBCYL game: the sum of its four ``stats.periodDurationList`` quarters (a minibasket game has 4 x 8), 40 when the list does not give four real ones
-    (as ``pbp.game_possessions.game_minutes``). Overtimes are not counted here: the pipelines do not read the moves (#1155)."""
+    """The minutes PLAYED in an FBCYL game: its regulation, the sum of its four ``stats.periodDurationList`` quarters (a minibasket game has 4 x 8; 40 when the list does not give four
+    real ones), and 5 per overtime (``stats.period`` past the fourth, #1174), as ``pbp.game_possessions.game_minutes``."""
     quarters = [{"$arrayElemAt": [{"$ifNull": ["$stats.periodDurationList", []]}, n]} for n in range(4)]          # a missing quarter is not > 0
-    return {"$cond": [{"$and": [{"$gt": [q, 0]} for q in quarters]}, {"$add": quarters}, 40]}
+    regulation = {"$cond": [{"$and": [{"$gt": [q, 0]} for q in quarters]}, {"$add": quarters}, 40]}
+    # #1174: the pace is per 40 minutes PLAYED, as FEB's: ``stats.period`` is the last period played, and every one past the fourth is an overtime of 5 minutes
+    overtimes = {"$max": [0, {"$subtract": [{"$ifNull": ["$stats.period", 4]}, 4]}]}
+    return {"$add": [regulation, {"$multiply": [overtimes, 5]}]}
 
 
 def per_40(possessions: Any) -> Dict[str, Any]:

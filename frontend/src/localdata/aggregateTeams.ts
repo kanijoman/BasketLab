@@ -18,7 +18,7 @@ export interface GameRow {
   def_rebounds: number; off_rebounds: number
   assists: number; steals: number; turnovers: number; blocks: number
   possessions: number
-  /** FEB: 40 plus 5 per overtime; the stored possessions are scaled to 40 minutes by it (rows published before #672 have none: 40). FBCYL: the minutes of its regulation (4 x 10, a minibasket 4 x 8); its possessions are real (#1155) */
+  /** FEB: 40 plus 5 per overtime; the stored possessions are scaled to 40 minutes by it (rows published before #672 have none: 40). FBCYL: the minutes played, its regulation (4 x 10, a minibasket 4 x 8) and 5 per overtime (#1174); its possessions are real (#1155) */
   game_minutes?: number
   opponent_fg2_made: number; opponent_fg2_attempts: number; opponent_fg3_made: number; opponent_fg3_attempts: number
   opponent_ft_made: number; opponent_ft_attempts: number
@@ -60,13 +60,13 @@ interface Side {
   reb: number; fouls: number
 }
 
-/** FBCYL rows (only they carry fouls) hold the REAL possessions and the minutes of their regulation; FEB rows hold them per 40 minutes (#1155). */
+/** FBCYL rows (only they carry fouls) hold the REAL possessions and the minutes played; FEB rows hold them per 40 minutes (#1155, #1174). */
 const isFbcyl = (r: GameRow) => r.fouls !== undefined
 
 /** The real possessions of a game from the figure of its row (FEB: per 40 minutes, so 40 plus 5 per overtime brings them back; FBCYL: already real). Python multiplies in this order. */
 const real = (r: GameRow, stored: number) => (isFbcyl(r) ? stored : stored * ((r.game_minutes ?? 40) / 40))
 
-/** The pace figure of a game: its possessions per 40 minutes (FEB rows are; FBCYL's real count is scaled by the minutes of its regulation). */
+/** The pace figure of a game: its possessions per 40 minutes (FEB rows are; FBCYL's real count is scaled by the minutes played, overtime included). */
 const perFortyOf = (r: GameRow, stored: number) => (isFbcyl(r) ? stored * (40 / (r.game_minutes ?? 40)) : stored)
 
 const own = (r: GameRow): Side => ({

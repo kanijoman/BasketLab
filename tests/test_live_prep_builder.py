@@ -73,20 +73,22 @@ def test_pace_and_sample_sizes_are_reported(feb_game_doc):
 
 
 def test_each_team_gets_its_own_habitual_pace(feb_game_doc):
-    """Own and rival habitual pace are averaged over each team's own games (pace_per_40 mixes both)."""
+    """Own and rival habitual pace are averaged over each team's own games (pace_per_40 mixes both). The pace of each game is ``game_pace`` (#1174); the second game is a
+    real one (2536901) that only the rival plays: its two teams renamed to the rival and a stranger."""
+    import gzip
     import json
+    from pathlib import Path
+
+    from src.pbp.game_possessions import game_pace
 
     single = _build([feb_game_doc]).baselines
     assert single["pace_own_per_40"] == single["pace_rival_per_40"] == single["pace_per_40"]
 
-    # a slower game that only the rival plays (own team replaced by a stranger, half of the shots dropped)
-    slow = json.loads(json.dumps(feb_game_doc).replace(f'"{OWN}"', '"1"'))
-    shots = [i for i, line in enumerate(slow["PLAYBYPLAY"]["LINES"]) if line.get("action") == "shoot"]
-    drop = set(shots[::2])
-    slow["PLAYBYPLAY"]["LINES"] = [line for i, line in enumerate(slow["PLAYBYPLAY"]["LINES"]) if i not in drop]
-    both = _build([feb_game_doc, slow]).baselines
-    assert both["pace_own_per_40"] == single["pace_own_per_40"]   # the own team only played the first game
-    assert both["pace_rival_per_40"] < single["pace_rival_per_40"]  # the rival also played the slow one
+    other = json.loads(gzip.decompress((Path(__file__).parent / "fixtures" / "onoff" / "feb_2536901.json.gz").read_bytes()).decode("utf-8")
+                       .replace('"1010490"', f'"{RIVAL}"').replace('"1009817"', '"1"'))
+    both = _build([feb_game_doc, other]).baselines
+    assert both["pace_own_per_40"] == single["pace_own_per_40"]                                               # the own team only played the first game
+    assert both["pace_rival_per_40"] == round((game_pace(feb_game_doc) + game_pace(other)) / 2, 1)           # the rival played both
     assert both["sample_games"]["own"] == 1 and both["sample_games"]["rival"] == 2
 
 

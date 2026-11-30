@@ -33,7 +33,8 @@ export interface GameResult {
 
 /** The pace of a game from the row of one side: the mean possessions of both sides (FEB rows carry them per 40 minutes), or the estimate FGA - ORB + TOV + 0.44 FTA when the row has none. */
 export function gamePace(row: GameRow): number | null {
-  // FBCYL rows (they carry fouls) hold the REAL count: per 40 minutes of their regulation (a minibasket game has 4 x 8) it is scaled here, as FEB's rows already are (#1155)
+  // FBCYL rows (they carry fouls) hold the REAL count: per 40 minutes played (its regulation, 4 x 8 in minibasket, and 5 per overtime, #1174) it is scaled here, as FEB's rows already are.
+  // The same definition as ``pbp.game_possessions.game_pace`` in Python (the package of the live app): tested on a real game (tests/test_game_pace.py)
   const scale = row.fouls !== undefined ? 40 / (row.game_minutes ?? 40) : 1
   if (row.possessions > 0 && row.opponent_possessions > 0) return ((row.possessions + row.opponent_possessions) / 2) * scale
   const estimate = (possessions(boxOf(row, 'own')) + possessions(boxOf(row, 'opp'))) / 2
@@ -41,7 +42,7 @@ export function gamePace(row: GameRow): number | null {
 }
 
 /**
- * The minutes of a game over 40 (#936). Rows give them (FEB: 40 plus 5 per overtime; FBCYL: its regulation, #1155) and the pace is per 40 minutes, so pace × minutes is the possessions the game had.
+ * The minutes of a game over 40 (#936). Rows give them (FEB: 40 plus 5 per overtime; FBCYL: its regulation plus 5 per overtime, #1174) and the pace is per 40 minutes, so pace × minutes is the possessions the game had.
  * FEB rows published before #672 have none: they count as 1.
  */
 export const gameMinutes = (row: GameRow): number => (row.game_minutes ?? 40) / 40

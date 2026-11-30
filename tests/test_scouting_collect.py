@@ -100,6 +100,14 @@ def test_four_factors_pace_and_possessions(one):
     assert 40 < one["pace"] < 120
 
 
+def test_the_pace_of_the_report_is_the_one_of_the_games(feb_game_doc):
+    """#1174: the pace is defined once (``game_pace``: the possessions ``DERIVED`` stores per 40 minutes played); the report took the box estimate over the elapsed time."""
+    from src.pbp.game_possessions import game_pace
+
+    report = scout_team([dated(feb_game_doc, "10-10-2026 - 17:00")], A)
+    assert report["pace"] == pytest.approx(game_pace(feb_game_doc), abs=0.05)
+
+
 def test_alerts_of_its_side_with_how_often_and_when(one):
     alerts = one["alerts"]
     assert alerts == sorted(alerts, key=lambda a: -a["count"])

@@ -17,9 +17,10 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 
 from src.live_core.advice import AdviceEngine
 from src.live_core.engine import LiveEngine
-from src.live_core.four_factors import GAME_SECONDS, factors, possessions
+from src.live_core.four_factors import GAME_SECONDS, factors
 
 from src.pbp.game_derived import DERIVED_VERSION, derive_game_fields
+from src.pbp.game_possessions import game_pace
 
 from .eval_feed import finished_game_polls
 from .eval_source import game_code, parse_starttime, same_start_groups
@@ -106,7 +107,7 @@ class _Agg:
             "code": game_code(game), "date": start.isoformat() if start else "", "opponent_id": opp,
             "opponent": theirs.get("name") or opp, "home": snap.get("home_id") == self.team,
             "score_for": score_for, "score_against": score_against, "margin": score_for - score_against, **(note or {})})
-        self._factors_and_pace(mine["stats"], theirs["stats"], snap["elapsed"])
+        self._factors_and_pace(mine["stats"], theirs["stats"], game)
         self._players(snap)
         self._lineups(snap)
         for key, tid in (("own", self.team), ("conceded", opp)):
@@ -115,11 +116,10 @@ class _Agg:
         self._origin(derived)
         self._alerts(alerts)
 
-    def _factors_and_pace(self, own: Dict[str, int], rival: Dict[str, int], elapsed: float) -> None:
+    def _factors_and_pace(self, own: Dict[str, int], rival: Dict[str, int], game: Dict[str, Any]) -> None:
         for key, (a, b) in (("own", (own, rival)), ("rival", (rival, own))):
             self.factors[key].update(factors(a, b))
-        if elapsed:
-            self.pace += (possessions(own) + possessions(rival)) / 2 / elapsed * GAME_SECONDS
+        self.pace += game_pace(game) or 0.0                      # #1174: the one definition of the pace of a game
 
     def _players(self, snap: Dict[str, Any]) -> None:
         for pid, p in snap["players"].items():

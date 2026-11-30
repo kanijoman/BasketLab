@@ -264,7 +264,7 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
   - **Límite de los datos**: las roturas vienen de errores de anotación del propio feed que no se pueden reconstruir sin vídeo; el boxscore y el PDF se calculan con los **mismos eventos**, así que cuadran con el pbp (número de líneas, rebotes por jugadora) pero **no validan la atribución**.
   - Esa estimación es el único respaldo: los pipelines de temporada, la evolución y la ingesta histórica la usan con 0,44 (solo FBCYL conserva 0,45, #373).
   - `team_game_possessions` (`src/pbp/game_possessions.py`) lo calcula por partido y `DERIVED` lo guarda.
-  - Ritmo: posesiones por 40 min (las prórrogas no lo inflan). TOV% `TOV/(FGA+0.44·FTA+TOV)` · FTr `FTA/FGA`.
+  - Ritmo: posesiones por 40 minutos **jugados**, prórroga incluida, en todas las competiciones (#1174): FEB por `HEADER.QUARTERS`, FBCYL por `stats.period` (5 min por periodo pasado el cuarto). Una sola definición, `pbp.game_possessions.game_pace` (las posesiones de `DERIVED`, o la estimación de la caja si no hay), que la web reproduce desde las filas (`gameLog.gamePace`), el paquete live (`pace_per_40`) y el informe de scouting usan. TOV% `TOV/(FGA+0.44·FTA+TOV)` · FTr `FTA/FGA`.
 
 ### Filas del contrato de la web (`run_local_export.py`, #327)
 - **Filas del contrato de la web (`run_local_export.py`, #327)**: una por equipo y partido con lo que lee el `$group` de temporada.
