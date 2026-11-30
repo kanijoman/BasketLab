@@ -10,11 +10,11 @@ import { CollectionProvider } from '@/context/CollectionContext'
 import * as client from '@/api/client'
 import { NAV_GROUPS } from '@/lib/nav'
 
-function hub() {
+function hub(name = 'LF2_2025_A') {
   vi.spyOn(client, 'getTeamStats').mockResolvedValue({ team_stats: [], opponent_stats: [] } as never)
   vi.spyOn(client, 'getPlayerStats').mockResolvedValue([] as never)
   render(
-    <MemoryRouter initialEntries={['/LF2_2025_A']}>
+    <MemoryRouter initialEntries={[`/${name}`]}>
       <Routes><Route path="/:collection" element={<CollectionProvider><CollectionHub /></CollectionProvider>} /></Routes>
     </MemoryRouter>)
 }
@@ -67,5 +67,21 @@ describe('CollectionHub: pages that need published data (issue #780)', () => {
     published.publishedSectionsOf.mockResolvedValue(new Set([...BASE_SECTIONS, 'assist_connections']))
     hub()
     expect(await screen.findByRole('link', { name: /Conexiones de asistencia/ })).toHaveAttribute('href', '/LF2_2025_A/conexiones')
+  })
+})
+
+// Issue #1133: the subtitle says where the competition comes from; an external one is not «FEB — Liga Nacional».
+describe('CollectionHub: the source in the subtitle (issue #1133)', () => {
+  it.each([
+    ['LF2_2025_A', /FEB — Liga Nacional/],
+    ['FBCYL_1A_2026_A', /FBCYL — Castilla y León/],
+    ['NCAA_D1_2026_SEC', /^NCAA — /],
+    ['FIBA_AMERICUP_2026', /^FIBA — /],
+    ['ACB_LIGA_ENDESA_2025_2026', /^ACB — /],
+  ])('%s', async (name, subtitle) => {
+    hub(name)
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.getByText(subtitle)).toBeInTheDocument()
+    if (!/FEB/.test(String(subtitle))) expect(screen.queryByText(/FEB — Liga Nacional/)).toBeNull()
   })
 })

@@ -29,6 +29,8 @@ export interface TalentRow {
   league: 'feb' | 'fbcyl'
   groups: string[]
   games: number
+  /** The games of the player in which the box of his team has no minutes: they are not his games, and are said apart (#1182). Absent in publications from before it. */
+  games_without_minutes?: number
   minutes: number
   pts: number; p1m: number; p1a: number; p2m: number; p2a: number; p3m: number; p3a: number
   assist: number; ro: number; rd: number; rt: number; st: number; to: number; bs: number; pf: number; rf: number; val: number; pllss: number

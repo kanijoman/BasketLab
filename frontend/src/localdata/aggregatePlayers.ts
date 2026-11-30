@@ -13,15 +13,21 @@ export interface PlayerGameRow {
   player_id: string; player_name: string; team_id: string; team_name: string
   starttime: string | null
   is_local: boolean; won: boolean
-  minutes: number; pllss: number
+  minutes: number
+  /** What the source does not give is `null`, not 0 (#1132): no plus-minus outside FEB and FBCYL, no fouls drawn nor valuation in NCAA */
+  pllss: number | null
   p1m: number; p1a: number; p2m: number; p2a: number; p3m: number; p3a: number
-  pts: number; assist: number; ro: number; rd: number; rt: number; st: number; to: number; bs: number; pf: number; rf: number; val: number
+  pts: number; assist: number; ro: number; rd: number; rt: number; st: number; to: number; bs: number; pf: number
+  rf: number | null; val: number | null
 }
 
 /** The filters of `GET /players/{collection}`: those of the team tables plus one team (by name). */
 export type PlayerTableFilter = TeamTableFilter & { team?: string }
 
-const SUMMED = ['p1m', 'p1a', 'p2m', 'p2a', 'p3m', 'p3a', 'pts', 'assist', 'ro', 'rd', 'rt', 'st', 'to', 'bs', 'pf', 'rf', 'pllss', 'val'] as const
+const SUMMED = ['p1m', 'p1a', 'p2m', 'p2a', 'p3m', 'p3a', 'pts', 'assist', 'ro', 'rd', 'rt', 'st', 'to', 'bs', 'pf'] as const
+/** The figures a source may not give (#1132): summed over the games that have them, `null` when none does. */
+const OPTIONAL = ['rf', 'pllss', 'val'] as const
+const known = (games: PlayerGameRow[], key: (typeof OPTIONAL)[number]) => games.map(g => g[key]).filter((v): v is number => v !== null && v !== undefined)
 
 const pct = (n: number, d: number) => (d > 0 ? (n / d) * 100 : 0)
 const perGame = (n: number, games: number) => (games > 0 ? n / games : 0)
@@ -35,6 +41,7 @@ function season(unsorted: PlayerGameRow[]): PlayerStat {
   const games = chronological(unsorted)
   const last = games[games.length - 1]                       // the name and the team name shown are those of his LAST game (#652)
   const sums = Object.fromEntries(SUMMED.map(k => [k, games.reduce((n, g) => n + g[k], 0)])) as Record<(typeof SUMMED)[number], number>
+  const optional = Object.fromEntries(OPTIONAL.map(k => { const v = known(games, k); return [k, v.length ? { sum: v.reduce((a, b) => a + b, 0), n: v.length } : null] })) as Record<(typeof OPTIONAL)[number], { sum: number; n: number } | null>
   const seconds = games.reduce((n, g) => n + g.minutes, 0)
   const n = games.length
   const fgAtt = sums.p2a + sums.p3a
@@ -44,11 +51,11 @@ function season(unsorted: PlayerGameRow[]): PlayerStat {
     games_played: n, total_minutes: seconds > 0 ? seconds / 60 : 0, minutes_per_game: n > 0 ? seconds / 60 / n : 0,
     total_p1m: sums.p1m, total_p1a: sums.p1a, total_p2m: sums.p2m, total_p2a: sums.p2a, total_p3m: sums.p3m, total_p3a: sums.p3a,
     total_pts: sums.pts, total_assist: sums.assist, total_ro: sums.ro, total_rd: sums.rd, total_rt: sums.rt, total_st: sums.st,
-    total_to: sums.to, total_bs: sums.bs, total_pf: sums.pf, total_rf: sums.rf, total_pllss: sums.pllss, total_val: sums.val,
+    total_to: sums.to, total_bs: sums.bs, total_pf: sums.pf, total_rf: optional.rf?.sum ?? null, total_pllss: optional.pllss?.sum ?? null, total_val: optional.val?.sum ?? null,
     fg1_percentage: pct(sums.p1m, sums.p1a), fg2_percentage: pct(sums.p2m, sums.p2a), fg3_percentage: pct(sums.p3m, sums.p3a),
     points_per_game: perGame(sums.pts, n), assists_per_game: perGame(sums.assist, n), rebounds_per_game: perGame(sums.rt, n),
     steals_per_game: perGame(sums.st, n), blocks_per_game: perGame(sums.bs, n), turnovers_per_game: perGame(sums.to, n),
-    valoracion_per_game: perGame(sums.val, n), pllss_per_game: perGame(sums.pllss, n),
+    valoracion_per_game: optional.val ? perGame(optional.val.sum, optional.val.n) : null, pllss_per_game: optional.pllss ? perGame(optional.pllss.sum, optional.pllss.n) : null,
     offensive_rebounds_per_game: perGame(sums.ro, n), defensive_rebounds_per_game: perGame(sums.rd, n), fouls_per_game: perGame(sums.pf, n),
     efg_percentage: rate(sums.p2m + 1.5 * sums.p3m, fgAtt), true_shooting: tsaDen > 0 ? (sums.pts / (2 * tsaDen)) * 100 : null,
     free_throw_rate: rate(sums.p1a, fgAtt), three_point_rate: rate(sums.p3a, fgAtt),

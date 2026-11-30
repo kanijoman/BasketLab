@@ -227,6 +227,33 @@ class TestGamesStoredBeforeAFieldExisted:
         self._run(tmp_path, source, db, day=1)
         assert source.known[-1] == frozenset({with_field}) and without not in source.known[-1]
 
+    def test_a_run_asks_for_the_whole_season_while_stored_games_lack_the_field_regression(self, tmp_path, db):
+        """Bug (#1195): the sources ask for the games since the last good run (a day-by-day crawl of the calendar), so the games stored BEFORE a field existed (NCAA men without ``HEADER.PERIODS``, still
+        counted as 30 minutes) were never asked for again: ``refetch_filter`` only freed them from ``known``. While some are left, the entry is asked from the start of the season."""
+        source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
+        source.refetch_filter = {"BOXSCORE.TEAM.PLAYER.birth": {"$exists": False}}
+        self._run(tmp_path, source, db)
+        assert source.asked[-1][1] is None                                           # the first run asks for everything
+        self._run(tmp_path, source, db, day=1)
+        assert source.asked[-1][1] is None                                           # the games it stored have no ``birth`` yet: the whole season again
+        name = next(iter(external_collections(_catalogue(tmp_path, "fiba"))))
+        for stored in list(db[name].find()):                                         # now every stored game has the field (empty is still the field)
+            for team in stored["BOXSCORE"]["TEAM"]:
+                for player in team["PLAYER"]:
+                    player["birth"] = None
+            db[name].replace_one({"_id": stored["_id"]}, stored)
+        from src.local_data.archive import dump_archive
+
+        dump_archive(db, tmp_path / "out" / "fiba", light=lambda _n: False, only=[name], allow_shrink=False)
+        self._run(tmp_path, source, db, day=2)
+        assert source.asked[-1][1] is not None                                       # nothing is left to rebuild: back to the window of the last good run
+
+    def test_a_source_without_the_filter_keeps_asking_from_its_window(self, tmp_path, db):
+        source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
+        self._run(tmp_path, source, db)
+        self._run(tmp_path, source, db, day=1)
+        assert source.asked[-1][1] is not None
+
     def test_a_source_without_the_filter_knows_every_stored_game(self, tmp_path, db):
         source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
         self._run(tmp_path, source, db)

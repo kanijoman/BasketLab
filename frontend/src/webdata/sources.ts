@@ -8,3 +8,19 @@ export function sourceOf(collection: string): ExternalSource | null {
   const prefix = collection.split('_', 1)[0]
   return EXTERNAL_SOURCES.find(source => source.toUpperCase() === prefix) ?? null
 }
+
+const SOURCE_LABELS: Record<ExternalSource, string> = { acb: 'ACB', euroleague: 'Euroliga', fiba: 'FIBA', ncaa: 'NCAA' }
+const SOURCE_TITLES: Record<ExternalSource, string> = { acb: 'ACB — Liga Endesa', euroleague: 'Euroliga — Competición europea', fiba: 'FIBA — Competiciones internacionales', ncaa: 'NCAA — Baloncesto universitario' }
+const isFbcyl = (collection: string) => collection.toUpperCase().startsWith('FBCYL')
+
+/** Where a competition comes from, as a badge: `FBCYL`, the name of its external source (`NCAA`, `FIBA`, `ACB`, `Euroliga`) or `FEB` (#1133: nothing that is not FBCYL is FEB by default). */
+export function sourceLabel(collection: string): string {
+  const source = sourceOf(collection)
+  return source ? SOURCE_LABELS[source] : isFbcyl(collection) ? 'FBCYL' : 'FEB'
+}
+
+/** The subtitle of the summary of a competition: its source and what it is. */
+export function sourceTitle(collection: string): string {
+  const source = sourceOf(collection)
+  return source ? SOURCE_TITLES[source] : isFbcyl(collection) ? 'FBCYL — Castilla y León' : 'FEB — Liga Nacional'
+}

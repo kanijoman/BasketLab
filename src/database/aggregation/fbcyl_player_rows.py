@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-from .fbcyl_pipeline import PLAYED_PLAYER_STAGE
+from .fbcyl_pipeline import INSCRIBED_PLAYER_STAGE, PLAYED_PLAYER_STAGE
 
 _PLAYER = "$stats.teams.players"
 
@@ -18,15 +18,15 @@ def _stat(field: str) -> Dict:
     return {"$ifNull": [f"{_PLAYER}.data.{field}", 0]}
 
 
-def build_fbcyl_season_player_rows_pipeline() -> List[Dict]:
-    """The pipeline; ``uuid`` is the raw one (``None`` when FBCYL left it out) and ``in_out_diffs`` the ``pointDiff`` of ``inOutsList`` in order."""
+def build_fbcyl_season_player_rows_pipeline(played_only: bool = True) -> List[Dict]:
+    """The pipeline (``played_only=False`` keeps the players with no minutes, without the phantoms: #1182); ``uuid`` is the raw one (``None`` when FBCYL left it out) and ``in_out_diffs`` the ``pointDiff`` of ``inOutsList`` in order."""
     return [
         {"$match": {"stats.teams": {"$exists": True, "$ne": None}}},
         {"$addFields": {"all_teams": "$stats.teams"}},
         {"$unwind": {"path": "$stats.teams", "includeArrayIndex": "teamIndex"}},
         {"$addFields": {"opponent": {"$arrayElemAt": ["$all_teams", {"$cond": [{"$eq": ["$teamIndex", 0]}, 1, 0]}]}}},
         {"$unwind": {"path": _PLAYER, "preserveNullAndEmptyArrays": False}},
-        PLAYED_PLAYER_STAGE,
+        PLAYED_PLAYER_STAGE if played_only else INSCRIBED_PLAYER_STAGE,
         {"$project": {
             "_id": 0, "match_id": "$_id", "starttime": "$stats.time", "is_local": {"$eq": ["$teamIndex", 0]},
             "won": {"$gt": ["$stats.teams.data.score", "$opponent.data.score"]}, "tied": {"$eq": ["$stats.teams.data.score", "$opponent.data.score"]},

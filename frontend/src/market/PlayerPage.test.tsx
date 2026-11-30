@@ -2,9 +2,12 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as data from './data'
 import { loadCompetitionRows, resetTalentData, setTalentBase } from './data'
 import PlayerPage from './PlayerPage'
+import { personRows, trajectory } from './player'
+import { toSearchRow } from './search'
 import { FBCYL_KEY, LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
 
@@ -220,5 +223,42 @@ describe('the fit with my team (C2, #883)', () => {
     open(ANA)
     const card = (await screen.findByRole('heading', { name: /En otra competición/ })).closest('section')!
     expect(await within(card).findByText(/todavía no tiene equivalencias/)).toBeInTheDocument()
+  })
+})
+
+// Issue #1182: an absence is not a zero. The profile says what the numbers do not cover: the games of the team whose box has no minutes, and the part of the field goals the shot chart does not have.
+describe('the profile says what its figures do not cover (#1182)', () => {
+  it('has no warning about minutes when every game of the player is counted', async () => {
+    open(ANA)
+    await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })
+    expect(screen.queryByText(/sin minutos registrados/)).not.toBeInTheDocument()
+  })
+
+  it('says how many games were left out when the row has some', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const payload = await real(key)
+      return { ...payload, rows: payload.rows.map(r => (r.person_id === ANA || r.linked_to === ANA ? { ...r, games_without_minutes: 3 } : r)) }      // his main row is the FBCYL one linked to him
+    })
+    open(ANA)
+    await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })
+    expect(await screen.findByText('3 partidos sin minutos registrados no cuentan en PJ ni en las tasas.')).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
+  it('says how much of the field goals of the box the shot chart covers, only when it does not cover them all', async () => {
+    open(ANA)
+    const section = (await screen.findByRole('heading', { name: /Zonas de tiro/ })).closest('section')!
+    const table = await within(section).findByRole('table', { name: /Tiros por zona/ })
+    const charted = Number(within(within(table).getByRole('rowheader', { name: 'Total' }).closest('tr')!).getAllByRole('cell')[1].textContent)
+    const entries = (await data.loadTalentCompetitions()).filter(e => e.key === LF2_KEY || e.key === FBCYL_KEY)
+    const all = (await Promise.all(entries.map(async e => (await data.loadCompetitionRows(e.key)).rows.map(r => toSearchRow(e, r))))).flat()
+    const seasons = trajectory(personRows(all, ANA))
+    const shown = seasons[seasons.length - 1].main                                          // the row the profile shows: the main one of his latest season
+    const boxed = shown.p2a + shown.p3a
+    const note = within(section).queryByText(/La carta de tiro recoge/)
+    const says = note ? /recoge (\d+) de (\d+) intentos/.exec(note.textContent!) : null
+    if (says) { expect(Number(says[1])).toBe(charted); expect(Number(says[2])).toBe(boxed); expect(charted).toBeLessThan(boxed) }
+    else expect(boxed <= charted || boxed === 0).toBe(true)
   })
 })

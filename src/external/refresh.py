@@ -57,6 +57,13 @@ def _known_filter(source: Any) -> Dict[str, Any]:
     return {"$nor": [refetch]} if refetch else {}
 
 
+def _has_stale(collection: Any, source: Any) -> bool:
+    """Some stored game lacks the field the source keeps now (``refetch_filter``). The sources ask for the games since the last good run, so such a game would never be reached: while any is left the whole
+    season is asked for again (once rebuilt it has the field and the filter stops selecting it; a run that stops for its budget goes on in the next one, #1195)."""
+    refetch = getattr(source, "refetch_filter", None)
+    return bool(refetch) and collection.find_one(refetch, {"_id": 1}) is not None
+
+
 def _rejudge(collection: Any) -> int:
     """Judge again, from what is stored (no request), the games flagged unreliable under an older version of the rule. Once per version: the stamp stops a really bad game from being judged on every run.
     A light game (an old season of a source with ``light_history``, #967) has no play-by-play to judge with: it keeps the flag it was given."""
@@ -135,7 +142,7 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
         for name, entry in collections.items():
             rejudged = _rejudge(db[name])
             known = frozenset(doc["_id"] for doc in db[name].find(_known_filter(SOURCES[source]), {"_id": 1}))
-            counts = _merge(db[name], SOURCES[source].fetch(entry, since, known), entry["gender"], rejected)
+            counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) else since, known), entry["gender"], rejected)
             totals = {k: totals[k] + counts[k] + (rejudged if k == "updated" else 0) for k in totals}
         getattr(SOURCES[source], "finish", lambda: None)()           # the end of the run: a source may fail it for what it saw in all the entries (NCAA, #1086)
         _dump(db, folder, source, collections, catalogue)

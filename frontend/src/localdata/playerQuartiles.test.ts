@@ -21,4 +21,13 @@ describe('the corners of the quartiles', () => {
     const players = [1, 2, 3, 10].map(n => ({ games_played: 3, points_per_game: n }))
     expect(playerQuartiles(players as never).points_per_game).toEqual({ min: 1, q1: 1.75, q2: 2.5, q3: 4.75, max: 10, count: 4 })
   })
+
+  // Issue #1132: a source that does not give a figure has no quartiles of it (not the quartiles of a column of zeros); the players that have it still count.
+  it('a field that is null for every player has no entry, and a null is not a zero for the ones that have it', () => {
+    const nobody = [1, 2, 3, 4, 5].map(n => ({ games_played: 5, points_per_game: n, pllss_per_game: null }))
+    expect(Object.keys(playerQuartiles(nobody as never))).toEqual(['points_per_game'])
+
+    const some = [3, 1, 2, null, null, null].map((v, i) => ({ games_played: 5, points_per_game: i, pllss_per_game: v }))
+    expect(playerQuartiles(some as never).pllss_per_game).toBeUndefined()           // three values: below the minimum, the nulls do not make up the rest
+  })
 })

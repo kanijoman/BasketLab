@@ -22,6 +22,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import ThemeControl from '@/components/ThemeControl'
 import BrandLogo from '@/components/BrandLogo'
 import { useCollection, CollectionProvider } from '@/context/CollectionContext'
+import { sourceLabel } from '@/webdata/sources'
 
 class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null }
@@ -64,7 +65,7 @@ function Header({ onOpenMenu }: { onOpenMenu?: () => void }) {
           <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
           <span className="text-ink font-medium truncate hidden md:inline">{collection.label}</span>
           <span className="ml-1 px-1.5 py-0.5 bg-line/60 rounded text-ink-faint shrink-0">
-            {collection.isFbcyl ? 'FBCYL' : 'FEB'}
+            {sourceLabel(collection.name)}
           </span>
         </nav>
       )}

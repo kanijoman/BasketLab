@@ -92,3 +92,20 @@ describe('Layout notice of a stale external source (#884)', () => {
   })
 })
 
+
+// Issue #1133: the badge of the breadcrumb says the SOURCE of the competition, not «FEB» for everything that is not FBCYL.
+describe('Layout: the source of the competition (issue #1133)', () => {
+  it.each([
+    ['/LF2_2025_A/teams', 'FEB'],
+    ['/FBCYL_1A_2026_A/teams', 'FBCYL'],
+    ['/NCAA_D1_2026_SEC/teams', 'NCAA'],
+    ['/FIBA_AMERICUP_2026/teams', 'FIBA'],
+    ['/ACB_LIGA_ENDESA_2025_2026/teams', 'ACB'],
+  ])('%s shows %s', (path, label) => {
+    phone(false)
+    shell(path)
+    const crumbs = screen.getByRole('navigation', { name: 'Ruta' })
+    expect(within(crumbs).getByText(label)).toBeInTheDocument()
+    if (label !== 'FEB') expect(within(crumbs).queryByText('FEB')).toBeNull()
+  })
+})

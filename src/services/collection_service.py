@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 from src.database.utils import get_collection_name
 from src.utils.collection_utils import is_fbcyl as _is_fbcyl
+from src.utils.collection_utils import source_of as _source_of
 
 
 class CollectionService:
@@ -110,6 +111,14 @@ class CollectionService:
     # Valid short group suffix: single letter or 1-2 alphanumeric chars (A, B, 1A, …)
     _GROUP_RE = re.compile(r'^[A-Z0-9]{1,2}$', re.IGNORECASE)
 
+    @classmethod
+    def _league_of(cls, name: str) -> str:
+        """The ámbito of a collection: ``FBCYL``, the source in capitals for an external one (``NCAA``, ``FIBA``, ``ACB``, ``EUROLEAGUE``: as the manifest says it) and ``FEB`` for the rest."""
+        if cls._FBCYL_PREFIX.match(name):
+            return 'FBCYL'
+        source = _source_of(name)
+        return source.upper() if source else 'FEB'
+
     def _parse_components(self, name: str, league: str) -> Dict[str, str]:
         """Best-effort parsing of competition/season/group from a collection name.
 
@@ -177,7 +186,7 @@ class CollectionService:
 
                 {
                     "name":        str,
-                    "league":      str,   # "FEB" | "FBCYL"
+                    "league":      str,   # "FEB" | "FBCYL" | the source of an external one ("NCAA", "FIBA", "ACB", "EUROLEAGUE")
                     "competition": str,
                     "season":      str,
                     "group":       str,
@@ -199,7 +208,7 @@ class CollectionService:
             if self._SKIP_PREFIXES.match(name) or name in self._SKIP_NAMES:
                 continue
 
-            league = 'FBCYL' if self._FBCYL_PREFIX.match(name) else 'FEB'
+            league = self._league_of(name)
             components = self._parse_components(name, league)
 
             try:
@@ -265,12 +274,12 @@ class CollectionService:
             Sorted list of sibling collection names (always includes
             *collection_name* if present in *all_collections* or by itself).
         """
-        league = 'FBCYL' if self._FBCYL_PREFIX.match(collection_name) else 'FEB'
+        league = self._league_of(collection_name)
         ref = self._parse_components(collection_name, league)
 
         siblings = []
         for name in all_collections:
-            coll_league = 'FBCYL' if self._FBCYL_PREFIX.match(name) else 'FEB'
+            coll_league = self._league_of(name)
             if coll_league != league:
                 continue
             cmp = self._parse_components(name, coll_league)

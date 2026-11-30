@@ -8,6 +8,7 @@ import { loadCompetitionZones } from './data'
 import type { SearchRow } from './search'
 import FibaCourtSVG from '@/components/ui/FibaCourtSVG'
 import { zoneChart, zoneLines, zoneTotal } from './zones'
+import { shotCoverage } from './coverage'
 
 const dash = <span className="text-ink-faint" title="Sin dato">—</span>
 const one = (v: number | null) => (v === null ? dash : v.toFixed(1))
@@ -16,11 +17,13 @@ export default function PlayerZones({ row }: { row: SearchRow }) {
   const zones = useQuery({ queryKey: ['talent-zones', row.comp_key], queryFn: () => loadCompetitionZones(row.comp_key), retry: false })
   const lines = useMemo(() => (zones.data ? zoneLines(zones.data, row.person_id, row.team_id) : null), [zones.data, row.person_id, row.team_id])
   const total = lines ? zoneTotal(lines) : null
+  const coverage = total ? shotCoverage(total.att, row) : zones.isSuccess ? shotCoverage(0, row) : null
   return (
     <Card id="zonas" title="Zonas de tiro">
       {zones.isLoading && <Spinner size="sm" label="Cargando las zonas" />}
       {zones.isError && <p className="text-sm text-ink-muted">Esta competición no tiene datos de zonas publicados.</p>}
       {zones.isSuccess && !lines && <p className="text-sm text-ink-muted">Sin tiros registrados de este jugador en {row.competition} {row.season_label}.</p>}
+      {coverage && <p role="status" className="mb-2 text-xs text-warn">{coverage.text}</p>}
       {lines && total && (
         <>
           <p className="mb-2 text-xs text-ink-muted">{row.season_label} · {row.competition} · {row.team_name}. El porcentaje de la liga es el de todos los tiros de la competición en esa zona.</p>

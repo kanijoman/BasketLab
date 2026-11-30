@@ -15,8 +15,8 @@ class PlayerPerGamePipelineMixin:
     """
 
     @staticmethod
-    def build_season_player_rows_pipeline() -> List[Dict]:
-        """One document per player per game played (minutes > 0) with exactly what the season ``$group`` reads, plus venue, result, date and match.
+    def build_season_player_rows_pipeline(played_only: bool = True) -> List[Dict]:
+        """One document per player per game played (minutes > 0; ``played_only=False`` keeps the players with no minutes, #1182) with exactly what the season ``$group`` reads, plus venue, result, date and match.
 
         The contract of the local-first player tables (#327): the client sums these rows, applying the venue, result, date and team filters itself.
         The stages of ``build_player_stats_pipeline`` without its filters; ``minutes`` stay in seconds and ``starttime`` is ``dd-mm-yyyy - hh:mm``.
@@ -34,7 +34,7 @@ class PlayerPerGamePipelineMixin:
             {"$addFields": {"won": {"$gt": ["$teamPoints", "$opponentPoints"]}}},
             {"$unwind": {"path": "$BOXSCORE.TEAM.PLAYER", "preserveNullAndEmptyArrays": False}},
             {"$project": {**fields, "_id": 0}},
-            {"$match": {"minutes": {"$gt": 0}}},
+            *([{"$match": {"minutes": {"$gt": 0}}}] if played_only else []),
         ]
 
     @staticmethod

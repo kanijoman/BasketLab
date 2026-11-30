@@ -71,3 +71,37 @@ describe('aggregatePlayers: the player tables from the rows of the contract (iss
     })
   })
 })
+
+// Issue #1132: a figure the source does not give is `null`, not 0. The rows of an external competition come with `pllss`, `rf` and `val` empty (ACB, FIBA, NCAA, Euroleague: no plus-minus; NCAA: no
+// fouls drawn nor valuation): the table must say «sin dato» (a null the screen writes «—» and the quartiles skip), never a 0 that reads as a real figure. The rows are real games of the vector,
+// with the figures taken out as the converters leave them.
+describe('aggregatePlayers: what the source does not give is null, not 0 (issue #1132)', () => {
+  const without = (fields: string[]) => playerRows.map(r => ({ ...r, ...Object.fromEntries(fields.map(f => [f, null])) })) as unknown as PlayerGameRow[]
+  const table = (rows: PlayerGameRow[]) => aggregatePlayers(rows, teamRows, {}) as unknown as Row[]
+
+  it('with no plus-minus in any game, the total and the average are null for every player, and the rest of the figures stay', () => {
+    const [player] = table(without(['pllss']))
+    expect([player.total_pllss, player.pllss_per_game]).toEqual([null, null])
+    expect(player.points_per_game as number).toBeGreaterThan(0)
+  })
+
+  it('NCAA: no fouls drawn and no valuation are null, and its figures are the same as ever', () => {
+    const real = table(playerRows)
+    const ncaa = table(without(['pllss', 'rf', 'val']))
+    for (const p of ncaa) expect([p.total_rf, p.total_val, p.valoracion_per_game, p.total_pllss, p.pllss_per_game]).toEqual([null, null, null, null, null])
+    expect(ncaa.map(p => [p.player_id, p.total_pts, p.points_per_game, p.pie])).toEqual(real.map(p => [p.player_id, p.total_pts, p.points_per_game, p.pie]))
+  })
+
+  it('a real zero is a zero: a game with a figure of 0 does not make it null', () => {
+    const zeroed = playerRows.map(r => ({ ...r, pllss: 0 })) as unknown as PlayerGameRow[]
+    for (const p of table(zeroed)) expect([p.total_pllss, p.pllss_per_game]).toEqual([0, 0])
+  })
+
+  it('a player with the figure in some games only averages over the games that have it', () => {
+    const one = playerRows.filter(r => r.team_id === playerRows[0].team_id && r.player_id === playerRows[0].player_id).slice(0, 2)
+    expect(one.length).toBe(2)
+    const mixed = [{ ...one[0], pllss: 10 }, { ...one[1], pllss: null }] as unknown as PlayerGameRow[]
+    const [p] = table(mixed)
+    expect([p.total_pllss, p.pllss_per_game, p.games_played]).toEqual([10, 10, 2])
+  })
+})
