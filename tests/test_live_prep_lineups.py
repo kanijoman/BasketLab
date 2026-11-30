@@ -1,5 +1,5 @@
 """``tables.lineups`` of the package (issue #248): the most played quintets of both teams over the season, and parity of the live
-engine's quintets with the calculator of the web (``src/database/lineup_stats_calculator.py``)."""
+engine's quintets with the ones the web publishes (``src/pbp/onoff_stats.py``, #1215)."""
 import pytest
 
 from src.live_core.engine import LiveEngine
@@ -47,24 +47,16 @@ def test_a_team_that_was_not_asked_for_has_no_rows(feb_game_doc):
     assert {r["team_id"] for r in rows} == {A}
 
 
-# --- parity with the web's calculator ---------------------------------------------------------------------------------
+# --- parity with the web --------------------------------------------------------------------------------------------
 
-def test_the_live_quintets_agree_with_the_lineup_calculator_of_the_web(feb_game_doc):
-    """The calculator samples the game every 5 seconds and counts the actions on the edges of a segment twice, so the numbers are
-    compared with that tolerance: minutes within 0.3 and points within 3, most of them equal."""
-    from src.database.lineup_extractor import LineupExtractor
-    from src.database.lineup_stats_calculator import LineupStatsCalculator
-    from src.database.playbyplay_analyzer import PlayByPlayAnalyzer
+def test_the_live_quintets_are_the_ones_the_web_publishes(feb_game_doc):
+    """#1215: the web publishes the quintets of ``game_onoff``, the same court model as the live engine (with the starters of the box from the tip-off). In a game whose
+    starters act from the first minutes both give the same seconds and points for and against, exactly (the calculator of 5 s samples it replaced was within 0.3 min and 3 points)."""
+    from src.pbp.onoff_stats import game_onoff
 
-    analyzer = PlayByPlayAnalyzer(feb_game_doc, False)
-    extractor, calculator = LineupExtractor(analyzer), LineupStatsCalculator(analyzer)
     snapshot = LiveEngine().update(feb_game_doc)
-    compared = equal = 0
+    web = game_onoff(feb_game_doc, False)
     for tid in (A, B):
         for live in snapshot["lineups"][tid][:6]:
-            web = calculator.calculate_lineup_stats_single_game(analyzer, extractor, tid, frozenset(live["players"]))
-            assert abs(live["seconds"] / 60 - web["minutes"]) <= 0.3
-            assert abs(live["pts_for"] - web["points_for"]) <= 3 and abs(live["pts_against"] - web["points_against"]) <= 3
-            compared += 2
-            equal += (live["pts_for"] == web["points_for"]) + (live["pts_against"] == web["points_against"])
-    assert compared == 24 and equal >= 0.7 * compared
+            published = web.fives[tid][tuple(sorted(live["players"]))]
+            assert (live["seconds"], live["pts_for"], live["pts_against"]) == (published["seconds"], published["points_for"], published["points_against"])

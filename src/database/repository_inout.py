@@ -5,7 +5,6 @@ from pymongo.errors import PyMongoError
 
 from utils.collection_utils import is_fbcyl as _is_fbcyl
 from ._inout_game_lookup import find_fbcyl_player, find_feb_team_id, player_minutes_played, team_participated
-from .pbp_stat_counters import empty_stats
 
 
 class InOutRepositoryMixin:
@@ -24,8 +23,10 @@ class InOutRepositoryMixin:
 
     @staticmethod
     def _empty_in_out_totals() -> Dict:
-        totals = empty_stats()
-        totals.update({'minutes': 0, 'games': 0, 'possessions': 0, 'opp_possessions': 0})
+        from src.pbp.onoff_stats import KEYS
+
+        totals = {key: 0 for key in KEYS if key != 'seconds'}           # the counters of the replay (#1215), with minutes instead of seconds
+        totals.update({'minutes': 0, 'games': 0})
         return totals
 
     @staticmethod

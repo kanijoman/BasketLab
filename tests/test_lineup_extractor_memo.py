@@ -1,13 +1,11 @@
 """Who is on court at an instant is worked out ONCE per team and instant, however many lineups ask (found on 23/11/2026 profiling the publication of NCAA).
 
-``LineupStatsCalculator._get_lineup_segments`` walks every instant of the game (every 5 s) for EACH lineup and asks the extractor who is on court; the answer depends on the team and the instant, never on
+The lineup calculator (retired with #1215; the extractor stays for the rotations) walked every instant of the game (every 5 s) for EACH lineup and asks the extractor who is on court; the answer depends on the team and the instant, never on
 the lineup, so a game with 264 lineups worked out the same 480 instants 264 times, each one walking every player and every segment of his: 3,9 million calls for 30 real games, 84 % of the time of
 ``web-data-ext`` (the sections ``lineups`` and ``inout``) and the same cost in ``web-data`` of FEB. The answers must not change: the golden files of the lineups and of the in-out keep proving it.
 """
-import itertools
 
 from src.database.lineup_extractor import LineupExtractor
-from src.database.lineup_stats_calculator import LineupStatsCalculator
 
 
 class CountingSegments(list):
@@ -94,38 +92,6 @@ def test_asking_the_same_instant_again_does_not_walk_the_players_again():
     for _ in range(50):
         ex.get_lineup_at_timestamp("T", 600)
     assert CountingSegments.walks == 0 and ex.calls_to_players == 1                         # the team of a game does not change either
-
-
-def test_every_lineup_of_a_game_asks_for_the_same_instants_and_the_work_is_done_once():
-    """264 lineups, as in a real game of NCAA: the cost does not depend on how many lineups there are."""
-    teams, segments = game()
-    ex = extractor(teams, segments)
-    calculator = LineupStatsCalculator.__new__(LineupStatsCalculator)
-    lineups = [frozenset(c) for c in itertools.islice(itertools.combinations(teams["T"], 5), 252)] + [frozenset(c) for c in itertools.islice(itertools.combinations(teams["T"], 4), 12)]
-    assert len(lineups) == 264
-    CountingSegments.walks = 0
-    found = [calculator._get_lineup_segments(ex, "T", lineup) for lineup in lineups]
-    assert CountingSegments.walks <= 481 * len(teams["T"])                                   # one walk of each player per instant, not per instant and lineup
-    assert sum(1 for f in found if f) > 0
-
-
-def test_the_segments_of_a_lineup_are_the_ones_the_unmemoised_algorithm_gave():
-    teams, segments = game()
-    ex = extractor(teams, segments)
-    calculator = LineupStatsCalculator.__new__(LineupStatsCalculator)
-    starters = frozenset(f"p{i}" for i in range(1, 6))
-    got = calculator._get_lineup_segments(ex, "T", starters)
-    expected, start = [], None
-    for t in range(0, 2400, 5):
-        matches = starters == frozenset(reference(ex, "T", t))
-        if matches and start is None:
-            start = t
-        elif not matches and start is not None:
-            expected.append((start, t))
-            start = None
-    if start is not None:
-        expected.append((start, 2400))
-    assert got == expected and got
 
 
 def test_a_caller_that_changes_the_set_it_gets_does_not_change_the_next_answer():

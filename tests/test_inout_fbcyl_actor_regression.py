@@ -5,8 +5,8 @@ asks for the ``actorId`` of the game, which the moves and the box give: the key 
 """
 import pytest
 
-from src.database.inout_calculator import InOutStatsCalculator
 from src.database.playbyplay_analyzer import PlayByPlayAnalyzer
+from src.pbp.onoff_stats import game_onoff
 from tests import inout_repo_corpus as corpus
 
 
@@ -33,12 +33,11 @@ def test_the_court_segments_of_a_player_are_the_same_by_actor_id_and_by_licence_
 
 
 def test_the_in_side_of_a_player_asked_by_actor_id_has_minutes_and_plays(game, starter):
-    actor, licence, team = starter
-    calculator = InOutStatsCalculator(PlayByPlayAnalyzer(game, is_fbcyl=True))
-    by_actor, by_licence = calculator.calculate_in_out_stats(actor, str(team)), calculator.calculate_in_out_stats(licence, str(team))
-    assert by_actor["in"]["minutes"] > 0
-    assert by_actor == by_licence
-    assert by_actor["in"]["fga_2"] + by_actor["in"]["fga_3"] > 0              # shots of the team while the player was on court
+    """Since #1215 the IN/OUT is ``game_onoff``, which knows a player by the ``actorId`` of the moves of the game."""
+    actor, _licence, _team = starter
+    on = game_onoff(game, True).players[str(actor)]["on"]
+    assert on["seconds"] > 0
+    assert on["fga_2"] + on["fga_3"] > 0                                    # shots of the team while the player was on court
 
 
 def test_the_repository_gives_the_in_side_of_every_player_who_played(game):

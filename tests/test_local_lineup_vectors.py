@@ -35,7 +35,9 @@ def test_the_lineup_vectors_cover_the_branches_of_the_merge(kind, path):
     free = _case(vectors, "no minimums", 5)
     assert {r["games_played"] for r in free} >= {1, 3}                                    # a lineup of one game and one that merges several
     assert all(r["games_played"] >= 5 for r in _case(vectors, "defaults", 5)) and len(_case(vectors, "defaults", 5)) < len(free)
-    logged = _case(vectors, "game log", 5)
+    # #1215: the sample games are one game cut after different periods, so a quintet (which in FBCYL's sample only plays in the first one) rates the same in every copy and has no
+    # IFQ; the smaller combinations span several periods and do. The branch of an IFQ with a value is looked for in every size of the case.
+    logged = _case(vectors, "game log", 4) + _case(vectors, "game log", 5)
     assert any(len(r["game_log"]) >= 3 and r["ifq"] is not None for r in logged) and any(r["ifq"] is None for r in logged)
     assert all("game_log" not in r for r in free)
     assert _case(vectors, "nothing in the period", 5) == []

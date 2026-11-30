@@ -11,6 +11,7 @@ import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from src.database.repository_lineup import LINEUP_FBCYL_PROJECTION, LINEUP_FEB_PROJECTION
 from src.local_data.payload_format import FORMAT
 from src.utils.collection_utils import is_fbcyl
 from src.utils.time_utils import fbcyl_game_instant
@@ -20,8 +21,7 @@ SIZES = (2, 3, 4, 5)
 # use the possessions before rounding, ORB% the opponent's rebounds) and the rest are the counters the browser sums (``opp_drb`` too: the ORB% of several games is over the sums, #691)
 COLUMNS = ("game", "minutes", "segments", "possessions", "ortg", "drtg", "orb_pct", "points_for", "points_against", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta",
            "orb", "opp_drb", "drb", "ast", "stl", "blk", "tov", "pf", "opp_possessions")        # the rival's possessions, appended (#1215): DRtg over them
-_FEB_PROJECTION = {"PLAYBYPLAY": 1, "HEADER": 1, "BOXSCORE.TEAM.id": 1, "BOXSCORE.TEAM.PLAYER.id": 1, "BOXSCORE.TEAM.PLAYER.inn": 1}     # ``inn``: the starters (#1215)
-_FBCYL_PROJECTION = {"moves": 1, "stats.teams": 1, "stats.time": 1}
+_FEB_PROJECTION, _FBCYL_PROJECTION = LINEUP_FEB_PROJECTION, LINEUP_FBCYL_PROJECTION          # the service's (#1215: one definition)
 
 
 def game_at(raw: Any, fbcyl: bool) -> Optional[str]:

@@ -7,6 +7,12 @@ from src.utils.time_utils import fbcyl_game_day
 from src.live_core.four_factors import FT_POSSESSION_COST
 
 
+# What the replay of a lineup game reads (``src.pbp.onoff_stats.game_onoff``, #1215), and nothing heavier: the play-by-play, the header (date, teams, ``PERIODS``) and, of
+# the box, the team and player ids and the starters (``inn``: without it a bench player whose entry FEB lost would start the game). The publication reads the same.
+LINEUP_FEB_PROJECTION = {"PLAYBYPLAY": 1, "HEADER": 1, "BOXSCORE.TEAM.id": 1, "BOXSCORE.TEAM.PLAYER.id": 1, "BOXSCORE.TEAM.PLAYER.inn": 1}
+LINEUP_FBCYL_PROJECTION = {"moves": 1, "stats.teams": 1, "stats.time": 1}
+
+
 class LineupRepositoryMixin:
     """Mixin providing lineup analysis query methods."""
 
@@ -46,17 +52,7 @@ class LineupRepositoryMixin:
         """
 
         try:
-            # Define a projection to avoid loading large BOXSCORE/stats.players fields —
-            # the lineup extractor only needs play-by-play data + team/date metadata.
-            # FEB also needs the BOXSCORE roster (team ids + player ids): without it
-            # LineupExtractor._get_team_players() is empty and no lineups are found.
-            if is_fbcyl:
-                projection = {"moves": 1, "stats.teams": 1, "stats.time": 1}
-            else:
-                projection = {
-                    "PLAYBYPLAY": 1, "HEADER": 1,
-                    "BOXSCORE.TEAM.id": 1, "BOXSCORE.TEAM.PLAYER.id": 1,
-                }
+            projection = LINEUP_FBCYL_PROJECTION if is_fbcyl else LINEUP_FEB_PROJECTION
 
             # Get all games with play-by-play for this team; apply date filter and
             # projection inside MongoDB to avoid Python-side filtering and memory waste.

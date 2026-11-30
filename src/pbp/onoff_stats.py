@@ -23,7 +23,7 @@ from .game_possessions import analyse_game, game_teams
 from .points_by_origin import fbcyl_starters, starters
 
 Key = Tuple[str, ...]
-# the counters of a bucket: the team's and, prefixed ``opp_``, the rival's (the names of ``database/pbp_stat_counters``), from the box of the engine
+# the counters of a bucket: the team's and, prefixed ``opp_``, the rival's (the names the IN/OUT and the lineups publish), from the box of the engine
 _BOX = {"fgm_2": ("fg2m",), "fga_2": ("fg2a",), "fgm_3": ("fg3m",), "fga_3": ("fg3a",), "ftm": ("ftm",), "fta": ("fta",), "orb": ("orb",), "drb": ("drb",),
         "ast": ("ast",), "stl": ("stl",), "blk": ("blk",), "tov": ("tov", "tov_team")}
 SIDE_KEYS = tuple(_BOX) + ("pf",)
@@ -200,7 +200,7 @@ def _credit_possessions(replay: _Replay, possessions: Iterable[Any], order: List
 
 
 def inout_blocks(onoff: OnOff, player_id: str, team_id: str) -> Dict[str, Dict[str, float]]:
-    """``{"in", "out"}`` of a player in the counters of the IN/OUT (``database/pbp_stat_counters`` names, ``minutes``, ``possessions`` and ``opp_possessions``). A player of the
+    """``{"in", "out"}`` of a player in the counters of the IN/OUT (the names of ``KEYS``, ``minutes``, ``possessions`` and ``opp_possessions``). A player of the
     team who never appeared in the moves was OFF the whole game."""
     player = onoff.players.get(str(player_id))
     on = player["on"] if player else empty()

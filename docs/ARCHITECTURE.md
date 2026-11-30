@@ -404,9 +404,8 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - `GET /possessions/{collection}/derived-coverage` (`DerivedCoverageService`: partidos sin el `DERIVED` que piden las tablas pbp, con los equipos de los primeros 50) y la pestaña «Análisis pbp» lo dice («N de M partidos sin procesar»)
 - `src/services/derived_backfill` + `run_backfill_derived.py` lo rellenan en lo ya guardado (idempotente; recalcula si sube `DERIVED_VERSION`).
 
-### Calculadoras PBP de BD (`inout_calculator`, `lineup_extractor`, `possession_analyzer`)
-- Calculadoras PBP de BD: `inout_calculator`, `lineup_extractor`, `lineup_stats_calculator`, `possession_analyzer`
-- las dos primeras que cuentan acciones comparten el cubo de contadores y sus ayudas en `pbp_stat_counters` (#200, #452), y cada una conserva sus reglas (qué palabras son un fallo, qué fuentes cuentan un robo), que fija el fichero de caracterización de TESTING
+### Calculadoras PBP de BD (`lineup_extractor`, `possession_analyzer`)
+- Calculadoras PBP de BD: `lineup_extractor` (lo usan las Rotaciones) y `possession_analyzer`. **El IN/OUT y las Combinaciones salen de `src/pbp/onoff_stats.game_onoff` (#1215)**: una pasada por partido con el modelo de pista y la caja del motor y las posesiones del tracker; los calculadores de 5 s (`inout_calculator`, `lineup_stats_calculator`) y su cubo de contadores (`pbp_stat_counters`) se retiraron.
 - lo que `repository_inout` necesita saber de UN partido (quién es la jugadora en él, si jugó y si su equipo estaba) son funciones puras de `_inout_game_lookup`.
 
 ## Frontend Analytics (`frontend/src`)

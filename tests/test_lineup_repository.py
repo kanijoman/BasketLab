@@ -1,7 +1,7 @@
 """Tests for lineup analysis repository functions."""
 
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 from src.database.repository import BasketballRepository
 
 
@@ -515,10 +515,7 @@ class TestDateFilterDelegatedToMongoDB(unittest.TestCase):
         self.mock_connection.is_connected.return_value = True
         self.repo = BasketballRepository(self.mock_connection)
 
-    @patch('src.database.lineup_stats_calculator.LineupStatsCalculator')
-    @patch('src.database.lineup_extractor.LineupExtractor')
-    @patch('src.database.playbyplay_analyzer.PlayByPlayAnalyzer')
-    def test_date_filter_passed_to_get_games_for_team(self, _pbp, _ext, _calc):
+    def test_date_filter_passed_to_get_games_for_team(self):
         """When date_filter is supplied, get_games_for_team must receive it."""
         date_f = {'$gte': '2024-01-01'}
         self.repo.get_games_for_team = Mock(return_value=[])
@@ -539,10 +536,7 @@ class TestDateFilterDelegatedToMongoDB(unittest.TestCase):
             "not applied in Python after loading all documents"
         )
 
-    @patch('src.database.lineup_stats_calculator.LineupStatsCalculator')
-    @patch('src.database.lineup_extractor.LineupExtractor')
-    @patch('src.database.playbyplay_analyzer.PlayByPlayAnalyzer')
-    def test_projection_passed_to_get_games_for_team(self, _pbp, _ext, _calc):
+    def test_projection_passed_to_get_games_for_team(self):
         """get_games_for_team must receive a projection to reduce memory usage."""
         self.repo.get_games_for_team = Mock(return_value=[])
 
