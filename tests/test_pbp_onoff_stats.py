@@ -178,3 +178,17 @@ def test_a_starter_of_the_box_with_no_event_in_the_game_is_on_court_in_her_inout
             player["inn"] = "1" if player["id"] in _five(OWN) else "0"
     blocks = inout_blocks(game_onoff(doc, False), "e", OWN)
     assert blocks["in"]["minutes"] == 500 / 60 and blocks["in"]["points_for"] == 8
+
+
+def test_a_feb_change_at_the_tip_off_is_not_the_five_of_the_game():
+    """FEB does not write its five of the tip-off: one entry at 0:00 is a change, not the five, and the players who play from the tip-off without an entry line still start
+    (a box without ``inn``). Only a whole five of entries (FBCYL) replaces the rule."""
+    from src.pbp.game_events import game_events
+    from src.pbp.onoff_stats import tip_off_starters
+
+    match = Match().lineup(RIVAL, _five(RIVAL)).lineup(OWN, ["a"])
+    for i, pid in enumerate(_five(OWN)[1:]):
+        match.score(OWN, 2, 10 + 10 * i, player=pid)
+    doc = match.document()
+    starters = tip_off_starters(doc, game_events(doc, False), is_fbcyl=False)
+    assert sorted(pid for pid, team in starters.items() if team == OWN) == _five(OWN)

@@ -43,13 +43,14 @@ def tip_off_starters(game: Dict[str, Any], events: Iterable[Event], is_fbcyl: bo
     """Player id -> team id of the five of each team at the tip-off. ``events`` in any order (they are put in the game's: clock, then line)."""
     ordered = [e for e in sorted(events, key=lambda e: (e.elapsed, e.num)) if not e.deleted]
     by_moves = fbcyl_starters(ordered)
-    # a team whose five of the tip-off the feed writes (entries at 0:00 of the 1st period, as FBCYL does) starts with those and nobody else: a bench player whose first
-    # move is a technical foul is not a sixth starter (review of #1218)
+    # a team whose WHOLE five of the tip-off the feed writes (five entries at 0:00 of the 1st period, as FBCYL does) starts with those and nobody else: a bench player whose
+    # first move is a technical foul is not a sixth starter (review of #1218). FEB does not write its five: one change at 0:00 is not it, and a player who plays from the
+    # tip-off without an entry line is a starter
     entered = {}
     for e in ordered:
         if e.kind == "sub_in" and e.period == 1 and e.elapsed == 0 and e.player_id and e.team_id:
             entered.setdefault(str(e.team_id), set()).add(str(e.player_id))
-    by_moves = {team: entered.get(str(team), players) for team, players in by_moves.items()}
+    by_moves = {team: entered[str(team)] if len(entered.get(str(team), ())) >= 5 else players for team, players in by_moves.items()}
     if is_fbcyl:
         return {str(pid): str(team) for team, players in by_moves.items() for pid in players}
     out: Dict[str, str] = {}
