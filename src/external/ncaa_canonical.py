@@ -40,7 +40,7 @@ def _clock(text: str) -> str:
 
 def _player_box(player: Dict[str, Any]) -> Dict[str, Any]:
     stats = player["stats"]
-    base = {"id": source_id(SOURCE, player["id"]), "name": player["name"], "no": player["jersey"], "sta": "*" if player["starter"] else None}
+    base = {"id": source_id(SOURCE, player["id"]), "name": player["name"], "no": player["jersey"], "sta": "*" if player["starter"] else None, "inn": "1" if player["starter"] else "0"}
     if stats is None:
         return {**base, "min": None, **{k: None for k in ("pts", "p1m", "p1a", "p2m", "p2a", "p3m", "p3a", "fgm", "fga", "assist", "bs", "st", "to", "ro", "rd", "rt", "pf", "rf", "val")}}
     return {**base, "min": _seconds(stats["minutes"]), "pts": str(stats["pts"]), "p1m": str(stats["ftm"]), "p1a": str(stats["fta"]), "p2m": str(stats["fgm"] - stats["tpm"]),
