@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as data from './data'
 import { loadCompetitionRows, resetTalentData, setTalentBase } from './data'
 import PlayerPage from './PlayerPage'
+import { personRows, trajectory } from './player'
+import { toSearchRow } from './search'
 import { FBCYL_KEY, LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
 
@@ -249,11 +251,14 @@ describe('the profile says what its figures do not cover (#1182)', () => {
     const section = (await screen.findByRole('heading', { name: /Zonas de tiro/ })).closest('section')!
     const table = await within(section).findByRole('table', { name: /Tiros por zona/ })
     const charted = Number(within(within(table).getByRole('rowheader', { name: 'Total' }).closest('tr')!).getAllByRole('cell')[1].textContent)
-    const mine = [LF2_KEY, FBCYL_KEY].flatMap(key => data.loadCompetitionRows(key).then(p => p.rows.filter(r => r.person_id === ANA || r.linked_to === ANA)))
-    const boxed = (await Promise.all(mine)).flat().map(r => r.p2a + r.p3a)                  // his rows; the one of the profile is the latest season
+    const entries = (await data.loadTalentCompetitions()).filter(e => e.key === LF2_KEY || e.key === FBCYL_KEY)
+    const all = (await Promise.all(entries.map(async e => (await data.loadCompetitionRows(e.key)).rows.map(r => toSearchRow(e, r))))).flat()
+    const seasons = trajectory(personRows(all, ANA))
+    const shown = seasons[seasons.length - 1].main                                          // the row the profile shows: the main one of his latest season
+    const boxed = shown.p2a + shown.p3a
     const note = within(section).queryByText(/La carta de tiro recoge/)
     const says = note ? /recoge (\d+) de (\d+) intentos/.exec(note.textContent!) : null
-    if (says) { expect(Number(says[1])).toBe(charted); expect(boxed).toContain(Number(says[2])); expect(charted).toBeLessThan(Number(says[2])) }
-    else expect(boxed.every(b => b <= charted || b === 0)).toBe(true)
+    if (says) { expect(Number(says[1])).toBe(charted); expect(Number(says[2])).toBe(boxed); expect(charted).toBeLessThan(boxed) }
+    else expect(boxed <= charted || boxed === 0).toBe(true)
   })
 })
