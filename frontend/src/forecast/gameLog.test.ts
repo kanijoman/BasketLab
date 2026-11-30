@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildGames, buildRatings, gamePace, gamePossessions, gamesOf, matchupPace } from './gameLog'
+import { buildGames, buildRatings, gamePace, gamePossessions, gamesOf, matchupPace, type GameResult } from './gameLog'
+import { standingsOf } from './standings'
 import { TeamRatings } from './teamRatings'
 import { fbcyl, lfChallenge, lfChallengeCalendar, primera } from '@/test/forecastFixtures'
 import type { GameRow } from '@/localdata/aggregateTeams'
@@ -126,6 +127,39 @@ describe('the results of the calendar that the archive does not have', () => {
   it('a result that the rows have is not counted twice', () => {
     expect(withCalendar.filter(g => g.source === 'rows').length + withCalendar.filter(g => g.source === 'calendar').length).toBe(47)
     expect(new Set(withCalendar.map(g => g.id)).size).toBe(47)
+  })
+})
+
+describe('a forfeit: a 2-0 of the calendar with no game behind it (#1174)', () => {
+  // FEB writes a forfeit as a 2-0 (or 0-2) result and there is never a game document: the strong team that receives it must not lose rating (a +2 against a home court of
+  // about 3 is a «bad» result), but the table counts it, also the 2 points of its difference (decided 30/11/2026: it is the official result)
+  const { team_rows: rows } = lfChallenge()
+  const calendar = lfChallengeCalendar()
+  const pending = calendar.matches.find(m => m.kind === 'scheduled')!
+  const withForfeit: Calendar = { ...calendar, matches: calendar.matches.map(m => (m === pending ? { ...m, kind: 'result', score: [2, 0] } : m)) }
+  const before = buildGames(rows, calendar)
+  const after = buildGames(rows, withForfeit)
+
+  it('is a game of the log, marked as a forfeit; a calendar result with a real score is not one', () => {
+    const forfeit = after.find(g => g.id === pending.match_id)!
+    expect([forfeit.forfeit, forfeit.margin, forfeit.source]).toEqual([true, 2, 'calendar'])
+    expect(before.every(g => !g.forfeit)).toBe(true)
+  })
+
+  it('leaves the ratings and the home court as they were', () => {
+    const [x, y] = [buildRatings(before), buildRatings(after)]
+    for (const team of [pending.home.id, pending.away.id]) expect([y.rating(team), y.variance(team)]).toEqual([x.rating(team), x.variance(team)])
+    expect(y.homeAdvantage()).toBe(x.homeAdvantage())
+  })
+
+  it('counts in the table: a win and its 2 points of difference', () => {
+    const row = (games: GameResult[]) => standingsOf(games).find(r => r.team === pending.home.id)!
+    expect([row(after).won - row(before).won, row(after).diff - row(before).diff]).toEqual([1, 2])
+  })
+
+  it('a 0-2 is the forfeit of the home team', () => {
+    const away: Calendar = { ...calendar, matches: calendar.matches.map(m => (m === pending ? { ...m, kind: 'result', score: [0, 2] } : m)) }
+    expect(buildGames(rows, away).find(g => g.id === pending.match_id)!.forfeit).toBe(true)
   })
 })
 
