@@ -457,7 +457,7 @@ Una regla **no se repite por tiempo**: cada cosa nueva es una clave nueva y, si 
 
 #### Detalle de la tabla: Revisión de las reglas actuales
 - **R4** `foul_trouble` · Cambio (sigue):
-  - 3 faltas solo con más de `foul_min_left_s` (6:00) de partido por jugar: **aviso en cualquier parte** (#929: antes info en la 1.ª, por debajo de la 2.ª falta); 4 faltas, crítica siempre.
+  - 3 faltas solo con más de `foul_min_left_s` (6:00) de partido por jugar: **aviso en cualquier parte** (#929: antes info en la 1.ª, por debajo de la 2.ª falta); 4 faltas, crítica siempre; **5 faltas (eliminada): aviso una vez por jugadora propia, «Reorganizar el quinteto»** (#1211, feedback 0.8.0). Los mensajes dicen las faltas del partido, sin «en el periodo».
   - **Ninguna alerta de faltas en los últimos `foul_quiet_last_s` (40 s) del partido** (#403, `rules_fouls.game_end_quiet`; la prórroga cuenta su propio periodo):
   - ni la 3.ª ni la 4.ª propia, ni `rival_foul_trouble`, ni `rival_foul_pair` (apenas queda tiempo para usarlas). No afecta al final de un cuarto.
   - `evaluate_player_fouls(…, seconds_left, min_left_s)`; `clock.game_seconds_left`

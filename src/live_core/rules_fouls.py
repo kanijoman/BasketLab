@@ -47,7 +47,7 @@ def evaluate_player_fouls(
     min_left_s: int = 360,
     early_notice: bool = False,
 ) -> Optional[FoulAlert]:
-    """Return an alert for this player's foul count, or None (issue #241, R4: risk of elimination).
+    """Return an alert for this player's foul count, or None (issue #241, R4: risk of elimination). The fifth foul is a warning that she is out (#1211).
 
     ``last_alerted_pf`` is the foul count already alerted: the same count never repeats. Four fouls (one from elimination)
     is always critical. Three fouls is a risk only while more than ``min_left_s`` of the game is left (with less the player
@@ -56,18 +56,20 @@ def evaluate_player_fouls(
     expected it before the third); the recommender does not ask for it, so a player with two fouls is still a swap. ``seconds_left=None``
     (no clock at hand) counts as plenty.
     """
-    if pf >= FOUL_OUT or pf <= last_alerted_pf:
+    if pf > FOUL_OUT or pf <= last_alerted_pf:
         return None
+    if pf == FOUL_OUT:      # #1211: the staff wants to be told that she is out (the lineup has to be rebuilt), once
+        return FoulAlert(player_id, pf, "warning", f"{name}: {pf} faltas personales, eliminada. Reorganizar el quinteto.")
     if pf == CRITICAL_PF:
         return FoulAlert(
             player_id, pf, "critical",
             f"{name}: {pf} faltas personales, a una de la eliminación. Gestionar sus minutos.",
         )
     if early_notice and pf == EARLY_PF and period < SECOND_HALF_FIRST_PERIOD:
-        return FoulAlert(player_id, pf, "warning", f"{name}: {pf} faltas personales en el periodo {period}. Ojo con la siguiente.")
+        return FoulAlert(player_id, pf, "warning", f"{name}: {pf} faltas personales. Ojo con la siguiente.")
     if pf >= WARNING_CAP and (seconds_left is None or seconds_left > min_left_s):
         return FoulAlert(
             player_id, pf, "warning",
-            f"{name}: {pf} faltas personales en el periodo {period}. Valorar cambio.",
+            f"{name}: {pf} faltas personales. Valorar cambio.",
         )
     return None
