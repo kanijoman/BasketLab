@@ -225,8 +225,8 @@ class TestLineupAnalysisRepository(unittest.TestCase):
         self.assertEqual(existing['possessions'], 0)
     
     def _games_of_one_five(self, count, seconds):
-        """``count`` real games (``Match``, the FEB document as Mongo stores it) in which the five P1-P5 of T1 plays ``seconds`` and nobody else: only the read from Mongo
-        (``get_games_for_team``) and the names are faked, the replay, the merge and the filter are the real ones."""
+        """``count`` real games (``Match``, the FEB document as Mongo stores it) in which the five P1-P5 of T1 plays ``seconds`` and nobody else: only Mongo is faked (the
+        games of ``get_games_for_team`` and the connection the names are read from), the replay, the merge and the filter are the real ones."""
         from tests.builders import Match
 
         games = []
@@ -236,7 +236,6 @@ class TestLineupAnalysisRepository(unittest.TestCase):
             doc["_id"], doc["HEADER"]["starttime"] = f"game{day}", f"0{day}-01-2024 - 18:00"
             games.append(doc)
         self.repo.get_games_for_team = Mock(return_value=games)
-        self.repo._get_player_names_for_lineup = Mock(return_value=(['P1', 'P2', 'P3', 'P4', 'P5'], [None] * 5))
 
     def test_get_lineup_analysis_filters_by_min_time_and_games(self):
         """Five games of 3 minutes: 15 minutes in 5 games, the defaults (15 minutes, 5 games) let the five through."""
