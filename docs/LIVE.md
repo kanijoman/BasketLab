@@ -720,6 +720,7 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
 ### Prior en el paquete (#567) y arrastre de la temporada anterior (#825, #862)
 - **Prior en el paquete** (#567, estudio del 26/10/2026):
   - `baselines.net_rtg_prior` = diferencia de los **ratings bayesianos (Kalman)** de los dos equipos (`src/live_prep/team_rating.py`: cada resultado de liga mueve a los dos equipos según lo inseguro que se estuviera de cada uno, descontando la fuerza de sus rivales y la ventaja de campo aprendida; la varianza crece un poco tras cada partido) en puntos por partido, pasada a 100 posesiones con el ritmo del emparejamiento (`pace_per_40`).
+  - **Ritmo del paquete** (`pace_per_40`, `pace_own_per_40`, `pace_rival_per_40`; #1174): la media de `pbp.game_possessions.game_pace` de cada partido (posesiones de `DERIVED` por 40 minutos jugados, prórroga incluida), la misma definición que la web lee de las filas y que el informe de scouting; antes era la estimación de la caja entre el tiempo transcurrido.
   - `SeasonAccumulator` puntúa a **todos** los equipos aunque solo siga a los de la jornada (el rating depende de a quién ganaron) y no usa los partidos de otras competiciones (#456).
   - Mejoró el log loss de 0,4105 a 0,4070 en 2.886 partidos frente a la media del rating neto de la temporada que se usaba antes; 0 sin partidos.
   - Esquema **aditivo**: un paquete sin la clave se comporta como prior 0.

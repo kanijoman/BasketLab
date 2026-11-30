@@ -8,6 +8,7 @@ Doc solo para Claude. Lo decidido y no re-debatible, con su razón, fecha y exce
 
 ## Producto y plataforma (con fecha o issue)
 
+- **sin pista neutral (30/11/2026, #1174): el local declarado es siempre el local, en los partidos jugados y en los futuros; no se detectan partidos neutrales.** Razón: medido con datos reales (LF Challenge 2025-26, 240 partidos; Copa 2025, 73), por ciudad salían neutrales 10 de 240 partidos de liga, casi todos falsos (locales que juegan en una localidad cercana); por provincia quedaban 2, pero la fase final de la Copa no se detectaba sin cruzar competiciones. Más falsos positivos que ventajas. Excepción: ninguna.
 - **fórmulas de equipo definidas una vez (27/11/2026, #1153): `config/formulas.json` (Python, TS y Mongo lo leen; vector de manual independiente); ROB% y TAP% por posesiones del rival, DRtg por posesiones del rival y TOV% = TOV/(FGA+0.44·FTA+TOV) en todas las páginas; cambian cifras visibles de Equipo, Multifase, Evolución, comparativas e informes.**
 - **ratings con posesiones reales, ritmo por 40 minutos (26/11/2026, #1154, #1157): ORtg/DRtg y las tasas por posesión dividen entre la cuenta real del partido; solo el ritmo (`pace_possessions`) se escala a 40 minutos; Talent usa estadísticas por 40 minutos. Antes una prórroga inflaba ORtg/DRtg un 12,5 %.**
 - **app live: release cada viernes por la mañana (puede haber partidos viernes tarde/noche) con todo lo integrado, automática (`live-android-release.yml`); el staff actualiza con el botón de la app** (ver OPERATIONS)

@@ -18,7 +18,8 @@ from .category_strength import adjust, team_level
 from .game_sources import LEAGUE_KEY, LEVEL_KEY
 from .season_figures import league_shooting, season_context, season_figures
 from .team_rating import TeamRatings
-from src.live_core.four_factors import DEFAULT_SD, WEIGHTS, differentials, factors, possessions
+from src.live_core.four_factors import DEFAULT_SD, WEIGHTS, differentials, factors
+from src.pbp.game_possessions import game_pace
 from src.live_core.package import PreparationPackage
 from src.live_core.profiles import (
     League,
@@ -200,8 +201,9 @@ class SeasonAccumulator:
             if snap["elapsed"]:
                 self.ratings.update(ids[0], ids[1], snap["score"][ids[0]] - snap["score"][ids[1]])     # FEB's header lists the home team first
         if snap["elapsed"] and any(self.tracked(tid) for tid in ids):
-            n = (possessions(stats[ids[0]]) + possessions(stats[ids[1]])) / 2
-            self.pace_log.append(((ids[0], ids[1]), n / snap["elapsed"] * GAME_SECONDS))
+            pace = game_pace(game)                       # #1174: the one definition of the pace of a game, the one the web reads from the rows
+            if pace is not None:
+                self.pace_log.append(((ids[0], ids[1]), pace))
         for tid in ids:
             if self.tracked(tid) and level is not None:
                 self.levels.setdefault(tid, {}).update({level: self.levels.get(tid, {}).get(level, 0) + 1})

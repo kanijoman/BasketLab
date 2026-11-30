@@ -25,13 +25,16 @@ export interface GameResult {
   /** Possessions per 40 minutes of the game (the mean of both sides); `null` for a result that only the calendar has (no box score). */
   pace: number | null
   source: 'rows' | 'calendar'
+  /** A forfeit (#1174): a result of the calendar of 2-0 or 0-2 with no game behind it, as FEB writes it. It counts in the table, not in the ratings, the pace or the confidence. */
+  forfeit: boolean
   homeRow?: GameRow
   awayRow?: GameRow
 }
 
 /** The pace of a game from the row of one side: the mean possessions of both sides (FEB rows carry them per 40 minutes), or the estimate FGA - ORB + TOV + 0.44 FTA when the row has none. */
 export function gamePace(row: GameRow): number | null {
-  // FBCYL rows (they carry fouls) hold the REAL count: per 40 minutes of their regulation (a minibasket game has 4 x 8) it is scaled here, as FEB's rows already are (#1155)
+  // FBCYL rows (they carry fouls) hold the REAL count: per 40 minutes played (its regulation, 4 x 8 in minibasket, and 5 per overtime, #1174) it is scaled here, as FEB's rows already are.
+  // The same definition as ``pbp.game_possessions.game_pace`` in Python (the package of the live app): tested on a real game (tests/test_game_pace.py)
   const scale = row.fouls !== undefined ? 40 / (row.game_minutes ?? 40) : 1
   if (row.possessions > 0 && row.opponent_possessions > 0) return ((row.possessions + row.opponent_possessions) / 2) * scale
   const estimate = (possessions(boxOf(row, 'own')) + possessions(boxOf(row, 'opp'))) / 2
@@ -39,7 +42,7 @@ export function gamePace(row: GameRow): number | null {
 }
 
 /**
- * The minutes of a game over 40 (#936). Rows give them (FEB: 40 plus 5 per overtime; FBCYL: its regulation, #1155) and the pace is per 40 minutes, so pace × minutes is the possessions the game had.
+ * The minutes of a game over 40 (#936). Rows give them (FEB: 40 plus 5 per overtime; FBCYL: its regulation plus 5 per overtime, #1174) and the pace is per 40 minutes, so pace × minutes is the possessions the game had.
  * FEB rows published before #672 have none: they count as 1.
  */
 export const gameMinutes = (row: GameRow): number => (row.game_minutes ?? 40) / 40
@@ -61,7 +64,7 @@ function fromRows(id: string, [a, b]: GameRow[]): GameResult | null {
   const [home, away] = a.is_local ? [a, b] : [b, a]
   return {
     id, played: parsePlayed(home.starttime), home: String(home.team_id), away: String(away.team_id), homeName: home.team_name, awayName: away.team_name,
-    homePoints: home.points, awayPoints: home.opponent_points, margin: home.points - home.opponent_points, tied: Boolean(home.tied), pace: gamePace(home), source: 'rows', homeRow: home, awayRow: away,
+    homePoints: home.points, awayPoints: home.opponent_points, margin: home.points - home.opponent_points, tied: Boolean(home.tied), pace: gamePace(home), source: 'rows', forfeit: false, homeRow: home, awayRow: away,
   }
 }
 
@@ -82,18 +85,25 @@ export function buildGames(rows: GameRow[], calendar?: Calendar | null): GameRes
     .map((m): GameResult => ({
       id: m.match_id, played: null, home: String(m.home.id), away: String(m.away.id), homeName: m.home.name, awayName: m.away.name,
       homePoints: m.score![0], awayPoints: m.score![1], margin: m.score![0] - m.score![1], tied: m.score![0] === m.score![1], pace: null, source: 'calendar',
+      forfeit: isForfeit(m.score!),
     }))
   return [...games, ...extra]
 }
 
-/** The Kalman ratings after all the games, in order. */
+/** A result of the calendar that is a forfeit: 2-0 or 0-2, how FEB writes it (``competition_refresh._FORFEIT_SCORES``). */
+const isForfeit = ([home, away]: [number, number]): boolean => (home === 2 && away === 0) || (home === 0 && away === 2)
+
+/** The Kalman ratings after all the games, in order. A forfeit says nothing of how good the teams are: it is not one of them (#1174). */
 export function buildRatings(games: GameResult[]): TeamRatings {
   const ratings = new TeamRatings()
-  for (const g of games) ratings.update(g.home, g.away, g.margin)
+  for (const g of games) if (!g.forfeit) ratings.update(g.home, g.away, g.margin)
   return ratings
 }
 
 export const gamesOf = (games: GameResult[], team: string): GameResult[] => games.filter(g => g.home === String(team) || g.away === String(team))
+
+/** The games of a team that tell how good it is: not its forfeits (#1174). */
+export const playedGamesOf = (games: GameResult[], team: string): GameResult[] => gamesOf(games, team).filter(g => !g.forfeit)
 
 /** The possessions per 40 minutes of the matchup: the mean of the paces of the games of both teams (a game between them counts twice), to one decimal; 0 when neither has a pace. */
 export function matchupPace(games: GameResult[], a: string, b: string): number {

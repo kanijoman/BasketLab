@@ -6,7 +6,7 @@ import { fbcyl, lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures
 // The table of a league from its results, and the way ties are broken (a generic one, like the federation's but not recursive): wins, then the games among the tied teams (wins, then point
 // difference), then the point difference of the whole league, then a seeded draw. Real results, and small leagues of two and three teams where each rule decides.
 const game = (id: string, home: string, away: string, homePoints: number, awayPoints: number): GameResult => ({
-  id, played: null, home, away, homeName: home, awayName: away, homePoints, awayPoints, margin: homePoints - awayPoints, tied: homePoints === awayPoints, pace: null, source: 'calendar',
+  id, played: null, home, away, homeName: home, awayName: away, homePoints, awayPoints, margin: homePoints - awayPoints, tied: homePoints === awayPoints, pace: null, source: 'calendar', forfeit: false,
 })
 const order = (games: GameResult[]) => standingsOf(games).map(r => r.team)
 

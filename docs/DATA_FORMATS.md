@@ -119,6 +119,7 @@ Claves raíz: `HEADER, SCOREBOARD, TEAMSTATS, TICKER, OVERVIEW, PLAYBYPLAY, BANN
   - `kind`: `result` (con marcador), `scheduled` o `live` (un resultado FEB que aún no está en el archivo y la API en vivo dice que se está jugando; no cuenta como jugado).
   - En FBCYL un partido jugado conserva su `start` (`matchDay`) y `ties_allowed` sale de `tiedAllowed`.
   - Los resultados terminados que el archivo aún no tiene cuentan para los ratings y la clasificación; las estadísticas salen solo de las filas.
+  - **Incomparecencias (#1174)**: FEB las escribe como un resultado de 2-0 o 0-2 sin documento de partido (`gameLog.ts`, `forfeit`). Cuentan en la clasificación, también los 2 puntos de su diferencia (es el resultado oficial), y no en los ratings, el ritmo ni la confianza de la previa (`playedGamesOf`). Python no las ve: solo reproduce partidos con documento.
   - **FEB verificado el 11/11/2026** con la base local y las federaciones reales (LF Endesa, Primera, 2ª FEB A y B, 3ª FEB A-B y Liga U A, temporada 2026-27): todo partido de las filas es un resultado del calendario con el mismo código (100 %), los equipos de las filas y del calendario son los mismos y el equipo `is_local` es siempre el local del calendario.
   - **Verificado el 11/11/2026 (#844)** con la base local de FBCYL (grupo 7298, 17 partidos) y el calendario real de ese grupo: el `_id` de cada partido es el `universallyid` de su fila del calendario (17/17)
     - `stats.teams[0]` es siempre el equipo local —`teamIdIntern == stats.localId` en 17/17, que es lo que supone `is_local` de las filas por `teamIndex == 0`—
@@ -263,7 +264,7 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
   - **Límite de los datos**: las roturas vienen de errores de anotación del propio feed que no se pueden reconstruir sin vídeo; el boxscore y el PDF se calculan con los **mismos eventos**, así que cuadran con el pbp (número de líneas, rebotes por jugadora) pero **no validan la atribución**.
   - Esa estimación es el único respaldo: los pipelines de temporada, la evolución y la ingesta histórica la usan con 0,44 (solo FBCYL conserva 0,45, #373).
   - `team_game_possessions` (`src/pbp/game_possessions.py`) lo calcula por partido y `DERIVED` lo guarda.
-  - Ritmo: posesiones por 40 min (las prórrogas no lo inflan). TOV% `TOV/(FGA+0.44·FTA+TOV)` · FTr `FTA/FGA`.
+  - Ritmo: posesiones por 40 minutos **jugados**, prórroga incluida, en todas las competiciones (#1174): FEB por `HEADER.QUARTERS`, FBCYL por `stats.period` (5 min por periodo pasado el cuarto). Una sola definición, `pbp.game_possessions.game_pace` (las posesiones de `DERIVED`, o la estimación de la caja si no hay), que la web reproduce desde las filas (`gameLog.gamePace`), el paquete live (`pace_per_40`) y el informe de scouting usan. TOV% `TOV/(FGA+0.44·FTA+TOV)` · FTr `FTA/FGA`.
 
 ### Filas del contrato de la web (`run_local_export.py`, #327)
 - **Filas del contrato de la web (`run_local_export.py`, #327)**: una por equipo y partido con lo que lee el `$group` de temporada.

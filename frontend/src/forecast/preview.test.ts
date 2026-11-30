@@ -59,6 +59,20 @@ describe('the preview early in a season (LF Challenge, 9/11/2026)', () => {
   })
 })
 
+describe('a forfeit in the preview (#1174)', () => {
+  it('is not one of the games that make a team known: the preview counts the games of a team without its forfeit', () => {
+    const f = lfChallenge()
+    const calendar = lfChallengeCalendar()
+    const archive = buildGames(f.team_rows)
+    const played = (team: string) => archive.filter(g => g.home === team || g.away === team).length
+    const pending = calendar.matches.find(m => m.kind === 'scheduled' && played(m.home.id) < MIN_GAMES)!
+    const onlyTheForfeit = { ...calendar, matches: [{ ...pending, kind: 'result' as const, score: [2, 0] as [number, number] }] }
+    const model = buildModel(buildGames(f.team_rows, onlyTheForfeit), f.gender)
+    const reasons = buildPreview(model, pending.home.id, pending.away.id, 'own').confidence.reasons
+    expect(reasons).toContainEqual({ kind: 'few-games', team: pending.home.id, name: expect.any(String), games: played(pending.home.id) })
+  })
+})
+
 describe('the awkward previews', () => {
   it('with too few scenarios to compare with only the headline is shown (a handful of games at the start of a season)', () => {
     const f = fbcyl()

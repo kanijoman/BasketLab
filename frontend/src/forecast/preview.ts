@@ -1,6 +1,6 @@
 // The preview of a match (#847): the composition of the models for ONE own team against ONE rival where it is played. The headline (the win probability of the live engine's model) is always there;
 // the scenarios, the objectives and the matchup need games to compare with, and without enough of them the page shows the headline alone.
-import { gamesOf, matchupPace } from './gameLog'
+import { matchupPace, playedGamesOf } from './gameLog'
 import { leversOf, type Levers } from './levers'
 import { matchupRows, type MatchupRow } from './matchup'
 import type { ForecastModel } from './pool'
@@ -49,7 +49,7 @@ function nameOf(model: ForecastModel, team: string): string {
 
 function confidenceOf(model: ForecastModel, own: string, rival: string): Confidence {
   const reasons: Reason[] = [own, rival]
-    .map((team): Reason => ({ kind: 'few-games', team, name: nameOf(model, team), games: gamesOf(model.games, team).length }))
+    .map((team): Reason => ({ kind: 'few-games', team, name: nameOf(model, team), games: playedGamesOf(model.games, team).length }))
     .filter(r => r.kind === 'few-games' && r.games < MIN_GAMES)
   if (model.pool.length < MIN_POOL) reasons.push({ kind: 'small-pool', size: model.pool.length })
   return { level: reasons.length ? 'baja' : 'normal', reasons }
