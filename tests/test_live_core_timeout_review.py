@@ -255,9 +255,13 @@ def test_a_run_older_than_the_window_is_still_no_reason():
 def test_the_reason_and_the_run_of_the_text_agree_regression(called_by, against):
     """León - Extremadura 2524511 (feedback 0.8.0, #1213): the rival stopped the game after a 7-2 against it and the review said «sin motivo claro» next to «parcial 7-2 a favor»:
     the reason needed 6 net points and the good/bad balance 4. A run the text calls a run is the reason."""
+    from tests.builders import Match
     caller, other = (OWN, RIVAL) if called_by == "own" else (RIVAL, OWN)
-    log = [pts(other, 660, 2), pts(other, 690, 3), pts(other, 720, 2)] + [pts(caller, 740 + i, 1) for i in range(against)]
-    [alert] = review(at(T + 10, log, **({"own_timeouts": [T]} if called_by == "own" else {"rival_timeouts": [T]})))
+    match = Match().lineup(OWN, ["a", "b", "c", "d", "e"], at=640).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"], at=640)      # fresh from the bench: tiredness is not the reason
+    match.score(other, 2, 660).miss(other, 675).score(other, 3, 690).miss(other, 705).score(other, 2, 720)      # 7 points in 5 shots: a run, not «scores everything»
+    for i in range(against):
+        match.score(caller, 1, 740 + i)
+    [alert] = [a for a in match.timeout(caller, T).evaluate() if a.id == "timeout_review"]
     if any(line.startswith("parcial") for line in alert.evidence["well"] + alert.evidence["bad"]):
         assert alert.evidence["reason"] == "run" and "sin motivo claro" not in alert.message
     else:
