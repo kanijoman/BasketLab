@@ -118,6 +118,10 @@ class _Replay:
         for e in events:
             if e.player_id and e.team_id in team_ids and e.player_id not in self.players:
                 self.players[e.player_id] = {"team": e.team_id, "on": empty(), "off": empty()}
+        # the court of each player for the rotations (#1216): she started, her stints (times she came on court) and the game-seconds she came on or off at
+        for pid, player in self.players.items():
+            started = pid in starters_of
+            player.update(started=started, stints=int(started), changes=[], _on=started)
         self.totals = {t: empty() for t in team_ids}
         self.at_line: Dict[int, Tuple[Dict[str, _Stint], Dict[str, bool]]] = {}
         self._sync()
@@ -176,6 +180,18 @@ def _apply(replay: _Replay, event: Event) -> None:
         if any(delta.values()):
             replay.credit(team, delta)
     replay.at_line[event.num] = ({t: replay.stints[t][-1] for t in replay.team_ids}, {pid: p.on_court for pid, p in game.players.items()})
+    _note_changes(replay, event)
+
+
+def _note_changes(replay: _Replay, event: Event) -> None:
+    """Who came on or off the court with ``event``: a new stint for who came on, the game-second for both."""
+    for pid, player in replay.players.items():
+        known = replay.game.players.get(pid)
+        on = bool(known and known.on_court)
+        if on != player["_on"]:
+            player["_on"] = on
+            player["changes"].append(event.elapsed)
+            player["stints"] += int(on)
 
 
 def game_onoff(game_doc: Dict[str, Any], is_fbcyl: bool) -> Optional[OnOff]:

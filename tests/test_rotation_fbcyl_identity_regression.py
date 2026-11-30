@@ -11,8 +11,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.database.lineup_extractor import LineupExtractor
-from src.database.playbyplay_analyzer import PlayByPlayAnalyzer
 from src.services.rotation_service import RotationService
 
 GAME = Path(__file__).parent / "fixtures" / "fbcyl_game_ok.json.gz"
@@ -31,17 +29,21 @@ def analysis_of(game, team_index):
     return team, RotationService(db).get_rotation_analysis("FBCYL_X", str(team["teamIdExtern"]), "Team")
 
 
-def uuid_of_licence(game, analyzer):
-    """``{licence id: key of the player in the analysis}``, from the box and the moves (what the test knows independently of the service)."""
-    return {analyzer._fbcyl_actor_to_license[p["actorId"]]: str(p["uuid"]) for team in game["stats"]["teams"] for p in team["players"]
-            if p.get("actorId") in analyzer._fbcyl_actor_to_license}
+def uuid_of_actor(game):
+    """``{actorId of the moves: key of the player in the analysis (her uuid)}``, from the box (what the test knows independently of the service)."""
+    return {p["actorId"]: str(p["uuid"]) for team in game["stats"]["teams"] for p in team["players"] if p.get("actorId") is not None}
+
+
+def entries(game, team):
+    """The «Entra al campo» moves of the team: FBCYL writes every entry, the five of the tip-off at 0:00 of the 1st period included (#1216: the oracle is the moves)."""
+    return [m for m in game["moves"] if m.get("idTeam") == team["teamIdIntern"] and str(m.get("move", "")).lower().startswith("entra al campo")]
 
 
 @pytest.mark.parametrize("team_index", [0, 1])
 def test_the_five_who_open_the_game_are_the_starters(game, team_index):
-    analyzer = PlayByPlayAnalyzer(game, is_fbcyl=True)
     team, result = analysis_of(game, team_index)
-    expected = {uuid_of_licence(game, analyzer)[licence] for licence in LineupExtractor(analyzer).detect_starting_lineup(str(team["teamIdIntern"]))}
+    keys = uuid_of_actor(game)
+    expected = {keys[m["actorId"]] for m in entries(game, team) if m["period"] == 1 and m["min"] == 10 and m["sec"] == 0}
     assert len(expected) == 5
     assert set(result["starting_five_ids"]) == expected
     assert result["starting_five_games_count"] == 1                                    # the five started together in the only game
@@ -52,11 +54,11 @@ def test_the_five_who_open_the_game_are_the_starters(game, team_index):
 
 @pytest.mark.parametrize("team_index", [0, 1])
 def test_the_stints_of_a_player_are_those_of_her_substitutions(game, team_index):
-    analyzer = PlayByPlayAnalyzer(game, is_fbcyl=True)
-    timeline = analyzer.parse_substitutions()
-    keys = uuid_of_licence(game, analyzer)
-    _, result = analysis_of(game, team_index)
-    expected = {keys[licence]: sum(1 for _, on in events if on) for licence, events in timeline.items() if licence in keys}
+    team, result = analysis_of(game, team_index)
+    keys = uuid_of_actor(game)
+    expected = {}
+    for m in entries(game, team):
+        expected[keys[m["actorId"]]] = expected.get(keys[m["actorId"]], 0) + 1
     checked = 0
     for player in result["players"] + result["marginal_players"]:
         stints = expected.get(player["player_id"])

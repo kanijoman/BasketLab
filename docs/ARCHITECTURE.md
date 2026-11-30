@@ -308,7 +308,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 ### Estadísticas y análisis (`team_stats_service`, `team_comparison_service`, `pbp_extended_stats_service`)
 - `team_stats_service`
   - `team_comparison_service` (comparativas bajo demanda, #607: `GET /teams/{collection}/compare?by=venue|result|period[&from_date&to_date]` llama dos veces a `load_season_data` con los dos lados y devuelve por equipo ambos grupos y la **diferencia real** a−b, para el equipo y para lo que le hicieron los rivales; un tramo `period` es el rango y «el resto» su `$not`, que el pipeline FBCYL normaliza a inicio de día
-    - público, solo lectura), `player_stats_service`, `evolution_service`, `match_analysis_service`, `multi_phase_service`, `lineup_service`, `rotation_service`, `rival_adjusted_service`, `collection_service`, `_consistency_calculator`
+    - público, solo lectura), `player_stats_service`, `evolution_service`, `match_analysis_service`, `multi_phase_service`, `lineup_service`, `rotation_service` (sus métricas puras —Gini, CV, porcentajes, etiquetas, titulares, cambios— en `rotation_metrics`, #1216), `rival_adjusted_service`, `collection_service`, `_consistency_calculator`
   - `_possession_stats_builder` (entradas de posesión por equipo de `team_stats_service`, puras)
   - `pbp_situation_stats_service` (situaciones y tiempos muertos de temporada con `aggregation/pipeline_situation_stats`; versión mínima 4)
   - `pbp_extended_stats_service` (suma `DERIVED` por equipo con `aggregation/pipeline_points_origin` y `pipeline_period_stats`; descarta partidos `unreliable` y los cuenta; caché de 1 h; todas exigen `DERIVED` v5, que trae `reliable`; los partidos no fiables se dejan fuera y se cuentan en `games_unreliable`; `games_doubtful` cuenta los usados con roturas de alternancia —guardado en las respuestas, la web no lo muestra, #392—) y, en `src/database`
@@ -404,8 +404,8 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - `GET /possessions/{collection}/derived-coverage` (`DerivedCoverageService`: partidos sin el `DERIVED` que piden las tablas pbp, con los equipos de los primeros 50) y la pestaña «Análisis pbp» lo dice («N de M partidos sin procesar»)
 - `src/services/derived_backfill` + `run_backfill_derived.py` lo rellenan en lo ya guardado (idempotente; recalcula si sube `DERIVED_VERSION`).
 
-### Calculadoras PBP de BD (`lineup_extractor`, `possession_analyzer`)
-- Calculadoras PBP de BD: `lineup_extractor` (lo usan las Rotaciones) y `possession_analyzer`. **El IN/OUT y las Combinaciones salen de `src/pbp/onoff_stats.game_onoff` (#1215)**: una pasada por partido con el modelo de pista y la caja del motor y las posesiones del tracker; los calculadores de 5 s (`inout_calculator`, `lineup_stats_calculator`) y su cubo de contadores (`pbp_stat_counters`) se retiraron.
+### Calculadoras PBP de BD (`possession_analyzer`)
+- Calculadoras PBP de BD: `possession_analyzer`. **Quién está en pista en un partido terminado sale de la reproducción del motor, `src/pbp/onoff_stats.game_onoff`: el IN/OUT y las Combinaciones (#1215) y las Rotaciones (titulares, tramos y momentos de cambio, #1216)**: una pasada por partido con el modelo de pista y la caja del motor y las posesiones del tracker; los calculadores de 5 s (`inout_calculator`, `lineup_stats_calculator`) y su cubo de contadores (`pbp_stat_counters`) se retiraron.
 - lo que `repository_inout` necesita saber de UN partido (quién es la jugadora en él, si jugó y si su equipo estaba) son funciones puras de `_inout_game_lookup`.
 
 ## Frontend Analytics (`frontend/src`)
