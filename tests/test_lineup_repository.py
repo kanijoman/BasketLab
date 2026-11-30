@@ -224,95 +224,32 @@ class TestLineupAnalysisRepository(unittest.TestCase):
         # Ratings should remain at 0 or not be calculated
         self.assertEqual(existing['possessions'], 0)
     
-    def _games_with_one_lineup(self, stats):
-        """Every game yields the same five with ``stats``: the replay of a game (``iter_game_lineup_sizes``, #1215) is the boundary of the filter under test."""
-        key = frozenset(['P1', 'P2', 'P3', 'P4', 'P5'])
-        self.repo.iter_game_lineup_sizes = Mock(side_effect=lambda game, team, sizes, fbcyl: iter([(5, key, dict(stats), game['_id'])]))
+    def _games_of_one_five(self, count, seconds):
+        """``count`` real games (``Match``, the FEB document as Mongo stores it) in which the five P1-P5 of T1 plays ``seconds`` and nobody else: only the read from Mongo
+        (``get_games_for_team``) and the names are faked, the replay, the merge and the filter are the real ones."""
+        from tests.builders import Match
+
+        games = []
+        for day in range(1, count + 1):
+            match = Match(own="T1", rival="T2").lineup("T1", ["P1", "P2", "P3", "P4", "P5"]).lineup("T2", ["Q1", "Q2", "Q3", "Q4", "Q5"])
+            doc = match.score("T1", 2, 20, player="P1").score("T2", 2, seconds, player="Q1").document()
+            doc["_id"], doc["HEADER"]["starttime"] = f"game{day}", f"0{day}-01-2024 - 18:00"
+            games.append(doc)
+        self.repo.get_games_for_team = Mock(return_value=games)
+        self.repo._get_player_names_for_lineup = Mock(return_value=(['P1', 'P2', 'P3', 'P4', 'P5'], [None] * 5))
 
     def test_get_lineup_analysis_filters_by_min_time_and_games(self):
-        """Test that lineups are filtered by minimum time and games played."""
-        # Mock repository method dependencies
-        self.repo.get_games_for_team = Mock(return_value=[
-            {'_id': 'game1', 'HEADER': {'starttime': '2024-01-01 - 18:00'}},
-            {'_id': 'game2', 'HEADER': {'starttime': '2024-01-02 - 18:00'}},
-            {'_id': 'game3', 'HEADER': {'starttime': '2024-01-03 - 18:00'}},
-            {'_id': 'game4', 'HEADER': {'starttime': '2024-01-04 - 18:00'}},
-            {'_id': 'game5', 'HEADER': {'starttime': '2024-01-05 - 18:00'}},
-        ])
-        self._games_with_one_lineup({
-            'minutes': 3.0,
-            'games_played': 1,
-            'segments_count': 2,
-            'points_for': 8,
-            'points_against': 6,
-            'possessions': 10,
-            'ortg': 80.0,
-            'drtg': 60.0,
-            'net_rating': 20.0,
-            'plus_minus': 2,
-            'fgm': 0, 'fga': 0, 'fg3m': 0, 'fg3a': 0,
-            'ftm': 0, 'fta': 0, 'orb': 0, 'drb': 0, 'trb': 0,
-            'ast': 0, 'stl': 0, 'blk': 0, 'tov': 0, 'pf': 0
-        })
+        """Five games of 3 minutes: 15 minutes in 5 games, the defaults (15 minutes, 5 games) let the five through."""
+        self._games_of_one_five(5, 180)
+        result = self.repo.get_lineup_analysis('test_collection', 'T1', 'Test Team', combination_size=5, is_fbcyl=False)
+        self.assertEqual([(r['games_played'], r['minutes']) for r in result], [(5, 15.0)])
 
-        # Mock _get_player_names_for_lineup
-        self.repo._get_player_names_for_lineup = Mock(return_value=(
-            ['Player1', 'Player2', 'Player3', 'Player4', 'Player5'],
-            [None, None, None, None, None]
-        ))
-        
-        result = self.repo.get_lineup_analysis(
-            'test_collection',
-            'T1',
-            'Test Team',
-            combination_size=5,
-            is_fbcyl=False
-        )
-        
-        # With 5 games, each 3 minutes = 15 minutes total, 5 games
-        # Should PASS filter (min 15 minutes, 5 games)
-        self.assertGreater(len(result), 0)
-    
     def test_get_lineup_analysis_excludes_insufficient_data(self):
-        """Test that lineups with insufficient time/games are excluded."""
-        # Mock only 3 games (below 5 minimum)
-        self.repo.get_games_for_team = Mock(return_value=[
-            {'_id': 'game1', 'HEADER': {'starttime': '2024-01-01 - 18:00'}},
-            {'_id': 'game2', 'HEADER': {'starttime': '2024-01-02 - 18:00'}},
-            {'_id': 'game3', 'HEADER': {'starttime': '2024-01-03 - 18:00'}},
-        ])
-        self._games_with_one_lineup({
-            'minutes': 5.0,
-            'games_played': 1,
-            'segments_count': 2,
-            'points_for': 10,
-            'points_against': 8,
-            'possessions': 12,
-            'ortg': 83.3,
-            'drtg': 66.7,
-            'net_rating': 16.6,
-            'plus_minus': 2,
-            'fgm': 0, 'fga': 0, 'fg3m': 0, 'fg3a': 0,
-            'ftm': 0, 'fta': 0, 'orb': 0, 'drb': 0, 'trb': 0,
-            'ast': 0, 'stl': 0, 'blk': 0, 'tov': 0, 'pf': 0
-        })
-
-        self.repo._get_player_names_for_lineup = Mock(return_value=(
-            ['P1', 'P2', 'P3', 'P4', 'P5'],
-            [None, None, None, None, None]
-        ))
-        
-        result = self.repo.get_lineup_analysis(
-            'test_collection',
-            'T1',
-            'Test Team',
-            combination_size=5,
-            is_fbcyl=False
-        )
-        
-        # With only 3 games (< 5 minimum), should be EXCLUDED
+        """Three games of 5 minutes: 15 minutes but 3 games (< 5 minimum), excluded."""
+        self._games_of_one_five(3, 300)
+        result = self.repo.get_lineup_analysis('test_collection', 'T1', 'Test Team', combination_size=5, is_fbcyl=False)
         self.assertEqual(len(result), 0)
-    
+
     def test_get_player_names_for_lineup_feb_format(self):
         """Test player name retrieval logic for FEB format."""
         # Test the extraction logic

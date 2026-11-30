@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import pytest
+
 from src.database.repository import BasketballRepository
 from src.local_data.lineups_export import COLUMNS
 from src.pbp.onoff_stats import game_onoff
@@ -69,8 +71,16 @@ def test_the_merge_of_games_rates_the_defence_over_the_rival_possessions():
     assert (total["opp_possessions"], total["ortg"], total["drtg"]) == (100, 100.0, 100.0)
 
 
-def test_the_published_row_carries_the_rival_possessions():
-    assert "opp_possessions" in COLUMNS and COLUMNS.index("opp_possessions") > COLUMNS.index("pf")      # appended: the browser reads the rows by the names of ``columns``
+def test_the_published_row_carries_the_rival_possessions_of_each_lineup():
+    """The rows of the export, read by the names of ``columns`` as the browser does: every five of the real game carries its rival possessions (appended after ``pf``)."""
+    from src.local_data.lineups_export import _row
+
+    onoff = game_onoff(GAME, False)
+    for team in onoff.team_ids:
+        for size, key, stats, _ in BasketballRepository(MagicMock()).iter_game_lineup_sizes(GAME, team, (5,), False):
+            row = dict(zip(COLUMNS, _row(0, stats)))
+            assert (row["possessions"], row["opp_possessions"]) == (onoff.fives[team][tuple(sorted(key))]["possessions"], onoff.fives[team][tuple(sorted(key))]["opp_possessions"])
+    assert COLUMNS.index("opp_possessions") > COLUMNS.index("pf")                     # appended: a publication from before keeps its positions
 
 
 def test_the_games_the_export_reads_carry_the_starters_regression():
@@ -87,3 +97,23 @@ def test_the_games_the_export_reads_carry_the_starters_regression():
         for player in team["PLAYER"]:
             player["inn"] = "1" if player["id"] in OWN_FIVE + ["r1", "r2", "r3", "r4", "r5"] else "0"
     assert _lineups(_project(doc, _FEB_PROJECTION), OWN, 5) == _lineups(doc, OWN, 5)
+
+
+def _only_defends(points):
+    """A game where the five with «f» comes in for one rival possession, which the rival ends with a basket of ``points``, and goes out in that stoppage."""
+    match = Match().lineup(OWN, OWN_FIVE).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"])
+    match.score(OWN, 2, 20, player="a").substitution(OWN, "e", "f", at=30).score(RIVAL, points, 50, player="r1").substitution(OWN, "f", "e", at=50)
+    return match.score(OWN, 2, 70, player="a").document()
+
+
+@pytest.mark.parametrize("order", [(2, 3), (3, 2)])
+def test_the_merge_rates_the_defence_of_a_lineup_without_own_possessions_regression(order):
+    """Review of #1218: with the possessions of each side apart, a lineup can have rival possessions and none of its own. Merged, its DRtg is over all its rival possessions
+    (5 points in 2 possessions: 250), not the one of its first game."""
+    repo = BasketballRepository(MagicMock())
+    key = ("a", "b", "c", "d", "f")
+    rows = [_lineups(_only_defends(points), OWN, 5)[key] for points in order]
+    assert [(r["possessions"], r["opp_possessions"]) for r in rows] == [(0, 1), (0, 1)]
+    total = dict(rows[0])
+    repo._merge_lineup_stats(total, rows[1])
+    assert total["drtg"] == 250.0 and total["net_rating"] == round(total["ortg"] - 250.0, 1)

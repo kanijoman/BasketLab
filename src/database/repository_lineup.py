@@ -257,12 +257,16 @@ class LineupRepositoryMixin:
         # Recalculate derived stats
         existing['plus_minus'] = existing['points_for'] - existing['points_against']
         
+        # #1215: each rating over the possessions of its side (a row without ``opp_possessions``: the own ones), each one when its side has any: a lineup can defend
+        # possessions without playing one of its own
         possessions = existing['possessions']
-        opp_possessions = existing['opp_possessions'] or possessions           # #1215: the defence over the rival's possessions (a row without them: the own ones)
+        opp_possessions = existing['opp_possessions'] or possessions
         if possessions > 0:
             existing['ortg'] = round((existing['points_for'] / possessions) * 100, 1)
+        if opp_possessions > 0:
             existing['drtg'] = round((existing['points_against'] / opp_possessions) * 100, 1)
-            existing['net_rating'] = round(existing['ortg'] - existing['drtg'], 1)
+        if possessions > 0 or opp_possessions > 0:
+            existing['net_rating'] = round(existing.get('ortg', 0) - existing.get('drtg', 0), 1)
         
         # Recalculate percentages
         fga = existing.get('fga', 0)

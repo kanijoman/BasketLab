@@ -106,3 +106,75 @@ def test_the_team_box_of_the_replay_is_the_official_one():
     for team in game["BOXSCORE"]["TEAM"]:
         ours = onoff.team_totals[str(team["id"])]
         assert {k: ours[k] for k in names} == {k: int(team["TOTAL"][v]) for k, v in names.items()}
+
+
+# --- the court model of a finished game: who starts and who is on court (review of #1218) --------------------------------------------
+
+def _with_bench_technical(game):
+    """The real FBCYL game with a technical foul of a bench player (875444, who enters at 6:23 of the 1st period) a few seconds after the tip-off."""
+    import copy
+    game = copy.deepcopy(game)
+    entry = next(m for m in game["moves"] if m["actorId"] == 875444)
+    technical = {**entry, "move": "Técnica", "min": 9, "sec": 50, "idMove": -1, "eventUuid": "technical-of-the-bench"}
+    at = next(i for i, m in enumerate(game["moves"]) if m["move"] != "Entra al campo")
+    game["moves"].insert(at, technical)
+    return game
+
+
+def test_fbcyl_starters_are_the_explicit_entries_of_the_tip_off_not_a_bench_technical_regression():
+    """FBCYL writes the five of the tip-off as entries at 0:00: a bench player whose first move is a technical foul is not a sixth starter."""
+    from src.pbp.game_events import game_events
+    from src.pbp.onoff_stats import tip_off_starters
+
+    game = _with_bench_technical(_load("fbcyl_game_ok.json.gz"))
+    starters = tip_off_starters(game, game_events(game, True), is_fbcyl=True)
+    assert "875444" not in starters
+    assert sorted(team for team in starters.values()).count("46519") == 5
+
+
+def test_a_bench_technical_does_not_put_her_on_court_from_the_tip_off_regression():
+    """With the starters of the box, a player who is not one of them comes on court with her entry or with a play only someone on court makes, from that moment: a foul
+    (a technical from the bench) says nothing, as for a player who comes back (``_re_enters``)."""
+    match = Match().lineup(RIVAL, _five(RIVAL))
+    for i, pid in enumerate(_five(OWN)):
+        match.score(OWN, 2, 10 + 10 * i, player=pid)
+    match.foul(OWN, "f", 100, kind="technical").substitution(OWN, "e", "f", at=300).score(OWN, 2, 320, player="f")
+    doc = match.document()
+    for team in doc["BOXSCORE"]["TEAM"]:
+        for player in team["PLAYER"]:
+            player["inn"] = "1" if player["id"] in _five(OWN) else "0"
+    onoff = game_onoff(doc, False)
+    assert onoff.gap[OWN]["seconds"] == 0
+    assert onoff.players["f"]["on"]["seconds"] == 20
+
+
+def test_a_player_who_first_appears_with_a_play_after_a_lost_entry_is_on_court_from_that_play():
+    """«e» goes out and FEB lost the entry of «f»: «f» is on court from her first play, not from the tip-off (and her +/- starts there)."""
+    match = Match().lineup(RIVAL, _five(RIVAL))
+    for i, pid in enumerate(_five(OWN)):
+        match.score(OWN, 2, 10 + 10 * i, player=pid)
+    match.score(RIVAL, 3, 200).exit(OWN, "e", at=300).score(OWN, 2, 310, player="f")
+    doc = match.document()
+    for team in doc["BOXSCORE"]["TEAM"]:
+        for player in team["PLAYER"]:
+            player["inn"] = "1" if player["id"] in _five(OWN) else "0"
+    onoff = game_onoff(doc, False)
+    f = onoff.players["f"]["on"]
+    assert (f["seconds"], f["points_for"], f["points_against"]) == (0, 2, 0)
+
+
+def test_a_starter_of_the_box_with_no_event_in_the_game_is_on_court_in_her_inout():
+    """A starter (``inn`` = 1) who does nothing the feed writes is still on court from the tip-off: her IN is the time of her five, not zero."""
+    from src.pbp.onoff_stats import inout_blocks
+
+    match = Match().lineup(RIVAL, _five(RIVAL))
+    for i, pid in enumerate(_five(OWN)[:4]):
+        match.score(OWN, 2, 10 + 10 * i, player=pid)
+    match.score(RIVAL, 2, 500)
+    doc = match.document()
+    doc["BOXSCORE"]["TEAM"][0]["PLAYER"].append({"id": "e", "name": "e"})
+    for team in doc["BOXSCORE"]["TEAM"]:
+        for player in team["PLAYER"]:
+            player["inn"] = "1" if player["id"] in _five(OWN) else "0"
+    blocks = inout_blocks(game_onoff(doc, False), "e", OWN)
+    assert blocks["in"]["minutes"] == 500 / 60 and blocks["in"]["points_for"] == 8

@@ -101,6 +101,9 @@ class LiveGame:
         # Chronological [elapsed, team_id, kind, value, player_id] (player None when the event has none):
         # pts (points of a made shot), fg2/fg3/ft (an attempt: 1 made, 0 missed), tov, orb, stl, timeout.
         self.log: list = []
+        # A finished game knows its starters (#1215): nobody else is guessed on court from the tip-off, a player who is not one of them comes on with her entry or with a
+        # play only someone on court makes (a lost entry), from that moment
+        self._starters_known = starters is not None
         for pid, team_id in (starters or {}).items():
             player = self.players.setdefault(pid, _Player(pid, team_id))
             player.team_id, player.on_court, player.stint_start = player.team_id or team_id, True, 0
@@ -218,7 +221,10 @@ class LiveGame:
             player.name = ev.name
         if player.team_id is None:
             player.team_id = ev.team_id
-        if not player.on_court and ev.kind != "sub_in" and player.closed == 0 and player.stint_start == 0:
+        if self._starters_known:
+            if not player.on_court and ev.kind in _PLAYS_ON_COURT and ev.elapsed > player.left_at + REENTRY_GRACE_S:      # as ``_re_enters`` (``left_at`` -1: never left)
+                player.on_court, player.stint_start, player.credit, player.stint_pm = True, ev.elapsed, 0, 0
+        elif not player.on_court and ev.kind != "sub_in" and player.closed == 0 and player.stint_start == 0:
             # First sighting through something other than "enters": already on court.
             player.on_court = True
             player.stint_start = 0 if ev.period == 1 else ev.elapsed

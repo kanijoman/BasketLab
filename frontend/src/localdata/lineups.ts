@@ -85,11 +85,12 @@ function merged(games: Counters[]): Counters {
   total.trb = total.orb + total.drb
   total.avg_minutes_per_game = pyRound(total.minutes / total.games_played, 1)
   total.plus_minus = total.points_for - total.points_against
-  if (total.possessions > 0) {
-    total.ortg = pyRound((total.points_for / total.possessions) * 100, 1)
-    total.drtg = pyRound((total.points_against / (total.opp_possessions || total.possessions)) * 100, 1)        // over the rival's possessions (#1215)
-    total.net_rating = pyRound(total.ortg - total.drtg, 1)
-  }
+  // #1215: each rating over the possessions of its side (a publication without `opp_possessions`: the own ones), each one when its side has any (a lineup can defend
+  // possessions without playing one of its own), as `_merge_lineup_stats`
+  const defended = total.opp_possessions || total.possessions
+  if (total.possessions > 0) total.ortg = pyRound((total.points_for / total.possessions) * 100, 1)
+  if (defended > 0) total.drtg = pyRound((total.points_against / defended) * 100, 1)
+  if (total.possessions > 0 || defended > 0) total.net_rating = pyRound(total.ortg - total.drtg, 1)
   if (total.fga > 0) {
     total.efg_pct = pyRound(((total.fgm + 0.5 * total.fg3m) / total.fga) * 100, 1)
     total.ftr = pyRound(total.fta / total.fga, 2)

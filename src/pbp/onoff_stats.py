@@ -41,8 +41,15 @@ def _add(target: Dict[str, int], delta: Dict[str, int]) -> None:
 
 def tip_off_starters(game: Dict[str, Any], events: Iterable[Event], is_fbcyl: bool) -> Dict[str, str]:
     """Player id -> team id of the five of each team at the tip-off. ``events`` in any order (they are put in the game's: clock, then line)."""
-    ordered = sorted(events, key=lambda e: (e.elapsed, e.num))
-    by_moves = fbcyl_starters(e for e in ordered if not e.deleted)
+    ordered = [e for e in sorted(events, key=lambda e: (e.elapsed, e.num)) if not e.deleted]
+    by_moves = fbcyl_starters(ordered)
+    # a team whose five of the tip-off the feed writes (entries at 0:00 of the 1st period, as FBCYL does) starts with those and nobody else: a bench player whose first
+    # move is a technical foul is not a sixth starter (review of #1218)
+    entered = {}
+    for e in ordered:
+        if e.kind == "sub_in" and e.period == 1 and e.elapsed == 0 and e.player_id and e.team_id:
+            entered.setdefault(str(e.team_id), set()).add(str(e.player_id))
+    by_moves = {team: entered.get(str(team), players) for team, players in by_moves.items()}
     if is_fbcyl:
         return {str(pid): str(team) for team, players in by_moves.items() for pid in players}
     out: Dict[str, str] = {}
@@ -106,7 +113,7 @@ class _Replay:
         self.game = LiveGame([(t, t) for t in team_ids], {}, starters=starters_of)
         self.stints: Dict[str, List[_Stint]] = {t: [] for t in team_ids}
         # every player of the game from the start: one who first appears late was OFF until then (ON + OFF is always her team)
-        self.players: Dict[str, Dict[str, Any]] = {}
+        self.players: Dict[str, Dict[str, Any]] = {pid: {"team": team, "on": empty(), "off": empty()} for pid, team in starters_of.items() if team in team_ids}
         for e in events:
             if e.player_id and e.team_id in team_ids and e.player_id not in self.players:
                 self.players[e.player_id] = {"team": e.team_id, "on": empty(), "off": empty()}
