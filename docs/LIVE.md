@@ -1028,6 +1028,7 @@ Estado, faltas por jugador, totales de equipo (tiros, ORB/DRB, pérdidas, robos,
   - Los botones se desactivan con una conexión en marcha (el motor es de un solo hilo).
   - Los plugins nuevos entran en el APK con el siguiente release del viernes (`cap sync` en el workflow).
 - **El informe por cuartos (#419)**: cada cuarto de `build_report` lleva su `pace` y `pace_text` (la misma línea de ritmo) y sus claves se miden dentro del cuarto, como el resumen.
+  - Las faltas de las claves son las de **ese momento**, no las del final del partido (#1212): `rules_summary._foul_trouble` resta del recuento las de los periodos posteriores (`pf_by_period`).
 
 ### El paquete debe ser el del partido (#417)
 - **El paquete debe ser el del partido (#417)** (`LiveSession.package_match`, `ui/PackageMismatch.tsx`): cada salida de `update`/`replay` lleva `package_match: {ok, expected, found}` con los ids de equipo del paquete (propio y rival) y los de la cabecera del documento de FEB.

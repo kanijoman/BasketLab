@@ -195,6 +195,15 @@ def _net_rise(log: List[Any], own: str, rival: str, start: int, end: int) -> Tup
     return rise, rise_from
 
 
+def _foul_trouble(snap: Dict[str, Any], ctx: RuleContext, periods: List[int]) -> List[Dict[str, Any]]:
+    """The own players with fouls at the END of the window: the count of the snapshot minus the fouls of the periods after its last one (the feed's own count stays).
+    The post-match report holds the snapshot of the end of the game, and live can already hold the first seconds of the next period (#1212)."""
+    last = max(periods)
+    found = [{"name": p["name"].strip(), "pf": p["pf"] - sum(n for k, n in (p.get("pf_by_period") or {}).items() if int(k) > last)}
+             for p in snap["players"].values() if p["team_id"] == ctx.own_team_id]
+    return [t for t in found if t["pf"] >= ctx.config.summary_foul_trouble_pf]
+
+
 def _facts(snap: Dict[str, Any], ctx: RuleContext, start: int, end: int, periods: List[int]) -> Facts:
     """What the summary of the window ``[start, end]`` knows. Everything is measured inside the window, except the pace, which is also
     compared with the game before it."""
@@ -210,8 +219,7 @@ def _facts(snap: Dict[str, Any], ctx: RuleContext, start: int, end: int, periods
     return {"cfg": ctx.config, "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
             "scorer": (name, pts), "fouls": sum(own_fouls.get(str(p), 0) for p in periods), "worst_net": worst, "net": net,
             "rival_fouls": sum(rival_fouls.get(str(p), 0) for p in periods), "window_s": end - start, "baselines": ctx.team_baselines,
-            "trouble": [{"name": p["name"].strip(), "pf": p["pf"]} for p in snap["players"].values()
-                        if p["team_id"] == ctx.own_team_id and p["pf"] >= ctx.config.summary_foul_trouble_pf],
+            "trouble": _foul_trouble(snap, ctx, periods),
             "drop": drop, "drop_to": drop_to, "drop_from": drop_from, "drop_net": drop_net, "rise": rise, "rise_from": rise_from, "scope": "en la 1.ª parte" if len(periods) > 1 else "en el cuarto",
             "pace": pace_facts(log, ctx.own_team_id, rival, start, end, ctx.team_baselines)}
 
