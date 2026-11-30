@@ -34,8 +34,9 @@ def reason_of(team: str, own: str, rival: str, mine: Dict[str, Any], theirs: Dic
     net = mine["pts"] - theirs["pts"]
     own_w, rival_w = (mine, theirs) if team == own else (theirs, mine)
     score = f"{own_w['pts']}-{rival_w['pts']}" if own_first else f"{rival_w['pts']}-{own_w['pts']}"      # the order of the scoreboard (#560)
+    run = ("run", ("para cortar el parcial rival (" + score + ")") if team == own else ("para cortar nuestro parcial (" + score + ")"), None)
     if net <= -cfg.timeout_run_net:
-        return "run", ("para cortar el parcial rival (" + score + ")") if team == own else ("para cortar nuestro parcial (" + score + ")"), None
+        return run
     if 0 < remaining <= cfg.timeout_last_possession_s:
         return "last_possession", "para preparar la última posesión del cuarto", None
     if mine["tov"] >= cfg.timeout_tov_n:
@@ -52,6 +53,8 @@ def reason_of(team: str, own: str, rival: str, mine: Dict[str, Any], theirs: Dic
     behind = window_stats(log, other_team(team, own, rival), 0, now)["pts"] - window_stats(log, team, 0, now)["pts"]
     if behind >= cfg.timeout_deficit:
         return "deficit", f"con el marcador en contra ({-behind:+d})" if team == own else f"con el rival {behind} puntos por debajo", None
+    if net <= -cfg.timeout_good_net:      # #1213: a smaller run is the reason when nothing more specific is, the same net the balance calls a «parcial»
+        return run
     return "none", "sin motivo claro: descanso o preparar una jugada", None
 
 

@@ -248,3 +248,17 @@ def test_a_run_older_than_the_window_is_still_no_reason():
     m.timeout(OWN, at=1500)
     [alert] = [a for a in m.evaluate() if a.id == "timeout_review"]
     assert alert.evidence["reason"] != "run"
+
+
+@pytest.mark.parametrize("called_by", ["own", "rival"])
+@pytest.mark.parametrize("against", [0, 1, 2, 3, 4, 5])
+def test_the_reason_and_the_run_of_the_text_agree_regression(called_by, against):
+    """León - Extremadura 2524511 (feedback 0.8.0, #1213): the rival stopped the game after a 7-2 against it and the review said «sin motivo claro» next to «parcial 7-2 a favor»:
+    the reason needed 6 net points and the good/bad balance 4. A run the text calls a run is the reason."""
+    caller, other = (OWN, RIVAL) if called_by == "own" else (RIVAL, OWN)
+    log = [pts(other, 660, 2), pts(other, 690, 3), pts(other, 720, 2)] + [pts(caller, 740 + i, 1) for i in range(against)]
+    [alert] = review(at(T + 10, log, **({"own_timeouts": [T]} if called_by == "own" else {"rival_timeouts": [T]})))
+    if any(line.startswith("parcial") for line in alert.evidence["well"] + alert.evidence["bad"]):
+        assert alert.evidence["reason"] == "run" and "sin motivo claro" not in alert.message
+    else:
+        assert alert.evidence["reason"] != "run"

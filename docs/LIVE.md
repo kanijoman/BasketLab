@@ -595,7 +595,7 @@ Umbrales **provisionales** en `RuleConfig`.
 - **T1** `timeout_review` · `timeout_review` (`rules_timeout_review.py` + `timeout_review.py`, 23/10/2026) · Texto y propuesta (sigue):
   - la mayor de `timeout_review_window_s` (120 s) y `run_window_s` (150 s)** (#931, 2536159: un 6-0 que el aviso de parcial veía salía «sin motivo claro» porque empezó hace 140 s). info, una vez por tiempo muerto:
   - «Tiempo muerto propio/del rival (2.º cuarto, 3:38, 17-22): <motivo>. Ha ido bien: … Ha ido mal: …» con el **motivo** leído de los `timeout_review_window_s` (120 s) anteriores, sin cruzar el cuarto:
-  - parcial en contra del que lo pide (`timeout_run_net` 6), última posesión del cuarto (≤ `timeout_last_possession_s` 45 s), `timeout_tov_n` (3) pérdidas, `timeout_drought_s` (90 s) sin anotar, jugadores cansados (índice de fatiga),
+  - parcial en contra del que lo pide (`timeout_run_net` 6; sin otra causa, un parcial de `timeout_good_net` (4) ya es el motivo, #1213: el motivo y el «ha ido bien/mal» no se contradicen), última posesión del cuarto (≤ `timeout_last_possession_s` 45 s), `timeout_tov_n` (3) pérdidas, `timeout_drought_s` (90 s) sin anotar, jugadores cansados (índice de fatiga),
   - el rival anota casi todo (`timeout_scoring_n` 3 canastas con ≥ `timeout_scoring_pct` 75 %, #565),
   - el marcador en contra de ≥ `timeout_deficit` (6) en el partido (**nunca las faltas**, propias o rivales: una falta no es el motivo de un tiempo muerto, #563),
   - o «sin motivo claro: descanso o preparar una jugada»;
