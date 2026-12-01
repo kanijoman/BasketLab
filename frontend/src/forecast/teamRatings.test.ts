@@ -55,3 +55,15 @@ describe('the rating of a team', () => {
     expect(new TeamRatings().rating('A')).toBe(0)
   })
 })
+
+// #1101: the NCAA reads the ratings of the whole season of its source, published already computed (`ratings/` of web-data-ext, `src/external/source_ratings.py`): they start from that state.
+describe('the ratings of a whole season, published', () => {
+  it('start from the state of the publication (the rating and the variance of each team, and what the home court was learnt from) and go on from it', () => {
+    const r = TeamRatings.fromState({ 'ncaa:1': [3.5, 20], 'ncaa:2': [-1, 30] }, { sum: 90, n: 25 })
+    expect([r.rating('ncaa:1'), r.variance('ncaa:2'), r.homeAdvantage()]).toEqual([3.5, 30, 3.6])
+    expect([r.rating('ncaa:9'), r.variance('ncaa:9')]).toEqual([0, P0])
+    const same = new TeamRatings()
+    same.update('a', 'b', 0)
+    expect(TeamRatings.fromState({ a: [same.rating('a'), same.variance('a')], b: [same.rating('b'), same.variance('b')] }, { sum: HOME_PRIOR * HOME_WEIGHT, n: HOME_WEIGHT + 1 }).rating('a')).toBe(same.rating('a'))
+  })
+})

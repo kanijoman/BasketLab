@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetLocalData } from '@/localdata/source'
-import { resetWebData, setDataBase } from '@/webdata/client'
+import { resetWebData, setDataBase, setExtDataBase } from '@/webdata/client'
 import { getForecastInputs } from '@/api/forecast'
 import { localForecastInputs } from './inputs'
-import { FBCYL, FEB, readPublished, serveWebData, WEB_BASE, type WebDataHost } from '@/test/webDataHost'
+import { EXT_BASE, FBCYL, FEB, NCAA, readPublished, serveBoth, serveWebData, WEB_BASE, type WebDataHost } from '@/test/webDataHost'
 
 // What the preview and the simulation read of a competition: its rows, its calendar (the competition may have none published) and its gender, from the REAL publication of the exporter
 // (tests/local_vectors/web_data). Without the published files there is nothing to read and the pages say so: the API has no predictive any more.
@@ -56,4 +56,17 @@ describe('getForecastInputs', () => {
     await expect(getForecastInputs('NO_SUCH_COMPETITION')).rejects.toThrow(/no están disponibles/)
   })
 
+})
+
+// #1101: a conference of the NCAA also reads the ratings of the whole season of its sex, published already computed (web-data-ext, `ratings/`); FEB and FBCYL have none and learn them from their rows.
+describe('the inputs of a conference of the NCAA', () => {
+  beforeEach(() => { resetWebData(); resetLocalData(); setDataBase(WEB_BASE); setExtDataBase(EXT_BASE); serveBoth() })
+
+  it('carry the published ratings of the whole season, and FEB none', async () => {
+    const ncaa = (await localForecastInputs(NCAA))!
+    expect(ncaa.ratings!.games).toBeGreaterThan(0)
+    expect(Object.keys(ncaa.ratings!.teams).every(id => id.startsWith('ncaa:'))).toBe(true)
+    expect(ncaa.ratings!.home.n).toBeGreaterThan(ncaa.ratings!.games)
+    expect((await localForecastInputs(FEB))!.ratings).toBeNull()
+  })
 })

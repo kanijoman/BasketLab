@@ -3,6 +3,8 @@ import { buildGames } from './gameLog'
 import { buildModel } from './pool'
 import { gameSpread, pBottom, pTop, simulateSeason, SIMULATIONS } from './seasonSim'
 import { standingsOf } from './standings'
+import { TeamRatings } from './teamRatings'
+import { teamOptions } from './useForecast'
 import { lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
 import type { Calendar } from '@/webdata/calendar'
 
@@ -128,5 +130,49 @@ describe('the cost', () => {
     const started = performance.now()
     simulateSeason(model, calendar, { n: SIMULATIONS, seed: 'speed' })
     expect(performance.now() - started).toBeLessThan(8000)
+  })
+})
+
+// #1101: a conference of the NCAA. Its rows have the games of its home teams against anybody (other conferences too) and its calendar only its league games between members: the standings
+// are those of the calendar, its teams those of the calendar, and the ratings the published ones of the whole season.
+describe('the simulation of a conference', () => {
+  const members = new Set(sim.teams.slice(0, 6))
+  const conference: Calendar = { ...calendar, league: 'ncaa', matches: calendar.matches.filter(m => members.has(String(m.home.id)) && members.has(String(m.away.id))) }
+  const own = simulateSeason(model, conference, { n: 200, seed: 'conf' })
+  const ids = new Set(conference.matches.map(m => m.match_id))
+
+  it('ranks only the teams of the conference, with only its league games', () => {
+    expect(own.teams).toEqual([...members].sort())
+    expect(own.table).toEqual(standingsOf(model.games.filter(g => ids.has(g.id))))
+    expect(own.table.reduce((n, r) => n + r.played, 0)).toBe(2 * model.games.filter(g => ids.has(g.id)).length)
+    expect(own.remaining.every(f => members.has(f.home) && members.has(f.away))).toBe(true)         // and plays only its league games still to play
+  })
+})
+
+describe('a conference before its first league result (review of #1231)', () => {
+  const members = new Set(sim.teams.slice(0, 6))
+  const toPlay: Calendar = {
+    ...calendar, league: 'ncaa',
+    matches: calendar.matches.filter(m => members.has(String(m.home.id)) && members.has(String(m.away.id))).map(m => ({ ...m, kind: 'scheduled' as const, score: null, match_id: `next-${m.match_id}` })),
+  }
+  const early = simulateSeason(model, toPlay, { n: 50, seed: 'early' })
+
+  it('has the names of its teams in the table, not their ids, though none has a game counted yet', () => {
+    expect(early.table.every(r => r.played === 0)).toBe(true)
+    expect(early.table.every(r => r.name !== r.team && r.name === early.names[r.team])).toBe(true)
+  })
+
+  it('offers as «your team» only the teams of the conference, not the rivals of other conferences its rows have', () => {
+    expect(teamOptions(model.games, toPlay).map(t => t.id).sort()).toEqual([...members].sort())
+    expect(teamOptions(model.games, calendar).length).toBe(T)                     // outside the NCAA, every team of the competition
+  })
+})
+
+describe('a model with the ratings of the whole season', () => {
+  it('reads them instead of learning them from the rows of its competition', () => {
+    const published = TeamRatings.fromState({ [sim.teams[0]]: [9, 10] }, { sum: 60, n: 20 })
+    const withThem = buildModel(buildGames(f.team_rows, calendar), f.gender, published)
+    expect(withThem.ratings).toBe(published)
+    expect(withThem.ratings.rating(sim.teams[0])).toBe(9)
   })
 })

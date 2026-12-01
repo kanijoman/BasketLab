@@ -133,8 +133,9 @@ function scenariosOf(games: GameResult[], ratings: TeamRatings, { level, league,
 }
 
 /** The model of a competition from its games (`gameLog.buildGames`); `gender` picks the calibrated spread and home court. */
-export function buildModel(games: GameResult[], gender?: string): ForecastModel {
-  const ratings = buildRatings(games)
+/** The model of a competition from its games; `published` are the ratings of the whole season of its source when it has them (#1101: the NCAA), used instead of learning them from these games. */
+export function buildModel(games: GameResult[], gender?: string, published?: TeamRatings | null): ForecastModel {
+  const ratings = published ?? buildRatings(games)
   const sums = sumsOf(games)
   const league = leagueFactors([...sums.values()].map(s => s.for))
   const cache = new Map<string, TeamLevel>()

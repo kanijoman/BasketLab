@@ -102,4 +102,4 @@ def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str,
     names = [name for name, entry in wanted.items() if published.get(entry["league"]) and db[name].count_documents({}) > 0]
     members = {n: conference_members(db[n], wanted[n]["ncaa"]["conference_id"]) for n in names if (wanted[n].get("ncaa") or {}).get("conference_id")}
     return publish_web_data(handler, out_dir, sealer, names, genders={n: wanted[n]["gender"] for n in names}, categories={n: _facts(wanted[n]) for n in names}, sources=freshness, members=members,
-                            given={"ratings": season_ratings(db, names, wanted)})       # the calendars (``calendars``) go out with the preview and the simulation that read them (#1101, PR B)
+                            given={"ratings": season_ratings(db, names, wanted), "calendar": calendars(archive_dir, db, names, wanted)})
