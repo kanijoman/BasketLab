@@ -7,6 +7,7 @@
  * Filtering by team/player preserves global league rank, not filtered rank.
  * Each row shows the delta relative to the league leader.
  */
+import { POPULATIONS, rankingRule } from '@/lib/populations'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import NoCollection from '@/components/ui/NoCollection'
 import { useQuery } from '@tanstack/react-query'
@@ -278,7 +279,7 @@ export default function RankingsPage() {
         {/* The minimum of the category: what it counts and who is left out (#763) */}
         {rawPlayers.length > 0 && (
           <p className="text-xs text-ink-muted">
-            Mínimo: {fmt(minimum.perTeamGame)} {VOLUME[stat.volume].unit} por partido del equipo (la mitad de la mediana de la competición)
+            Mínimo: {fmt(minimum.perTeamGame)} {VOLUME[stat.volume].unit} por partido del equipo ({rankingRule(POPULATIONS.ranking)})
             {belowMinimum > 0 && <> · {belowMinimum} {belowMinimum === 1 ? 'jugadora fuera' : 'jugadoras fuera'} de este ranking</>}
           </p>
         )}

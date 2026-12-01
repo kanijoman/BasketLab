@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "policies": {
+    "ranking": {"share_of_median": 0.5, "median_min_games": 3},
+    "quartiles": {"min_games": 3},
+    "talent": {"min_minutes_per_game": 10, "min_team_games_share": [1, 3], "min_games": 3},
+    "live_league": {"min_seconds": 300}
+  }
+}

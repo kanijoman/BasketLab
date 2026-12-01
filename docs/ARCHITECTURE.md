@@ -66,6 +66,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 ### `src/stats`: calculadoras, `match_derived`
 - `formulas` (#1153): el registro de las tasas de equipo, que lee `config/formulas.json` (evaluar, y construir la expresión de Mongo de los pipelines); su gemelo del navegador es `frontend/src/lib/formulas.ts` (alias `@config` en Vite/tsconfig) y el vector compartido `tests/formulas/vector.json`.
+- `populations` (#1159): el registro de las poblaciones mínimas, «quién cuenta», que lee `config/populations.json` (con su gemelo `frontend/src/lib/populations.ts`): `ranking` (la mitad de la mediana del volumen por partido del equipo, la mediana entre quien tiene 3 partidos), `quartiles` (los cuartiles del scouting individual: 3 partidos, `PlayerStatsService` y `playerQuartiles.ts`), `talent` (10 minutos por partido, un tercio de los partidos del equipo y 3 partidos, `market/profile.py`) y `live_league` (300 s para la distribución de la liga del motor, `package_builder`); la web dice cada regla con sus valores (`rankingRule`, `talentRule`), así que el texto no puede contradecir la regla. Los valores son los que había.
 - calculadoras (StatsCalculator, avanzadas, jugador)
 - `match_derived.with_derived` aplica las cifras exactas de `DERIVED` (posesiones, rebotes y pérdidas validados) a los totales de un partido, y el informe semanal la usa en «Último partido» (#379)
 
