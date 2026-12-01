@@ -63,3 +63,13 @@ def test_every_team_has_the_five_starters_of_its_source_in_inn(doc):
 def test_the_replay_takes_the_starters_of_the_box(doc):
     starters = tip_off_starters(doc, game_events(doc, False), is_fbcyl=False)
     assert set(starters) == {p["id"] for team in doc["BOXSCORE"]["TEAM"] for p in team["PLAYER"] if p.get("sta") == "*"}
+
+
+def test_a_partial_set_of_flagged_starters_falls_back_to_the_moves_regression():
+    """A source that flags only some of the five (here, the real NCAA game with one starter unflagged) must not cut the five of the tip-off:
+    the replay takes the box only with exactly five flagged and otherwise who the moves say, as it did before the converters wrote ``inn``
+    (review of #1226)."""
+    doc = _ncaa()
+    real = {p["id"] for team in doc["BOXSCORE"]["TEAM"] for p in team["PLAYER"] if p.get("sta") == "*"}
+    next(p for p in doc["BOXSCORE"]["TEAM"][0]["PLAYER"] if p.get("inn") == "1")["inn"] = "0"
+    assert set(tip_off_starters(doc, game_events(doc, False), is_fbcyl=False)) == real
