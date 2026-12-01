@@ -116,8 +116,10 @@ export function simulateSeason(model: ForecastModel, calendar: Calendar, { n = S
     }
   }
   const meanPosition = teams.map((_, t) => positionCounts[t].reduce((sum, c, i) => sum + c * (i + 1), 0) / n)
+  // a team with no game counted yet has its name from the calendar (review of #1231)
+  const table = standingsOf(counted, teams).map(row => ({ ...row, name: names[row.team] ?? row.name }))
   return {
-    n, teams, names, table: standingsOf(counted, teams), remaining, positionCounts, outcomes, positions, meanPosition,
+    n, teams, names, table, remaining, positionCounts, outcomes, positions, meanPosition,
     expectedWins: Array.from(winsSum, w => w / n), pFirst: positionCounts.map(c => c[0] / n),
   }
 }
