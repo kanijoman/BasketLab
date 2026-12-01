@@ -31,11 +31,10 @@ def _rows(collection: Any, pipeline: List[Dict]) -> List[Dict]:
 
 
 def normalised_name(name: Optional[str]) -> Optional[str]:
-    """FBCYL's player key when there is no uuid: initial + the last two words (``$split`` on single spaces; a negative index counts from the end)."""
-    if name is None:
-        return None
-    words = name.split(" ")
-    return f"{words[0][:1]} {words[len(words) - 2]} {words[-1]}"
+    """FBCYL's player key when there is no uuid: initial + the last two words (``$split`` on single spaces; a negative index counts from the end), the one rule (#1163)."""
+    from src.utils.player_key import fbcyl_player_key
+
+    return fbcyl_player_key(name)
 
 
 def in_out_balance(diffs: List[Optional[int]]) -> int:

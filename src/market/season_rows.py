@@ -7,6 +7,7 @@ the archive: a team adds up to 12,000 in FEB and to 200 in FBCYL for 5 x 40 minu
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
@@ -16,6 +17,25 @@ from src.market.countries import country, nationalities
 COUNTS = ("pts", "p1m", "p1a", "p2m", "p2a", "p3m", "p3a", "assist", "ro", "rd", "rt", "st", "to", "bs", "pf", "rf", "val", "pllss")
 FBCYL_SECONDS_PER_MINUTE = 60
 
+
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_FEB_START = re.compile(r"^(\d{2})-(\d{2})-(\d{4}) - (\d{2}):(\d{2})$")
+_FBCYL_START = re.compile(r"^([A-Za-z]{3}) (\d{1,2}), (\d{4})")
+
+
+def played_key(starttime: Any) -> Tuple[int, ...]:
+    """When a game was played, to sort by it as the web does (``aggregateTeams.parsePlayed``): FEB's ``dd-mm-yyyy - HH:MM`` and FBCYL's ``Mon d, yyyy``; a date that cannot be read goes
+    FIRST (the oldest), as in the web."""
+    text = str(starttime or "")
+    feb = _FEB_START.match(text)
+    if feb:
+        d, mo, y, h, mi = (int(v) for v in feb.groups())
+        return (1, y, mo, d, h, mi)
+    fbcyl = _FBCYL_START.match(text)
+    if fbcyl and fbcyl.group(1) in _MONTHS:
+        return (1, int(fbcyl.group(3)), _MONTHS.index(fbcyl.group(1)) + 1, int(fbcyl.group(2)), 0, 0)
+    return (0,)
 
 def _number(value: Any) -> float:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
@@ -46,12 +66,12 @@ def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[D
             if minutes <= 0 and not unrecorded:
                 continue                                                  # did not play
             key = (_person(row, league), str(row["team_id"]))
-            entry = totals.setdefault(key, {"league": league, "groups": set(), "names": Counter(), "teams": Counter(), "games": 0, "games_without_minutes": 0, "minutes": 0.0, **{c: 0.0 for c in COUNTS}})
+            entry = totals.setdefault(key, {"league": league, "groups": set(), "last": (), "teams": Counter(), "games": 0, "games_without_minutes": 0, "minutes": 0.0, **{c: 0.0 for c in COUNTS}})
             if unrecorded:
                 entry["games_without_minutes"] += 1
                 continue
             entry["groups"].add(group)
-            entry["names"][str(row.get("player_name") or "")] += 1
+            entry["last"] = max(entry["last"], (played_key(row.get("starttime")), str(row.get("player_name") or "")))      # #1163: the name of the last game
             entry["teams"][str(row.get("team_name") or "")] += 1
             entry["games"] += 1
             entry["minutes"] += minutes
@@ -61,7 +81,7 @@ def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[D
     for (person, team), e in sorted(totals.items()):
         if not e["games"]:
             continue                                                  # only games without minutes: no row (the entry only existed to count them)
-        out.append({"person_id": person, "name": min(e["names"].items(), key=lambda kv: (-kv[1], kv[0]))[0], "team_id": team,
+        out.append({"person_id": person, "name": e["last"][1], "team_id": team,
                     "team_name": min(e["teams"].items(), key=lambda kv: (-kv[1], kv[0]))[0], "league": e["league"], "groups": sorted(e["groups"]),
                     "games": e["games"], "games_without_minutes": e["games_without_minutes"], "minutes": _whole(e["minutes"]), **{c: _whole(e[c]) for c in COUNTS}})
     return out

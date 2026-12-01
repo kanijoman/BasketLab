@@ -117,6 +117,20 @@ def test_the_name_is_the_most_used_one_and_the_order_of_the_rows_does_not_matter
     assert next(r for r in first if r["person_id"] == f"feb:{target['player_id']}" and r["team_id"] == target["team_id"])["name"] == "Z. LATE SPELLING"
 
 
+def test_the_name_is_the_one_of_the_last_game_as_in_analytics_not_the_most_used_one(feb):
+    """#1163 (decision of 01/12/2026): the name shown is the one of the player's last game, as Analytics shows it (#652), not the most used one: a corrected spelling counts from its first game."""
+    from datetime import datetime
+
+    renamed = [dict(r) for r in feb["player_rows"]]
+    target = renamed[0]
+    mine = [r for r in renamed if (r["player_id"], r["team_id"]) == (target["player_id"], target["team_id"])]
+    assert len(mine) >= 2
+    last = max(mine, key=lambda r: datetime.strptime(r["starttime"], "%d-%m-%Y - %H:%M"))
+    last["player_name"] = "Z. LATE SPELLING"                                                  # one game of several: never the most used
+    rows = season_player_rows([("g", {**feb, "player_rows": renamed})])
+    assert next(r for r in rows if r["person_id"] == f"feb:{target['player_id']}" and r["team_id"] == target["team_id"])["name"] == "Z. LATE SPELLING"
+
+
 def test_no_payloads_no_rows_and_the_same_run_twice_is_identical(feb):
     assert season_player_rows([]) == [] and season_player_rows([("g", {"league": "feb", "collection": "X", "player_rows": [], "team_rows": []})]) == []
     assert season_player_rows([("g", feb)]) == season_player_rows([("g", feb)])

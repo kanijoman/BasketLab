@@ -2,6 +2,7 @@
 import pytest
 
 from src.database._inout_game_lookup import (find_fbcyl_player, find_feb_team_id, normalize_name, player_minutes_played, team_participated)
+from src.local_data.export import normalised_name
 
 UUID = "ab280249-d022-4ec8-bb33-a05fecefce05"
 
@@ -15,7 +16,7 @@ def _fbcyl(players, team_id=1, extern=None):
 
 
 @pytest.mark.parametrize("name, expected", [
-    ("ANA PEREZ LOPEZ", "A PEREZ LOPEZ"), ("ANA MARIA PEREZ LOPEZ", "A PEREZ LOPEZ"), ("ANA PEREZ", "A PEREZ"), ("ANA", "ANA"), ("", ""), (None, ""),
+    ("ANA PEREZ LOPEZ", "A PEREZ LOPEZ"), ("ANA MARIA PEREZ LOPEZ", "A PEREZ LOPEZ"), ("ANA PEREZ", "A ANA PEREZ"), ("ANA", "A ANA ANA"), ("", ""), (None, ""),     # the key of the published rows (#1163)
 ])
 def test_normalize_name(name, expected):
     assert normalize_name(name) == expected
@@ -29,6 +30,12 @@ class TestFindFbcylPlayer:
     def test_by_normalized_name_when_the_id_is_not_a_uuid(self):
         game = _fbcyl([{"uuid": "other", "actorId": 7, "name": "ANA MARIA PEREZ LOPEZ"}])
         assert find_fbcyl_player(game, "ANA PEREZ LOPEZ") == (7, 1)
+
+    def test_a_player_without_uuid_and_a_name_of_two_words_is_found_by_the_key_the_rows_publish_regression(self):
+        """#1163: the published key of a FBCYL player without uuid is the one of the pipeline (``export.normalised_name``: «ANA PEREZ» -> «A ANA PEREZ»); IN/OUT had a key of its own («A PEREZ»)
+        and never found her."""
+        game = _fbcyl([{"uuid": None, "actorId": 7, "name": "ANA PEREZ"}])
+        assert find_fbcyl_player(game, normalised_name("ANA PEREZ")) == (7, 1)
 
     def test_a_uuid_is_never_matched_by_name(self):
         game = _fbcyl([{"uuid": "other", "actorId": 7, "name": UUID}])
