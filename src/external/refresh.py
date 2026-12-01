@@ -15,6 +15,7 @@ from src.external.registry import SOURCES
 from src.local_data.archive import LIGHT_EXTERNAL, MANIFEST, dump_archive, load_archive
 from src.market.box_reconciliation import CORE_STATS, RECONCILE_VERSION, reconcile_game
 from src.market.canonical import validate_game
+from src.pbp.game_derived import DERIVED_VERSION, attach_derived
 from src.services.competition_catalogue import external_collections
 
 STATUS = "status.json"
@@ -75,6 +76,19 @@ def _rejudge(collection: Any) -> int:
     return done
 
 
+def _derive_missing(collection: Any) -> int:
+    """Store ``DERIVED`` in the archived games with play-by-play that lack it or have it of an older version (#1101): once, the next refresh finds them done. A light game (no play-by-play)
+    has nothing to analyse; one whose play-by-play cannot be read is retried on every run. The games are read one at a time."""
+    stale = {"PLAYBYPLAY": {"$exists": True}, "$or": [{"DERIVED": {"$exists": False}}, {"DERIVED.v": {"$lt": DERIVED_VERSION}}]}
+    done = 0
+    for _id in [d["_id"] for d in collection.find(stale, {"_id": 1})]:
+        doc = collection.find_one({"_id": _id})
+        if attach_derived(doc):
+            collection.replace_one({"_id": _id}, doc)
+            done += 1
+    return done
+
+
 def _merge(collection: Any, docs: Iterable[Dict[str, Any]], gender: str, rejected: List[Dict[str, str]]) -> Dict[str, int]:
     new = updated = 0
     for raw in docs:
@@ -83,6 +97,7 @@ def _merge(collection: Any, docs: Iterable[Dict[str, Any]], gender: str, rejecte
             rejected.append({"id": str(raw.get("_id") if isinstance(raw, dict) else None), "reason": problems[0]})
             continue
         doc = _marked(raw)
+        attach_derived(doc)                                      # the play-by-play analysis (#1101): as FEB, stored with the game
         stored = collection.find_one({"_id": doc["_id"]})
         if stored is None:
             new += 1
@@ -140,7 +155,7 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
         restored = True
         since, rejected, totals = _since(previous, window_days), [], {"new": 0, "updated": 0}
         for name, entry in collections.items():
-            rejudged = _rejudge(db[name])
+            rejudged = _rejudge(db[name]) + _derive_missing(db[name])
             known = frozenset(doc["_id"] for doc in db[name].find(_known_filter(SOURCES[source]), {"_id": 1}))
             counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) else since, known), entry["gender"], rejected)
             totals = {k: totals[k] + counts[k] + (rejudged if k == "updated" else 0) for k in totals}

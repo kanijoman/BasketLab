@@ -15,8 +15,8 @@ import Tabs from '@/components/ui/Tabs'
 import { useCollection } from '@/context/CollectionContext'
 import { computeQuartileMap } from '@/lib/quartiles'
 import {
-  NUMERIC_COLUMN_SIZE, ORIGIN_KEYS, ORIGIN_REVERSE, ORIGIN_VIEWS, PERIODS, PERIOD_KEYS, PERIOD_REVERSE, SITUATION_KEYS, SITUATION_REVERSE,
-  TIMEOUT_KEYS, TIMEOUT_REVERSE, flattenPeriod, flattenSituations, flattenTimeouts, originColumns, periodColumns, situationColumns,
+  NUMERIC_COLUMN_SIZE, ORIGIN_KEYS, ORIGIN_REVERSE, ORIGIN_VIEWS, PERIOD_KEYS, PERIOD_REVERSE, SITUATION_KEYS, SITUATION_REVERSE,
+  TIMEOUT_KEYS, TIMEOUT_REVERSE, flattenPeriod, inHalves, periodPills, flattenSituations, flattenTimeouts, originColumns, periodColumns, situationColumns,
   timeoutColumns, type OriginView,
 } from './pbpAnalysis/columns'
 
@@ -78,6 +78,8 @@ export default function PbpAnalysisPage() {
   const current = { origin, period: periods, situations, timeouts }[tab]
 
   const periodRows = useMemo(() => flattenPeriod(periods.data ?? [], period), [periods.data, period])
+  const halves = inHalves(periods.data ?? [])
+  const tabs = TABS.map(([id, label]) => ({ id, label: id === 'period' && halves ? 'Por parte' : label }))
   const situationRows = useMemo(() => flattenSituations(situations.data ?? []), [situations.data])
   const timeoutRows = useMemo(() => flattenTimeouts(timeouts.data ?? []), [timeouts.data])
   const originCols = useMemo(() => originColumns(originView), [originView])
@@ -94,7 +96,7 @@ export default function PbpAnalysisPage() {
   } else if (!current.data || current.data.length === 0) {
     body = (
       <Notice>
-        Sin datos del play-by-play para esta colección. Solo los partidos de FEB y FBCYL con el campo DERIVED de la versión actual tienen
+        Sin datos del play-by-play para esta colección. Solo los partidos con el campo DERIVED de la versión actual tienen
         estas cifras: se rellena solo tras cada actualización del archivo, o con <code>python run_backfill_derived.py</code> en local.
       </Notice>
     )
@@ -108,10 +110,10 @@ export default function PbpAnalysisPage() {
   } else if (tab === 'period') {
     body = (
       <div className="space-y-3">
-        <Pills items={PERIODS} value={period} onChange={setPeriod} label="Periodo" />
+        <Pills items={periodPills(periods.data ?? [])} value={period} onChange={setPeriod} label="Periodo" />
         {periodRows.length === 0
           ? <Notice>Ningún equipo ha jugado este periodo en los partidos con datos.</Notice>
-          : <Table data={periodRows} columns={periodCols} keys={PERIOD_KEYS} reverse={PERIOD_REVERSE} filename={`pbp_cuarto_${period}_${collection?.name}`} />}
+          : <Table data={periodRows} columns={periodCols} keys={PERIOD_KEYS} reverse={PERIOD_REVERSE} filename={`pbp_${halves ? 'parte' : 'cuarto'}_${period}_${collection?.name}`} />}
       </div>
     )
   } else if (tab === 'situations') {
@@ -124,7 +126,7 @@ export default function PbpAnalysisPage() {
     <PageTransition>
       <div className="space-y-4">
         <PageHeader title="Análisis pbp" subtitle={collection?.label} />
-        <Tabs label="Secciones del análisis pbp" tabs={TABS.map(([id, label]) => ({ id, label }))} value={tab} onChange={setTab} />
+        <Tabs label="Secciones del análisis pbp" tabs={tabs} value={tab} onChange={setTab} />
         <p className="text-ink-muted text-sm max-w-4xl">{TABS.find(([key]) => key === tab)![2]}</p>
         {collection?.isFbcyl && (
           <p className="text-ink-muted text-sm max-w-4xl">

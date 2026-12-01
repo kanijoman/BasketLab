@@ -8,8 +8,8 @@ const BASE: Section[] = ['rows', 'matches', 'possessions', 'lineups', 'inout', '
 const SECTIONS: Record<string, Section[]> = {
   FEB: [...BASE, 'derived', 'shots', 'assist_connections', 'calendar'],
   FBCYL: [...BASE, 'derived', 'shots', 'assist_connections', 'calendar'],
-  NCAA: [...BASE, 'shots', 'assist_connections'],                // no derived (the PBP analysis), no calendar; the assists are linked since #1101
-  FIBA: [...BASE, 'assist_connections'],                         // and no coordinates of the shots
+  NCAA: [...BASE, 'derived', 'shots', 'assist_connections'],     // no calendar; the assists are linked and the play-by-play analysed since #1101
+  FIBA: [...BASE, 'derived', 'assist_connections'],              // and no coordinates of the shots
 }
 
 const offered = (source: string) => NAV_ITEMS.filter(i => i.subPath !== '' && isOffered(i.requires, new Set(SECTIONS[source]))).map(i => i.subPath)
@@ -28,12 +28,12 @@ describe('what each source offers in Analytics (#1099, #1100)', () => {
     expect(hidden('FBCYL')).toEqual([])
   })
 
-  it('NCAA hides the pages whose data its origin does not bring: PBP analysis and, without a calendar, the preview and the simulation (its assists are linked, #1101)', () => {
-    expect(hidden('NCAA')).toEqual(['pbp', 'previa', 'simulacion'])
+  it('NCAA hides the pages whose data its origin does not bring: without a calendar, the preview and the simulation (its assists and its play-by-play analysis are there, #1101)', () => {
+    expect(hidden('NCAA')).toEqual(['previa', 'simulacion'])
   })
 
   it('FIBA hides what NCAA does and the shot chart too: it has no coordinates', () => {
-    expect(hidden('FIBA')).toEqual(['pbp', 'previa', 'shots', 'simulacion'])
+    expect(hidden('FIBA')).toEqual(['previa', 'shots', 'simulacion'])
   })
 
   it('a competition with nothing published offers no page, and the summary is never hidden', () => {

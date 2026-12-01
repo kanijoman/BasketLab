@@ -2,8 +2,9 @@
  "epoch": 1,
  "competitions": {
   "FIBA_U18_EuroBasket_2026_": {
-   "fingerprint": "706f08d917892b43462ff4e79e91faad03f33f5ecdc87bcaee4c6a4da4d9d30b",
+   "fingerprint": "a198d4ab12da61977f84f2fb531c8ddea5858c97aa9fea00e0cc2eda1b02814b",
    "sections": [
+    "derived",
     "shots",
     "rotations",
     "matches",
@@ -15,21 +16,22 @@
     "assist_connections"
    ],
    "versions": {
-    "shots": "564c88a836020ff7",
-    "rotations": "156026f3cc94839f",
-    "matches": "f6dbedf8fcfccf58",
-    "possessions": "25dbd9e9ccb385f2",
-    "possession_csv": "25dbd9e9ccb385f2",
-    "lineups": "9e35a1680a718319",
-    "inout": "fa16b2ccb2bea78e",
-    "consistency": "413e1e3447aab8ad",
-    "rival_adjusted": "c9e4e0062696bea8",
-    "assist_connections": "18d81468252f5c51"
+    "shots": "9198acf8f3170b52",
+    "rotations": "3b11362ffa1c95b0",
+    "matches": "2f11c062dc55e01b",
+    "possessions": "a65558669b90b33e",
+    "possession_csv": "a65558669b90b33e",
+    "lineups": "2dfddcf05a974838",
+    "inout": "846088d0ca3be609",
+    "consistency": "dfa2c8d884b76acb",
+    "rival_adjusted": "e04bfef001db2fa3",
+    "assist_connections": "60907a02c1ad185c"
    }
   },
   "NCAA_D1_2026_SEC": {
-   "fingerprint": "3aba5a407e0a36b1efc44c92e231912ea05875d27f3b2404f01b8c251a4062f1",
+   "fingerprint": "cdbc1a5b41d8296890b12006f432612a9a7caad7cd40bfdcc589e51d4ba5e02c",
    "sections": [
+    "derived",
     "shots",
     "rotations",
     "matches",
@@ -41,16 +43,16 @@
     "assist_connections"
    ],
    "versions": {
-    "shots": "564c88a836020ff7",
-    "rotations": "156026f3cc94839f",
-    "matches": "f6dbedf8fcfccf58",
-    "possessions": "25dbd9e9ccb385f2",
-    "possession_csv": "25dbd9e9ccb385f2",
-    "lineups": "9e35a1680a718319",
-    "inout": "fa16b2ccb2bea78e",
-    "consistency": "413e1e3447aab8ad",
-    "rival_adjusted": "c9e4e0062696bea8",
-    "assist_connections": "18d81468252f5c51"
+    "shots": "9198acf8f3170b52",
+    "rotations": "3b11362ffa1c95b0",
+    "matches": "2f11c062dc55e01b",
+    "possessions": "a65558669b90b33e",
+    "possession_csv": "a65558669b90b33e",
+    "lineups": "2dfddcf05a974838",
+    "inout": "846088d0ca3be609",
+    "consistency": "dfa2c8d884b76acb",
+    "rival_adjusted": "e04bfef001db2fa3",
+    "assist_connections": "60907a02c1ad185c"
    }
   }
  }

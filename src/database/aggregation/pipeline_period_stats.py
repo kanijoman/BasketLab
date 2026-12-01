@@ -1,6 +1,6 @@
 """Season sums per team and period of the figures stored in ``DERIVED[].periods`` (#353).
 
-Q1-Q4 are their own bucket; every overtime goes to ``OT``. Games that are not reliable (#390: more than 10 % of their points of unknown origin, or a possession count more than 10 % off the estimate) contribute nothing but
+Each regulation period (Q1-Q4, or the two halves of the NCAA men's) is its own bucket; every overtime goes to ``OT`` (marked ``ot`` since #1101; before, any period after the fourth). Games that are not reliable (#390: more than 10 % of their points of unknown origin, or a possession count more than 10 % off the estimate) contribute nothing but
 are listed (``unreliable``), so the service can say how many were left out.
 """
 from typing import Dict, List
@@ -33,6 +33,7 @@ def build_period_pipeline(min_version: int) -> List[Dict]:
         {"$unwind": {"path": "$all", "includeArrayIndex": "i"}},
         {"$addFields": {"name": {"$arrayElemAt": ["$names", "$i"]}, "used": RELIABLE_GAME}},
         {"$unwind": "$all.periods"},
-        {"$addFields": {"bucket": {"$cond": [{"$lte": ["$all.periods.p", 4]}, {"$toString": "$all.periods.p"}, BUCKET_OT]}}},
+        # an overtime is marked ``ot`` (#1101: the third period of a game in halves); a game stored before the mark has its overtimes after the fourth period
+        {"$addFields": {"bucket": {"$cond": [{"$or": [{"$eq": ["$all.periods.ot", True]}, {"$gt": ["$all.periods.p", 4]}]}, BUCKET_OT, {"$toString": "$all.periods.p"}]}}},
         {"$group": group},
     ]

@@ -7,11 +7,12 @@ from __future__ import annotations
 
 from typing import Dict, List, Sequence
 
-from src.live_core.clock import period_length, period_start
+from src.live_core.clock import Scheme, period_length, period_start
 from src.live_core.events import Event
 from src.live_core.possessions import Possession, track
 
 from .game_events import game_events
+from .period_scheme import scheme_of
 from .possession_quality import QUALITY_METRICS, count_quality_pbp_metrics
 
 __all__ = [
@@ -54,12 +55,13 @@ def extract_possession_rows(game_data: Dict, is_fbcyl: bool, game_id: str, team_
     team_ids = _team_ids(team_info, events)
     if len(team_ids) != 2:
         return []
-    possessions, _ = track(events, team_ids)
+    scheme = scheme_of(game_data)
+    possessions, _ = track(events, team_ids, scheme)
     score = {tid: 0 for tid in team_ids}
     rows = []
     for poss in possessions:
         rival = team_ids[1] if poss.team_id == team_ids[0] else team_ids[0]
-        rows.append(_row(poss, rival, score[poss.team_id] - score[rival], game_id, team_info))
+        rows.append(_row(poss, rival, score[poss.team_id] - score[rival], game_id, team_info, scheme))
         score[poss.team_id] += poss.points
     return rows
 
@@ -72,8 +74,8 @@ def _team_ids(team_info: Dict[str, Dict], events: Sequence[Event]) -> List[str]:
     return seen if len(seen) == 2 else []
 
 
-def _clock(poss: Possession) -> str:
-    remaining = max(0, period_start(poss.period) + period_length(poss.period) - poss.start_elapsed)
+def _clock(poss: Possession, scheme: Scheme) -> str:
+    remaining = max(0, period_start(poss.period, scheme) + period_length(poss.period, scheme) - poss.start_elapsed)
     return f"{remaining // 60:02d}:{remaining % 60:02d}"
 
 
@@ -89,7 +91,7 @@ def _ending(poss: Possession) -> str:
     return "otro"
 
 
-def _row(poss: Possession, rival: str, margin: int, game_id: str, team_info: Dict[str, Dict]) -> Dict:
+def _row(poss: Possession, rival: str, margin: int, game_id: str, team_info: Dict[str, Dict], scheme: Scheme) -> Dict:
     info, rival_info = team_info.get(poss.team_id, {}), team_info.get(rival, {})
     return {
         "ID_Partido": game_id,
@@ -99,7 +101,7 @@ def _row(poss: Possession, rival: str, margin: int, game_id: str, team_info: Dic
         "Rival_ID": rival,
         "Local_Visitante": info.get("home_away", ""),
         "Cuarto": str(poss.period),
-        "Tiempo_de_juego": _clock(poss),
+        "Tiempo_de_juego": _clock(poss, scheme),
         "Diferencia_marcador": margin,
         "Origen_posesion": _ORIGIN.get(poss.origin, "saque_fondo"),
         "Duracion_posesion": poss.duration,

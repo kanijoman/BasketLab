@@ -69,6 +69,7 @@ def test_overtime_is_a_separate_period_of_five_minutes():
     assert sorted(a) == [1, 2, 5]
     assert (a[1]["minutes"], a[2]["minutes"], a[5]["minutes"]) == (10, 10, 5)
     assert a[5]["pts"] == 3
+    assert (a[1].get("ot"), a[5].get("ot")) == (None, True)          # the overtime is marked (#1101): a game in halves has it in its third period
 
 
 def test_points_of_the_periods_add_up_to_the_points_of_the_team():
