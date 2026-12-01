@@ -13,6 +13,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
 
 
+def _other_sources(ext):
+    """The bio of every source of each FEB person (``market.person_bio``, #1101), or none without the external archive."""
+    from pathlib import Path
+
+    if not ext or not Path(ext).is_dir():
+        return None
+    from src.market.person_bio import person_candidates
+
+    return person_candidates(ext)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Publish the sealed rows and reports for the web")
     parser.add_argument("--out", required=True)
@@ -22,6 +33,7 @@ def main(argv=None) -> int:
     parser.add_argument("--no-images", action="store_true", help="do not publish the crest and the photos of the teams of the newest season (the DOCX of the individual scouting, #717)")
     parser.add_argument("--no-calendar", action="store_true", help="do not publish the calendar of the competitions of the newest season (#842: it is read from the federations on every run, about a minute)")
     parser.add_argument("--no-scouting", action="store_true", help="do not publish the full scouting of the rival (it takes about ten seconds per team)")
+    parser.add_argument("--ext", help="the external archive (rosters/, fiba/, acb/): the individual scouting takes the highest height of every source (#1101); a missing folder is no bio of other sources")
     parser.add_argument("--workers", type=int, default=1, help="compute the sections whose code changed in this many processes, each with its own connection (#945; default 1: in series)")
     args = parser.parse_args(argv)
 
@@ -53,7 +65,7 @@ def main(argv=None) -> int:
     manifest = publish_web_data(handler, args.out, sealer, names, keep_others=bool(args.collection), scouting=scouting,
                                 on_collection=lambda name: print(f"{name}: {time.time() - started:.0f} s"),
                                 on_section=lambda name, section, seconds, reused: print(f"  {name} · {section}: {'reused' if reused else f'{seconds:.1f} s'}", flush=True),
-                                image_source=None if args.no_images else Source(),
+                                image_source=None if args.no_images else Source(bio=_other_sources(args.ext)),
                                 calendar_source=None if args.no_calendar else CalendarSource(), fbcyl_groups=fbcyl_groups(catalogue), genders=competition_genders(handler, names, catalogue),
                                 categories=competition_categories(names, catalogue),
                                 sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)

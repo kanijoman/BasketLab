@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from src.live_prep.package_scopes import open_sealed, scope_key
+from src.market.person_bio import scouting_identity
 from src.live_prep.package_sealing import Sealer
 from src.local_data.export import FORMAT
 from src.local_data.team_reports import report_scopes, seal_file
@@ -37,7 +38,14 @@ _YEARS = re.compile(r"^\d{4}$")
 
 
 class Source:
-    """What the FEB answers: the bytes of an image, the size it announces, and the identity of a player. Replaced by a fake in the tests."""
+    """What the FEB answers: the bytes of an image, the size it announces, and the identity of a player. Replaced by a fake in the tests. ``bio`` are the candidates of every source of each FEB
+    person (``market.person_bio.person_candidates``, #1101): the height of the scouting is the highest of all of them and the page (decision of 01/12/2026)."""
+
+    def __init__(self, bio: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> None:
+        self.bio = bio or {}
+
+    def candidates(self, person: str) -> List[Dict[str, Any]]:
+        return (getattr(self, "bio", None) or {}).get(person, [])          # a subclass of the tests may not call ``__init__``
 
     def get(self, url: str) -> Optional[bytes]:
         import requests
@@ -263,6 +271,7 @@ def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: 
         if fbcyl:
             return photo, (None, None), url, (None, None)
         identity = (known.get("birth_date"), known.get("height")) if ("birth_date" in known or "height" in known) else source.identity(team_id, pid)
+        identity = scouting_identity(identity, source.candidates(f"feb:{pid}"))      # the highest height of every source (#1101)
         seen = "alta" in known                                       # a player the last publication did not have is read now, whatever the day
         return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known)
 

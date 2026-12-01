@@ -415,6 +415,7 @@ Coste del refresco ([historia](evaluaciones/2026-11-27_historia-operations.md#co
 - En local: `python run_archive.py purge --dir DIR --competition … --season … [--league fbcyl] [--confirm "…"]` sobre un archivo descargado con `pull`.
 
 ## Publicar los datos de la web (web-data.yml)
+- **Archivo externo (#1101)**: el paso «Download the external archive» clona `basketlab-archive-ext` (secreto `ARCHIVE_EXT_DEPLOY_KEY`) y `run_web_data.py --ext archive-ext` da al scouting individual la altura más alta de todas las fuentes. Si no se puede clonar solo avisa: la publicación sale con lo que dicen las páginas de FEB.
 Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecuta `run_web_data.py` y publica en la rama `web-data` el manifiesto, las filas del contrato y los informes de equipo, sellados por alcance (ver [ARCHITECTURE.md](ARCHITECTURE.md), `src/local_data/web_data`; decisión de alojamiento en [la evaluación de #640](evaluaciones/2026-10-29_alojamiento-artefactos-640.md)). Parte de la rama anterior (para que lo que no cambió conserve sus bytes) y la reescribe con un único commit, **solo si algo cambió**.
 
 ### Imágenes del DOCX (#717)
