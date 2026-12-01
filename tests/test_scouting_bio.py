@@ -10,7 +10,7 @@ from pathlib import Path
 
 from src.external.fiba_canonical import to_canonical as fiba_canonical
 from src.external.fiba_page import parse_game as parse_fiba
-from src.local_data.images_export import team_payload
+from src.local_data.images_export import Source, team_payload
 from src.market.person_bio import person_candidates, scouting_identity
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -54,11 +54,8 @@ def test_the_height_is_the_highest_and_the_date_of_birth_of_the_page_stays():
     assert scouting_identity(("01/02/2006", None), []) == ("01/02/2006", None)
 
 
-class _Feb:
-    """The FEB as the publication asks it (the network boundary): no images, the identity of the player page and no «Trayectoria»; the candidates of the external archive."""
-
-    def __init__(self, bio):
-        self.bio = bio
+class _Feb(Source):
+    """The FEB as the publication asks it, with the real candidates of ``Source`` (review of #1234): only the network is replaced (no images, the identity of the player page, no «Trayectoria»)."""
 
     def get(self, url):
         return None
@@ -72,20 +69,11 @@ class _Feb:
     def trajectory(self, team_id, player_id):
         return None
 
-    def candidates(self, player_id):
-        return self.bio.get(f"feb:{player_id}", [])
-
-    def linked_photo(self, player_id):
-        return None
-
-    def default_logo(self, team_id):
-        return None
-
 
 def test_the_images_of_a_feb_team_take_the_highest_height_of_every_source(tmp_path):
     team = {"name": "EQUIPO", "logo": None, "players": {"777": {"name": "JUGADOR", "no": "7", "photo": None}}}
     bio = {"feb:777": [{"source": "fiba", "season": "2025", "birth": "2006-02-01", "height": "196"}]}
-    payload = team_payload("C", "10", team, {}, _Feb(bio), workers=1)
+    payload = team_payload("C", "10", team, {}, _Feb(bio=bio), workers=1)
     assert (payload["players"]["777"]["birth_date"], payload["players"]["777"]["height"]) == ("01/02/2006", "196 cm")
 
 
@@ -105,3 +93,18 @@ def test_the_workflow_of_web_data_downloads_the_external_archive_and_passes_it_w
     assert "uses: ./.github/actions/clone-archive-ext" in step and 'required: "false"' in step     # a missing external archive only warns: the FEB publication goes out
     assert "basketlab-archive-ext" in (root / "actions" / "clone-archive-ext" / "action.yml").read_text(encoding="utf-8")
     assert "run_web_data.py --out web-out --workers 4 --ext archive-ext" in text
+
+
+def test_a_date_of_birth_the_page_does_not_say_is_worked_out_again_on_every_publication_regression(tmp_path):
+    """Review of #1234: a date taken from the sources was kept as if the FEB page said it, so a later correction of the sources never reached the scouting."""
+    team = {"name": "EQUIPO", "logo": None, "players": {"777": {"name": "JUGADOR", "no": "7", "photo": None}}}
+
+    class _NoPageBirth(_Feb):
+        def identity(self, team_id, player_id):
+            return None, "185 cm"
+
+    first = team_payload("C", "10", team, {}, _NoPageBirth(bio={"feb:777": [{"source": "fiba", "season": "2025", "birth": "2006-02-01", "height": "186"}]}), workers=1)
+    assert first["players"]["777"]["birth_date"] == "01/02/2006"
+    corrected = {"feb:777": [{"source": "fiba", "season": "2025", "birth": "2006-02-01", "height": "186"}, {"source": "fiba", "season": "2026", "birth": "2006-03-01", "height": "188"}]}
+    second = team_payload("C", "10", team, first, _NoPageBirth(bio=corrected), workers=1)
+    assert (second["players"]["777"]["birth_date"], second["players"]["777"]["height"]) == ("01/03/2006", "188 cm")

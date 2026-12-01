@@ -263,6 +263,16 @@ def _stay(team_id: str, lines: Optional[List[Dict[str, Optional[str]]]], known: 
     return (mine[-1]["alta"], mine[-1]["baja"]) if mine else (None, None)
 
 
+def _page(kept: Dict[str, Any], known: Dict[str, Any]) -> Optional[Tuple[Optional[str], Optional[str]]]:
+    """What the page of the player said (``(birth, height)``), kept apart from what the scouting shows (the highest height of every source, a birth of the sources where the page says none:
+    worked out again on every publication, review of #1234). A publication before that kept only what it showed, which then was the page's. ``None``: never read."""
+    if "page" in kept:
+        return tuple(kept["page"])  # type: ignore[return-value]
+    if "birth_date" in known or "height" in known:
+        return known.get("birth_date"), known.get("height")
+    return None
+
+
 def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: Dict[str, Any], source: Source, workers: int = WORKERS, today: Optional[date] = None) -> Dict[str, Any]:
     """The images and the identity of a team: its crest and, per player, his photo, date of birth and height, and his alta and baja (read the first time he is seen and then once a week, ``reread_today``). ``previous`` is what the last publication said of the team;
     ``sources`` keeps, per image, the URL and the size the FEB announced, to tell next time whether it changed."""
@@ -272,17 +282,17 @@ def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: 
     ordered = sorted(team["players"].items())
     due = reread_today(team_id, today or date.today())
 
-    def one(item: Tuple[str, Dict[str, Any]]) -> Tuple[Tuple[Optional[str], Optional[int]], Tuple[Optional[str], Optional[str]], Optional[str], Tuple[Optional[str], Optional[str]]]:
+    def one(item: Tuple[str, Dict[str, Any]]) -> Tuple[Any, ...]:
         pid, player = item
         known = (previous.get("players") or {}).get(pid) or {}
         url = source.photo_url(pid) if fbcyl else player["photo"] or source.linked_photo(pid)
         photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source)
         if fbcyl:
-            return photo, (None, None), url, (None, None)
-        identity = (known.get("birth_date"), known.get("height")) if ("birth_date" in known or "height" in known) else source.identity(team_id, pid)
-        identity = scouting_identity(identity, source.candidates(pid))                # the highest height of every source (#1101)
+            return photo, (None, None), url, (None, None), None                    # no page of the FBCYL to keep
+        page = _page(((old_sources.get("players") or {}).get(pid) or {}), known) or source.identity(team_id, pid)
+        identity = scouting_identity(page, source.candidates(pid))                    # the highest height of every source (#1101), worked out again on every publication
         seen = "alta" in known                                       # a player the last publication did not have is read now, whatever the day
-        return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known)
+        return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known), page
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         crest = pool.submit(_image, logo_url, "png", reduce_logo, {**(old_sources.get("logo") or {}), "data": previous.get("logo")}, source)
@@ -290,8 +300,8 @@ def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: 
         logo, logo_size = crest.result()
     players: Dict[str, Any] = {}
     sources: Dict[str, Any] = {"logo": {"url": logo_url, "size": logo_size}, "players": {}}
-    for (pid, player), ((photo, size), (birth, height), url, (alta, baja)) in zip(ordered, found):
-        sources["players"][pid] = {"url": url, "size": size}
+    for (pid, player), ((photo, size), (birth, height), url, (alta, baja), page) in zip(ordered, found):
+        sources["players"][pid] = {"url": url, "size": size, **({"page": list(page)} if page is not None else {})}
         players[pid] = {"name": player["name"], "no": player["no"], "photo": photo, "birth_date": birth, "height": height, "alta": alta, "baja": baja}
     return {"format": FORMAT, "collection": collection, "team_id": team_id, "team": team["name"], "logo": logo, "players": players, "sources": sources}
 

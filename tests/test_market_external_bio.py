@@ -54,7 +54,7 @@ class TestCandidates:
         games = [_game({"id": "fiba:1", "height": h}) for h in ("188", "190", "190", "192")]
         for _ in range(5):
             random.shuffle(games)
-            assert external_bio(games, {"fiba:1": "feb:1"})["feb:1"][0]["height"] == "190"          # the most said, a tie goes to the smallest
+            assert external_bio(games, {"fiba:1": "feb:1"})["feb:1"][0]["height"] == "192"          # the highest (it never decreases, decision of 01/12/2026), whatever the order
 
     def test_a_field_one_game_leaves_empty_is_taken_from_another(self):
         games = [_game({"id": "fiba:1", "height": None, "nationality": None}), _game({"id": "fiba:1", "height": "191", "nationality": "ESP"})]
@@ -139,3 +139,10 @@ class TestAcbAndItsPosition:
         with gzip.open(tmp_path / "acb" / "ACB_x_.jsonl.gz", "wt", encoding="utf-8") as handle:
             handle.write(json.dumps(_game({"id": "acb:7", "name": "ANA"})) + "\n")
         assert [c["source"] for c in run_talent_data.read_external_bio(tmp_path)["feb:1"]] == ["acb"]
+
+
+class TestHeightOfASeason:
+    def test_the_height_of_a_season_is_the_highest_its_games_say_not_the_most_frequent_regression(self):
+        """Review of #1234: the height never decreases (decision of 01/12/2026), so three games of 190, 190 and 196 say 196 (the most frequent value used to win and the 196 was lost)."""
+        games = [_game({"id": "fiba:1", "height": h}) for h in ("190", "190", "196")]
+        assert external_bio(games, {"fiba:1": "feb:1"})["feb:1"][0]["height"] == "196"

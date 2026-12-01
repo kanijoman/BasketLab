@@ -11,6 +11,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Tuple
 
+from src.market.bio import normalize_height
+
 SOURCE = "fiba"
 SOURCES = ("fiba", "acb")                           # the external sources that lend bio (the order of ``bio.SOURCE_PRIORITY`` decides who wins where two say a field)
 FIELDS = ("birth", "height", "nationality", "position")          # a source that does not say a field (FIBA has no position) simply has none
@@ -19,6 +21,15 @@ FIELDS = ("birth", "height", "nationality", "position")          # a source that
 def linked_persons(links: Optional[Mapping[str, Any]]) -> Dict[str, str]:
     """``{external id: FEB person id}`` of the ``linked`` links of a ``links/<source>.json`` document (``None`` or without links: nothing)."""
     return {str(l["external"]): str(l["feb"]) for l in (links or {}).get("links", []) if l.get("status") == "linked" and l.get("feb")}
+
+
+def _value(field: str, counts: Counter) -> str:
+    """What a season says of a field: the most frequent value, but the HIGHEST height (it never decreases, decision of 01/12/2026; review of #1234)."""
+    if field == "height":
+        readable = [v for v in counts if normalize_height(v)]
+        if readable:
+            return max(readable, key=lambda v: (normalize_height(v), v))
+    return min(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0]
 
 
 def external_bio(games: Iterable[Mapping[str, Any]], persons: Mapping[str, str], source: str = SOURCE) -> Dict[str, List[Dict[str, Any]]]:
@@ -37,7 +48,7 @@ def external_bio(games: Iterable[Mapping[str, Any]], persons: Mapping[str, str],
                             counts[field][str(player[field])] += 1
     out: Dict[str, List[Dict[str, Any]]] = {}
     for (pid, season) in sorted(seen, key=lambda k: (k[0], k[1] or "")):
-        values = {f: min(c.items(), key=lambda kv: (-kv[1], kv[0]))[0] for f, c in seen[(pid, season)].items() if c}
+        values = {f: _value(f, c) for f, c in seen[(pid, season)].items() if c}
         if values:
             out.setdefault(persons[pid], []).append({"source": source, "season": season, **values})
     return out

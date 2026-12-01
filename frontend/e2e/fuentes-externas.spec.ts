@@ -88,6 +88,7 @@ for (const [source, collection] of [['NCAA', NCAA], ['FIBA', FIBA]] as const) {
       await page.goto(`/${collection}/${sub}`)
       const heading = page.getByRole('heading', { level: 1 })
       await expect(heading, sub).toBeVisible()
+      await expect(page.locator('.animate-spin'), `${sub}: still loading`).toHaveCount(0, { timeout: 10_000 })        // a terminal state first: an error of loading comes after the spinner (review of #1234)
       await expect(page.getByText(/No se han podido cargar|Algo ha fallado|error desconocido/i), sub).toHaveCount(0)
     }
     expect(errors).toEqual([])
