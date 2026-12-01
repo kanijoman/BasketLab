@@ -31,11 +31,14 @@ class TestFindFbcylPlayer:
         game = _fbcyl([{"uuid": "other", "actorId": 7, "name": "ANA MARIA PEREZ LOPEZ"}])
         assert find_fbcyl_player(game, "ANA PEREZ LOPEZ") == (7, 1)
 
-    def test_a_player_without_uuid_and_a_name_of_two_words_is_found_by_the_key_the_rows_publish_regression(self):
-        """#1163: the published key of a FBCYL player without uuid is the one of the pipeline (``export.normalised_name``: «ANA PEREZ» -> «A ANA PEREZ»); IN/OUT had a key of its own («A PEREZ»)
-        and never found her."""
-        game = _fbcyl([{"uuid": None, "actorId": 7, "name": "ANA PEREZ"}])
-        assert find_fbcyl_player(game, normalised_name("ANA PEREZ")) == (7, 1)
+    def test_a_player_without_uuid_and_a_name_of_two_words_is_found_by_the_key_the_rows_publish_regression(self, fbcyl_game_doc):
+        """#1163: the published key of a FBCYL player without uuid is the one of the pipeline (``export.normalised_name``: «MARIA GONZALEZ» -> «M MARIA GONZALEZ»); IN/OUT had a key of its
+        own («M GONZALEZ») and never found her. The real game of the sample, with one of its players as the feed may give her: no uuid and a name of two words (no real game of the
+        fixtures has one)."""
+        team = fbcyl_game_doc["stats"]["teams"][0]
+        player = team["players"][0]
+        player.update({"uuid": None, "name": "MARIA GONZALEZ"})
+        assert find_fbcyl_player(fbcyl_game_doc, normalised_name("MARIA GONZALEZ")) == (player["actorId"], team.get("teamIdIntern") or team.get("teamIdExtern"))
 
     def test_a_uuid_is_never_matched_by_name(self):
         game = _fbcyl([{"uuid": "other", "actorId": 7, "name": UUID}])

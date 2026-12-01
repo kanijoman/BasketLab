@@ -20,7 +20,7 @@ export default function SimilarList({ result, targetId, loading }: { result: Sim
     <Card id="parecidos" title="Jugadores parecidos">
       {loading && <Spinner size="sm" label="Buscando jugadores parecidos" />}
       {!loading && result.reason && <p className="text-sm text-ink-muted">{REASON[result.reason]}</p>}
-      {!loading && !result.reason && result.similar.length === 0 && <p className="text-sm text-ink-muted">Ningún jugador de la competición tiene un perfil comparable (hace falta que compartan al menos seis de los ocho ejes).</p>}
+      {!loading && !result.reason && result.similar.length === 0 && <p className="text-sm text-ink-muted">Ningún otro jugador de su competición y temporada con minutos suficientes tiene rol con el que compararlo.</p>}
       {!loading && result.similar.length > 0 && (
         <ul aria-label="Jugadores parecidos" className="divide-y divide-line/60">
           {result.similar.map(s => {

@@ -22,16 +22,18 @@ export const similarityOf = (distance: number): number => Math.round(100 * Math.
 
 export const SIMILAR_LIMIT = 5
 
-export interface Similar { row: SearchRow; /** 0 to 100 */ similarity: number; /** the dimensions of role compared (all seven) */ axes: number }
+export interface Similar { row: SearchRow; /** 0 to 100, rounded to show it */ similarity: number; /** `role_distance`, not rounded: what the order is made of (review of #1235) */ distance: number; /** the dimensions of role compared (all seven) */ axes: number }
 export interface SimilarResult { similar: Similar[]; reason: 'few-minutes' | 'no-profile' | null }
 
 /** How alike two rows are, 0 to 100 (null when one of them has no role): the rule of the parallels of the profile, also used to find whom a player would replace (#883). */
-export function profileSimilarity(a: SearchRow, b: SearchRow): { similarity: number; axes: number } | null {
-  return a.role && b.role ? { similarity: similarityOf(roleDistance(a.role, b.role)), axes: ROLE_DIMS.length } : null
+export function profileSimilarity(a: SearchRow, b: SearchRow): { similarity: number; distance: number; axes: number } | null {
+  if (!a.role || !b.role) return null
+  const distance = roleDistance(a.role, b.role)
+  return { similarity: similarityOf(distance), distance, axes: ROLE_DIMS.length }
 }
 
 const order = (a: Similar, b: Similar) =>
-  b.similarity - a.similarity || b.row.minutes - a.row.minutes || (a.row.full_name ?? a.row.name).localeCompare(b.row.full_name ?? b.row.name) || a.row.team_id.localeCompare(b.row.team_id) || a.row.person_id.localeCompare(b.row.person_id)
+  a.distance - b.distance || b.row.minutes - a.row.minutes || (a.row.full_name ?? a.row.name).localeCompare(b.row.full_name ?? b.row.name) || a.row.team_id.localeCompare(b.row.team_id) || a.row.person_id.localeCompare(b.row.person_id)
 
 /** The ``limit`` players of the competition of ``target`` that resemble him most, and why there are none when there are none. The rows are not changed. */
 export function similarPlayers(rows: SearchRow[], target: SearchRow, limit = SIMILAR_LIMIT): SimilarResult {

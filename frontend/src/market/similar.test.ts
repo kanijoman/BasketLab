@@ -41,6 +41,14 @@ describe('the players like him', () => {
     expect(similarityOf(2)).toBeCloseTo(36.8, 1)
   })
 
+  it('rank by the distance itself, not by the similarity rounded to show it (review of #1235): the closer one first even with fewer minutes', async () => {
+    const rows = await lf2()
+    const target = rows.find(r => r.eligible)!
+    const near = withRole(target, { orb40: target.role!.orb40 + 1 }, { person_id: 'feb:near', name: 'CERCA', minutes: 100 })
+    const far = withRole(target, { orb40: target.role!.orb40 + 1.0001 }, { person_id: 'feb:far', name: 'LEJOS', minutes: 900 })        // the same 60.7 once rounded
+    expect(similarPlayers([target, far, near], target).similar.map(s => s.row.person_id)).toEqual(['feb:near', 'feb:far'])
+  })
+
   it('leave out whoever did not play enough, and say there are none for a player who did not play enough himself', async () => {
     const rows = await lf2()
     const target = rows.find(r => r.eligible)!

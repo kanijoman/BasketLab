@@ -43,8 +43,8 @@ const inTeam = (rotation: SearchRow[], c: SearchRow) => rotation.some(r => r.per
 
 /** Whom the candidate resembles most in the rotation, when close enough. A tie goes to more minutes, then name and id: independent of the order of the rows. */
 function closest(rotation: SearchRow[], candidate: SearchRow): { row: SearchRow; similarity: number } | null {
-  const ranked = rotation.flatMap(row => { const s = profileSimilarity(candidate, row); return s ? [{ row, similarity: s.similarity }] : [] })
-    .sort((a, b) => b.similarity - a.similarity || byMinutes(a.row, b.row))
+  const ranked = rotation.flatMap(row => { const s = profileSimilarity(candidate, row); return s ? [{ row, similarity: s.similarity, distance: s.distance }] : [] })
+    .sort((a, b) => a.distance - b.distance || byMinutes(a.row, b.row))                    // the distance itself, not the rounded similarity (review of #1235)
   return ranked[0] && ranked[0].similarity >= SUBSTITUTE_SIMILARITY ? ranked[0] : null
 }
 

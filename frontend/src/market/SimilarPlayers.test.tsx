@@ -11,7 +11,7 @@ const show = (result: SimilarResult, target = 'feb:1') => render(<MemoryRouter><
 
 describe('the card of the players like him (#1010)', () => {
   it('says each one with his team, his age, the similarity as a percentage and a way to compare with him', () => {
-    show({ similar: [{ row: row(), similarity: 91.3, axes: 8 }], reason: null })
+    show({ similar: [{ row: row(), similarity: 91.3, distance: 0.2, axes: 8 }], reason: null })
     const item = within(screen.getByRole('list', { name: 'Jugadores parecidos' })).getByRole('listitem')
     expect(within(item).getByRole('link', { name: 'BEA CASTRO' })).toHaveAttribute('href', '/jugador/feb%3A2')
     expect(item).toHaveTextContent('ALFA')
@@ -21,13 +21,13 @@ describe('the card of the players like him (#1010)', () => {
   })
 
   it('shows a dash for an age nobody knows, never «0 años»', () => {
-    show({ similar: [{ row: row({ age: null }), similarity: 80, axes: 7 }], reason: null })
+    show({ similar: [{ row: row({ age: null }), similarity: 80, distance: 0.2, axes: 7 }], reason: null })
     expect(screen.queryByText(/0 años/)).not.toBeInTheDocument()
     expect(screen.getByTitle('Sin dato')).toBeInTheDocument()
   })
 
   it('explains how it is worked out, and that the competition is the same one', () => {
-    show({ similar: [{ row: row(), similarity: 90, axes: 7 }], reason: null })
+    show({ similar: [{ row: row(), similarity: 90, distance: 0.2, axes: 7 }], reason: null })
     expect(screen.getByText(/Solo se comparan jugadores de la misma competición y temporada/)).toBeInTheDocument()
     expect(screen.getByText(/compara el rol/)).toBeInTheDocument()                     // #1161: the role of the live engine, not the percentiles of the radar
     expect(screen.getByTitle('Parecido de rol en sus 7 dimensiones')).toBeInTheDocument()
@@ -41,6 +41,6 @@ describe('the card of the players like him (#1010)', () => {
     expect(screen.getByText(/sin perfil/i)).toBeInTheDocument()
     none.unmount()
     show({ similar: [], reason: null })
-    expect(screen.getByText(/Ningún jugador de la competición tiene un perfil comparable/)).toBeInTheDocument()
+    expect(screen.getByText(/Ningún otro jugador de su competición y temporada con minutos suficientes tiene rol/)).toBeInTheDocument()       // #1161: no axes any more (review of #1235)
   })
 })

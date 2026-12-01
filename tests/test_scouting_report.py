@@ -29,10 +29,11 @@ def collected(**over):
                   "conceded": {"restricted_area": {"a": 70, "m": 45, "pts": 90}, "center_three": {"a": 50, "m": 14, "pts": 42}},
                   "league": {"restricted_area": {"a": 1000, "m": 540, "pts": 1080}, "center_three": {"a": 800, "m": 280, "pts": 840}},
                   # the teams of the league (#1158: a zone is rated by its quartile among them): the team of the report is the one that concedes the most in the restricted area
-                  "teams": {"own": {"T1": {"restricted_area": {"a": 80, "m": 44}, "center_three": {"a": 60, "m": 18}}, "T2": {"restricted_area": {"a": 90, "m": 50}, "center_three": {"a": 70, "m": 24}},
-                                    "T3": {"restricted_area": {"a": 85, "m": 45}, "center_three": {"a": 65, "m": 22}}, "T4": {"restricted_area": {"a": 95, "m": 52}, "center_three": {"a": 75, "m": 27}}},
+                  # (what the teams shoot is what the teams concede, zone by zone, as in the games of one league: 202/370 and 91/270)
+                  "teams": {"own": {"T1": {"restricted_area": {"a": 80, "m": 44}, "center_three": {"a": 60, "m": 18}}, "T2": {"restricted_area": {"a": 95, "m": 52}, "center_three": {"a": 70, "m": 24}},
+                                    "T3": {"restricted_area": {"a": 95, "m": 50}, "center_three": {"a": 65, "m": 22}}, "T4": {"restricted_area": {"a": 100, "m": 56}, "center_three": {"a": 75, "m": 27}}},
                             "conceded": {"T1": {"restricted_area": {"a": 70, "m": 45}, "center_three": {"a": 50, "m": 14}}, "T2": {"restricted_area": {"a": 100, "m": 50}, "center_three": {"a": 70, "m": 25}},
-                                         "T3": {"restricted_area": {"a": 100, "m": 52}, "center_three": {"a": 70, "m": 24}}, "T4": {"restricted_area": {"a": 100, "m": 55}, "center_three": {"a": 70, "m": 26}}}}},
+                                         "T3": {"restricted_area": {"a": 100, "m": 52}, "center_three": {"a": 70, "m": 24}}, "T4": {"restricted_area": {"a": 100, "m": 55}, "center_three": {"a": 80, "m": 28}}}}},
         "quarters": {"1": {"for": 17.0, "against": 16.0, "margin": 1.0}, "2": {"for": 17.0, "against": 16.0, "margin": 1.0},
                      "3": {"for": 14.0, "against": 18.0, "margin": -4.0}, "4": {"for": 17.0, "against": 16.0, "margin": 1.0}},
         "edges": {"start": {"1": 0.5, "2": 0.2, "3": -2.5, "4": 0.1}, "close": {"1": 0.0, "2": 0.3, "3": -0.4, "4": -1.0}},
@@ -194,15 +195,17 @@ def test_without_origin_data_there_are_no_rows():
 
 
 # #1158 (decision of 26/11/2026): the zones of the scouting are rated as in Analytics, by QUARTILES among the teams of the league (``zone_rating.rate_zone``), not by 8 points over the league.
-def _league_teams(conceded_ra):
-    """The zone tables of the teams of the league: what each one makes (``own``) and what its defence lets (``conceded``) from the restricted area."""
-    return {"own": {t: {"restricted_area": {"a": 100, "m": 54}} for t in ("T1", "T2", "T3", "T4")},
-            "conceded": {t: {"restricted_area": {"a": 100, "m": m}} for t, m in conceded_ra.items()}}
+def _league_teams(own_ra, conceded_ra):
+    """The zone tables of the teams of the league from the restricted area, ``{team: (made, attempts)}``: what each one makes (``own``) and what its defence lets (``conceded``). As in
+    the games of one league, what all the teams shoot is what all of them concede (review of #1235)."""
+    assert tuple(map(sum, zip(*own_ra.values()))) == tuple(map(sum, zip(*conceded_ra.values())))
+    return {side: {t: {"restricted_area": {"a": a, "m": m}} for t, (m, a) in cells.items()} for side, cells in (("own", own_ra), ("conceded", conceded_ra))}
 
 
 def test_a_zone_that_concedes_8_points_over_the_league_is_no_weakness_when_every_team_concedes_as_much():
     bad = {"restricted_area": {"a": 70, "m": 45, "pts": 90}, "center_three": {"a": 50, "m": 14, "pts": 42}}          # 64 %, 10 points over the 54 % of the league
-    zones = {**collected()["zones"], "conceded": bad, "teams": _league_teams({"T1": 64, "T2": 66, "T3": 65, "T4": 67})}
+    zones = {**collected()["zones"], "conceded": bad,
+             "teams": _league_teams({"T1": (60, 90), "T2": (61, 95), "T3": (62, 95), "T4": (60, 90)}, {"T1": (45, 70), "T2": (66, 100), "T3": (65, 100), "T4": (67, 100)})}
     r = build_scouting_report(collected(zones=zones))
     assert not any(k["area"] == "defensa" for k in r["keys"])
     assert r["zones"][0]["conceded_rating"] in ("average", "below")
@@ -210,7 +213,8 @@ def test_a_zone_that_concedes_8_points_over_the_league_is_no_weakness_when_every
 
 def test_the_team_that_concedes_the_most_of_its_league_from_a_zone_has_its_weakness_by_quartiles():
     bad = {"restricted_area": {"a": 70, "m": 50, "pts": 100}, "center_three": {"a": 50, "m": 14, "pts": 42}}          # 71 %
-    zones = {**collected()["zones"], "conceded": bad, "teams": _league_teams({"T1": 71, "T2": 50, "T3": 52, "T4": 55})}
+    zones = {**collected()["zones"], "conceded": bad,
+             "teams": _league_teams({"T1": (52, 95), "T2": (50, 90), "T3": (53, 95), "T4": (52, 90)}, {"T1": (50, 70), "T2": (50, 100), "T3": (52, 100), "T4": (55, 100)})}
     r = build_scouting_report(collected(zones=zones))
     assert any(k["area"] == "defensa" and "Área Restringida" in k["text"] for k in r["keys"])
     assert r["zones"][0]["conceded_rating"] == "above"
