@@ -40,7 +40,8 @@ def test_talent_counts_a_player_who_reaches_every_minimum_of_its_policy_and_not_
     assert games <= team_games
     edge = {**mates[0], "person_id": "feb:edge", "games": games, "minutes": talent["min_minutes_per_game"] * 60 * games}
     short = {**edge, "person_id": "feb:short", "minutes": edge["minutes"] - 1}
-    assert played_enough(mates + [edge, short])[-2:] == [True, False]
+    fewer = {**edge, "person_id": "feb:fewer", "games": games - 1, "minutes": talent["min_minutes_per_game"] * 60 * (games - 1)}     # the minutes per game, one game short
+    assert played_enough(mates + [edge, short, fewer])[-3:] == [True, False, False]
 
 
 def test_the_league_of_the_live_engine_counts_a_player_with_the_seconds_of_its_policy_and_not_one_second_less(feb_game_doc):
