@@ -224,6 +224,7 @@ Para evitar avisos de permiso en lo habitual se puede añadir `permissions.allow
   - `components/SourceFreshnessNotice.test.tsx` (aparece en una externa que falló, **no aparece ni pregunta nada en una de FEB**, nada si va bien o si la frescura no se puede leer, rutas con acentos)
   - `Layout.test.tsx` (encima de la página y solo en las externas), `lib/externalPicker.test.ts` sobre las dos publicaciones reales (un ámbito por fuente junto a FEB y FBCYL, «NCAA D1» con la conferencia como grupo, FIBA sin grupo, FEB y FBCYL como antes, y con la externa caída la lista de siempre)
   - y `e2e/fuentes-externas.spec.ts` (aviso a 390 px sin desbordar, sin aviso en la fuente al día, el selector con las fuentes y axe en los dos temas).
+  - **#1099**: el mismo spec recorre, con NCAA y con FIBA, **todas las páginas del menú** (`subPath` de `lib/nav.ts`): cada una muestra su título o «No disponible para esta competición», nunca un fallo del navegador ni un error de carga.
   - Pasa en local (5 de 5) y lo ejecuta el CI.
 - Quien se fue y quien llega sin jugar (#1082, #1083): `playerAvailability.test.ts` (racha, alta, orden, sin fecha), `useLeftPlayers.test.tsx`, y los de `individualScoutingSwitch`, `PlayerSelect`, `PlayerStatsPage` y `scoutingDocx` (nota solo en su jugador); `FixtureFeb.trajectory` da una baja a los jugadores cuyo id es múltiplo de 7.
 - Tabla de posesiones: `possessions/columns.test.tsx` (vistas Resumen / Estilo propio / Rival, CSV completo, nombre de equipo no recortado), `PossessionsPage.test.tsx`, `DataTable.test.tsx` (cabeceras de grupo).
