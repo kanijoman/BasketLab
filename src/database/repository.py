@@ -20,18 +20,10 @@ _log = logging.getLogger("src.database.repository")
 
 
 def _attach_derived_fields(game: Dict) -> None:
-    """Store the exact possessions and validated rebounds of the game (``DERIVED``, #372, FBCYL #373); never fails the insert."""
-    try:
-        from src.pbp.game_derived import derive_game_fields
+    """Store the exact possessions and validated rebounds of the game (``DERIVED``, #372, FBCYL #373); never fails the insert (``run_backfill_derived.py`` fills it later)."""
+    from src.pbp.game_derived import attach_derived
 
-        derived = derive_game_fields(game)
-    except Exception as exc:  # noqa: BLE001 - the season pipelines fall back to the box score without it
-        _log.warning("DERIVED not computed for game %s (%s: %s); run_backfill_derived.py fills it later", game.get("_id"), type(exc).__name__, exc)
-        return
-    if derived:
-        game["DERIVED"] = derived
-    else:
-        _log.warning("DERIVED not computed for game %s (unreadable play-by-play or box score); run_backfill_derived.py retries it later", game.get("_id"))
+    attach_derived(game)
 
 
 class BasketballRepository(GamesRepositoryMixin, InOutRepositoryMixin, PossessionRepositoryMixin, LineupRepositoryMixin):

@@ -127,7 +127,7 @@ export function byPeriod(derived: Derived): PeriodRow[] {
     const buckets = new Map<string, { sides: Side[]; periods: Entry[] }>()
     for (const side of group) {
       for (const period of (side.me.periods ?? []) as Entry[]) {
-        const bucket = period.p <= 4 ? String(period.p) : 'OT'
+        const bucket = period.ot || period.p > 4 ? 'OT' : String(period.p)        // an overtime is marked `ot` (#1101: the third period of a game in halves); before the mark, every period after the fourth
         const entry = buckets.get(bucket) ?? { sides: [], periods: [] }
         entry.sides.push(side); entry.periods.push(period)
         buckets.set(bucket, entry)

@@ -330,11 +330,11 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 | Equipo, Comparativas, Multifase, Evolución, Individual, Rankings, Informe semanal (`rows`) | sí | sí | sí | sí |
 | Posesiones, Combinaciones, IN/OUT, Rotaciones, Análisis de partido, Scouting del rival, Informe de equipo (`possessions`, `lineups`, `inout`, `rotations`, `matches`, `reports`) | sí | sí | sí | sí |
 | Gráficos de tiro (`shots`) | sí | sí | sí | **no** (FIBA no trae coordenadas) |
-| Análisis pbp (`derived`) | sí | sí | **no** | **no** |
+| Análisis pbp (`derived`) | sí | sí | sí (#1101; en mitades: «Por parte») | sí (#1101) |
 | Conexiones de asistencia (`assist_connections`) | sí | sí | sí (#1101) | sí (#1101) |
 | Previa y Simulación (`calendar`) | solo la temporada más reciente | sí | **no** | **no** |
 
-- Lo que «no» se puede cerrar o no se decide en #1101 (`derived`, calendario; las asistencias ya se publican)
+- Lo que «no» se puede cerrar o no se decide en #1101 (el calendario; las asistencias y `derived` ya se publican)
 - los tiros de FIBA y la baja y racha sin jugar (FEB) son por origen.
 - ACB y Euroliga no están en la matriz: no tienen nada publicado (en pausa en el catálogo; `web-data-ext` solo trae NCAA y FIBA) y la matriz se mide sobre manifiestos reales; entran al activarlas. Los huecos por campo (el +/- de todas las externas, RF y VAL de NCAA) no se declaran en el manifiesto: van en el propio dato, `null` en cada fila (DATA_FORMATS, #1132).
 

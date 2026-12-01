@@ -148,6 +148,16 @@ describe('PbpAnalysisPage', () => {
     expect(screen.getByText(/ningún equipo/i)).toBeTruthy()
   })
 
+  it('a competition played in two halves (the NCAA men, #1101) has the halves and the overtime, not four quarters', () => {
+    const halves = { ...PERIOD, periods: { '1': figures(60), '2': figures(66), OT: figures(9) } }
+    hooks.useByPeriod.mockReturnValue(ok([halves]))
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Por parte' }))
+    expect(screen.getAllByRole('radio').map(r => r.textContent)).toEqual(['1.ª parte', '2.ª parte', 'Prórroga'])
+    fireEvent.click(screen.getByRole('radio', { name: '2.ª parte' }))
+    expect(screen.getByText('22.0')).toBeTruthy()          // 66 points over 3 games in the second half
+  })
+
   it('shows the situations and the timeouts', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: 'Situaciones' }))

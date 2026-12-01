@@ -5,12 +5,14 @@ out of their period, the last two minutes of the first half were taken at minute
 Real NCAA men's games of ``tests/fixtures/ncaa``: one in regulation and one with an overtime (the third period).
 """
 import pytest
+from db_helpers import new_mock_db
 from ncaa_helpers import fixture
 
 from src.external.ncaa_canonical import to_canonical
 from src.external.ncaa_page import parse_summary
 from src.live_core.clock import period_length, period_start
-from src.pbp.game_derived import derive_game_fields
+from src.database.aggregation.pipeline_period_stats import build_period_pipeline
+from src.pbp.game_derived import DERIVED_VERSION, derive_game_fields
 from src.pbp.game_possessions import analyse_game, game_minutes
 from src.pbp.period_scheme import scheme_of
 from src.pbp.possession_core import extract_possession_rows
@@ -79,3 +81,23 @@ def test_the_clock_of_a_possession_row_is_what_remains_of_its_half(game):
     second_half = [r for r in rows if r["Cuarto"] == "2"]
     assert second_half and second_half[0]["Tiempo_de_juego"] == "20:00"
     assert all(r["Tiempo_de_juego"] <= "20:00" for r in rows)
+
+
+PERIODS = {"game_mens_401829197": [(1, 20, False), (2, 20, False)], "game_mens_ot_401812120": [(1, 20, False), (2, 20, False), (3, 5, True)]}
+
+
+def test_the_periods_of_the_derived_are_two_halves_of_twenty_and_the_overtime_is_marked():
+    """``DERIVED.TEAM[].periods``: the minutes of each period (the pace of the period divides by them) and ``ot`` on an overtime, which is the third period of a game in halves (#1101)."""
+    for name, expected in PERIODS.items():
+        for team in derive_game_fields(_ncaa(name))["TEAM"]:
+            assert [(p["p"], p["minutes"], p.get("ot", False)) for p in team["periods"]] == expected
+
+
+def test_the_season_figures_by_period_put_the_overtime_of_a_game_in_halves_in_its_own_bucket():
+    """The pipeline of the reports (``build_period_pipeline``) groups the periods as the web does: the halves and the overtime, never a «third quarter»."""
+    collection = new_mock_db()["ncaa_periods"]
+    for name in PERIODS:
+        doc = _ncaa(name)
+        collection.insert_one({**doc, "DERIVED": derive_game_fields(doc)})
+    buckets = {raw["_id"]["bucket"] for raw in collection.aggregate(build_period_pipeline(DERIVED_VERSION))}
+    assert buckets == {"1", "2", "OT"}

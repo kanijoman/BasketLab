@@ -6,6 +6,7 @@ turnovers of ``team_game_possessions`` are computed once, when the game is inges
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, Optional
 
 from .game_events import game_events
@@ -35,8 +36,8 @@ def derive_game_fields(game_doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     shots = (game_doc.get("SHOTCHART") or {}).get("SHOTS")
     technical = analysis.quality.technical_by_player
     events = sorted(game_events(game_doc, is_fbcyl), key=lambda e: (e.elapsed, e.num))
-    periods = team_periods(events, analysis.possessions, ids)
     scheme = scheme_of(game_doc)
+    periods = team_periods(events, analysis.possessions, ids, scheme)
     situations = situation_figures(events, analysis.possessions, ids, scheme)
     timeouts = timeout_effects(analysis.possessions, ids, scheme=scheme)
     box_teams = game_doc["stats"]["teams"] if is_fbcyl else game_doc["BOXSCORE"]["TEAM"]
@@ -49,3 +50,21 @@ def derive_game_fields(game_doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         extra = {"ext_id": str(team.get("teamIdExtern"))} if is_fbcyl else {}
         teams.append({"id": tid, **extra, **{key: analysis.teams[tid][key] for key in _FIELDS}, **figures, "periods": periods[tid], **situations[tid], "timeouts": timeouts[tid]})
     return {"v": DERIVED_VERSION, "TEAM": teams}
+
+
+_log = logging.getLogger("src.pbp.game_derived")
+
+
+def attach_derived(game: Dict[str, Any]) -> bool:
+    """Store ``DERIVED`` in ``game`` (the FEB and FBCYL ingestion, #372 and #373; the refresh of the external sources, #1101) and say whether it could: it never fails, the season
+    pipelines fall back to the box score without it and the next pass retries it (``run_backfill_derived.py``; an external source, its next refresh)."""
+    try:
+        derived = derive_game_fields(game)
+    except Exception as exc:  # noqa: BLE001 - a game that cannot be analysed is still stored
+        _log.warning("DERIVED not computed for game %s (%s: %s); it is retried later", game.get("_id"), type(exc).__name__, exc)
+        return False
+    if not derived:
+        _log.warning("DERIVED not computed for game %s (unreadable play-by-play or box score); it is retried later", game.get("_id"))
+        return False
+    game["DERIVED"] = derived
+    return True

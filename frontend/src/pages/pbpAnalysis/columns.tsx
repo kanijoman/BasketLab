@@ -110,6 +110,16 @@ export const ORIGIN_REVERSE: Record<OriginView, string[]> = {
 export const PERIODS = [
   { key: '1', label: 'Q1' }, { key: '2', label: 'Q2' }, { key: '3', label: 'Q3' }, { key: '4', label: 'Q4' }, { key: 'OT', label: 'Prórroga' },
 ]
+const HALVES = [{ key: '1', label: '1.ª parte' }, { key: '2', label: '2.ª parte' }, { key: 'OT', label: 'Prórroga' }]
+
+/** A competition played in two halves (the NCAA men, #1101): its teams have a second period and never a third or a fourth (an overtime is `OT`). */
+export function inHalves(rows: PeriodRow[]): boolean {
+  const keys = new Set(rows.flatMap(r => Object.keys(r.periods)))
+  return keys.has('2') && !keys.has('3') && !keys.has('4')
+}
+
+/** The periods to choose from: the four quarters, or the two halves, and the overtime. */
+export const periodPills = (rows: PeriodRow[]) => (inHalves(rows) ? HALVES : PERIODS)
 
 export type PeriodTableRow = Record<string, number | string | null | undefined> & { team_id: string; team_name: string }
 

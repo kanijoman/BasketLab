@@ -51,6 +51,14 @@ describe('the pbp tables: the corners', () => {
     expect(coverage.pending_games[0].code).toBe('100')
   })
 
+  it('the overtime of a game in halves (its third period, marked `ot`) goes to the overtime, not to a third quarter (#1101)', () => {
+    const period = (p: number, extra: Record<string, unknown> = {}) => ({ p, minutes: p > 2 ? 5 : 20, pts: 10, opp_pts: 8, poss: 10, opp_poss: 10, ...extra })
+    const team = (id: string) => ({ id, reliable: true, periods: [period(1), period(2), period(3, { ot: true })] })
+    const derived: Derived = { ...none, games: 1, total: 1, league: 'feb', rows: [{ match_id: 'ncaa:1', v: 6, names: ['A', 'B'], teams: [team('ncaa:1'), team('ncaa:2')] }] }
+    const [first] = byPeriod(derived)
+    expect(Object.keys(first.periods)).toEqual(['1', '2', 'OT'])
+  })
+
   it('FEB ids sort as numbers, FBCYL ids as text', () => {
     const feb = derivedCoverage({ ...none, without_derived: [{ code: '9', teams: [] }, { code: '10', teams: [] }] })
     expect(feb.pending_games.map(g => g.code)).toEqual(['9', '10'])
