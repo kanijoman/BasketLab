@@ -243,7 +243,8 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - `ncaa_client` (educado, con presupuesto; envía un `Mozilla/5.0` normal porque ESPN rechaza el que nombra un bot)
   - `ncaa_catalogue` (las entradas pausadas por conferencia, temporada y sexo; `run_ncaa_catalogue.py`)
   - `ncaa_canonical` (el partido como documento FEB: asistencias del segundo participante de la canasta, pérdidas de equipo en el total y el mapa de tiros completo, #1062)
-  - `ncaa_source` (qué partidos son de una conferencia —los del equipo local—, los días que lee y el presupuesto por lotes)
+  - `ncaa_source` (qué partidos son de una conferencia —los del equipo local—, los días que lee y el presupuesto por lotes; `schedule`: el calendario de la temporada regular, #1101)
+  - `ncaa_calendar` (#1101): el calendario de una conferencia en el formato de `calendar_export` —sus partidos de liga entre dos de sus equipos (`conference_game` y no `tournament`: el torneo de marzo no cuenta), resultado con el marcador del archivo o de ESPN y pendientes; la jornada es la semana de la temporada—, a partir de `archive-ext/ncaa/schedule.json`, que el refresco mantiene (solo los partidos de liga). `publish.calendars` lo arma por conferencia, pero **aún no se publica**: la web ofrece Previa y Simulación en cuanto hay calendario y todavía cuenta en la clasificación todos los partidos de la colección (se enciende con esas páginas, PR B de #1101)
 - ver OPERATIONS.
 
 #### ACB (`acb_*`, #886, D2)

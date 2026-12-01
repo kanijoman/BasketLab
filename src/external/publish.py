@@ -10,7 +10,8 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
-from src.external.refresh import STATUS
+from src.external.ncaa_calendar import archived_scores, conference_calendar
+from src.external.refresh import SCHEDULE, STATUS
 from src.external.source_ratings import source_ratings
 from src.local_data.archive import MANIFEST, load_archive
 from src.local_data.web_data import publish_web_data
@@ -62,6 +63,21 @@ def season_ratings(db: Any, names: List[str], wanted: Dict[str, Dict[str, Any]])
     return out
 
 
+def calendars(archive_dir: Path, db: Any, names: List[str], wanted: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """``{competition: calendar payload}`` of the NCAA conferences, from the schedule the refresh keeps (#1101); none without it."""
+    path = Path(archive_dir) / "ncaa" / SCHEDULE
+    if not path.is_file():
+        return {}
+    schedule = json.loads(path.read_text(encoding="utf-8"))
+    out = {}
+    for name in names:
+        if wanted[name]["league"] == "ncaa" and (wanted[name].get("ncaa") or {}).get("conference_id"):
+            payload = conference_calendar(schedule, wanted[name], name, archived_scores(db[name]))
+            if payload:
+                out[name] = payload
+    return out
+
+
 def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str, Any]], handler: Any, sealer: Any) -> Dict[str, Any]:
     """Publish the external competitions of ``catalogue`` that are in the archive; returns the manifest. With no archive the manifest is valid and empty."""
     archive_dir, db = Path(archive_dir), handler.connection.client["BASKETBALL"]
@@ -86,4 +102,4 @@ def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str,
     names = [name for name, entry in wanted.items() if published.get(entry["league"]) and db[name].count_documents({}) > 0]
     members = {n: conference_members(db[n], wanted[n]["ncaa"]["conference_id"]) for n in names if (wanted[n].get("ncaa") or {}).get("conference_id")}
     return publish_web_data(handler, out_dir, sealer, names, genders={n: wanted[n]["gender"] for n in names}, categories={n: _facts(wanted[n]) for n in names}, sources=freshness, members=members,
-                            given={"ratings": season_ratings(db, names, wanted)})
+                            given={"ratings": season_ratings(db, names, wanted)})       # the calendars (``calendars``) go out with the preview and the simulation that read them (#1101, PR B)

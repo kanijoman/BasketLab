@@ -9,13 +9,15 @@ yet and asks for each one, handing over the canonical document (``ncaa_canonical
   a day is read ONCE per run for every conference of the same sex.
 * **A budget of requests per run** (the client's): the first load of a season is thousands of games, so it goes by batches. When it is spent the source stops, keeps what it had and says it is NOT
   ``complete``: the refresh does not move the date the next run starts from, so no day is skipped; what is already stored is in ``known`` and is not asked for again.
+* **The calendar** (#1101): ``schedule`` keeps the scoreboards of the regular season for the calendars of the conferences (``ncaa_calendar``): every day once, the last 3 and the next 7 on every run
+  (results and changes of the last days), the later ones once a week; within the same budget, after the games (a day already read by ``fetch`` is not asked again).
 * **A game that cannot be had is skipped and said** (``notes``), never a reason to stop the rest. A site that changed its FORMAT is different: if NONE of the games of the WHOLE RUN could be read (``finish()``, #1086: not per entry) the run fails
   (``NcaaPageError`` naming a game), so that the issue opens instead of a quiet empty archive. A scoreboard that cannot be read stops the run (``NcaaFetchError``): it is not an empty day.
 """
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import AbstractSet, Any, Callable, Dict, Iterator, List, Optional, Tuple
+from typing import AbstractSet, Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
 from src.external.ncaa_canonical import to_canonical
 from src.external.ncaa_client import NcaaBudgetExhausted, NcaaClient, NcaaFetchError, NcaaNotFound
@@ -25,6 +27,7 @@ from src.market.canonical import source_id
 DEFAULT_BUDGET = 1200                          # requests per run: ~20 minutes at one request a second
 SEASON_FIRST_DAY = (10, 25)                    # the exhibitions and the first games of the season
 SEASON_LAST_DAY = (4, 20)                      # after the Final Four of both sexes
+SCHEDULE_PAST, SCHEDULE_NEXT, SCHEDULE_WEEKLY = 3, 7, 7  # the calendar: the days asked again on every run (before and after today) and how often the later ones are
 
 
 class NcaaSource:
@@ -107,6 +110,37 @@ class NcaaSource:
                 self.read += 1
                 yield to_canonical(game, entry, names)
             day += timedelta(days=1)
+
+    @staticmethod
+    def _due(day: date, read: Optional[Dict[str, Any]], today: date) -> bool:
+        if read is None:
+            return True
+        if today - timedelta(days=SCHEDULE_PAST) <= day <= today + timedelta(days=SCHEDULE_NEXT):
+            return True
+        return day > today and date.fromisoformat(read["asked"]) <= today - timedelta(days=SCHEDULE_WEEKLY)
+
+    def schedule(self, previous: Optional[Dict[str, Any]], season: int, sexes: Iterable[str]) -> Dict[str, Any]:
+        """The scoreboards of the regular season of ``season`` for ``sexes`` (``{"season", "days": {sex: {day: {"asked", "games"}}}}``), refreshing ``previous`` (one of another season starts again).
+        A spent budget or a scoreboard that cannot be read stops it with what it had (noted)."""
+        from src.external.ncaa_calendar import REGULAR_LAST_DAY, league_games
+
+        today, sexes = self.today(), list(sexes)
+        kept = (previous or {}).get("days", {}) if (previous or {}).get("season") == season else {}
+        out: Dict[str, Any] = {"season": season, "days": {sex: dict(kept.get(sex, {})) for sex in sexes}}
+        for sex in sexes:
+            day = date(season, *SEASON_FIRST_DAY)
+            while day <= date(season + 1, *REGULAR_LAST_DAY):
+                if self._due(day, out["days"][sex].get(day.isoformat()), today):
+                    try:
+                        out["days"][sex][day.isoformat()] = {"asked": today.isoformat(), "games": league_games(self._board(sex, day))}
+                    except NcaaBudgetExhausted as error:
+                        self._stop(error)
+                        return out
+                    except NcaaFetchError as error:
+                        self.notes.append(f"schedule {sex} {day}: {error}")
+                        return out
+                day += timedelta(days=1)
+        return out
 
     def finish(self) -> None:
         """The end of the run (#1086): if games were asked for and NONE of the whole run could be read because of their format, the site changed and the run fails (a quiet empty archive would hide it); a malformed
