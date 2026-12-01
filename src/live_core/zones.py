@@ -9,7 +9,7 @@ existing converter (everything is mirrored onto one half court). Because that mi
 makes left/right unreliable, user-facing text uses zone FAMILIES (``zone_family``).
 
 The lines that change with the rules of a source (the width of the lane, the three-point line) are its ``Court`` (#1223): ``court_of`` picks
-it by the ``_league`` of the game, FIBA's for every source but the NCAA (a lane of 3.66 m).
+it by the ``_league`` of the game, FIBA's for every source but the NCAA (a lane of 3.66 m) and the NBA (a three of 7.24 m, #1224).
 """
 
 from __future__ import annotations
@@ -50,7 +50,8 @@ class Court:
 
 FIBA = Court(KEY_HALF_WIDTH, THREE_R, CX - THREE_SIDE)
 NCAA = Court(3.66 / 2, 6.75, 6.60)      # 12 ft lane; the three-point line of FIBA since 2019-20 (men) and 2021-22 (women): earlier seasons had 6.32 m
-COURTS: Dict[str, Court] = {"fiba": FIBA, "ncaa": NCAA}
+NBA = Court(4.88 / 2, 7.24, 6.71)      # 16 ft lane, 23'9" arc, 22 ft corners (#1224): not a source yet; its 28.65 x 15.24 m court is for its converter to fold onto the frame
+COURTS: Dict[str, Court] = {"fiba": FIBA, "ncaa": NCAA, "nba": NBA}
 
 
 def court_of(doc: Mapping[str, Any]) -> Court:

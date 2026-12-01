@@ -15,7 +15,7 @@ from ncaa_helpers import fixture
 from src.external.ncaa_canonical import to_canonical
 from src.external.ncaa_page import parse_summary
 from src.live_core.engine import LiveEngine
-from src.live_core.zones import COURTS, CX, FIBA, NCAA, classify_shot, court_of, feb_to_fiba
+from src.live_core.zones import COURTS, CX, FIBA, NBA, NCAA, classify_fiba, classify_shot, court_of, feb_to_fiba
 from src.pbp.game_derived import derive_game_fields
 from src.services.assist_links import extract_links
 from src.shotcharts.feb_zones import stream_zone_counts_feb
@@ -103,3 +103,27 @@ def test_the_web_draws_the_courts_the_shots_are_classified_with():
     """``frontend/src/lib/courts.json`` (what ``FibaCourtSVG`` draws) has the lines of ``COURTS``, and nothing else."""
     web = json.loads((Path(__file__).resolve().parents[1] / "frontend/src/lib/courts.json").read_text(encoding="utf-8"))
     assert web == {name: {"keyHalfWidth": pytest.approx(c.key_half_width), "threeRadius": pytest.approx(c.three_r), "cornerX": pytest.approx(c.corner_x)} for name, c in COURTS.items()}
+
+
+# --- #1224: the NBA (not a source yet: its court is ready for when it is) -----------------------------------------------------------------------------------------------------
+# Its three-point line is at 7.24 m (23'9") and 6.71 m in the corners (22 ft), its lane 4.88 m (16 ft). With FIBA's lines its twos between 6.75 m and 7.24 m would be threes. There are
+# no NBA games to replay: the points are metres of the half court of the engine (``classify_fiba``), the frame the converters keep (the distance to the hoop).
+NBA_POINTS = [
+    ("a two straight on at 7.0 m", (CX, 1.575 + 7.0), "center_three", "long_mid_range"),
+    ("a corner shot at 6.68 m of the axis", (CX - 6.68, 1.0), "left_corner_three", "long_mid_range"),
+    ("a corner three beyond 6.71 m", (CX + 6.80, 1.0), "right_corner_three", "right_corner_three"),
+    ("a wing three at 7.4 m", (CX - 4.0, 1.575 + 6.2), "left_wing_three", "left_wing_three"),
+    ("a shot at 2.445 m of the axis inside the depth of the lane", (CX + 2.445, 3.0), "key_area", "short_mid_range"),
+    ("a shot at 2.40 m of the axis inside the depth of the lane", (CX - 2.40, 3.0), "key_area", "key_area"),
+    ("a three straight on at 7.3 m, in the fixed band of the centre three", (CX + 2.3, 1.575 + 6.93), "center_three", "center_three"),
+]
+
+
+@pytest.mark.parametrize("what, point, fiba, nba", NBA_POINTS, ids=[p[0] for p in NBA_POINTS])
+def test_the_nba_court_has_its_three_point_line_and_its_lane(what, point, fiba, nba):
+    assert classify_fiba(*point)["zone"] == fiba
+    assert classify_fiba(*point, NBA)["zone"] == nba
+
+
+def test_the_court_of_an_nba_game_is_the_nba_one():
+    assert court_of({"_league": "nba"}) is NBA
