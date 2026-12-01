@@ -315,7 +315,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - `possession_stats_helpers` (funciones puras del mixin de posesiones).
 
 ### Conexiones de asistencia (`assist_links`, `assist_connection_service`, #773)
-- `assist_links` (por partido, FEB y FBCYL: enlaza cada asistencia con la canasta de campo que la precede, mismo reloj y equipo, y la canasta con su zona —FEB: tiro del `SHOTCHART` con igual cuarto, tiempo, equipo, jugador y acierto; FBCYL: tiro con el mismo `eventUuid`—
+- `assist_links` (por partido, FEB, FBCYL y las fuentes externas: enlaza cada asistencia con la canasta de campo que la precede, mismo reloj y equipo —una fuente externa solo escribe `idTeam`, cuya posición en `HEADER.TEAM` es el equipo, y su reloj puede ir hasta `EXTERNAL_ASSIST_LAG_S` (5 s) de la canasta, #1101—; y la canasta con su zona —FEB: tiro del `SHOTCHART` con igual cuarto, tiempo, equipo, jugador y acierto; FBCYL: tiro con el mismo `eventUuid`—
   - las asistencias que no se pueden enlazar se cuentan aparte) y `assist_connection_service` (suma por equipo: receptores —canastas y **puntos de campo** asistidos, % del equipo, zonas asistidas/sin asistir—, pasadores —con a quién encuentran, **desde dónde anotan los que reciben sus pases** (zonas de las canastas que crearon, total y por receptor) y las asistencias sin zona conocida—
   - **sin umbral mínimo**, el usuario ordena; un solo recorrido de la competición con `get_all_teams`).
 - Se publica en `web-data` como sección `assist_connections` (`local_data/assist_connections_export`), dataset `assist-connections` del interruptor y página `ConexionesPage` (`/:colección/conexiones`, `AssistZoneCourt`: una pista, burbuja por zona con anillo partido entre asistidas y no).
@@ -331,10 +331,10 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 | Posesiones, Combinaciones, IN/OUT, Rotaciones, Análisis de partido, Scouting del rival, Informe de equipo (`possessions`, `lineups`, `inout`, `rotations`, `matches`, `reports`) | sí | sí | sí | sí |
 | Gráficos de tiro (`shots`) | sí | sí | sí | **no** (FIBA no trae coordenadas) |
 | Análisis pbp (`derived`) | sí | sí | **no** | **no** |
-| Conexiones de asistencia (`assist_connections`) | sí | sí | **no** | **no** |
+| Conexiones de asistencia (`assist_connections`) | sí | sí | sí (#1101) | sí (#1101) |
 | Previa y Simulación (`calendar`) | solo la temporada más reciente | sí | **no** | **no** |
 
-- Lo que «no» se puede cerrar o no se decide en #1101 (asistencias, `derived`, calendario)
+- Lo que «no» se puede cerrar o no se decide en #1101 (`derived`, calendario; las asistencias ya se publican)
 - los tiros de FIBA y la baja y racha sin jugar (FEB) son por origen.
 - ACB y Euroliga no están en la matriz: no tienen nada publicado (en pausa en el catálogo; `web-data-ext` solo trae NCAA y FIBA) y la matriz se mide sobre manifiestos reales; entran al activarlas. Los huecos por campo (el +/- de todas las externas, RF y VAL de NCAA) no se declaran en el manifiesto: van en el propio dato, `null` en cada fila (DATA_FORMATS, #1132).
 

@@ -1,7 +1,7 @@
 """What each lineup and each player ON and OFF the court did in a finished game, with the court model and the exact possessions of the live engine (#1215).
 
 A finished game knows who started: ``tip_off_starters`` reads them as the rest of the pbp package does (FEB: ``inn`` of the box score; FBCYL, which has no flag, and a FEB box
-without it: who first appears in the moves other than by entering, ``points_by_origin.fbcyl_starters``), and ``LiveGame(starters=...)`` has them on court from the tip-off.
+without exactly five flagged, as an external source that flags only some: who first appears in the moves other than by entering, ``points_by_origin.fbcyl_starters``), and ``LiveGame(starters=...)`` has them on court from the tip-off.
 
 ``game_onoff`` replays the game once with that ``LiveGame``: what each event changes (the box of the engine, the score, the fouls) goes to the five each team has on court after
 it and to every player, ON or OFF; the seconds before an event go to the fives on court before it; each possession of the tracker (``analyse_game``, what ``DERIVED`` stores)
@@ -56,7 +56,9 @@ def tip_off_starters(game: Dict[str, Any], events: Iterable[Event], is_fbcyl: bo
     out: Dict[str, str] = {}
     for team in (game.get("BOXSCORE") or {}).get("TEAM") or []:
         team_id = str(team.get("id"))
-        for pid in starters(team) or by_moves.get(team_id, set()):          # a box without ``inn``: who the moves say
+        flagged = starters(team)
+        # a box without exactly five ``inn`` (none, or a source that flags only some, review of #1226): who the moves say
+        for pid in flagged if len(flagged) == 5 else by_moves.get(team_id, set()):
             out[str(pid)] = team_id
     return out
 

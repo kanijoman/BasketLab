@@ -58,7 +58,7 @@ def _starttime(iso: Optional[str]) -> str:
 def _player_box(person: Dict[str, Any]) -> Dict[str, Any]:
     stats = person["stats"]
     box = {feb: str(stats.get(fiba, 0)) for fiba, feb in _BOX.items()}
-    return {**box, "id": source_id(SOURCE, person["person_id"]), "name": person["name"], "no": person["number"], "min": _seconds(stats.get("TP")), "sta": "*" if stats.get("Starter") else None,
+    return {**box, "id": source_id(SOURCE, person["person_id"]), "name": person["name"], "no": person["number"], "min": _seconds(stats.get("TP")), "sta": "*" if stats.get("Starter") else None, "inn": "1" if stats.get("Starter") else "0",
             "birth": person.get("birth"), "height": str(person["height_cm"]) if person.get("height_cm") else None, "nationality": person.get("nationality"), "club": person.get("club")}
 
 

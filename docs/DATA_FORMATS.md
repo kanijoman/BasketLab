@@ -230,7 +230,7 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
 ### Documento canónico
 - Documento canónico (`fiba_canonical.to_canonical`): el de FEB con `_league: "fiba"` y ids `fiba:<id>`
   - `BOXSCORE.TEAM[].TOTAL` es la suma de **jugadores** (`ro`/`rd`/`rt` sin los de equipo) y `TEAMACTIONS` lo del equipo (juntos, la cifra oficial)
-  - `PLAYER[].min` en segundos y `sta: "*"` en el quinteto inicial
+  - `PLAYER[].min` en segundos y el quinteto inicial en `sta: "*"` (lo lee la conciliación de minutos) y, como FEB, en `inn` = `1`/`0` (lo lee la reproducción del motor, `game_onoff`; los cuatro conversores externos, #1222)
   - las líneas de la jugada a jugada con los textos que lee el motor (`TIRO DE 2 ANOTADO`, `MATE`, `Faltas: n.`, `ENTRA/SALE DE PISTA`)
   - la «falta recibida» va en `logParam4` de su falta.
   - Sin `SHOTCHART` (las coordenadas no están llevadas a las zonas del motor).

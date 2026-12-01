@@ -30,6 +30,9 @@ class GameLinks:
         return len(self.unlinked_team_ids)
 
 
+EXTERNAL_ASSIST_LAG_S = 5      # seconds the clock of an external assist may be away from its basket (#1101; the EuroLeague's: 1 to 3)
+
+
 def extract_links(doc: Dict[str, Any], fbcyl: bool) -> GameLinks:
     return _fbcyl_links(doc) if fbcyl else _feb_links(doc)
 
@@ -77,10 +80,14 @@ def _feb_is_made_basket(line: Dict[str, Any]) -> bool:
     return line.get("action") == "shoot" and "ANOTADO" in str(line.get("text") or "")
 
 
-def _feb_slot(line: Dict[str, Any], teams: int) -> Optional[int]:
-    """0 or 1 for the team of the line (FEB writes ``'1'`` / ``'2'``), ``None`` when it has none."""
+def _feb_slot(line: Dict[str, Any], team_ids: List[str]) -> Optional[int]:
+    """0 or 1 for the team of the line, ``None`` when it has none. FEB writes ``'1'`` / ``'2'`` in ``team``; the external sources (#1101) write only ``idTeam``, whose place in
+    ``HEADER.TEAM`` is the slot."""
     slot = _int(line.get("team"))
-    return slot - 1 if slot is not None and 1 <= slot <= teams else None
+    if slot is not None:
+        return slot - 1 if 1 <= slot <= len(team_ids) else None
+    team = line.get("idTeam")
+    return team_ids.index(str(team)) if team is not None and str(team) in team_ids else None
 
 
 def _feb_points(text: str) -> int:
@@ -97,7 +104,7 @@ def _feb_links(doc: Dict[str, Any]) -> GameLinks:
     for line in lines:
         if line.get("deleted"):
             continue
-        slot = _feb_slot(line, len(team_ids))
+        slot = _feb_slot(line, team_ids)
         player = line.get("idPlayer")
         if _feb_is_made_basket(line):
             previous = None
@@ -121,8 +128,28 @@ def _feb_tie(previous: Optional[Dict[str, Any]], assist: Dict[str, Any]) -> bool
     if previous is None or previous["basket"]["passer"] is not None:
         return False
     line = previous["line"]
-    same_play = all(line.get(k) == assist.get(k) for k in ("team", "quarter", "time"))
-    return same_play and str(line.get("idPlayer")) != str(assist.get("idPlayer"))
+    same_play = all(line.get(k) == assist.get(k) for k in ("team", "idTeam", "quarter"))
+    return same_play and _same_moment(line, assist) and str(line.get("idPlayer")) != str(assist.get("idPlayer"))
+
+
+def _same_moment(basket: Dict[str, Any], assist: Dict[str, Any]) -> bool:
+    """The assist is of the basket: the same second in FEB; an external source (its lines have no ``team`` slot, #1101) stamps each event apart and its assist comes up
+    to ``EXTERNAL_ASSIST_LAG_S`` seconds away on the clock (the EuroLeague: 1 to 3 later, or 1 earlier)."""
+    if basket.get("time") == assist.get("time"):
+        return True
+    if basket.get("team") is not None:
+        return False
+    before, after = _clock_seconds(basket.get("time")), _clock_seconds(assist.get("time"))
+    return before is not None and after is not None and abs(before - after) <= EXTERNAL_ASSIST_LAG_S
+
+
+def _clock_seconds(clock: Any) -> Optional[int]:
+    """The seconds left of a ``MM:SS`` clock, ``None`` when it cannot be read."""
+    try:
+        minutes, seconds = str(clock).split(":")
+        return int(minutes) * 60 + int(seconds)
+    except (ValueError, AttributeError):
+        return None
 
 
 # ---------------------------------------------------------------------------------------------------------------- FBCYL
