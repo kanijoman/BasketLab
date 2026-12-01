@@ -76,16 +76,10 @@ jobs:
         # #1101: the individual scouting takes the highest height of every source (the FEB rosters of every season and the linked players of FIBA and ACB, decision of 01/12/2026). Without it
         # the publication still goes out, with what the FEB pages say.
         if: github.event_name != 'pull_request'
-        env:
-          ARCHIVE_EXT_DEPLOY_KEY: ${{ secrets.ARCHIVE_EXT_DEPLOY_KEY }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s' "$ARCHIVE_EXT_DEPLOY_KEY" | python -m src.local_data.ssh_key > ~/.ssh/ext_key || { echo "::warning::ARCHIVE_EXT_DEPLOY_KEY does not contain an OpenSSH private key: no bio of other sources"; exit 0; }
-          chmod 600 ~/.ssh/ext_key
-          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
-          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
-          git clone -q --depth 1 "git@github.com:${OWNER}/basketlab-archive-ext.git" archive-ext || echo "::warning::basketlab-archive-ext cannot be cloned: no bio of other sources"
+        uses: ./.github/actions/clone-archive-ext
+        with:
+          deploy-key: ${{ secrets.ARCHIVE_EXT_DEPLOY_KEY }}
+          required: "false"
       - name: Start from the previous publication
         if: github.event_name != 'pull_request'
         run: |

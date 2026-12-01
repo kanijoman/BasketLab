@@ -99,7 +99,9 @@ def test_the_publication_reads_the_external_archive_only_when_it_has_it(tmp_path
 
 
 def test_the_workflow_of_web_data_downloads_the_external_archive_and_passes_it_without_failing_for_it():
-    text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "web-data.yml").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1] / ".github"
+    text = (root / "workflows" / "web-data.yml").read_text(encoding="utf-8")
     step = text[text.index("- name: Download the external archive"):text.index("- name: Start from the previous publication")]
-    assert "basketlab-archive-ext" in step and "::error::" not in step                       # a missing external archive only warns: the FEB publication goes out
+    assert "uses: ./.github/actions/clone-archive-ext" in step and 'required: "false"' in step     # a missing external archive only warns: the FEB publication goes out
+    assert "basketlab-archive-ext" in (root / "actions" / "clone-archive-ext" / "action.yml").read_text(encoding="utf-8")
     assert "run_web_data.py --out web-out --workers 4 --ext archive-ext" in text

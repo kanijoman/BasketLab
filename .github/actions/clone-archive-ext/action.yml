@@ -1,0 +1,31 @@
+name: Clone the external archive
+description: >-
+  Clone the private repository basketlab-archive-ext (the archive of the external sources and the FEB rosters) with its deploy key, written once as the download of the
+  archive of FEB is (#732). With required false a failure only warns: web-data still publishes without the bio of other sources (#1101).
+inputs:
+  deploy-key:
+    description: The deploy key of basketlab-archive-ext (secret ARCHIVE_EXT_DEPLOY_KEY)
+    required: true
+  required:
+    description: "true: a failure fails the job; false: it only warns"
+    default: "true"
+  path:
+    description: Where to clone it
+    default: archive-ext
+runs:
+  using: composite
+  steps:
+    - name: Clone basketlab-archive-ext
+      shell: bash
+      env:
+        KEY: ${{ inputs.deploy-key }}
+        OWNER: ${{ github.repository_owner }}
+        REQUIRED: ${{ inputs.required }}
+        DEST: ${{ inputs.path }}
+      run: |
+        fail() { if [ "$REQUIRED" = "true" ]; then echo "::error::$1"; exit 1; else echo "::warning::$1"; exit 0; fi; }
+        install -m 700 -d ~/.ssh
+        printf '%s' "$KEY" | python -m src.local_data.ssh_key > ~/.ssh/ext_key || fail "ARCHIVE_EXT_DEPLOY_KEY does not contain an OpenSSH private key"
+        chmod 600 ~/.ssh/ext_key
+        ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+        GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes" git clone -q --depth 1 "git@github.com:${OWNER}/basketlab-archive-ext.git" "$DEST" || fail "basketlab-archive-ext cannot be cloned"
