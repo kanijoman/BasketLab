@@ -27,7 +27,12 @@ def collected(**over):
                     {"players": ["A", "B", "C", "D", "F"], "seconds": 1500, "pts_for": 30, "pts_against": 50, "games": 5, "net40": -21.3}],
         "zones": {"own": {"restricted_area": {"a": 80, "m": 44, "pts": 88}, "center_three": {"a": 60, "m": 18, "pts": 54}},
                   "conceded": {"restricted_area": {"a": 70, "m": 45, "pts": 90}, "center_three": {"a": 50, "m": 14, "pts": 42}},
-                  "league": {"restricted_area": {"a": 1000, "m": 540, "pts": 1080}, "center_three": {"a": 800, "m": 280, "pts": 840}}},
+                  "league": {"restricted_area": {"a": 1000, "m": 540, "pts": 1080}, "center_three": {"a": 800, "m": 280, "pts": 840}},
+                  # the teams of the league (#1158: a zone is rated by its quartile among them): the team of the report is the one that concedes the most in the restricted area
+                  "teams": {"own": {"T1": {"restricted_area": {"a": 80, "m": 44}, "center_three": {"a": 60, "m": 18}}, "T2": {"restricted_area": {"a": 90, "m": 50}, "center_three": {"a": 70, "m": 24}},
+                                    "T3": {"restricted_area": {"a": 85, "m": 45}, "center_three": {"a": 65, "m": 22}}, "T4": {"restricted_area": {"a": 95, "m": 52}, "center_three": {"a": 75, "m": 27}}},
+                            "conceded": {"T1": {"restricted_area": {"a": 70, "m": 45}, "center_three": {"a": 50, "m": 14}}, "T2": {"restricted_area": {"a": 100, "m": 50}, "center_three": {"a": 70, "m": 25}},
+                                         "T3": {"restricted_area": {"a": 100, "m": 52}, "center_three": {"a": 70, "m": 24}}, "T4": {"restricted_area": {"a": 100, "m": 55}, "center_three": {"a": 70, "m": 26}}}}},
         "quarters": {"1": {"for": 17.0, "against": 16.0, "margin": 1.0}, "2": {"for": 17.0, "against": 16.0, "margin": 1.0},
                      "3": {"for": 14.0, "against": 18.0, "margin": -4.0}, "4": {"for": 17.0, "against": 16.0, "margin": 1.0}},
         "edges": {"start": {"1": 0.5, "2": 0.2, "3": -2.5, "4": 0.1}, "close": {"1": 0.0, "2": 0.3, "3": -0.4, "4": -1.0}},
