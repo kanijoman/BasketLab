@@ -72,8 +72,14 @@ class _Feb:
     def trajectory(self, team_id, player_id):
         return None
 
-    def candidates(self, person):
-        return self.bio.get(person, [])
+    def candidates(self, player_id):
+        return self.bio.get(f"feb:{player_id}", [])
+
+    def linked_photo(self, player_id):
+        return None
+
+    def default_logo(self, team_id):
+        return None
 
 
 def test_the_images_of_a_feb_team_take_the_highest_height_of_every_source(tmp_path):

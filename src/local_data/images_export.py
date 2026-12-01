@@ -44,8 +44,17 @@ class Source:
     def __init__(self, bio: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> None:
         self.bio = bio or {}
 
-    def candidates(self, person: str) -> List[Dict[str, Any]]:
-        return (getattr(self, "bio", None) or {}).get(person, [])          # a subclass of the tests may not call ``__init__``
+    def candidates(self, player_id: str) -> List[Dict[str, Any]]:
+        """What every source says of the FEB person of ``player_id`` (``bio``); a subclass of the tests may not call ``__init__``."""
+        return (getattr(self, "bio", None) or {}).get(f"feb:{player_id}", [])
+
+    def linked_photo(self, player_id: str) -> Optional[str]:
+        """The photo of a player whose games have none (the external sources: the one of his linked FEB person, ``ExternalSource``)."""
+        return None
+
+    def default_logo(self, team_id: str) -> Optional[str]:
+        """The crest of a team whose games say none: the FEB's by its id (an external team has none)."""
+        return TEAM_LOGO.format(tid=team_id)
 
     def get(self, url: str) -> Optional[bytes]:
         import requests
@@ -259,19 +268,19 @@ def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: 
     ``sources`` keeps, per image, the URL and the size the FEB announced, to tell next time whether it changed."""
     old_sources = previous.get("sources") or {}
     fbcyl = bool(team.get("fbcyl"))
-    logo_url = (source.team_logo_url(team_id) if fbcyl else team.get("logo") or TEAM_LOGO.format(tid=team_id))
+    logo_url = (source.team_logo_url(team_id) if fbcyl else team.get("logo") or source.default_logo(team_id))
     ordered = sorted(team["players"].items())
     due = reread_today(team_id, today or date.today())
 
     def one(item: Tuple[str, Dict[str, Any]]) -> Tuple[Tuple[Optional[str], Optional[int]], Tuple[Optional[str], Optional[str]], Optional[str], Tuple[Optional[str], Optional[str]]]:
         pid, player = item
         known = (previous.get("players") or {}).get(pid) or {}
-        url = source.photo_url(pid) if fbcyl else player["photo"]
+        url = source.photo_url(pid) if fbcyl else player["photo"] or source.linked_photo(pid)
         photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source)
         if fbcyl:
             return photo, (None, None), url, (None, None)
         identity = (known.get("birth_date"), known.get("height")) if ("birth_date" in known or "height" in known) else source.identity(team_id, pid)
-        identity = scouting_identity(identity, source.candidates(f"feb:{pid}"))      # the highest height of every source (#1101)
+        identity = scouting_identity(identity, source.candidates(pid))                # the highest height of every source (#1101)
         seen = "alta" in known                                       # a player the last publication did not have is read now, whatever the day
         return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known)
 
