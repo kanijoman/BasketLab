@@ -68,10 +68,11 @@ class TestAttach:
         assert (row["birth"], row["height"], row["nationality"]) == ("2008-05-05", 190, "ESPAÑA")
         assert row["bio_from"] == {"birth": "fiba", "height": "fiba", "nationality": "fiba"}
 
-    def test_feb_wins_over_fiba_where_it_says_a_field(self):
+    def test_the_highest_height_wins_and_a_dated_feb_roster_beats_an_undated_external_value(self):
+        """The height is the highest any source says (decision of 01/12/2026); for the rest, an external value with no season is the last resort."""
         ext = {"feb:1": [{"source": "fiba", "birth": "2008-05-05", "height": "190", "nationality": "ESP"}]}
         (row,) = attach_bio([_row()], [_roster(height=185, birth="2008-05-06")], "2025", external=ext)
-        assert (row["birth"], row["height"], row["nationality"]) == ("2008-05-06", 185, "ESPAÑA") and row["bio_from"] == {"nationality": "fiba"}
+        assert (row["birth"], row["height"], row["nationality"]) == ("2008-05-06", 190, "ESPAÑA") and row["bio_from"] == {"height": "fiba", "nationality": "fiba"}
 
     def test_a_person_with_no_roster_at_all_gets_the_bio_of_fiba(self):
         ext = {"feb:1": [{"source": "fiba", "birth": "2008-05-05", "height": "190", "nationality": "ESP"}]}

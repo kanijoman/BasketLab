@@ -48,16 +48,16 @@ class TestMostRecentSeason:
         assert row["height"] == 170 and row["bio_from"]["height"] == "fiba:2015"
 
     def test_the_later_season_wins_and_a_tie_goes_to_the_same_team_then_the_source_priority(self):
-        later = _one([_roster("2024", team="10", height=170), _roster("2026", team="11", height=190)], [])
-        assert later["height"] == 190                                                       # the closest season used to keep 170 (same team, one season away each)
-        same_team = _one([_roster("2026", team="10", height=170), _roster("2026", team="11", height=190)], [])
-        assert same_team["height"] == 170
-        priority = _one([_roster("2024", team="11", height=170)], [_ext("2024", height="180")])
-        assert priority["height"] == 170                                                    # FEB before FIBA in the same season
+        later = _one([_roster("2024", team="10", position="Base"), _roster("2026", team="11", position="Pívot")], [])
+        assert later["position"] == "Pívot"                                                 # the closest season used to keep Base (same team, one season away each)
+        same_team = _one([_roster("2026", team="10", position="Base"), _roster("2026", team="11", position="Pívot")], [])
+        assert same_team["position"] == "Base"                                              # the same season: the team of the row (10)
+        priority = _one([_roster("2024", team="11", position="Base")], [_ext("2024", position="Pívot")])
+        assert priority["position"] == "Base"                                               # FEB before FIBA in the same season
 
     def test_the_own_roster_of_the_season_and_team_still_wins_and_leaves_no_trace(self):
-        row = _one([_roster("2025", height=178)], [_ext("2025", height="190")])
-        assert row["height"] == 178 and row["bio_from"] == {}
+        row = _one([_roster("2025", position="Base")], [_ext("2025", position="Pívot")])
+        assert row["position"] == "Base" and row["bio_from"] == {}
 
     def test_position_is_closest_too(self):
         row = _one([_roster("2023", position="Base")], [_ext("2025", position="Escolta")])
@@ -105,3 +105,17 @@ class TestExternalBioPerSeason:
         expected = external_bio(games, {"fiba:1": "feb:1"})
         random.Random(7).shuffle(games)
         assert external_bio(games, {"fiba:1": "feb:1"}) == expected
+
+
+class TestHeightNeverDecreases:
+    """Decision of 01/12/2026 after measuring real data (173 players with a FEB and a FIBA height: FEB repeats the same height in every season for 78 % of them, so its season does not date the
+    measure, and the latest value was lower than an earlier one for 17 %): the height is the HIGHEST any source says, in any season."""
+
+    def test_a_stale_feb_height_of_a_later_season_gives_way_to_a_higher_one(self):
+        row = _one([_roster("2026", height=170)], [_ext("2025", height="185")], season="2026")
+        assert row["height"] == 185 and row["bio_from"]["height"] == "fiba:2025"
+
+    def test_the_highest_of_its_own_rosters_wins_and_the_own_one_leaves_no_trace_when_it_is_the_highest(self):
+        assert _one([_roster("2025", height=181), _roster("2023", team="11", height=185)], [])["height"] == 185
+        own = _one([_roster("2025", height=190)], [_ext("2025", height="188")])
+        assert own["height"] == 190 and "height" not in own["bio_from"]
