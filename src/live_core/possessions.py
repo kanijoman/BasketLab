@@ -23,7 +23,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
-from .clock import period_length, period_start
+from .clock import FEB_SCHEME, Scheme, period_length, period_start
 from .events import Event
 from .possession_types import Possession, PossessionQuality, QualityLog, level_for_breaks
 
@@ -46,8 +46,9 @@ class _Hold:
 
 
 class PossessionTracker:
-    def __init__(self, team_ids: Sequence[str]) -> None:
+    def __init__(self, team_ids: Sequence[str], scheme: Scheme = FEB_SCHEME) -> None:
         ids = [str(t) for t in team_ids]
+        self._scheme = scheme                        # the periods of the game (two halves of 20 in the NCAA men's, #1209)
         if len(ids) != 2:
             raise ValueError("a game has exactly two teams")
         self._opp = {ids[0]: ids[1], ids[1]: ids[0]}
@@ -276,7 +277,7 @@ class PossessionTracker:
         if cur is not None and cur.team_id == ev.team_id:
             return
         if cur is None:
-            self._cur = self._new(ev.team_id, ev, "period_start", start=period_start(ev.period))
+            self._cur = self._new(ev.team_id, ev, "period_start", start=period_start(ev.period, self._scheme))
             return
         self._close_inferred(out, ev)
         self._q.inferred += 1
@@ -325,16 +326,16 @@ class PossessionTracker:
             self._q.note_end(cur.team_id, cur.period, "missed_shot", actual=True, raw=True)
         elif cur is not None:
             if to_period_end:
-                cur.end_elapsed = period_start(cur.period) + period_length(cur.period)
+                cur.end_elapsed = period_start(cur.period, self._scheme) + period_length(cur.period, self._scheme)
             cur.outcome, cur.counted = "period_end", False
             if cur.duration > 0 or cur.points:
                 out.append(cur)
         self._reset_period()
 
 
-def track(events: Sequence[Event], team_ids: Sequence[str]) -> Tuple[List[Possession], PossessionQuality]:
-    """Possessions of a whole game (events in any order: they are sorted by clock, then by line number)."""
-    tracker = PossessionTracker(team_ids)
+def track(events: Sequence[Event], team_ids: Sequence[str], scheme: Scheme = FEB_SCHEME) -> Tuple[List[Possession], PossessionQuality]:
+    """Possessions of a whole game (events in any order: they are sorted by clock, then by line number), played in the periods of ``scheme``."""
+    tracker = PossessionTracker(team_ids, scheme)
     out: List[Possession] = []
     for ev in sorted(events, key=lambda e: (e.elapsed, e.num)):
         out += tracker.feed(ev)

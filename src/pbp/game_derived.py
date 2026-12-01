@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 
 from .game_events import game_events
 from .game_possessions import analyse_game, game_teams
+from .period_scheme import scheme_of
 from .period_stats import team_periods
 from .situation_stats import situation_figures
 from .timeout_effects import timeout_effects
@@ -35,8 +36,9 @@ def derive_game_fields(game_doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     technical = analysis.quality.technical_by_player
     events = sorted(game_events(game_doc, is_fbcyl), key=lambda e: (e.elapsed, e.num))
     periods = team_periods(events, analysis.possessions, ids)
-    situations = situation_figures(events, analysis.possessions, ids)
-    timeouts = timeout_effects(analysis.possessions, ids)
+    scheme = scheme_of(game_doc)
+    situations = situation_figures(events, analysis.possessions, ids, scheme)
+    timeouts = timeout_effects(analysis.possessions, ids, scheme=scheme)
     box_teams = game_doc["stats"]["teams"] if is_fbcyl else game_doc["BOXSCORE"]["TEAM"]
     started = fbcyl_starters(events) if is_fbcyl else None
     teams = []

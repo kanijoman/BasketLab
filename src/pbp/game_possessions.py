@@ -24,10 +24,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterator, List, NamedTuple, Optional, Tuple
 
+from src.live_core.clock import game_length
 from src.live_core.four_factors import FT_POSSESSION_COST
 from src.live_core.possessions import track
 
 from .game_events import game_events
+from .period_scheme import scheme_of
 
 RECONCILIATION_MAX_PCT = 10.0
 UNKNOWN_ORIGIN_MAX_PCT = 10.0
@@ -102,12 +104,11 @@ def game_teams(game_doc: Dict[str, Any]) -> Optional[Tuple[bool, List[str], List
 
 
 def game_minutes(game_doc: Dict[str, Any], is_fbcyl: bool, last_period: int) -> int:
-    """Minutes of the game: its regulation (the sum of the FBCYL periods; 40 for FEB) and 5 per overtime."""
-    regulation = 40
+    """Minutes of the game: its regulation (the sum of the FBCYL periods; the periods of the game, ``scheme_of``: 40 for FEB, two halves of 20 in the NCAA men's) and 5 per overtime."""
     if is_fbcyl:
         durations = [d for d in ((game_doc.get("stats") or {}).get("periodDurationList") or [])[:4] if isinstance(d, (int, float)) and d > 0]
-        regulation = int(sum(durations)) if len(durations) == 4 else 40
-    return regulation + 5 * max(0, last_period - 4)
+        return (int(sum(durations)) if len(durations) == 4 else 40) + 5 * max(0, last_period - 4)
+    return game_length(last_period, scheme_of(game_doc)) // 60
 
 
 def analyse_game(game_doc: Dict[str, Any]) -> Optional[GameAnalysis]:
@@ -120,7 +121,7 @@ def analyse_game(game_doc: Dict[str, Any]) -> Optional[GameAnalysis]:
     if not events:
         return None
     pbp = _pbp_counts(events, ids)
-    possessions, quality = track(events, ids)
+    possessions, quality = track(events, ids, scheme_of(game_doc))
     last_period = max(e.period for e in events)
     minutes = game_minutes(game_doc, is_fbcyl, last_period)
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from src.live_core.clock import period_length, period_start
+from src.live_core.clock import FEB_SCHEME, Scheme, period_length, period_start
 
 TM_WINDOW_POSSESSIONS = 5     # counted possessions of each team on each side of the timeout
 TM_LAST_MINUTE_S = 60         # timeouts with this much or less left in the period are not analysed
@@ -38,15 +38,15 @@ def _side(possessions: List[Any], team_ids: List[str], window: int, before: bool
     return picked
 
 
-def timeout_effects(possessions: List[Any], team_ids: List[str], window: int = TM_WINDOW_POSSESSIONS) -> Dict[str, List[Dict[str, Any]]]:
-    """Per team id, the entries of the timeouts that can be analysed, in the order they were called."""
+def timeout_effects(possessions: List[Any], team_ids: List[str], window: int = TM_WINDOW_POSSESSIONS, scheme: Scheme = FEB_SCHEME) -> Dict[str, List[Dict[str, Any]]]:
+    """Per team id, the entries of the timeouts that can be analysed, in the order they were called (the last minute of a period of ``scheme`` left out, #1209)."""
     rival = {team_ids[0]: team_ids[1], team_ids[1]: team_ids[0]}
     out: Dict[str, List[Dict[str, Any]]] = {t: [] for t in team_ids}
     counted = [p for p in possessions if p.counted]
     for index, first in enumerate(possessions):
         for caller, elapsed in first.timeouts:
-            into = elapsed - period_start(first.period)
-            if caller not in rival or period_length(first.period) - into <= TM_LAST_MINUTE_S:
+            into = elapsed - period_start(first.period, scheme)
+            if caller not in rival or period_length(first.period, scheme) - into <= TM_LAST_MINUTE_S:
                 continue
             same = [p for p in counted if p.period == first.period]
             pre = _side([p for p in same if (p.start_elapsed, p.start_num) < (first.start_elapsed, first.start_num)], team_ids, window, True)
