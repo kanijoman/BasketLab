@@ -38,6 +38,12 @@ describe('the court as an image of the DOCX', () => {
     expect((svg.match(/<circle/g) ?? []).length).toBeGreaterThanOrEqual(SHOTS.length * 2)
   })
 
+  it('draws the court of the source it is given: the lane of the NCAA (#1223)', () => {
+    const laneWidth = (svg: string) => Number(svg.match(/data-court-lane="true"[^>]*?width="([\d.]+)"/)?.[1])
+    expect(laneWidth(courtSvg('zones', ZONES, []))).toBeCloseTo(147)
+    expect(laneWidth(courtSvg('zones', ZONES, [], { keyHalfWidth: 1.83, threeRadius: 6.75, cornerX: 6.6 }))).toBeCloseTo(109.8)
+  })
+
   it('has a size to rasterise', () => {
     expect(svgSize(courtSvg('zones', ZONES, []))).toEqual({ width: 450, height: 420 })
     expect(svgSize('<svg viewBox="0 0 640 540" width="640" height="540"></svg>')).toEqual({ width: 640, height: 540 })

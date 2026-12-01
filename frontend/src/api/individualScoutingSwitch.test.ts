@@ -126,6 +126,16 @@ describe('the DOCX of the individual scouting', () => {
       expect(raster.svgToPng).toHaveBeenCalledTimes(3 + 2 * 2)
     })
 
+    it('draw the shots on the court of the source of the competition: the lane of the NCAA (#1223)', async () => {
+      const NCAA = 'NCAA_D1_2026_SEC'
+      setUp(NCAA)
+      await downloadIndividualScoutingDocx(NCAA, '101')
+      const courts = raster.svgToPng.mock.calls.map(([svg]) => String(svg)).filter(svg => svg.includes('data-court-lane'))
+      expect(courts).toHaveLength(2 * 2)                                                     // the heatmap and the zones of the two players with shots
+      const laneWidth = (svg: string) => Number(svg.match(/data-court-lane="true"[^>]*?width="([\d.]+)"/)?.[1])
+      courts.forEach(svg => expect(laneWidth(svg)).toBeCloseTo(109.8))
+    })
+
     it('have no shooting profile in FBCYL (the server never made it) but have the radar', async () => {
       const { raw } = setUp('FBCYL_1ª_FASE-GRUPO_A-1_2026_')
       const xml = await text(await downloadIndividualScoutingDocx('FBCYL_1ª_FASE-GRUPO_A-1_2026_', '101'))

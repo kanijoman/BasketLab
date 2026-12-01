@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Optional, Set
 
-from src.live_core.zones import classify_shot
+from src.live_core.zones import FIBA, Court, classify_shot
 
 _AFTER_TURNOVER = ("turnover", "steal")
 # Fast break, our own estimate (#398: the FEB definition is not reproducible from the play-by-play): field goals of a possession that starts with a
@@ -44,13 +44,13 @@ def fbcyl_starters(events: Iterable[Any]) -> Dict[str, Set[str]]:
     return started
 
 
-def paint_points(shots: Iterable[Dict[str, Any]], team_index: int) -> int:
-    """Points of the made two-point shots of a team that fell in the rim or key zones."""
+def paint_points(shots: Iterable[Dict[str, Any]], team_index: int, court: Court = FIBA) -> int:
+    """Points of the made two-point shots of a team that fell in the rim or key zones (the lane of ``court``, the source of the game)."""
     total = 0
     for shot in shots:
         if int(shot.get("team", -1)) != team_index or str(shot.get("m")) != "1":
             continue
-        if classify_shot(shot).get("zone") in _PAINT_ZONES:
+        if classify_shot(shot, court).get("zone") in _PAINT_ZONES:
             total += _MADE_SHOT_POINTS
     return total
 

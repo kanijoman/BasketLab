@@ -7,9 +7,9 @@ import type { AssistConnections, Receiver } from '@/api/assistConnections'
 const api = vi.hoisted(() => ({ getAssistConnections: vi.fn(), getTeamStats: vi.fn() }))
 vi.mock('@/api/assistConnections', async () => ({ ...(await vi.importActual<object>('@/api/assistConnections')), getAssistConnections: api.getAssistConnections }))
 vi.mock('@/api/client', async () => ({ ...(await vi.importActual<object>('@/api/client')), getTeamStats: api.getTeamStats }))
-const collectionState = vi.hoisted(() => ({ isFbcyl: false }))
+const collectionState = vi.hoisted(() => ({ isFbcyl: false, name: 'LF_CHALLENGE' }))
 vi.mock('@/context/CollectionContext', () => ({
-  useCollection: () => ({ collection: { name: 'LF_CHALLENGE', label: 'LF Challenge', isFbcyl: collectionState.isFbcyl } }),
+  useCollection: () => ({ collection: { name: collectionState.name, label: 'LF Challenge', isFbcyl: collectionState.isFbcyl } }),
 }))
 
 import ConexionesPage from './ConexionesPage'
@@ -49,6 +49,7 @@ const rowNames = () => screen.getAllByTestId('receiver-name').map(e => e.textCon
 
 beforeEach(() => {
   collectionState.isFbcyl = false
+  collectionState.name = 'LF_CHALLENGE'
   api.getTeamStats.mockReset().mockResolvedValue({ team_stats: [{ team_name: 'Bravo', team_id: 2 }, { team_name: 'Alfa', team_id: 1 }], opponent_stats: [] })
   api.getAssistConnections.mockReset().mockResolvedValue(ANALYSIS)
 })
@@ -177,6 +178,21 @@ describe('ConexionesPage', () => {
     fireEvent.click(pick('DORA'))
     const detail = await screen.findByRole('region', { name: /DORA/ })
     expect(within(detail).getByText(/no ha anotado con asistencia/i)).toBeInTheDocument()
+  })
+
+  it('draws the courts of the receiver and of the passer with the lane of the source of the competition: the NCAA has its own of 3.66 m (#1223)', async () => {
+    collectionState.name = 'NCAA_D1_2026_SEC'
+    const { container } = renderPage()
+    const lanes = () => Array.from(container.querySelectorAll('[data-court-lane]')).map(l => Number(l.getAttribute('width')))
+    await screen.findAllByTestId('receiver-name')
+    fireEvent.click(pick('ANA'))
+    await screen.findByRole('region', { name: /ANA/ })
+    expect(lanes()).toHaveLength(1)
+    expect(lanes()[0]).toBeCloseTo(109.8)
+    fireEvent.click(within(screen.getByRole('region', { name: /Pasadores/i })).getByText('BEA'))
+    await screen.findByRole('region', { name: /como pasador/i })
+    expect(lanes().length).toBeGreaterThan(0)
+    lanes().forEach(width => expect(width).toBeCloseTo(109.8))
   })
 
   it('lists the passers with who they usually find', async () => {

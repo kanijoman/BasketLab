@@ -124,3 +124,23 @@ describe('the zones of the engine on the court', () => {
   })
 })
 
+
+// Issue #1223: the court is drawn with the lines of the source of the competition. The lane of the NCAA is 3.66 m wide (109.8 px at 30 px/m) and its three-point line is FIBA's.
+describe('FibaCourtSVG with the court of the source (#1223)', () => {
+  const lane = (container: HTMLElement) => container.querySelector('[data-court-lane]')!
+  const ncaa = { keyHalfWidth: 1.83, threeRadius: 6.75, cornerX: 6.6 }
+
+  it('draws FIBA\'s lane of 4.90 m when it is given no court', () => {
+    const container = render(<FibaCourtSVG />).container
+    expect(Number(lane(container).getAttribute('width'))).toBeCloseTo(147)
+    expect(Number(lane(container).getAttribute('x'))).toBeCloseTo(151.5)
+  })
+
+  it('draws the lane of the court it is given, centred on the basket, and the same three-point line', () => {
+    const fiba = render(<FibaCourtSVG />).container.innerHTML.match(/M [\d.]+,[\d.]+ A 202\.5,202\.5[^"]*/)?.[0]
+    const container = render(<FibaCourtSVG court={ncaa} />).container
+    expect(Number(lane(container).getAttribute('width'))).toBeCloseTo(109.8)
+    expect(Number(lane(container).getAttribute('x'))).toBeCloseTo(170.1)
+    expect(container.innerHTML).toContain(fiba!)
+  })
+})

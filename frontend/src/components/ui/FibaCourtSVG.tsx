@@ -12,12 +12,14 @@
  * onZoneClick    – Called with the zone key when a heatmap bubble is clicked.
  * highlightZone  – Key of the zone to highlight with a ring.
  * width / height – Override the default SVG size (default: 450 × 420).
+ * court          – The lines of the source of the competition (`courtOf`, #1223): FIBA's by default.
  */
 import { useMemo, type ReactNode, type RefObject } from 'react'
 import type { ShotZoneData, ShotRawData } from '@/api/client'
 import { useChartTheme, type ChartTheme } from '@/lib/chartTheme'
 import { RATING_LABEL, ratingColor, zoneColours } from '@/lib/zoneRating'
 import engineZones from '@/lib/engineZones.json'
+import { FIBA_COURT, type Court } from '@/lib/courts'
 
 // ---------------------------------------------------------------------------
 // Court geometry (all measurements in SVG pixels, 1 px = 1/30 m)
@@ -30,16 +32,17 @@ const BX   = 7.5 * S            // 225 — basket centre x
 const BY   = (14 - 1.575) * S   // 373.25 — basket centre y in SVG
 const BBY  = (14 - 1.2) * S     // 384 — backboard y
 const RR   = 1.25 * S           // 37.5 — restricted area radius
-const KL   = (7.5 - 2.45) * S  // 151.5 — key left x
-const KR   = (7.5 + 2.45) * S  // 298.5 — key right x
 const KT   = (14 - 5.8) * S    // 246   — key top y
 const FTR  = 1.8 * S            // 54    — free-throw circle radius
-const CL   = 0.9 * S            // 27    — 3pt corner left x
-const CR   = 14.1 * S           // 423   — 3pt corner right x
-const TR   = 6.75 * S           // 202.5 — 3pt radius
-// break: y_fiba where the straight 3pt side meets the arc
-const BREAK_FIBA = 1.575 + Math.sqrt(6.75 ** 2 - (7.5 - 0.9) ** 2) // ≈ 2.99 m
-const BRK  = (14 - BREAK_FIBA) * S   // ≈ 330.3 — break y in SVG
+
+/** The lines of the court of a source in SVG pixels (FIBA: the key from 151.5 to 298.5, the corners at 27 and 423, the arc of 202.5 that meets them at ≈ 330.3). */
+function courtLines(court: Court) {
+  const breakY = 1.575 + Math.sqrt(court.threeRadius ** 2 - court.cornerX ** 2)        // where the straight side of the three meets the arc, in metres from the baseline
+  return {
+    KL: (7.5 - court.keyHalfWidth) * S, KR: (7.5 + court.keyHalfWidth) * S,
+    CL: (7.5 - court.cornerX) * S, CR: (7.5 + court.cornerX) * S, TR: court.threeRadius * S, BRK: (14 - breakY) * S,
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Zone metadata: bubble centre in SVG pixels
@@ -84,6 +87,8 @@ interface Props {
   theme?: ChartTheme
   /** Extra marks drawn over the court (a page's own bubbles); the coordinates are those of `ZONE_CENTERS`. */
   children?: ReactNode
+  /** The lines of the source of the competition (`courtOf`, #1223): FIBA's when not given. */
+  court?: Court
 }
 
 const LINE_W = 2
@@ -99,7 +104,9 @@ export default function FibaCourtSVG({
   rawShots,
   theme: given,
   children,
+  court = FIBA_COURT,
 }: Props) {
+  const { KL, KR, CL, CR, TR, BRK } = courtLines(court)
   // Every colour is a token of the theme in use (issue #196): the court is the page's, light or dark, and an export copies what is drawn
   const screenTheme = useChartTheme()
   const theme = given ?? screenTheme
@@ -134,7 +141,7 @@ export default function FibaCourtSVG({
       <line x1={0} y1={CH} x2={CW} y2={CH} stroke={line} strokeWidth={LINE_W} />
 
       {/* Key (paint rectangle) */}
-      <rect x={KL} y={KT} width={KR - KL} height={CH - KT}
+      <rect data-court-lane="true" x={KL} y={KT} width={KR - KL} height={CH - KT}
         fill={heatCool} fillOpacity={0.08} stroke={line} strokeWidth={LINE_W} />
 
       {/* Free-throw semi-circles — centred on basket x with correct radius */}

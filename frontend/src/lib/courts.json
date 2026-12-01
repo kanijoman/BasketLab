@@ -1,0 +1,4 @@
+{
+  "fiba": { "keyHalfWidth": 2.45, "threeRadius": 6.75, "cornerX": 6.6 },
+  "ncaa": { "keyHalfWidth": 1.83, "threeRadius": 6.75, "cornerX": 6.6 }
+}

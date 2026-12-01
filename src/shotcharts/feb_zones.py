@@ -11,15 +11,15 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterator, List, Optional
 
-from src.live_core.zones import ZONES, classify_fiba, feb_to_fiba  # noqa: F401  (feb_to_fiba is re-exported: the services and the exporters import it from here)
+from src.live_core.zones import FIBA, ZONES, Court, classify_fiba, court_of, feb_to_fiba  # noqa: F401  (feb_to_fiba is re-exported: the services and the exporters import it from here)
 
 # Zone metadata, in the order of the engine: (label, points)
 ZONE_META: Dict[str, Dict[str, Any]] = {key: {"label": zone["name"], "points": zone["points"]} for key, zone in ZONES.items()}
 
 
-def classify_zone(x: float, y: float) -> str:
-    """Return the zone key for a FIBA-coordinate shot at (x, y) (metres on the half court)."""
-    return classify_fiba(x, y)["zone"]
+def classify_zone(x: float, y: float, court: Court = FIBA) -> str:
+    """Return the zone key for a FIBA-coordinate shot at (x, y) (metres on the half court), with the lines of ``court`` (``court_of`` the game)."""
+    return classify_fiba(x, y, court)["zone"]
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +57,7 @@ def iter_shots_feb(coll, team_id: Optional[str], player_filter: Optional[str]) -
         "SHOTCHART.SHOTS": 1,
         "SHOTCHART.TEAM": 1,
         "HEADER.TEAM": 1,
+        "_league": 1,         # the court of the source (``court_of``)
     }
     query: dict = {"SHOTCHART.SHOTS": {"$exists": True}}
     if team_id:
@@ -105,7 +106,7 @@ def iter_shots_feb(coll, team_id: Optional[str], player_filter: Optional[str]) -
             y_pct = float(s.get("y", 0))
             made   = int(s.get("m", 0)) == 1
             x_fiba, y_fiba = feb_to_fiba(x_pct, y_pct, t_idx)
-            zone = classify_zone(x_fiba, y_fiba)
+            zone = classify_zone(x_fiba, y_fiba, court_of(doc))
 
             yield {
                 "zone": zone,
@@ -134,7 +135,7 @@ def stream_zone_counts_feb(
     accum: Dict[str, Dict[str, int]] = {z: {"fga": 0, "fgm": 0} for z in ZONE_META}
 
     # Projection: skip SHOTCHART.TEAM unless we need the dorsal map
-    projection: Dict[str, int] = {"SHOTCHART.SHOTS": 1, "HEADER.TEAM": 1}
+    projection: Dict[str, int] = {"SHOTCHART.SHOTS": 1, "HEADER.TEAM": 1, "_league": 1}
     if player_filter:
         projection["SHOTCHART.TEAM"] = 1
 
@@ -176,7 +177,7 @@ def stream_zone_counts_feb(
             y_pct = float(s.get("y", 0))
             made   = int(s.get("m", 0)) == 1
             x_fiba, y_fiba = feb_to_fiba(x_pct, y_pct, t_idx)
-            zone = classify_zone(x_fiba, y_fiba)
+            zone = classify_zone(x_fiba, y_fiba, court_of(doc))
             if zone in accum:
                 accum[zone]["fga"] += 1
                 if made:

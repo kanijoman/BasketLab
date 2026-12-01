@@ -57,7 +57,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 ### `src/shotcharts`: cancha, zonas, `feb_zones`, `zone_rating`, `owned_shots`
 - cancha FIBA, zonas (shapely), visualizadores
-- `feb_zones` (conteo por zona y la API que usan el router, los servicios y los exportadores; **la geometría ya no es suya: clasifica con `live_core.zones`**, un solo sistema de 10 zonas para web, app e informes, #452)
+- `feb_zones` (conteo por zona y la API que usan el router, los servicios y los exportadores; **la geometría ya no es suya: clasifica con `live_core.zones`**, un solo sistema de 10 zonas para web, app e informes, #452; con la pista de la fuente del partido, `court_of`, #1223)
   - `fbcyl_zones` (mismos conteos desde las coordenadas por jugador de FBCYL)
   - `zone_rating` (valoración de zona por cuartiles ponderados de la competición, #760)
   - `owned_shots` (cada tiro con su equipo y jugador, compartido por el exportador de la web y el servidor)
@@ -371,7 +371,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - **desde #1082 no hace página a quien tiene una baja ya alcanzada en su línea del equipo** (`lib/playerAvailability.ts` `hasLeftTeam`; sus cifras siguen en la liga contra la que se colorea) **y desde #1083 la primera línea de las notas es «‹nombre› llega desde dd-mm-aaaa sin jugar (X partidos)»** (`staffNotes`: la racha actual de partidos de su equipo sin fila con minutos, contada desde su alta; solo FEB; el gemelo del servidor filtra la baja pero no escribe esta nota)
 - el hook `lib/useLeftPlayers.ts` aplica la misma baja cuando se elige un equipo: **Jugadores → Individual** mantiene la fila **atenuada y con la etiqueta «Baja»** (sus cifras siguen en los totales del equipo; `DataTable` admite `rowClassName`), y el selector de `PlayerSelect` (IN/OUT) y la lista de **Tiros** lo ocultan (sin equipo, o sin clave/publicación/FBCYL, no se marca ni se oculta a nadie)
 - `api/individualScouting.ts` elige navegador o servidor con el dataset `scouting`.
-- Los gráficos (17c) son SVG con los colores del papel (`design/paper.ts`) que el navegador pasa a PNG con un canvas (`lib/svgImage.ts`): el radar (`lib/radarChart.ts`, mismos valores que `RadarChart`), y el mapa de calor y las zonas de tiro, que dibuja el mismo `FibaCourtSVG` de la web con un tema de papel (`lib/scoutingCharts.tsx`)
+- Los gráficos (17c) son SVG con los colores del papel (`design/paper.ts`) que el navegador pasa a PNG con un canvas (`lib/svgImage.ts`): el radar (`lib/radarChart.ts`, mismos valores que `RadarChart`), y el mapa de calor y las zonas de tiro, que dibuja el mismo `FibaCourtSVG` de la web con un tema de papel (`lib/scoutingCharts.tsx`) y la pista de la fuente de la competición (`lib/courts.ts`, `courtOf`: la zona de la NCAA es de 3,66 m, #1223)
 - sin tiros (FBCYL, sin datos) no hay perfil de lanzamiento, y un gráfico que el navegador no puede dibujar se omite.
 
 #### Informe semanal en el navegador (`lib/weeklyReport.ts`, `lib/weeklyRows.ts`, #716, D4)

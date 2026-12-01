@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from .zones import classify_shot
+from .zones import FIBA, Court, classify_shot
 
 
 def _shots(feed: Any) -> list:
@@ -29,8 +29,9 @@ def _dorsal(value: Any) -> str:
 
 
 class ShotTracker:
-    def __init__(self, team_ids: Sequence[str], dorsals: Optional[Mapping[str, Mapping[str, str]]] = None) -> None:
+    def __init__(self, team_ids: Sequence[str], dorsals: Optional[Mapping[str, Mapping[str, str]]] = None, court: Court = FIBA) -> None:
         self._teams = list(team_ids)
+        self._court = court                         # the lines of the source of the game (``zones.court_of``)
         self._seen: Set[Tuple[Any, ...]] = set()
         self._zones: Dict[str, Dict[str, Dict[str, int]]] = {tid: {} for tid in self._teams}
         self._kept: List[Dict[str, Any]] = []        # every shot seen, with its zone: the zones of a player follow the mapping of numbers, which may arrive after the shot
@@ -56,7 +57,7 @@ class ShotTracker:
             if key in self._seen:
                 continue
             self._seen.add(key)
-            zone = classify_shot(shot)
+            zone = classify_shot(shot, self._court)
             made = str(shot.get("m")) == "1"
             team = self._teams[team_index]
             self._kept.append({"team": team, "number": _dorsal(shot.get("player")), "zone": zone["zone"], "points": zone["points"], "made": made, "raw": shot})

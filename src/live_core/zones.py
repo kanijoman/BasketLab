@@ -7,12 +7,16 @@ break, wings and centre above it), verified for parity against that implementati
 FEB shot coordinates are percentages of the full court; ``feb_to_fiba`` reproduces the
 existing converter (everything is mirrored onto one half court). Because that mirroring
 makes left/right unreliable, user-facing text uses zone FAMILIES (``zone_family``).
+
+The lines that change with the rules of a source (the width of the lane, the three-point line) are its ``Court`` (#1223): ``court_of`` picks
+it by the ``_league`` of the game, FIBA's for every source but the NCAA (a lane of 3.66 m).
 """
 
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, Mapping, Tuple
 
 FEB_COURT_LENGTH = 28.0
 FEB_COURT_WIDTH = 15.0
@@ -26,6 +30,32 @@ RESTRICTED_R = 1.25
 THREE_R, THREE_SIDE = 6.75, 0.9
 SHORT_MID_MAX, MEDIUM_MID_MAX = 3.5, 5.0
 BREAK_Y = HOOP_Y + math.sqrt(THREE_R ** 2 - (CX - THREE_SIDE) ** 2)
+CENTER_THREE_HALF_WIDTH = KEY_HALF_WIDTH        # the band of the centre three: FIBA's lane for every source
+
+
+@dataclass(frozen=True)
+class Court:
+    """The lines of a court that change with the rules of its source, in metres from the axis of the basket (#1223). The frame (the half court of 15 x 14 m, the hoop 1.575 m from
+    the baseline, the depth of the lane), the restricted area and the band of the centre three are common: the converters keep the distance of each shot to the hoop, and the
+    centre three is a sector of the analysis, not a line of the court (decision of 01/12/2026: the zones of two competitions compare)."""
+    key_half_width: float
+    three_r: float
+    corner_x: float                     # distance from the axis to the straight side of the three-point line
+
+    @property
+    def break_y(self) -> float:
+        """Where the straight side of the three-point line meets the arc."""
+        return HOOP_Y + math.sqrt(self.three_r ** 2 - self.corner_x ** 2)
+
+
+FIBA = Court(KEY_HALF_WIDTH, THREE_R, CX - THREE_SIDE)
+NCAA = Court(3.66 / 2, 6.75, 6.60)      # 12 ft lane; the three-point line of FIBA since 2019-20 (men) and 2021-22 (women): earlier seasons had 6.32 m
+COURTS: Dict[str, Court] = {"fiba": FIBA, "ncaa": NCAA}
+
+
+def court_of(doc: Mapping[str, Any]) -> Court:
+    """The court of a game: the one of its source (``_league``), FIBA's when it has none of its own (FEB, FBCYL, ACB, EuroLeague, FIBA)."""
+    return COURTS.get(str(doc.get("_league") or "").lower(), FIBA)
 
 ZONES: Dict[str, Dict[str, Any]] = {
     "restricted_area": {"points": 2, "name": "Área Restringida"},
@@ -67,40 +97,40 @@ def feb_to_fiba(x_feb: float, y_feb: float, team: int) -> Tuple[float, float]:
     return y_m, distance
 
 
-def _inside_two_point_area(x: float, y: float, dist: float) -> bool:
-    return THREE_SIDE <= x <= WIDTH - THREE_SIDE and (y <= BREAK_Y or dist <= THREE_R)
+def _inside_two_point_area(x: float, y: float, dist: float, court: Court) -> bool:
+    return abs(x - CX) <= court.corner_x and (y <= court.break_y or dist <= court.three_r)
 
 
-def _zone_key(x: float, y: float) -> str:
+def _zone_key(x: float, y: float, court: Court) -> str:
     dist = math.hypot(x - CX, y - HOOP_Y)
     if y >= BACKBOARD_Y and ((y < HOOP_Y and abs(x - CX) <= RESTRICTED_R) or (y >= HOOP_Y and dist <= RESTRICTED_R)):
         return "restricted_area"
-    if abs(x - CX) <= KEY_HALF_WIDTH and 0 <= y <= KEY_HEIGHT:
+    if abs(x - CX) <= court.key_half_width and 0 <= y <= KEY_HEIGHT:
         return "key_area"
-    if _inside_two_point_area(x, y, dist):
+    if _inside_two_point_area(x, y, dist, court):
         if dist <= SHORT_MID_MAX:
             return "short_mid_range"
         return "medium_mid_range" if dist <= MEDIUM_MID_MAX else "long_mid_range"
-    if y <= BREAK_Y and x < THREE_SIDE:
+    if y <= court.break_y and x < CX - court.corner_x:
         return "left_corner_three"
-    if y <= BREAK_Y and x > WIDTH - THREE_SIDE:
+    if y <= court.break_y and x > CX + court.corner_x:
         return "right_corner_three"
-    if abs(x - CX) <= KEY_HALF_WIDTH and y >= BREAK_Y:
+    if abs(x - CX) <= CENTER_THREE_HALF_WIDTH and y >= court.break_y:
         return "center_three"
     return "left_wing_three" if x <= CX else "right_wing_three"
 
 
-def classify_fiba(x: float, y: float) -> Dict[str, Any]:
-    """Zone of a point in FIBA half-court metres."""
-    key = _zone_key(x, y)
+def classify_fiba(x: float, y: float, court: Court = FIBA) -> Dict[str, Any]:
+    """Zone of a point in FIBA half-court metres, with the lines of ``court``."""
+    key = _zone_key(x, y, court)
     return {"zone": key, "points": ZONES[key]["points"], "name": ZONES[key]["name"]}
 
 
-def classify_shot(shot: Dict[str, Any]) -> Dict[str, Any]:
-    """Zone of a FEB SHOTCHART entry (x, y percentages and ``team``)."""
+def classify_shot(shot: Dict[str, Any], court: Court = FIBA) -> Dict[str, Any]:
+    """Zone of a FEB SHOTCHART entry (x, y percentages and ``team``), with the lines of ``court`` (``court_of`` the game)."""
     team = 0 if shot.get("folded") else int(shot.get("team", 0))      # FBCYL folds both teams into one half court (``fbcyl_adapter``): mirroring the second team would be wrong
     x, y = feb_to_fiba(float(shot["x"]), float(shot["y"]), team)
-    return classify_fiba(x, y)
+    return classify_fiba(x, y, court)
 
 
 # --- scouting references and text ------------------------------------------------------

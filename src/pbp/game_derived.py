@@ -14,6 +14,7 @@ from .period_stats import team_periods
 from .situation_stats import situation_figures
 from .timeout_effects import timeout_effects
 from .points_by_origin import fbcyl_starters, paint_points, starters, team_points_by_origin
+from src.live_core.zones import court_of
 
 DERIVED_VERSION = 6
 _FIELDS = ("pts", "possessions", "possessions_source", "quality_level", "reliable", "unknown_pts_pct",
@@ -40,7 +41,7 @@ def derive_game_fields(game_doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     started = fbcyl_starters(events) if is_fbcyl else None
     teams = []
     for index, (team, tid) in enumerate(zip(box_teams, ids)):
-        paint = paint_points(shots, index) if shots and not is_fbcyl else None
+        paint = paint_points(shots, index, court_of(game_doc)) if shots and not is_fbcyl else None
         starting = started.get(tid, set()) if is_fbcyl else starters(team)
         figures = team_points_by_origin(analysis.possessions, tid, starting, technical.get(tid, {}), paint)
         extra = {"ext_id": str(team.get("teamIdExtern"))} if is_fbcyl else {}

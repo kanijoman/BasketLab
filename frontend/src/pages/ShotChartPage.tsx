@@ -9,6 +9,7 @@ import { useLeftPlayers } from '@/lib/useLeftPlayers'
 import { X } from 'lucide-react'
 
 import { useCollection } from '@/context/CollectionContext'
+import { courtOf } from '@/lib/courts'
 import { getLiveTeamNames, getShotZones, getShotRaw, getPlayerStats, getPlayerQuartiles, type ShotZoneData, type PlayerStat, type ShotRawData, type TeamEntry } from '@/api/client'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
@@ -196,6 +197,7 @@ export default function ShotChartPage() {
             ) : (
               <FibaCourtSVG
                 svgRef={courtRef}
+                court={courtOf(collection?.name)}
                 zones={hasFilter && vizMode === 'zones' ? zones : []}
                 vizMode={vizMode}
                 rawShots={vizMode !== 'zones' ? filteredShots : undefined}
