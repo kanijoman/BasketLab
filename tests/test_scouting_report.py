@@ -29,9 +29,9 @@ def collected(**over):
                   "conceded": {"restricted_area": {"a": 70, "m": 45, "pts": 90}, "center_three": {"a": 50, "m": 14, "pts": 42}},
                   "league": {"restricted_area": {"a": 1000, "m": 540, "pts": 1080}, "center_three": {"a": 800, "m": 280, "pts": 840}},
                   # the teams of the league (#1158: a zone is rated by its quartile among them), whose totals are the league's (540/1000 and 280/800: what the teams shoot is what
-                  # they concede); T1 is the team of the report, ``own`` and ``conceded`` above, and the one that concedes the most in the restricted area
-                  "teams": {"own": {"T1": {"restricted_area": {"a": 80, "m": 44}, "center_three": {"a": 60, "m": 18}}, "T2": {"restricted_area": {"a": 300, "m": 160}, "center_three": {"a": 240, "m": 85}},
-                                    "T3": {"restricted_area": {"a": 310, "m": 166}, "center_three": {"a": 250, "m": 87}}, "T4": {"restricted_area": {"a": 310, "m": 170}, "center_three": {"a": 250, "m": 90}}},
+                  # they concede); T1 is the team of the report, ``own`` and ``conceded`` above, the one that concedes the most in the restricted area and, in attack, in the middle of its league
+                  "teams": {"own": {"T1": {"restricted_area": {"a": 80, "m": 44}, "center_three": {"a": 60, "m": 18}}, "T2": {"restricted_area": {"a": 300, "m": 172}, "center_three": {"a": 240, "m": 85}},
+                                    "T3": {"restricted_area": {"a": 310, "m": 160}, "center_three": {"a": 250, "m": 87}}, "T4": {"restricted_area": {"a": 310, "m": 164}, "center_three": {"a": 250, "m": 90}}},
                             "conceded": {"T1": {"restricted_area": {"a": 70, "m": 45}, "center_three": {"a": 50, "m": 14}}, "T2": {"restricted_area": {"a": 310, "m": 160}, "center_three": {"a": 250, "m": 88}},
                                          "T3": {"restricted_area": {"a": 310, "m": 165}, "center_three": {"a": 250, "m": 88}}, "T4": {"restricted_area": {"a": 310, "m": 170}, "center_three": {"a": 250, "m": 90}}}}},
         "quarters": {"1": {"for": 17.0, "against": 16.0, "margin": 1.0}, "2": {"for": 17.0, "against": 16.0, "margin": 1.0},
