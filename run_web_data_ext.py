@@ -34,7 +34,9 @@ def main(argv=None, handler=None) -> int:
         from src.database.shared_handler import shared_handler
 
         handler = shared_handler()
-    manifest = publish_external(Path(args.archive), Path(args.out), load_catalogue(args.catalogue or DEFAULT_CATALOGUE), handler, sealer)
+    from src.local_data.images_export import Source
+
+    manifest = publish_external(Path(args.archive), Path(args.out), load_catalogue(args.catalogue or DEFAULT_CATALOGUE), handler, sealer, image_fetch=Source())
     for source in manifest["sources"]:
         print(f"{source['source']}: {source['state']}, last good run {source.get('last_ok', 'never')}, {source['published']} of {source['games']} games published ({source['unreliable']} do not reconcile)")
     print(f"{len(manifest['rows'])} competitions, {len(manifest['sources'])} sources")

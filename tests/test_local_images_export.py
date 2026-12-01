@@ -114,7 +114,7 @@ def test_the_first_publication_downloads_everything_and_scrapes_the_identity_of_
     assert sorted(feb.gets) == sorted([URLS["logo1"], URLS["p11"], URLS["p12"]]) and feb.heads == [] and sorted(feb.scrapes) == [("1", "11"), ("1", "12")]
     assert decode(payload["logo"]).height == LOGO_HEIGHT and decode(payload["players"]["11"]["photo"]).format == "JPEG"
     assert payload["players"]["11"] | {"photo": None} == {"name": "A. UNO", "no": "4", "photo": None, "birth_date": "05/03/1998", "height": "198 cm", "alta": None, "baja": None}
-    assert payload["sources"]["players"]["11"] == {"url": URLS["p11"], "size": len(IMAGES[URLS["p11"]])}
+    assert payload["sources"]["players"]["11"] == {"url": URLS["p11"], "size": len(IMAGES[URLS["p11"]]), "page": list(IDENTITIES["11"])}     # what the page said, kept apart (review of #1234)
 
 
 def test_the_next_one_only_asks_the_size_of_what_it_has_and_downloads_nothing_if_it_is_the_same_regression(collection):

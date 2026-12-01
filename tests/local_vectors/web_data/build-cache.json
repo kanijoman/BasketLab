@@ -13,16 +13,16 @@
     "rival_adjusted"
    ],
    "versions": {
-    "shots": "75dea434a2291b9b",
-    "rotations": "498407c47c761d95",
-    "matches": "35ebfb7183fd29f8",
-    "possessions": "3c2e45cfcc06873e",
-    "possession_csv": "3c2e45cfcc06873e",
-    "lineups": "a1b18fe357aac163",
-    "inout": "d3d05ad586448a21",
-    "consistency": "f5650e36b10484ed",
-    "rival_adjusted": "9cd9362aa303329a",
-    "assist_connections": "688fde498cbe099b"
+    "shots": "9198acf8f3170b52",
+    "rotations": "3b11362ffa1c95b0",
+    "matches": "2f11c062dc55e01b",
+    "possessions": "a65558669b90b33e",
+    "possession_csv": "a65558669b90b33e",
+    "lineups": "2dfddcf05a974838",
+    "inout": "846088d0ca3be609",
+    "consistency": "dfa2c8d884b76acb",
+    "rival_adjusted": "e04bfef001db2fa3",
+    "assist_connections": "60907a02c1ad185c"
    }
   },
   "L_F_-2_2025_2026_Liga_Regular_B": {
@@ -39,16 +39,16 @@
     "assist_connections"
    ],
    "versions": {
-    "shots": "75dea434a2291b9b",
-    "rotations": "498407c47c761d95",
-    "matches": "35ebfb7183fd29f8",
-    "possessions": "3c2e45cfcc06873e",
-    "possession_csv": "3c2e45cfcc06873e",
-    "lineups": "a1b18fe357aac163",
-    "inout": "d3d05ad586448a21",
-    "consistency": "f5650e36b10484ed",
-    "rival_adjusted": "9cd9362aa303329a",
-    "assist_connections": "688fde498cbe099b"
+    "shots": "9198acf8f3170b52",
+    "rotations": "3b11362ffa1c95b0",
+    "matches": "2f11c062dc55e01b",
+    "possessions": "a65558669b90b33e",
+    "possession_csv": "a65558669b90b33e",
+    "lineups": "2dfddcf05a974838",
+    "inout": "846088d0ca3be609",
+    "consistency": "dfa2c8d884b76acb",
+    "rival_adjusted": "e04bfef001db2fa3",
+    "assist_connections": "60907a02c1ad185c"
    }
   }
  }

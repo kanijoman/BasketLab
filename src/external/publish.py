@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from src.external.ncaa_calendar import archived_scores, conference_calendar
 from src.external.refresh import SCHEDULE, STATUS
+from src.external.team_images import external_source
 from src.external.source_ratings import source_ratings
 from src.local_data.archive import MANIFEST, load_archive
 from src.local_data.web_data import publish_web_data
@@ -78,8 +79,9 @@ def calendars(archive_dir: Path, db: Any, names: List[str], wanted: Dict[str, Di
     return out
 
 
-def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str, Any]], handler: Any, sealer: Any) -> Dict[str, Any]:
-    """Publish the external competitions of ``catalogue`` that are in the archive; returns the manifest. With no archive the manifest is valid and empty."""
+def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str, Any]], handler: Any, sealer: Any, image_fetch: Optional[Any] = None) -> Dict[str, Any]:
+    """Publish the external competitions of ``catalogue`` that are in the archive; returns the manifest. With no archive the manifest is valid and empty. The images of the teams for the
+    individual scouting (#1101) go out for every competition, with the bio of every source (``team_images``); ``image_fetch`` downloads the photos (none by default: ``run_web_data_ext.py`` passes the network)."""
     archive_dir, db = Path(archive_dir), handler.connection.client["BASKETBALL"]
     wanted = external_collections(catalogue)
     freshness: List[Dict[str, Any]] = []
@@ -102,4 +104,5 @@ def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str,
     names = [name for name, entry in wanted.items() if published.get(entry["league"]) and db[name].count_documents({}) > 0]
     members = {n: conference_members(db[n], wanted[n]["ncaa"]["conference_id"]) for n in names if (wanted[n].get("ncaa") or {}).get("conference_id")}
     return publish_web_data(handler, out_dir, sealer, names, genders={n: wanted[n]["gender"] for n in names}, categories={n: _facts(wanted[n]) for n in names}, sources=freshness, members=members,
-                            given={"ratings": season_ratings(db, names, wanted), "calendar": calendars(archive_dir, db, names, wanted)})
+                            given={"ratings": season_ratings(db, names, wanted), "calendar": calendars(archive_dir, db, names, wanted)},
+                            image_source=external_source(archive_dir, image_fetch), images_for=names)

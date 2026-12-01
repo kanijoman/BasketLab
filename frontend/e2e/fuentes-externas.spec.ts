@@ -74,3 +74,27 @@ for (const theme of ['light', 'dark'] as const) {
     expect(result.violations.map(v => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
   })
 }
+
+// #1099: every page of a competition opened with an external competition of the real publication either shows its page or says it is not available for it (its section is not published):
+// never a failure of the browser nor an error of loading. The pages are those of the menu (`lib/nav.ts`).
+const PAGES = [...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/lib/nav.ts'), 'utf-8').matchAll(/subPath: '([^']+)'/g)].map(m => m[1])
+
+for (const [source, collection] of [['NCAA', NCAA], ['FIBA', FIBA]] as const) {
+  test(`${source}: every page of the menu shows itself or says it is not available, never an error (#1099)`, async ({ page }) => {
+    test.setTimeout(PAGES.length * 15_000)
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push(e.message))
+    for (const sub of PAGES) {
+      await page.goto(`/${collection}/${sub}`)
+      const heading = page.getByRole('heading', { level: 1 })
+      await expect(heading, sub).toBeVisible()
+      await expect(page.locator('.animate-spin'), `${sub}: still loading`).toHaveCount(0, { timeout: 10_000 })        // a terminal state first: an error of loading comes after the spinner (review of #1234)
+      await expect(page.getByText(/No se han podido cargar|Algo ha fallado|error desconocido/i), sub).toHaveCount(0)
+      // and something to read: its content (a table, a canvas chart, a selector or its tabs; not an svg: the icons of the header are) or the notice that the competition does not have it (review of #1234)
+      const unavailable = await page.getByRole('heading', { level: 1, name: 'No disponible para esta competición' }).count()
+      const content = await page.locator('main').locator('table, canvas, select, [role="combobox"], [role="tablist"], [role="radiogroup"], [role="table"]').count()
+      expect(unavailable + content, `${sub}: neither content nor the notice`).toBeGreaterThan(0)
+    }
+    expect(errors).toEqual([])
+  })
+}

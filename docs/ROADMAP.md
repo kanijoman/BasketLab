@@ -68,7 +68,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - sin formación ni FBCYL, que esperan a E2/E3 —la formación mezcla la edad con el nivel— y a más enlaces de identidad —solo 13 personas pasan de FBCYL sénior a FEB sénior, medido el 20/11/2026—) y la puntuación en la competición objetivo (E4, #894).
 - Sin optimizador de quintetos ni minutos simulados.
 - **Ficha (#1010)**: hechas la foto, los jugadores parecidos, «minutos suficientes» (10 min/partido y un tercio de los partidos del equipo), el mapa de la cancha, las anclas y el PDF.
-- **Identidades consumidas (#996, D1b)**: los jugadores de FBCYL con enlace `linked` son la misma persona que la de FEB (`linked_to`, ficha unificada con redirección, biografía heredada); biografía por la temporada más cercana entre fuentes, nacimiento inmutable con `bio_conflict` y todas las nacionalidades.
+- **Identidades consumidas (#996, D1b)**: los jugadores de FBCYL con enlace `linked` son la misma persona que la de FEB (`linked_to`, ficha unificada con redirección, biografía heredada); biografía por la temporada más reciente entre fuentes (01/12/2026), nacimiento inmutable con `bio_conflict` y todas las nacionalidades.
 - Pendiente: filas de FIBA en Talent (competiciones pausadas) y la cola de revisión de los `review` (#980, necesita cuentas).
 
 ### 7. Rework de UI (épica #187)

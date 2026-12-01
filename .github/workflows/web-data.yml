@@ -72,6 +72,14 @@ jobs:
         uses: ./.github/actions/restore-archive
         with:
           deploy-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+      - name: Download the external archive
+        # #1101: the individual scouting takes the highest height of every source (the FEB rosters of every season and the linked players of FIBA and ACB, decision of 01/12/2026). Without it
+        # the publication still goes out, with what the FEB pages say.
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/clone-archive-ext
+        with:
+          deploy-key: ${{ secrets.ARCHIVE_EXT_DEPLOY_KEY }}
+          required: "false"
       - name: Start from the previous publication
         if: github.event_name != 'pull_request'
         run: |
@@ -83,7 +91,7 @@ jobs:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
         # #945: the sections whose code changed (a change of shared code: all of them in every competition) are computed in the 4 cores of the runner
-        run: python run_web_data.py --out web-out --workers 4
+        run: python run_web_data.py --out web-out --workers 4 --ext archive-ext
       - name: Publish to the web-data branch
         # only when the build succeeded (#789): after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-out/index.json') != '' }}

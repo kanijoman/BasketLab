@@ -54,7 +54,7 @@ class TestCandidates:
         games = [_game({"id": "fiba:1", "height": h}) for h in ("188", "190", "190", "192")]
         for _ in range(5):
             random.shuffle(games)
-            assert external_bio(games, {"fiba:1": "feb:1"})["feb:1"][0]["height"] == "190"          # the most said, a tie goes to the smallest
+            assert external_bio(games, {"fiba:1": "feb:1"})["feb:1"][0]["height"] == "192"          # the highest (it never decreases, decision of 01/12/2026), whatever the order
 
     def test_a_field_one_game_leaves_empty_is_taken_from_another(self):
         games = [_game({"id": "fiba:1", "height": None, "nationality": None}), _game({"id": "fiba:1", "height": "191", "nationality": "ESP"})]
@@ -68,10 +68,11 @@ class TestAttach:
         assert (row["birth"], row["height"], row["nationality"]) == ("2008-05-05", 190, "ESPAÑA")
         assert row["bio_from"] == {"birth": "fiba", "height": "fiba", "nationality": "fiba"}
 
-    def test_feb_wins_over_fiba_where_it_says_a_field(self):
+    def test_the_highest_height_wins_and_a_dated_feb_roster_beats_an_undated_external_value(self):
+        """The height is the highest any source says (decision of 01/12/2026); for the rest, an external value with no season is the last resort."""
         ext = {"feb:1": [{"source": "fiba", "birth": "2008-05-05", "height": "190", "nationality": "ESP"}]}
         (row,) = attach_bio([_row()], [_roster(height=185, birth="2008-05-06")], "2025", external=ext)
-        assert (row["birth"], row["height"], row["nationality"]) == ("2008-05-06", 185, "ESPAÑA") and row["bio_from"] == {"nationality": "fiba"}
+        assert (row["birth"], row["height"], row["nationality"]) == ("2008-05-06", 190, "ESPAÑA") and row["bio_from"] == {"height": "fiba", "nationality": "fiba"}
 
     def test_a_person_with_no_roster_at_all_gets_the_bio_of_fiba(self):
         ext = {"feb:1": [{"source": "fiba", "birth": "2008-05-05", "height": "190", "nationality": "ESP"}]}
@@ -138,3 +139,10 @@ class TestAcbAndItsPosition:
         with gzip.open(tmp_path / "acb" / "ACB_x_.jsonl.gz", "wt", encoding="utf-8") as handle:
             handle.write(json.dumps(_game({"id": "acb:7", "name": "ANA"})) + "\n")
         assert [c["source"] for c in run_talent_data.read_external_bio(tmp_path)["feb:1"]] == ["acb"]
+
+
+class TestHeightOfASeason:
+    def test_the_height_of_a_season_is_the_highest_its_games_say_not_the_most_frequent_regression(self):
+        """Review of #1234: the height never decreases (decision of 01/12/2026), so three games of 190, 190 and 196 say 196 (the most frequent value used to win and the 196 was lost)."""
+        games = [_game({"id": "fiba:1", "height": h}) for h in ("190", "190", "196")]
+        assert external_bio(games, {"fiba:1": "feb:1"})["feb:1"][0]["height"] == "196"

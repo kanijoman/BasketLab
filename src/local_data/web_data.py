@@ -270,7 +270,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                      image_source: Optional[Source] = None, calendar_source: Optional[CalendarSource] = None,
                      fbcyl_groups: Optional[Dict[str, str]] = None, genders: Optional[Dict[str, str]] = None, categories: Optional[Dict[str, Dict[str, Any]]] = None, members: Optional[Dict[str, List[str]]] = None,
                      sections_runner: Optional[parallel_sections.Runner] = None, sources: Optional[List[Dict[str, Any]]] = None,
-                     given: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None) -> Dict[str, Any]:
+                     given: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None, images_for: Optional[Iterable[str]] = None) -> Dict[str, Any]:
     """Write the artifacts of ``collections`` and the manifest (returned). With ``keep_others`` the competitions of the previous publication that are
     not in ``collections`` stay as they were (a partial refresh); otherwise the directory mirrors ``collections``. ``scouting`` lists the
     collections whose teams also get their full scouting by scope (``scouting_export``; ``scouting_service`` builds the service, for tests). A competition that has not
@@ -287,7 +287,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                    kept_sections={s: {e["collection"]: e for e in (previous or {}).get(s, [])} for s in SECTIONS},
                    old_reports=_previous_reports(out_dir, previous), memory=memory, trusted=trusted, versions=section_versions(SECTION_MODULES),
                    on_section=on_section, scouted=set(scouting or []), scouting_service=scouting_service, image_source=image_source,
-                   imaged=current_season_collections(names) if image_source is not None else set(),
+                   imaged=(set(images_for) if images_for is not None else current_season_collections(names)) if image_source is not None else set(),
                    calendar_source=calendar_source, calendar_names=calendar_collections(names, fbcyl_groups or {}) if calendar_source is not None else set(), groups=fbcyl_groups or {}, genders=genders or {}, categories=categories or {}, members=members or {},
                    precomputed={}, given=given or {})
     if sections_runner is not None:

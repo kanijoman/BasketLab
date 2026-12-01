@@ -154,14 +154,15 @@ class TestBio:
         assert (row["height"], row["position"], row["birth"], row["dorsal"]) == (181, "Escolta", "2004-05-06", 7)
         assert row["bio_from"] == {"height": "2025:11", "position": "2025:11"}
 
-    def test_the_nearest_season_wins_and_a_tie_goes_to_the_more_recent(self):
+    def test_the_most_recent_season_wins_whatever_the_season_of_the_row(self):
+        """Decision of 01/12/2026: the latest value is the one that counts (it used to be the season nearest the row: 2024 here, 175)."""
         roster = [_roster("feb:1", "10", season=y, height=h, position=None) for y, h in (("2021", 170), ("2024", 175), ("2027", 190))]
         (row,) = attach_bio([_row("feb:1", "10")], roster, "2025")
-        assert row["height"] == 175
+        assert row["height"] == 190
         (tie,) = attach_bio([_row("feb:1", "10")], [_roster("feb:1", "10", season="2024", height=170, position=None), _roster("feb:1", "10", season="2026", height=180, position=None)], "2025")
         assert tie["height"] == 180
 
-    def test_what_the_own_roster_says_is_never_replaced_and_leaves_no_trace(self):
+    def test_the_own_roster_when_it_is_the_most_recent_leaves_no_trace(self):
         (row,) = attach_bio([_row("feb:1", "10")], [_roster("feb:1", "10"), _roster("feb:1", "10", season="2024", height=170)], "2025")
         assert row["height"] == 178 and row["bio_from"] == {}
 
