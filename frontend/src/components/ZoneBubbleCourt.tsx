@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react'
 import FibaCourtSVG, { ZONE_CENTERS } from '@/components/ui/FibaCourtSVG'
 import { useChartTheme } from '@/lib/chartTheme'
+import type { Court } from '@/lib/courts'
 
 const RING = 7
 
@@ -33,9 +34,11 @@ interface Props {
   empty: string
   /** The caption under the court: its legend and notes. */
   children?: ReactNode
+  /** The lines of the source of the competition (#1223): FIBA's when not given. */
+  court?: Court
 }
 
-export default function ZoneBubbleCourt({ bubbles, marker, empty, children }: Props) {
+export default function ZoneBubbleCourt({ bubbles, marker, empty, children, court }: Props) {
   const chart = useChartTheme()
   const drawn = bubbles.filter(b => b.total > 0 && ZONE_CENTERS[b.zone])
   const max = Math.max(1, ...drawn.map(b => b.total))
@@ -44,7 +47,7 @@ export default function ZoneBubbleCourt({ bubbles, marker, empty, children }: Pr
       {drawn.length === 0 ? (
         <p className="text-sm text-ink-muted py-8">{empty}</p>
       ) : (
-        <FibaCourtSVG vizMode="scatter">
+        <FibaCourtSVG vizMode="scatter" court={court}>
           {drawn.map(b => {
             const c = ZONE_CENTERS[b.zone]
             const r = 17 + 13 * Math.sqrt(b.total / max)

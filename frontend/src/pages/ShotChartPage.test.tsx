@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
   getLiveTeamNames: vi.fn(),
@@ -126,5 +126,25 @@ describe('the player list of Tiros hides who has left the selected team (#1082, 
     expect(screen.queryByText('Bea Se Fue')).toBeNull()
     current.collection = { name: 'FBCYL_1A_2026', label: 'FBCYL 1A', isFbcyl: true }
     current.left = new Set()
+  })
+})
+
+// Issue #1223: the court is the one of the source of the competition; the NCAA's lane is 3.66 m wide (109.8 px).
+describe('ShotChartPage draws the court of the source (#1223)', () => {
+  beforeEach(() => {
+    Object.values(api).forEach(f => f.mockReset())
+    api.getLiveTeamNames.mockResolvedValue([{ id: '1', name: 'Equipo NCAA' }])
+    api.getShotZones.mockResolvedValue([])
+    api.getShotRaw.mockResolvedValue([])
+    api.getPlayerStats.mockResolvedValue([])
+    api.getPlayerQuartiles.mockResolvedValue({})
+    current.collection = { name: 'NCAA_D1_2026_SEC', label: 'NCAA SEC', isFbcyl: false }
+  })
+  afterEach(() => { current.collection = { name: 'FBCYL_1A_2026', label: 'FBCYL 1A', isFbcyl: true } })
+
+  it('a competition of the NCAA has the lane of the NCAA', async () => {
+    const { container } = renderPage()
+    await waitFor(() => expect(container.querySelector('[data-court-lane]')).not.toBeNull())
+    expect(Number(container.querySelector('[data-court-lane]')!.getAttribute('width'))).toBeCloseTo(109.8)
   })
 })

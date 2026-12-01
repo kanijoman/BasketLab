@@ -4,6 +4,7 @@ import { useTeamOptions } from '@/lib/useTeamOptions'
 import { useQuery } from '@tanstack/react-query'
 import { getAssistConnections, type AssistConnections } from '@/api/assistConnections'
 import { useCollection } from '@/context/CollectionContext'
+import { courtOf } from '@/lib/courts'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
@@ -91,7 +92,7 @@ export default function ConexionesPage() {
             </section>
             <div ref={detailRef} className="scroll-mt-4">
               {selected
-                ? <ReceiverDetail name={selected.name} receiver={selected.receiver} passer={selected.passer} />
+                ? <ReceiverDetail name={selected.name} receiver={selected.receiver} passer={selected.passer} court={courtOf(collection?.name)} />
                 : <p className="text-sm text-ink-muted">Elige un jugador (en la tabla de receptores, en la de pasadores o en el filtro) para ver cuánto anota con asistencia, quién le surte, a quién le pasa y desde dónde anotan.</p>}
             </div>
             <PassersTable passers={data.passers} onSelect={setPlayerId} />

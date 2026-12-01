@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from src.shotcharts.feb_zones import build_dorsal_to_id_map, classify_zone, feb_to_fiba
+from src.shotcharts.feb_zones import build_dorsal_to_id_map, classify_zone, court_of, feb_to_fiba
 
 _FBCYL_LOOKBACK = 2          # moves between a basket and its assist (a rebound or sub logged in between is rare)
 
@@ -62,6 +62,7 @@ def _feb_zones(doc: Dict[str, Any]) -> Dict[Tuple[str, str, int, Optional[str], 
     """The zones of the SHOTCHART shots by ``(quarter, clock, slot, player id, made)`` (equal keys keep their order and are used once each)."""
     shotchart = doc.get("SHOTCHART") or {}
     dorsals = build_dorsal_to_id_map(shotchart)
+    court = court_of(doc)
     zones: Dict[Tuple[str, str, int, Optional[str], bool], List[str]] = {}
     for s in shotchart.get("SHOTS") or []:
         slot, made = _int(s.get("team")), _int(s.get("m"))
@@ -72,7 +73,7 @@ def _feb_zones(doc: Dict[str, Any]) -> Dict[Tuple[str, str, int, Optional[str], 
         except (TypeError, ValueError):
             continue
         key = (str(s.get("quarter")), str(s.get("t")), slot, dorsals.get((slot, str(s.get("player", "")))), made == 1)
-        zones.setdefault(key, []).append(classify_zone(x, y))
+        zones.setdefault(key, []).append(classify_zone(x, y, court))
     return zones
 
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from src.live_core.zones import ZONES, classify_fiba
+from src.live_core.zones import COURTS, ZONES, classify_fiba
 
 ANCHORS = json.loads((Path(__file__).resolve().parents[1] / "frontend/src/lib/engineZones.json").read_text(encoding="utf-8"))
 
@@ -19,10 +19,19 @@ def test_there_is_an_anchor_for_every_zone_of_the_engine_and_only_for_them():
     assert list(ANCHORS) == list(ZONES)
 
 
+DRAWN = ("fiba", "ncaa")     # the courts the web draws (``courtOf``): the NBA is not a source yet, its wing anchors fall inside its arc of 7.24 m (#1224, #1227)
+
+
+def test_the_web_draws_only_the_courts_whose_anchors_are_checked():
+    assert set(DRAWN) == set(COURTS) - {"nba"}
+
+
+@pytest.mark.parametrize("court", DRAWN)
 @pytest.mark.parametrize("zone", list(ZONES))
-def test_the_anchor_is_inside_its_zone_and_the_label_is_the_one_of_the_engine(zone):
+def test_the_anchor_is_inside_its_zone_and_the_label_is_the_one_of_the_engine(zone, court):
+    """On the court of every source the web draws (#1223): the bubbles are drawn at the same place whatever lane the court has."""
     anchor = ANCHORS[zone]
-    assert classify_fiba(anchor["x"], anchor["y"])["zone"] == zone
+    assert classify_fiba(anchor["x"], anchor["y"], COURTS[court])["zone"] == zone
     assert anchor["label"] == ZONES[zone]["name"] and anchor["points"] == ZONES[zone]["points"]
 
 

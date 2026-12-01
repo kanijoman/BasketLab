@@ -25,6 +25,7 @@ from .events import Event, parse_line
 from .jerseys import infer_numbers
 from .shots import ShotTracker
 from .state import LiveGame
+from .zones import court_of
 
 
 def _teams(doc: Dict[str, Any]) -> List[Tuple[str, str]]:
@@ -114,7 +115,7 @@ class LiveEngine:
             teams = _teams(doc)
             self._team_ids = [tid for tid, _ in teams]
             self._game = LiveGame(teams, _roster(doc), _numbers(doc))
-            self._shots = ShotTracker([tid for tid, _ in teams], _dorsals(doc))
+            self._shots = ShotTracker([tid for tid, _ in teams], _dorsals(doc), court_of(doc))
         for event in live:
             if event.num not in self._applied:
                 self._game.apply(event)

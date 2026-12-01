@@ -4,6 +4,7 @@ import { fromSource } from '@/datasource/resolve'
 import { localLastMatch } from '@/localdata/source'
 import type { LastGame, WeeklyData } from '@/lib/weeklyReport'
 import type { Row } from '@/lib/weeklyRows'
+import { courtOf } from '@/lib/courts'
 
 export interface WeeklyReportProgress {
   status: 'running' | 'done' | 'error'
@@ -27,6 +28,7 @@ async function readers(collection: string): Promise<WeeklyData> {
     players: async () => players as unknown as Row[],
     shots: (teamId, player) => getShotRaw(collection, { team_id: teamId, player, limit: SHOTS_LIMIT }),
     zones: (teamId, player) => getShotZones(collection, { team_id: teamId, player, compare: 'league' }),
+    court: courtOf(collection),
   }
 }
 

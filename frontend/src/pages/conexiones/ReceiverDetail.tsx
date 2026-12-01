@@ -3,6 +3,7 @@ import type { Passer, Receiver } from '@/api/assistConnections'
 import AssistZoneCourt from '@/components/AssistZoneCourt'
 import PasserSection from './PasserSection'
 import { pct } from './format'
+import type { Court } from '@/lib/courts'
 
 function Figure({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
@@ -18,9 +19,11 @@ interface Props {
   name: string
   receiver: Receiver | null
   passer: Passer | null
+  /** The lines of the source of the competition (#1223). */
+  court?: Court
 }
 
-export default function ReceiverDetail({ name, receiver, passer }: Props) {
+export default function ReceiverDetail({ name, receiver, passer, court }: Props) {
   const feeders = receiver?.from ?? []
   const biggest = Math.max(1, ...feeders.map(f => f.count))
   return (
@@ -50,13 +53,13 @@ export default function ReceiverDetail({ name, receiver, passer }: Props) {
           )}
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-ink">Desde dónde anota: con asistencia y sin ella</h3>
-            <AssistZoneCourt zones={receiver.zones} withoutZone={receiver.without_zone} />
+            <AssistZoneCourt zones={receiver.zones} withoutZone={receiver.without_zone} court={court} />
           </div>
         </>
       ) : (
         <p className="text-sm text-ink-muted">{name} no figura entre los anotadores de este equipo.</p>
       )}
-      {passer && <PasserSection key={passer.player_id} passer={passer} />}
+      {passer && <PasserSection key={passer.player_id} passer={passer} court={court} />}
     </section>
   )
 }

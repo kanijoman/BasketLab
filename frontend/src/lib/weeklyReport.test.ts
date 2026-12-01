@@ -116,6 +116,14 @@ describe('what is missing is left out, as the server did', () => {
     expect(Object.keys(files).length).toBeGreaterThan(20)
   })
 
+  it('draws the shot charts on the court of the source of the competition: the lane of the NCAA (#1223)', async () => {
+    const files = await weeklyReportFiles(input, data({ court: { keyHalfWidth: 1.83, threeRadius: 6.75, cornerX: 6.6 } }), render)
+    const charts = Object.entries(files).filter(([name]) => /_(Zonas|Mapa_Calor)\.png$/.test(name))
+    expect(charts.length).toBeGreaterThan(0)
+    const laneWidth = (svg: string) => Number(svg.match(/data-court-lane="true"[^>]*?width="([\d.]+)"/)?.[1])
+    charts.forEach(([, bytes]) => expect(laneWidth(text(bytes))).toBeCloseTo(109.8))
+  })
+
   it('has no tables at all for a competition with no teams, only the placeholders of the comparisons', async () => {
     const empty = await names({ teamStats: async () => ({ team_stats: [], opponent_stats: [] }), players: async () => [], shots: async () => [], lastMatch: async () => null, consistency: async () => ({}) })
     expect(empty.every(f => /^General\/0[234]_/.test(f))).toBe(true)

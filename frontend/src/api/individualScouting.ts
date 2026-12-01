@@ -6,6 +6,7 @@ import { loadWebImages, type TeamImages } from '@/webdata/client'
 import type { PlayerCharts } from '@/lib/scoutingDocx'
 import { hasLeftTeam, staffNotes } from '@/lib/playerAvailability'
 import { loadCompetition } from '@/localdata/source'
+import { courtOf } from '@/lib/courts'
 
 /** The images of the team, or `null` when the publication has none for this competition (an older season, FBCYL): the document is then made without them. */
 async function imagesOf(collection: string, teamId: string): Promise<TeamImages | null> {
@@ -55,8 +56,8 @@ async function chartsOf(collection: string, teamId: string, roster: PlayerStat[]
     const shots = shooting ? await lenient(() => getShotRaw(collection, { team_id: teamId, player: id, limit: SHOTS_LIMIT })) : undefined
     if (shots?.length) {
       const zones = (await lenient(() => getShotZones(collection, { team_id: teamId, player: id, compare: 'league' }))) ?? []
-      mine.heatmap = await lenient(() => svgToPng(courtSvg('heatmap', [], shots)))
-      mine.zones = await lenient(() => svgToPng(courtSvg('zones', zones, shots)))
+      mine.heatmap = await lenient(() => svgToPng(courtSvg('heatmap', [], shots, courtOf(collection))))
+      mine.zones = await lenient(() => svgToPng(courtSvg('zones', zones, shots, courtOf(collection))))
     }
     charts[id] = mine
     onProgress?.({ stage: 'charts', current: index + 1, total: roster.length })

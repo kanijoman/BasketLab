@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { PAPER } from '@design/paper'
 import FibaCourtSVG from '@/components/ui/FibaCourtSVG'
 import type { ChartTheme } from '@/lib/chartTheme'
+import type { Court } from '@/lib/courts'
 import type { ShotRawData, ShotZoneData } from '@/api/client'
 import { svgSize } from '@/lib/svgImage'
 
@@ -18,8 +19,8 @@ export function paperChartTheme(): ChartTheme {
 }
 
 /** The half court as a standalone SVG (with its namespace, to be an image): the zones of the player with their percentage and rating, or the heatmap of his shots. */
-export function courtSvg(mode: 'zones' | 'heatmap', zones: ShotZoneData[], shots: ShotRawData[]): string {
-  const markup = renderToStaticMarkup(<FibaCourtSVG theme={paperChartTheme()} vizMode={mode} zones={zones} rawShots={shots} />)
+export function courtSvg(mode: 'zones' | 'heatmap', zones: ShotZoneData[], shots: ShotRawData[], court?: Court): string {
+  const markup = renderToStaticMarkup(<FibaCourtSVG theme={paperChartTheme()} vizMode={mode} zones={zones} rawShots={shots} court={court} />)
   return markup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif"')
 }
 

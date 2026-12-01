@@ -8,6 +8,7 @@
 import { ScopedAccessError } from '@live-package/crypto'
 import type { ShotRawData, ShotZoneData, TeamFilters } from '@/api/client'
 import { tableSvg } from '@/lib/weeklyTables'
+import type { Court } from '@/lib/courts'
 import {
   ADV_HEADERS, BASIC_HEADERS, CONSISTENCY_HEADERS, LAST_MATCH_HEADERS, advancedRows, basicRows, comparativeAdvancedRows, comparativeBasicRows, consistencyRows, lastMatchRows, playerRows,
   type Comparative, type CVTable, type PlayerMode, type Row,
@@ -24,6 +25,8 @@ export interface WeeklyData {
   players(): Promise<Row[]>
   shots(teamId: string, player?: string): Promise<ShotRawData[]>
   zones(teamId: string, player?: string): Promise<ShotZoneData[]>
+  /** The lines of the source of the competition for the shot charts (#1223): FIBA's when not given. */
+  court?: Court
 }
 
 export interface WeeklyTeam { id: string; name: string }
@@ -32,11 +35,11 @@ export type Render = (svg: string) => Promise<Uint8Array>
 export type Progress = (step: number, total: number, message: string) => void
 
 /** The drawing of the shot charts: the web's court with the lines of its title over it (loaded when there are shots to draw, so the tables do not pay for React's renderer). */
-interface Charts { court(mode: 'heatmap' | 'zones', zones: ShotZoneData[], shots: ShotRawData[], title: string[]): string }
+interface Charts { court(mode: 'heatmap' | 'zones', zones: ShotZoneData[], shots: ShotRawData[], title: string[], court?: Court): string }
 
 async function loadCharts(): Promise<Charts> {
   const { courtSvg, titledSvg } = await import('@/lib/scoutingCharts')
-  return { court: (mode, zones, shots, title) => titledSvg(courtSvg(mode, zones, shots), title) }
+  return { court: (mode, zones, shots, title, court) => titledSvg(courtSvg(mode, zones, shots, court), title) }
 }
 
 const STEPS = 5
@@ -133,8 +136,8 @@ const score = (shots: ShotRawData[]) => {
 /** The heatmap and the zones of some shots in a folder, under the name of whose they are. */
 async function shotCharts(data: WeeklyData, charts: Charts, put: Put, folder: string, file: string, who: string, teamId: string, shots: ShotRawData[], player?: string): Promise<void> {
   const zones = await tolerant(() => data.zones(teamId, player), [])
-  await put(`${folder}/${file}_Mapa_Calor.png`, charts.court('heatmap', [], shots, [who, score(shots)]))
-  await put(`${folder}/${file}_Zonas.png`, charts.court('zones', zones, shots, [`${who} - Análisis por Zonas`, score(shots)]))
+  await put(`${folder}/${file}_Mapa_Calor.png`, charts.court('heatmap', [], shots, [who, score(shots)], data.court))
+  await put(`${folder}/${file}_Zonas.png`, charts.court('zones', zones, shots, [`${who} - Análisis por Zonas`, score(shots)], data.court))
 }
 
 async function teamShots(data: WeeklyData, put: Put, team: WeeklyTeam, players: Row[]): Promise<void> {
