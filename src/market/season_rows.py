@@ -82,9 +82,10 @@ def _candidates(mine: List[Mapping[str, Any]], external: List[Mapping[str, Any]]
 
 
 def _order(c: Mapping[str, Any], season: str, team: str) -> Tuple[int, int, int, int, str, str]:
-    """Closest season first (how far does not matter, an unknown season is the farthest); a tie goes to the same team, then the source of higher priority, then the later season."""
-    gap = _year(c["season"]) - _year(season) if c["season"] else None
-    return (10 ** 6 if gap is None else abs(gap), 0 if c["team"] == team else 1, source_rank(c["source"]), -(gap or 0), c["source"], str(c["team"]))
+    """The MOST RECENT season first, whatever the season of the row and the source (decision of 01/12/2026: it replaces the closest season of #996 and «FEB wins» of #979; an unknown season
+    is the last resort); a tie goes to the same team (of the row's season), then the source of higher priority."""
+    known = 0 if c["season"] else 1
+    return (known, -_year(c["season"]) if c["season"] else 0, 0 if (c["team"] == team and c["season"] == season) else 1, source_rank(c["source"]), c["source"], str(c["team"]))
 
 
 def _label(c: Mapping[str, Any]) -> str:
@@ -102,8 +103,8 @@ def _first(candidates: List[Dict[str, Any]], read: Any) -> Tuple[Any, Optional[D
 
 
 def _bio_of(row: Mapping[str, Any], mine: List[Mapping[str, Any]], season: str, external: List[Mapping[str, Any]], borrowed: bool = False) -> Dict[str, Any]:
-    """The bio of one row, FIELD BY FIELD (#910, #996): every source says it (FEB rosters of any season and team, linked external players) and the CLOSEST season wins (``_order``), because
-    height, position and nationality change with the years; ``bio_from`` says where a value came from when it is not the roster of the row. The date of birth does not change: a different one
+    """The bio of one row, FIELD BY FIELD (#910, #996): every source says it (FEB rosters of any season and team, linked external players) and the MOST RECENT season wins (``_order``,
+    decision of 01/12/2026), because height, position and nationality change with the years; ``bio_from`` says where a value came from when it is not the roster of the row. The date of birth does not change: a different one
     is in ``bio_conflict``. ``nationalities`` lists every different passport (closest first), ``nationality`` is the first. Formation and shirt number belong to the team and the season:
     they come from that roster, or from another team of the season, never from another season, and never from the FEB club of a ``borrowed`` bio (a FBCYL player linked to a FEB person)."""
     team = str(row["team_id"])

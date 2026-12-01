@@ -1,6 +1,7 @@
-"""The bio by the CLOSEST season (#996): height, position and nationality change with the years (a cadet grows, plays elsewhere, uses another passport), so for a row of a season the
-value comes from the nearest season whatever the source says it (FEB roster or a linked external player); how far it is does not matter unless something is closer. A tie goes to
-the same team, then to the source of higher priority, then to the later season. The date of birth never changes: a different one is flagged (``bio_conflict``), never averaged. All
+"""The bio by the MOST RECENT season (decision of 01/12/2026; it replaces the closest season of #996 and «FEB wins» of #979): height, position and nationality change with the years (a
+cadet grows, plays elsewhere, uses another passport), so every row of a person takes, field by field, the value of the latest season that says it, whatever the source (FEB roster or a
+linked external player) and whatever the season of the row: a height of a minibasket championship gives way to a later one. A tie (the same season) goes to the same team, then to the
+source of higher priority; a value with no season is the last resort. The date of birth never changes: a different one is flagged (``bio_conflict``), never averaged. All
 the different nationalities are reported (``nationalities``), ``nationality`` being the first. Built from the same rows ``attach_bio`` gets in production."""
 import random
 import sys
@@ -29,7 +30,7 @@ def _one(roster, external, season="2025"):
     return row
 
 
-class TestClosestSeason:
+class TestMostRecentSeason:
     def test_a_more_recent_external_value_beats_an_older_feb_one(self):
         row = _one([_roster("2023", height=170)], [_ext("2025", height="185")])
         assert row["height"] == 185 and row["bio_from"]["height"] == "fiba:2025"
@@ -38,17 +39,21 @@ class TestClosestSeason:
         row = _one([_roster("2025", team="11", height=181)], [_ext("2021", height="170")])
         assert row["height"] == 181 and row["bio_from"]["height"] == "2025:11"
 
+    def test_the_latest_season_wins_even_over_the_roster_of_the_season_and_team_of_an_older_row(self):
+        row = _one([_roster("2023", height=170), _roster("2025", team="11", height=180)], [], season="2023")
+        assert row["height"] == 180 and row["bio_from"]["height"] == "2025:11"
+
     def test_far_data_is_used_when_nothing_is_closer(self):
         row = _one([], [_ext("2015", height="170")], season="2025")
         assert row["height"] == 170 and row["bio_from"]["height"] == "fiba:2015"
 
-    def test_a_tie_goes_to_the_same_team_then_the_source_priority_then_the_later_season(self):
-        same_team = _one([_roster("2024", team="10", height=170), _roster("2026", team="11", height=190)], [])
+    def test_the_later_season_wins_and_a_tie_goes_to_the_same_team_then_the_source_priority(self):
+        later = _one([_roster("2024", team="10", height=170), _roster("2026", team="11", height=190)], [])
+        assert later["height"] == 190                                                       # the closest season used to keep 170 (same team, one season away each)
+        same_team = _one([_roster("2026", team="10", height=170), _roster("2026", team="11", height=190)], [])
         assert same_team["height"] == 170
         priority = _one([_roster("2024", team="11", height=170)], [_ext("2024", height="180")])
-        assert priority["height"] == 170                                                    # FEB before FIBA at the same distance
-        later = _one([], [_ext("2024", height="170"), _ext("2026", height="180")])
-        assert later["height"] == 180
+        assert priority["height"] == 170                                                    # FEB before FIBA in the same season
 
     def test_the_own_roster_of_the_season_and_team_still_wins_and_leaves_no_trace(self):
         row = _one([_roster("2025", height=178)], [_ext("2025", height="190")])
