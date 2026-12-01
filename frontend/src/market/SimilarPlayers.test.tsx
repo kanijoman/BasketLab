@@ -27,9 +27,10 @@ describe('the card of the players like him (#1010)', () => {
   })
 
   it('explains how it is worked out, and that the competition is the same one', () => {
-    show({ similar: [{ row: row(), similarity: 90, axes: 8 }], reason: null })
+    show({ similar: [{ row: row(), similarity: 90, axes: 7 }], reason: null })
     expect(screen.getByText(/Solo se comparan jugadores de la misma competición y temporada/)).toBeInTheDocument()
-    expect(screen.getByText(/100 menos la diferencia media/)).toBeInTheDocument()
+    expect(screen.getByText(/compara el rol/)).toBeInTheDocument()                     // #1161: the role of the live engine, not the percentiles of the radar
+    expect(screen.getByTitle('Parecido de rol en sus 7 dimensiones')).toBeInTheDocument()
   })
 
   it('says why there are none: few minutes (with the rule), no profile, or nobody close enough', () => {

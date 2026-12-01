@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loadCompetitionRows, loadTalentCompetitions, resetTalentData, setTalentBase } from './data'
+import { type TalentRole, loadCompetitionRows, loadTalentCompetitions, resetTalentData, setTalentBase } from './data'
 import { fitIn, SUBSTITUTE_SIMILARITY } from './fit'
 import { COVER_PCT, MIN_ROTATION, axisCoverage, squadOf, teamsOf } from './myTeam'
 import { toSearchRow, type SearchRow } from './search'
@@ -15,8 +15,13 @@ async function lf2(): Promise<SearchRow[]> {
 
 type Pct = NonNullable<SearchRow['pct']>
 const FLAT = { pts: 50, ast: 50, orb: 50, drb: 50, stl: 50, blk: 50, efg: 50, tov: 50 } as Pct
+/** The role that goes with a profile (#1161: whom he resembles is measured on the role, `role_distance`): each percentile as a z of its dimension, (percentile − 50) / 40. */
+const roleOf = (p: Pct): TalentRole => {
+  const z = (v: number | null) => ((v ?? 50) - 50) / 40
+  return { orb40: z(p.orb), drb40: z(p.drb), ast40: z(p.ast), blk40: z(p.blk), fg3a40: z(p.stl), fg2a40: z(p.efg), usage40: z(p.pts) }
+}
 const player = (base: SearchRow, id: string, pct: Partial<Pct>, over: Partial<SearchRow> = {}): SearchRow =>
-  ({ ...base, person_id: id, name: id, full_name: null, minutes: 1200, eligible: true, linked_to: null, pct: { ...FLAT, ...pct }, ...over })
+  ({ ...base, person_id: id, name: id, full_name: null, minutes: 1200, eligible: true, linked_to: null, pct: { ...FLAT, ...pct }, role: roleOf({ ...FLAT, ...pct }), ...over })
 /** A rotation of six players at 50 in everything: one scores, one assists, one defends, one shoots and cares for the ball; nobody rebounds (the hole). */
 const squad = (base: SearchRow): SearchRow[] => [
   player(base, 'feb:a', { pts: 90 }), player(base, 'feb:b', { ast: 80 }), player(base, 'feb:c', { stl: 78, blk: 76 }),

@@ -592,9 +592,9 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - El mapa va oculto a lectores de pantalla (`aria-hidden`): la tabla dice lo mismo en texto, como el radar y su lista.
 
 ### Talent: jugadores parecidos (`similar.ts`, `SimilarPlayers.tsx`, #1010)
-- **Jugadores parecidos (#1010)**: la ficha lista los cinco jugadores cuyos percentiles están más cerca de los de la fila elegida (`similar.ts`, `SimilarPlayers.tsx`; sin datos nuevos, en el navegador con el fichero de la competición que la ficha ya abre).
+- **Jugadores parecidos (#1010, medida de #1161)**: la ficha lista los cinco jugadores cuyo **rol** está más cerca del de la fila elegida (`similar.ts`, `SimilarPlayers.tsx`; sin datos nuevos, en el navegador con el fichero de la competición que la ficha ya abre).
 - Solo cuentan las filas de **su** competición y temporada (nunca se mezclan competiciones) con minutos suficientes, y el jugador también debe tenerlos (si no, la tarjeta lo dice con la regla)
-- la distancia es la raíz de la diferencia cuadrática media entre los percentiles de los ejes que **ambos** tienen (un eje sin dato se deja fuera, nunca un cero; hacen falta al menos 6 de 8), y el parecido es 100 menos esa diferencia (0-100, en puntos de percentil).
+- la distancia es `role_distance` del motor en directo (`live_core.profiles`): la euclídea entre los 7 z de rol que publica Talent (`role`: rebotes ofensivos y defensivos, asistencias, tapones, tiros de 3 y de 2 y uso, cada uno frente a su competición), la única medida validada (decisión del 01/12/2026; antes, la diferencia media de percentiles del radar); el parecido que se muestra es 100·e^(−d/2) (100 el mismo rol, 61 a una desviación típica, 37 a dos). «A quién sustituiría» (#883, `fit.ts`) usa la misma: sustituye si llega a 60 (≈ 1 z; en LF2 2025, la misma proporción de parejas que el 85 de la regla anterior)
 - No mira la posición, la altura ni la edad (decisión del 20/11/2026: la edad se ve junto a cada uno)
 - un jugador cuenta una vez (su mejor fila) y nunca él mismo ni su fila enlazada
 - empates por minutos, nombre, equipo e id (no depende del orden de las filas).

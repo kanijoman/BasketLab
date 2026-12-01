@@ -1,4 +1,4 @@
-// The players like him in the profile (#1010): the five whose percentiles are closest to his, in his own competition and season. `SimilarList` draws a result (and says why there is none);
+// The players like him in the profile (#1010): the five whose ROLE is closest to his (#1161: `role_distance` of the live engine), in his own competition and season. `SimilarList` draws a result (and says why there is none);
 // `SimilarPlayers` finds it: it opens the file of the competition of the row (the same key and cache as the search and the rest of the profile). The rules are in `similar.ts`.
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -31,7 +31,7 @@ export default function SimilarList({ result, targetId, loading }: { result: Sim
                   <Link to={`/jugador/${encodeURIComponent(s.row.person_id)}`} className="font-medium text-accent-text hover:underline">{name}</Link>
                   <p className="text-xs text-ink-muted">{s.row.team_name} · {s.row.age === null ? <span title="Sin dato" className="text-ink-faint">—</span> : `${s.row.age} años`}</p>
                 </div>
-                <span className="text-sm font-semibold tabular-nums text-ink" title={`Parecido en ${s.axes} de los 8 ejes`}>{Math.round(s.similarity)} %</span>
+                <span className="text-sm font-semibold tabular-nums text-ink" title={`Parecido de rol en sus ${s.axes} dimensiones`}>{Math.round(s.similarity)} %</span>
                 <Link to={`/comparar?j=${encodeURIComponent(`${targetId},${s.row.person_id}`)}`} aria-label={`Comparar con ${name}`} className="text-xs font-medium text-accent-text hover:underline">Comparar</Link>
               </li>
             )
@@ -39,7 +39,7 @@ export default function SimilarList({ result, targetId, loading }: { result: Sim
         </ul>
       )}
       <p className="mt-3 text-xs text-ink-muted">
-        Solo se comparan jugadores de la misma competición y temporada que han jugado lo suficiente. El parecido es 100 menos la diferencia media, en puntos de percentil, en los ejes del radar que ambos tienen; no mira la posición, la altura ni la edad (la edad se ve junto a cada uno).
+        Solo se comparan jugadores de la misma competición y temporada que han jugado lo suficiente. El parecido compara el rol, lo que cada uno hace frente a su liga (rebotes, asistencias, tapones, tiros de 2 y de 3 y uso del balón, la medida del motor en directo): 100 es el mismo rol, 61 a una desviación típica y 37 a dos. No mira la posición, la altura ni la edad (la edad se ve junto a cada uno).
       </p>
     </Card>
   )

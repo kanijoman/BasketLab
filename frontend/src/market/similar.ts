@@ -1,35 +1,33 @@
-// The players like him (epic #872, #1010): how close their percentiles on the eight axes of the radar are, as plain functions (no React, no network).
+// The players like him (epic #872, #1010): how close their ROLE is, as plain functions (no React, no network).
 //
-// Rules that were decided (20/11/2026):
-//  - only the rows of HIS competition and season are compared (`comp_key`): a percentile is the player's in his own competition, so mixing competitions would compare different things;
-//  - only players who played enough (`eligible`) are candidates, and the target must be one himself (the percentiles of who played little are indicative, they do not describe a profile);
-//  - the distance is the root of the mean square gap between the percentiles on the axes BOTH have: a missing axis is left out, never a zero, and at least `MIN_SHARED_AXES` of the eight must be in common;
-//  - the similarity is 100 minus that gap (in points of percentile), 0 to 100: 100 is the same profile, 90 is ten points apart on average;
+// Rules that were decided (20/11/2026, the measure on 01/12/2026, #1161):
+//  - only the rows of HIS competition and season are compared (`comp_key`): the role is standardised against his own competition, so mixing competitions would compare different things;
+//  - only players who played enough (`eligible`) are candidates, and the target must be one himself (the role of who played little is indicative, it does not describe a profile);
+//  - the distance is `role_distance` of the live engine (`live_core.profiles`): the euclidean distance between the seven z of role Talent publishes (`role`), what a player does standardised
+//    against his league, the one measure the engine validated (#1161: the percentiles of the radar were a second one);
+//  - the similarity shown is 100·e^(−d/2), 0 to 100: 100 is the same role, 61 one z apart, 37 two z apart; the order is the one of the distance;
 //  - the position, the height and the age are NOT part of it (the age is shown beside each one so the staff judges it); a player counts once (his best row) and never as himself;
 //  - the order does not depend on the order of the rows: ties go to more minutes, then name, team and id.
-import { RADAR_AXES } from './player'
+import type { TalentRole } from './data'
 import type { SearchRow } from './search'
 
-export const SIMILAR_LIMIT = 5
-export const MIN_SHARED_AXES = 6
+/** The dimensions of the role (`live_core.profiles.ROLE_DIMS`). */
+export const ROLE_DIMS = ['orb40', 'drb40', 'ast40', 'blk40', 'fg3a40', 'fg2a40', 'usage40'] as const
 
-export interface Similar { row: SearchRow; /** 0 to 100 */ similarity: number; /** the axes the two have in common */ axes: number }
+/** `live_core.profiles.role_distance`: the euclidean distance between two roles. */
+export const roleDistance = (a: TalentRole, b: TalentRole): number => Math.sqrt(ROLE_DIMS.reduce((sum, d) => sum + (a[d] - b[d]) ** 2, 0))
+
+/** The similarity shown for a distance of role: 100·e^(−d/2), to one decimal. */
+export const similarityOf = (distance: number): number => Math.round(100 * Math.exp(-distance / 2) * 10) / 10
+
+export const SIMILAR_LIMIT = 5
+
+export interface Similar { row: SearchRow; /** 0 to 100 */ similarity: number; /** the dimensions of role compared (all seven) */ axes: number }
 export interface SimilarResult { similar: Similar[]; reason: 'few-minutes' | 'no-profile' | null }
 
-/** The gap and the axes in common between two rows (null when they share fewer than `MIN_SHARED_AXES`). */
-function gap(a: SearchRow, b: SearchRow): { rms: number; axes: number } | null {
-  const diffs = RADAR_AXES.flatMap(({ key }) => {
-    const x = a.pct?.[key]
-    const y = b.pct?.[key]
-    return typeof x === 'number' && typeof y === 'number' ? [x - y] : []
-  })
-  return diffs.length >= MIN_SHARED_AXES ? { rms: Math.sqrt(diffs.reduce((s, d) => s + d * d, 0) / diffs.length), axes: diffs.length } : null
-}
-
-/** How alike two rows are, 0 to 100 (null when they share fewer than `MIN_SHARED_AXES` axes): the rule of the parallels of the profile, also used to find whom a player would replace (#883). */
+/** How alike two rows are, 0 to 100 (null when one of them has no role): the rule of the parallels of the profile, also used to find whom a player would replace (#883). */
 export function profileSimilarity(a: SearchRow, b: SearchRow): { similarity: number; axes: number } | null {
-  const g = gap(a, b)
-  return g ? { similarity: Math.round((100 - g.rms) * 10) / 10, axes: g.axes } : null
+  return a.role && b.role ? { similarity: similarityOf(roleDistance(a.role, b.role)), axes: ROLE_DIMS.length } : null
 }
 
 const order = (a: Similar, b: Similar) =>
@@ -37,7 +35,7 @@ const order = (a: Similar, b: Similar) =>
 
 /** The ``limit`` players of the competition of ``target`` that resemble him most, and why there are none when there are none. The rows are not changed. */
 export function similarPlayers(rows: SearchRow[], target: SearchRow, limit = SIMILAR_LIMIT): SimilarResult {
-  if (!target.pct) return { similar: [], reason: 'no-profile' }
+  if (!target.role) return { similar: [], reason: 'no-profile' }
   if (!target.eligible) return { similar: [], reason: 'few-minutes' }
   const best = new Map<string, Similar>()
   for (const row of rows) {
