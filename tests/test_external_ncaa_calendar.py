@@ -84,6 +84,13 @@ def schedule():
 ENTRY = {"gender": "M", "season_value": "2024", "ncaa": {"conference_id": "23"}}
 
 
+def _madrid(utc: str) -> str:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    return datetime.fromisoformat(utc.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Madrid")).strftime("%Y-%m-%dT%H:%M")
+
+
 def test_a_conference_has_its_league_games_and_not_those_of_its_tournament_nor_of_other_conferences(schedule):
     calendar = conference_calendar(schedule, ENTRY, "NCAA_D1_2025_SEC", {})
     assert sorted(m["code"] for m in calendar["matches"]) == ["401708437", "401729827"]
@@ -91,7 +98,9 @@ def test_a_conference_has_its_league_games_and_not_those_of_its_tournament_nor_o
     assert calendar["league"] == "ncaa" and calendar["games"] == 2 and calendar["ties_allowed"] is False
     first = next(m for m in calendar["matches"] if m["code"] == "401708437")
     assert first["match_id"] == "ncaa:401708437" and first["kind"] == "result" and first["home"]["id"].startswith("ncaa:") and len(first["score"]) == 2
-    assert first["round"] == 1 + (date(2025, 3, 8) - date(2024, *SEASON_FIRST_DAY)).days // 7 and first["start"].startswith("2025-03-08")
+    assert first["round"] == 1 + (date(2025, 3, 8) - date(2024, *SEASON_FIRST_DAY)).days // 7
+    raw = next(g for g in schedule["days"]["M"]["2025-03-08"]["games"] if g["game_id"] == "401708437")["date"]
+    assert first["start"] == _madrid(raw)                    # the calendars of the web are in Madrid time (ESPN gives UTC)
 
 
 def test_a_game_the_archive_has_takes_its_score_and_one_still_to_play_has_none(schedule):
@@ -101,7 +110,7 @@ def test_a_game_the_archive_has_takes_its_score_and_one_still_to_play_has_none(s
         team["score"] = None
     by_code = lambda archived: {m["code"]: m for m in conference_calendar(schedule, ENTRY, "NCAA_D1_2025_SEC", archived)["matches"]}["401708437"]  # noqa: E731
     pending = by_code({})
-    assert (pending["kind"], pending["score"]) == ("pending", None)
+    assert (pending["kind"], pending["score"]) == ("scheduled", None)          # what the calendars of FEB and FBCYL call a match to play
     archived = by_code({"ncaa:401708437": [70, 61]})
     assert (archived["kind"], archived["score"]) == ("result", [70, 61])
 
@@ -113,8 +122,7 @@ def test_no_game_of_the_conference_is_no_calendar(schedule):
 
 # --- the whole chain: refresh -> archive (schedule.json) -> publication (calendar/) ---------------------------------------------------------------------------------------------------------
 def test_the_refresh_keeps_the_league_games_and_each_conference_has_its_calendar_from_them(tmp_path):
-    """The publication does not put the calendars out yet: the web offers the preview and the simulation as soon as a competition has one, and they still count every game of the collection in
-    the standings (#1101, PR B switches them on with the pages)."""
+    """The publication puts out the calendar of each conference (#1101, PR B: with it the web offers the preview and the simulation of its standings)."""
     import json
     from datetime import datetime, timezone
 
@@ -148,7 +156,8 @@ def test_the_refresh_keeps_the_league_games_and_each_conference_has_its_calendar
         registry.SOURCES.update(saved)
     kept = json.loads((tmp_path / "archive-ext" / "ncaa" / "schedule.json").read_text(encoding="utf-8"))
     assert all(g["conference_game"] and not g["tournament"] for day in kept["days"]["M"].values() for g in day["games"])
-    assert not manifest.get("calendar")
+    [entry] = manifest["calendar"]
+    assert entry["league"] == "ncaa" and entry["games"] == len(next(iter(built.values()))["matches"])
     [calendar] = built.values()
     [match] = [m for m in calendar["matches"] if m["code"] == "401829197"]
     assert (match["kind"], match["score"]) == ("result", [65, 86])          # the score of the archive (home first)

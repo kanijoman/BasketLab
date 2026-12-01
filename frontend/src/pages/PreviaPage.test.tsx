@@ -18,7 +18,7 @@ import PreviaPage from './PreviaPage'
 // ITS calendar of matches to play, choose the match, and the analysis is made for that rival and that court.
 const f = lfChallenge()
 const calendar = lfChallengeCalendar()
-const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F' }
+const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F', ratings: null }
 const games = buildGames(f.team_rows, calendar)
 const ids = [...new Set(games.flatMap(g => [g.home, g.away]))]
 const nameOf = (id: string) => games.find(g => g.home === id)?.homeName ?? games.find(g => g.away === id)!.awayName

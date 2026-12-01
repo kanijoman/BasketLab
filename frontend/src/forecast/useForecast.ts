@@ -6,6 +6,7 @@ import { getForecastInputs } from '@/api/forecast'
 import type { Calendar } from '@/webdata/calendar'
 import { buildGames } from './gameLog'
 import { buildModel, type ForecastModel } from './pool'
+import { TeamRatings } from './teamRatings'
 
 export interface TeamOption { id: string; name: string }
 
@@ -25,7 +26,11 @@ export function useForecast(collection: string | undefined): Forecast {
     staleTime: 10 * 60_000,
     retry: false,
   })
-  const model = useMemo(() => (data ? buildModel(buildGames(data.competition.team_rows, data.calendar), data.gender) : null), [data])
+  const model = useMemo(() => {
+    if (!data) return null
+    const published = data.ratings ? TeamRatings.fromState(data.ratings.teams, data.ratings.home) : null       // the NCAA: the whole season of its source (#1101)
+    return buildModel(buildGames(data.competition.team_rows, data.calendar), data.gender, published)
+  }, [data])
   const teams = useMemo(() => {
     const names = new Map<string, string>()
     for (const g of model?.games ?? []) { names.set(g.home, g.homeName); names.set(g.away, g.awayName) }

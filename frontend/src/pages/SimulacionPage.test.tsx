@@ -21,7 +21,7 @@ import SimulacionPage from './SimulacionPage'
 // so the test computes the same numbers the page shows.
 const f = lfChallenge()
 const calendar = lfChallengeCalendar()
-const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F' }
+const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F', ratings: null }
 const model = buildModel(buildGames(f.team_rows, calendar), f.gender)
 const sim = simulateSeason(model, calendar)
 const byMean = [...sim.teams.keys()].sort((a, b) => sim.meanPosition[a] - sim.meanPosition[b])
@@ -59,6 +59,18 @@ describe('the table of the league', () => {
     await table()
     expect(screen.getByText(/No se modelan ascensos, descensos ni playoffs/)).toBeInTheDocument()
     expect(screen.getByText('Cómo se calcula')).toBeInTheDocument()
+  })
+
+  it('in a conference of the NCAA says it is the table of the conference: its league games, the strength of the whole season and the tie-breaks of the conference not modelled (#1101)', async () => {
+    const feb = renderPage()
+    await table()
+    expect(screen.queryByText(/clasificación de la conferencia/i)).toBeNull()           // outside the NCAA nothing is said of conferences
+    feb.unmount()
+    api.getForecastInputs.mockResolvedValue({ ...inputs, calendar: { ...calendar, league: 'ncaa' } })
+    renderPage()
+    const notice = await screen.findByText(/clasificación de la conferencia/i)
+    expect(notice.textContent).toMatch(/torneo de conferencia/i)
+    expect(notice.textContent).toMatch(/toda la temporada de la División I/i)
   })
 
   it('has a button to export it', async () => {

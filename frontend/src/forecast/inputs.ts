@@ -4,6 +4,7 @@ import { loadCompetition } from '@/localdata/source'
 import type { Competition } from '@/localdata/competition'
 import { loadWebCollectionInfos, WebDataUnavailable } from '@/webdata/client'
 import { loadWebCalendar, type Calendar } from '@/webdata/calendar'
+import { loadWebRatings, type SeasonRatings } from '@/webdata/ratings'
 
 export interface ForecastInputs {
   collection: string
@@ -11,6 +12,8 @@ export interface ForecastInputs {
   /** `null` when the competition has no calendar published: the preview still works from the rows, the simulation of the league does not. */
   calendar: Calendar | null
   gender?: 'F' | 'M'
+  /** The ratings of the whole season of its source when they are published (#1101: the NCAA); `null` for FEB and FBCYL, which learn them from their rows. */
+  ratings: SeasonRatings | null
 }
 
 async function orNothing<T>(read: () => Promise<T>): Promise<T | undefined> {
@@ -26,6 +29,6 @@ async function orNothing<T>(read: () => Promise<T>): Promise<T | undefined> {
 export async function localForecastInputs(collection: string): Promise<ForecastInputs | null> {
   const competition = await loadCompetition(collection)
   if (!competition) return null
-  const [calendar, infos] = await Promise.all([orNothing(() => loadWebCalendar(collection)), orNothing(loadWebCollectionInfos)])
-  return { collection, competition, calendar: calendar ?? null, gender: infos?.find(i => i.collection === collection)?.gender }
+  const [calendar, infos, ratings] = await Promise.all([orNothing(() => loadWebCalendar(collection)), orNothing(loadWebCollectionInfos), orNothing(() => loadWebRatings(collection))])
+  return { collection, competition, calendar: calendar ?? null, gender: infos?.find(i => i.collection === collection)?.gender, ratings: ratings ?? null }
 }

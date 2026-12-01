@@ -3,17 +3,23 @@
 
 They come from the scoreboards the refresh keeps (``NcaaSource.schedule``, ``archive-ext/ncaa/schedule.json``): a game of the conference (``conference_game``) that is not of its tournament (the
 standings count the league, no playoffs) and whose two teams play in it. A played one is a result with the score of the archive when it has the game (it is the one the rows have), else the one
-of ESPN; the rest are to play. The round is the week of the season (1 = the one of its first day). A game listed on two days (the scoreboard goes by the day of the east coast) is one.
+of ESPN; the rest are to play (``scheduled``, as FEB and FBCYL say). The kick-off is in Madrid time, as theirs. The round is the week of the season (1 = the one of its first day). A game listed on two days (the scoreboard goes by the day of the east coast) is one.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from src.local_data.export import FORMAT
 from src.market.canonical import source_id
 
 REGULAR_LAST_DAY = (3, 15)                     # the last league games are played in the first days of March; the tournaments after them are not asked
+_MADRID = ZoneInfo("Europe/Madrid")              # the calendars of the web say their kick-offs in Madrid time; ESPN gives UTC
+
+
+def _start(utc: str) -> str:
+    return datetime.fromisoformat(utc.replace("Z", "+00:00")).astimezone(_MADRID).strftime("%Y-%m-%dT%H:%M")
 
 
 def _side(team: Dict[str, Any]) -> Dict[str, Any]:
@@ -26,8 +32,8 @@ def _match(game: Dict[str, Any], first: date, archived: Dict[str, List[int]]) ->
     match_id = source_id("ncaa", game["game_id"])
     played = [home["score"], away["score"]] if game["finished"] and None not in (home["score"], away["score"]) else None
     score = archived.get(match_id) or played
-    return {"code": game["game_id"], "match_id": match_id, "round": 1 + (date.fromisoformat(game["date"][:10]) - first).days // 7, "kind": "result" if score else "pending",
-            "start": game["date"][:16], "home": _side(home), "away": _side(away), "score": score}
+    return {"code": game["game_id"], "match_id": match_id, "round": 1 + (date.fromisoformat(game["date"][:10]) - first).days // 7, "kind": "result" if score else "scheduled",
+            "start": _start(game["date"]), "home": _side(home), "away": _side(away), "score": score}
 
 
 def _league_game(game: Dict[str, Any], conference: Optional[str] = None) -> bool:

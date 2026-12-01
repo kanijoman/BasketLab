@@ -23,7 +23,8 @@ export interface CalendarMatch {
 export interface Calendar {
   format: number
   collection: string
-  league: 'feb' | 'fbcyl'
+  /** `ncaa`: the calendar of a conference, only its league games between members (#1101): its standings count only them. */
+  league: 'feb' | 'fbcyl' | 'ncaa'
   games: number
   /** FBCYL groups may end a game tied (a tie is half a win); in the FEB it is always `false`. */
   ties_allowed: boolean

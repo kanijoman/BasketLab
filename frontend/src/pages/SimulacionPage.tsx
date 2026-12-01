@@ -46,6 +46,12 @@ export default function SimulacionPage() {
         {over ? 'No quedan partidos por jugar: esta es la clasificación final.' : `Se juegan ${sim.n.toLocaleString('es-ES')} veces los ${sim.remaining.length} partidos que quedan.`}
       </p>
       <p className="text-sm text-ink-muted">No se modelan ascensos, descensos ni playoffs: las reglas cambian con la competición y la temporada. Dibuja tú las líneas de corte que te interesen.</p>
+      {calendar.league === 'ncaa' && (
+        <p className="text-sm text-ink-muted">
+          Es la clasificación de la conferencia: cuenta solo sus partidos de liga entre equipos de la conferencia (temporada regular, sin el torneo de conferencia). La fuerza de cada equipo
+          sale de toda la temporada de la División I, no solo de los partidos de la conferencia. Los desempates propios de cada conferencia no se modelan.
+        </p>
+      )}
       {!over && (
         <div className="card flex flex-wrap items-end gap-4 p-4">
           <Field label="Tu equipo">

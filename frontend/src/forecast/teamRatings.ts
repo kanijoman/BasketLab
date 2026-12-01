@@ -30,6 +30,18 @@ export class TeamRatings {
     return this.homeSum / this.homeN
   }
 
+  /** The ratings of a whole season of a source, published already computed (#1101: the NCAA, `ratings/` of web-data-ext): `[rating, variance]` of every team and what the home court was learnt from. */
+  static fromState(teams: Record<string, [number, number]>, home: { sum: number; n: number }): TeamRatings {
+    const ratings = new TeamRatings()
+    for (const [team, [mean, variance]] of Object.entries(teams)) {
+      ratings.mean.set(String(team), mean)
+      ratings.vari.set(String(team), variance)
+    }
+    ratings.homeSum = home.sum
+    ratings.homeN = home.n
+    return ratings
+  }
+
   /** One result: `margin` = points of the home team minus points of the away team. */
   update(home: string, away: string, margin: number): void {
     const h = String(home)

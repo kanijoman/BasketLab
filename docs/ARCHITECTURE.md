@@ -244,7 +244,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - `ncaa_catalogue` (las entradas pausadas por conferencia, temporada y sexo; `run_ncaa_catalogue.py`)
   - `ncaa_canonical` (el partido como documento FEB: asistencias del segundo participante de la canasta, pérdidas de equipo en el total y el mapa de tiros completo, #1062)
   - `ncaa_source` (qué partidos son de una conferencia —los del equipo local—, los días que lee y el presupuesto por lotes; `schedule`: el calendario de la temporada regular, #1101)
-  - `ncaa_calendar` (#1101): el calendario de una conferencia en el formato de `calendar_export` —sus partidos de liga entre dos de sus equipos (`conference_game` y no `tournament`: el torneo de marzo no cuenta), resultado con el marcador del archivo o de ESPN y pendientes; la jornada es la semana de la temporada—, a partir de `archive-ext/ncaa/schedule.json`, que el refresco mantiene (solo los partidos de liga). `publish.calendars` lo arma por conferencia, pero **aún no se publica**: la web ofrece Previa y Simulación en cuanto hay calendario y todavía cuenta en la clasificación todos los partidos de la colección (se enciende con esas páginas, PR B de #1101)
+  - `ncaa_calendar` (#1101): el calendario de una conferencia en el formato de `calendar_export` —sus partidos de liga entre dos de sus equipos (`conference_game` y no `tournament`: el torneo de marzo no cuenta), resultado con el marcador del archivo o de ESPN y pendientes; la jornada es la semana de la temporada—, a partir de `archive-ext/ncaa/schedule.json`, que el refresco mantiene (solo los partidos de liga). `publish.calendars` lo publica por conferencia (sección `calendar/`, `league: ncaa`, hora de Madrid, `scheduled` los pendientes): con él la web ofrece Previa y Simulación, que en un calendario `ncaa` cuentan en la clasificación solo sus partidos (`seasonSim.standingGames`) y leen los ratings de toda la temporada (`webdata/ratings`, `TeamRatings.fromState`)
 - ver OPERATIONS.
 
 #### ACB (`acb_*`, #886, D2)
@@ -334,9 +334,9 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 | Gráficos de tiro (`shots`) | sí | sí | sí | **no** (FIBA no trae coordenadas) |
 | Análisis pbp (`derived`) | sí | sí | sí (#1101; en mitades: «Por parte») | sí (#1101) |
 | Conexiones de asistencia (`assist_connections`) | sí | sí | sí (#1101) | sí (#1101) |
-| Previa y Simulación (`calendar`) | solo la temporada más reciente | sí | **no** | **no** |
+| Previa y Simulación (`calendar`) | solo la temporada más reciente | sí | sí (#1101: clasificación de la conferencia, ratings de toda la temporada) | **no** |
 
-- Lo que «no» se puede cerrar o no se decide en #1101 (el calendario; las asistencias y `derived` ya se publican)
+- Lo que «no» de FIBA se puede cerrar con su calendario (#1101; NCAA ya tiene asistencias, `derived` y calendario)
 - los tiros de FIBA y la baja y racha sin jugar (FEB) son por origen.
 - ACB y Euroliga no están en la matriz: no tienen nada publicado (en pausa en el catálogo; `web-data-ext` solo trae NCAA y FIBA) y la matriz se mide sobre manifiestos reales; entran al activarlas. Los huecos por campo (el +/- de todas las externas, RF y VAL de NCAA) no se declaran en el manifiesto: van en el propio dato, `null` en cada fila (DATA_FORMATS, #1132).
 

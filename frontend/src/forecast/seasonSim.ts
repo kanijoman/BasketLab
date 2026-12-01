@@ -59,15 +59,26 @@ export function pendingFixtures(games: GameResult[], calendar: Calendar): Fixtur
 export const pTop = (sim: SeasonSim, team: number, k: number): number => sim.positionCounts[team].slice(0, Math.max(0, k)).reduce((a, b) => a + b, 0) / sim.n
 export const pBottom = (sim: SeasonSim, team: number, k: number): number => (k <= 0 ? 0 : sim.positionCounts[team].slice(-k).reduce((a, b) => a + b, 0) / sim.n)
 
+/**
+ * The games the standings count: all those of the competition or, for the calendar of a conference of the NCAA (#1101: its rows have the games of its home teams against anybody, other
+ * conferences too), only its league games, the ones its calendar lists.
+ */
+export function standingGames(games: GameResult[], calendar: Calendar): GameResult[] {
+  if (calendar.league !== 'ncaa') return games
+  const league = new Set(calendar.matches.map(m => m.match_id))
+  return games.filter(g => league.has(g.id))
+}
+
 export function simulateSeason(model: ForecastModel, calendar: Calendar, { n = SIMULATIONS, seed = calendar.collection }: { n?: number; seed?: string } = {}): SeasonSim {
   const remaining = pendingFixtures(model.games, calendar)
+  const counted = standingGames(model.games, calendar)
   const names: Record<string, string> = {}
-  for (const g of model.games) { names[g.home] = g.homeName; names[g.away] = g.awayName }
+  for (const g of counted) { names[g.home] = g.homeName; names[g.away] = g.awayName }
   for (const f of remaining) { names[f.home] = f.homeName; names[f.away] = f.awayName }
   const teams = Object.keys(names).sort()
   const T = teams.length
   const base = newLeague(teams)
-  for (const g of model.games) addResult(base, base.index.get(g.home)!, base.index.get(g.away)!, g.margin, g.tied)
+  for (const g of counted) addResult(base, base.index.get(g.home)!, base.index.get(g.away)!, g.margin, g.tied)
 
   const { sigma } = wpParams(model.gender)
   const sd = teams.map(t => Math.sqrt(model.ratings.variance(t)))
@@ -106,7 +117,7 @@ export function simulateSeason(model: ForecastModel, calendar: Calendar, { n = S
   }
   const meanPosition = teams.map((_, t) => positionCounts[t].reduce((sum, c, i) => sum + c * (i + 1), 0) / n)
   return {
-    n, teams, names, table: standingsOf(model.games, teams), remaining, positionCounts, outcomes, positions, meanPosition,
+    n, teams, names, table: standingsOf(counted, teams), remaining, positionCounts, outcomes, positions, meanPosition,
     expectedWins: Array.from(winsSum, w => w / n), pFirst: positionCounts.map(c => c[0] / n),
   }
 }

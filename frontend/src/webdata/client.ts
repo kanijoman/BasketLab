@@ -94,7 +94,7 @@ async function sealedRows(collection: string): Promise<Sealed> {
 }
 
 /** The files a competition has besides its rows, one folder of the publication each. */
-export type SectionName = 'derived' | 'shots' | 'rotations' | 'matches' | 'possessions' | 'possession_csv' | 'lineups' | 'inout' | 'consistency' | 'rival_adjusted' | 'assist_connections' | 'calendar'
+export type SectionName = 'derived' | 'shots' | 'rotations' | 'matches' | 'possessions' | 'possession_csv' | 'lineups' | 'inout' | 'consistency' | 'rival_adjusted' | 'assist_connections' | 'calendar' | 'ratings'
 
 /** A sealed file a competition has besides its rows (`derived/`, `shots/`, `rotations/`), with the manifest it came from. */
 async function sealedSection(section: SectionName, collection: string, missing: string): Promise<Sealed> {
