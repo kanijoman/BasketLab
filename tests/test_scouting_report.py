@@ -79,12 +79,6 @@ def test_what_happens_after_its_timeouts():
     assert "tiempo muerto" in text.lower() and "3,5" in text and "2,0" in text
 
 
-def test_a_zone_it_defends_badly_with_enough_shots():
-    bad = {"restricted_area": {"a": 70, "m": 50, "pts": 100}, "center_three": {"a": 50, "m": 14, "pts": 42}}
-    r = build_scouting_report(collected(zones={**collected()["zones"], "conceded": bad}))
-    assert any(k["area"] == "defensa" and "Área Restringida" in k["text"] for k in r["keys"])
-
-
 def test_zones_rows_with_the_rating_against_the_league():
     rows = build_scouting_report(collected())["zones"]
     assert [z["zone"] for z in rows] == ["restricted_area", "center_three"]         # most shots first
@@ -192,3 +186,26 @@ def test_the_bench_rows_have_no_conceded_figure():
 def test_without_origin_data_there_are_no_rows():
     assert build_scouting_report(collected())["origin"] == []
     assert build_scouting_report(collected(origin=None))["origin"] == []
+
+
+# #1158 (decision of 26/11/2026): the zones of the scouting are rated as in Analytics, by QUARTILES among the teams of the league (``zone_rating.rate_zone``), not by 8 points over the league.
+def _league_teams(conceded_ra):
+    """The zone tables of the teams of the league: what each one makes (``own``) and what its defence lets (``conceded``) from the restricted area."""
+    return {"own": {t: {"restricted_area": {"a": 100, "m": 54}} for t in ("T1", "T2", "T3", "T4")},
+            "conceded": {t: {"restricted_area": {"a": 100, "m": m}} for t, m in conceded_ra.items()}}
+
+
+def test_a_zone_that_concedes_8_points_over_the_league_is_no_weakness_when_every_team_concedes_as_much():
+    bad = {"restricted_area": {"a": 70, "m": 45, "pts": 90}, "center_three": {"a": 50, "m": 14, "pts": 42}}          # 64 %, 10 points over the 54 % of the league
+    zones = {**collected()["zones"], "conceded": bad, "teams": _league_teams({"T1": 64, "T2": 66, "T3": 65, "T4": 67})}
+    r = build_scouting_report(collected(zones=zones))
+    assert not any(k["area"] == "defensa" for k in r["keys"])
+    assert r["zones"][0]["conceded_rating"] in ("average", "below")
+
+
+def test_the_team_that_concedes_the_most_of_its_league_from_a_zone_has_its_weakness_by_quartiles():
+    bad = {"restricted_area": {"a": 70, "m": 50, "pts": 100}, "center_three": {"a": 50, "m": 14, "pts": 42}}          # 71 %
+    zones = {**collected()["zones"], "conceded": bad, "teams": _league_teams({"T1": 71, "T2": 50, "T3": 52, "T4": 55})}
+    r = build_scouting_report(collected(zones=zones))
+    assert any(k["area"] == "defensa" and "Área Restringida" in k["text"] for k in r["keys"])
+    assert r["zones"][0]["conceded_rating"] == "above"

@@ -68,7 +68,7 @@ function weightedQuantile(pairs: [number, number][], q: number): number | null {
 }
 
 /** `entities` are the `[fgm, fga]` of every team (or player) of the competition in the zone. */
-function rateZone(fgm: number, fga: number, entities: [number, number][]): Rating {
+export function rateZone(fgm: number, fga: number, entities: [number, number][]): Rating {
   const low = fga < MIN_FGA
   const shooters = entities.filter(([, att]) => att > 0)
   const totalAtt = shooters.reduce((sum, [, att]) => sum + att, 0)

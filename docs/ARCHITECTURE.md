@@ -587,7 +587,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - en el móvil los enlaces se parten en dos líneas en vez de un desplazamiento lateral.
 
 ### Talent: mapa de zonas de la ficha (`zoneChart`, `FibaCourtSVG`, #1010)
-- **Mapa de zonas de la ficha (#1010)**: encima de la tabla «Tiros por zona», la **cancha de Analytics** (`FibaCourtSVG`) con una burbuja por zona con tiros (`zoneChart` en `market/zones.ts` convierte las líneas al formato de esa cancha): el color dice cómo está frente a la liga —por encima desde +8 puntos, por debajo desde −8, entre medias «en el promedio» (los 8 puntos de los informes de scouting, `zone_excess_pp`)— y una zona sin cifra de liga queda sin valorar, nunca inventada
+- **Mapa de zonas de la ficha (#1010)**: encima de la tabla «Tiros por zona», la **cancha de Analytics** (`FibaCourtSVG`) con una burbuja por zona con tiros (`zoneChart` en `market/zones.ts` convierte las líneas al formato de esa cancha): el color dice su **cuartil entre las jugadoras de la competición** (#1158, como Analytics valora a los equipos: `localdata/shots.rateZone`; por encima del tercer cuartil, por debajo del primero, entre medias «en el promedio») y una zona sin cifra de liga queda sin valorar, nunca inventada; las etiquetas son las del motor (`lib/engineZones.json`)
 - con menos de 10 intentos la burbuja va punteada (muestra pequeña: un jugador tiene muchos menos tiros por zona que un equipo, así que los 30 de los informes de equipo dejarían todas punteadas).
 - El mapa va oculto a lectores de pantalla (`aria-hidden`): la tabla dice lo mismo en texto, como el radar y su lista.
 

@@ -112,7 +112,7 @@ describe('the profile page', () => {
     open('feb:10101')
     const section = (await screen.findByRole('heading', { name: /Zonas de tiro/ })).closest('section')!
     const table = await within(section).findByRole('table', { name: /Tiros por zona/ })
-    expect(within(table).getByRole('rowheader', { name: 'Área restringida' })).toBeInTheDocument()
+    expect(within(table).getByRole('rowheader', { name: 'Área Restringida' })).toBeInTheDocument()
     expect(within(table).getAllByRole('row')).toHaveLength(1 + 10 + 1)                    // header, ten zones and the total
     expect(within(table).getByRole('columnheader', { name: /% liga/ })).toBeInTheDocument()
     expect(within(section).getByRole('region', { name: /Tabla de zonas de tiro/ })).toHaveAttribute('tabindex', '0')
