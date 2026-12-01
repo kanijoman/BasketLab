@@ -33,9 +33,10 @@ ROWS, REPORTS, SCOUTING, DERIVED, IMAGES = "rows/", "reports/", "scouting/", "de
 # The files of a competition besides its rows (#676, #684, #685): the manifest key and the folder of each (sealed for the competition, named after their hash)
 SECTIONS = {"derived": DERIVED, "shots": "shots/", "rotations": "rotations/", "matches": "matches/",
             "possessions": "possessions/", "possession_csv": "possession_csv/", "lineups": "lineups/", "inout": "inout/", "consistency": "consistency/", "rival_adjusted": "rival_adjusted/",
-            "assist_connections": "assist_connections/", "calendar": "calendar/"}
-# What is not part of the build cache: the derived figures are its fingerprint, and the calendar (#842) changes without a new game, so it is read on every publication
-UNCACHED = {"derived", "calendar"}
+            "assist_connections": "assist_connections/", "calendar": "calendar/", "ratings": "ratings/"}
+# What is not part of the build cache: the derived figures are its fingerprint, the calendar (#842) changes without a new game, so it is read on every publication, and the ratings of a whole
+# season of a source (#1101) depend on the games of other competitions: both come computed by the caller (``given``)
+UNCACHED = {"derived", "calendar", "ratings"}
 CACHED = [s for s in SECTIONS if s not in UNCACHED]
 HANDLER = "src.database"   # the exporters are handed the database handler and call its methods without importing it: its code is a dependency of every section that uses it
 # The module that computes each section (#783): the version of the code of a section is the hash of what that module imports, so the cache recomputes only the sections whose code changed.
@@ -204,6 +205,7 @@ class _Context:
     members: Dict[str, List[str]]
     categories: Dict[str, Dict[str, Any]]
     precomputed: Dict[Any, Optional[Dict[str, Any]]]
+    given: Dict[str, Dict[str, Dict[str, Any]]]
 
 
 def _publish_calendar(ctx: _Context, name: str) -> Optional[Dict[str, Any]]:
@@ -241,6 +243,10 @@ def _publish_competition(ctx: _Context, name: str):
     calendar = _publish_calendar(ctx, name)
     if calendar:
         entries["calendar"] = calendar
+    for section, payloads in ctx.given.items():                        # computed by the caller: the ratings of a whole season of a source (#1101)
+        entry = _seal_section(section, payloads.get(name), name, ctx.out_dir, ctx.sealer, ctx.kept_sections[section].get(name))
+        if entry:
+            entries[section] = entry
     started = time.time()
     report_index = _publish_report_index(ctx.handler, name, ctx.out_dir, ctx.sealer, ctx.old_reports, name in ctx.scouted, ctx.scouting_service,
                                          ctx.image_source if name in ctx.imaged else None)
@@ -263,11 +269,12 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                      scouting_service: Optional[Callable[[Any], Any]] = None, on_section: Optional[Callable[[str, str, float, bool], None]] = None,
                      image_source: Optional[Source] = None, calendar_source: Optional[CalendarSource] = None,
                      fbcyl_groups: Optional[Dict[str, str]] = None, genders: Optional[Dict[str, str]] = None, categories: Optional[Dict[str, Dict[str, Any]]] = None, members: Optional[Dict[str, List[str]]] = None,
-                     sections_runner: Optional[parallel_sections.Runner] = None, sources: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+                     sections_runner: Optional[parallel_sections.Runner] = None, sources: Optional[List[Dict[str, Any]]] = None,
+                     given: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None) -> Dict[str, Any]:
     """Write the artifacts of ``collections`` and the manifest (returned). With ``keep_others`` the competitions of the previous publication that are
     not in ``collections`` stay as they were (a partial refresh); otherwise the directory mirrors ``collections``. ``scouting`` lists the
     collections whose teams also get their full scouting by scope (``scouting_export``; ``scouting_service`` builds the service, for tests). A competition that has not
-    changed since the previous publication (``build_cache``) reuses its sealed files; ``image_source`` (the FEB, or a fake) makes the competitions of the newest season publish the crest and the photos of their teams (#717); ``on_section(competition, section, seconds, reused)`` says what each one cost (#700); ``calendar_source`` (the federations, or a fake) makes the competitions of the newest season publish their calendar (#842; ``fbcyl_groups`` maps a FBCYL competition to its ESB group), always read again; ``genders`` (``competition_gender.competition_genders``) puts the ``F``/``M`` of each competition in its rows entry (#843); ``sections_runner`` (``parallel_sections.in_processes``) computes first, in parallel, the sections whose code changed (#945); ``sources`` (the publication of the external sources, #884) puts the freshness of each in the manifest."""
+    changed since the previous publication (``build_cache``) reuses its sealed files; ``image_source`` (the FEB, or a fake) makes the competitions of the newest season publish the crest and the photos of their teams (#717); ``on_section(competition, section, seconds, reused)`` says what each one cost (#700); ``calendar_source`` (the federations, or a fake) makes the competitions of the newest season publish their calendar (#842; ``fbcyl_groups`` maps a FBCYL competition to its ESB group), always read again; ``genders`` (``competition_gender.competition_genders``) puts the ``F``/``M`` of each competition in its rows entry (#843); ``sections_runner`` (``parallel_sections.in_processes``) computes first, in parallel, the sections whose code changed (#945); ``sources`` (the publication of the external sources, #884) puts the freshness of each in the manifest; ``given`` (``{section: {competition: payload}}``) are sections the caller computed (the ratings of a whole season of a source, #1101)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = list(collections)
@@ -282,7 +289,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                    on_section=on_section, scouted=set(scouting or []), scouting_service=scouting_service, image_source=image_source,
                    imaged=current_season_collections(names) if image_source is not None else set(),
                    calendar_source=calendar_source, calendar_names=calendar_collections(names, fbcyl_groups or {}) if calendar_source is not None else set(), groups=fbcyl_groups or {}, genders=genders or {}, categories=categories or {}, members=members or {},
-                   precomputed={})
+                   precomputed={}, given=given or {})
     if sections_runner is not None:
         tasks = parallel_sections.changed_code(names, CACHED, ctx.versions, memory["competitions"] if trusted else {})
         ctx.precomputed = parallel_sections.precompute(tasks, sections_runner, lambda task, payload: _seal_section(task[1], payload, task[0], out_dir, sealer, ctx.kept_sections[task[1]].get(task[0])), on_section)

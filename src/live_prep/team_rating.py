@@ -47,6 +47,10 @@ class TeamRatings:
     def home_advantage(self) -> float:
         return self._home_sum / self._home_n
 
+    def home_state(self) -> Dict[str, float]:
+        """What the home court was learnt from: the sum of the margins (with its prior) and how many (``web-data-ext`` publishes it with the ratings of a source, #1101)."""
+        return {"sum": self._home_sum, "n": self._home_n}
+
     def update(self, home: str, away: str, margin: float) -> None:
         """One result: ``margin`` = points of the home team minus points of the away team."""
         home, away = str(home), str(away)

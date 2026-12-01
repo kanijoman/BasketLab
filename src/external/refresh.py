@@ -19,6 +19,7 @@ from src.pbp.game_derived import DERIVED_VERSION, attach_derived
 from src.services.competition_catalogue import external_collections
 
 STATUS = "status.json"
+SCHEDULE = "schedule.json"                    # the calendar a source keeps (NCAA, #1101): one element per line, so the daily changes are small for git
 DEFAULT_WINDOW_DAYS = 3                       # the sources correct games after the fact: the last days are asked again on every run
 _STAMP = "%Y-%m-%dT%H:%M:%SZ"
 _REASONS = 5                                  # how many rejected games the status lists (the count is complete)
@@ -109,6 +110,19 @@ def _merge(collection: Any, docs: Iterable[Dict[str, Any]], gender: str, rejecte
     return {"new": new, "updated": updated}
 
 
+def _save_schedule(source: Any, folder: Path, collections: Dict[str, Dict[str, Any]]) -> None:
+    """A source with a calendar (``schedule``, NCAA) refreshes the one it keeps, for the newest season of its competitions and their sexes."""
+    plan = getattr(source, "schedule", None)
+    if plan is None or not collections:
+        return
+    season = max(int(e["season_value"]) for e in collections.values())
+    sexes = sorted({e["gender"] for e in collections.values() if int(e["season_value"]) == season})
+    path = folder / SCHEDULE
+    previous = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(plan(previous, season, sexes), ensure_ascii=False, sort_keys=True, indent=0) + "\n", encoding="utf-8")
+
+
 def _pending(source: str, why: str) -> Dict[str, Any]:
     return {"source": source, "state": "pending", "ok": None, "reason": why}
 
@@ -160,6 +174,7 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
             counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) else since, known), entry["gender"], rejected)
             totals = {k: totals[k] + counts[k] + (rejudged if k == "updated" else 0) for k in totals}
         getattr(SOURCES[source], "finish", lambda: None)()           # the end of the run: a source may fail it for what it saw in all the entries (NCAA, #1086)
+        _save_schedule(SOURCES[source], folder, collections)          # after the games: the calendar spends what is left of the budget
         _dump(db, folder, source, collections, catalogue)
     except Exception as error:  # noqa: BLE001 - whatever the source does wrong stays in its own status
         status["error"] = f"{type(error).__name__}: {error}"[:300]

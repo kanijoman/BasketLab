@@ -243,7 +243,8 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - `ncaa_client` (educado, con presupuesto; envía un `Mozilla/5.0` normal porque ESPN rechaza el que nombra un bot)
   - `ncaa_catalogue` (las entradas pausadas por conferencia, temporada y sexo; `run_ncaa_catalogue.py`)
   - `ncaa_canonical` (el partido como documento FEB: asistencias del segundo participante de la canasta, pérdidas de equipo en el total y el mapa de tiros completo, #1062)
-  - `ncaa_source` (qué partidos son de una conferencia —los del equipo local—, los días que lee y el presupuesto por lotes)
+  - `ncaa_source` (qué partidos son de una conferencia —los del equipo local—, los días que lee y el presupuesto por lotes; `schedule`: el calendario de la temporada regular, #1101)
+  - `ncaa_calendar` (#1101): el calendario de una conferencia en el formato de `calendar_export` —sus partidos de liga entre dos de sus equipos (`conference_game` y no `tournament`: el torneo de marzo no cuenta), resultado con el marcador del archivo o de ESPN y pendientes; la jornada es la semana de la temporada—, a partir de `archive-ext/ncaa/schedule.json`, que el refresco mantiene (solo los partidos de liga). `publish.calendars` lo arma por conferencia, pero **aún no se publica**: la web ofrece Previa y Simulación en cuanto hay calendario y todavía cuenta en la clasificación todos los partidos de la colección (se enciende con esas páginas, PR B de #1101)
 - ver OPERATIONS.
 
 #### ACB (`acb_*`, #886, D2)
@@ -268,6 +269,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 #### Publicación `web-data-ext` (`publish_external`, `run_web_data_ext.py`)
 - **`publish` (`publish_external`)**: la publicación `web-data-ext` —restaura el archivo de cada fuente en la base de la ejecución, **deja fuera los partidos no fiables** (siguen en el archivo marcados; nunca entran en filas, tasas ni percentiles) y publica con `publish_web_data` solo las competiciones externas del catálogo, con la `league` de cada una y la **frescura de cada fuente** en el campo `sources` del manifiesto (`SourceFreshness`: estado de la última ejecución, `last_ok`, partidos, no fiables y publicados)—
 - punto de entrada `run_web_data_ext.py`.
+- **Ratings de toda la temporada (`source_ratings`, #1101)**: cada competición de la NCAA publica la sección `ratings/` (sellada como las demás, fuera de la caché: depende de los partidos de las otras conferencias) con el rating de Kalman (`live_prep.team_rating`) de **todos** los partidos de División I de su sexo y temporada en el orden en que se jugaron (fecha de la cabecera y `_id`, como `forecast/gameLog`; un partido en dos colecciones cuenta una vez; contra un equipo que no es de División I no cuenta, no tiene filas): `teams` (`id → [rating, varianza]`), `home` (`sum`, `n`: de dónde sale la ventaja de campo) y `games`. `publish_external.season_ratings` agrupa por fuente, temporada y sexo (`SEASON_RATINGS` = NCAA) y lo pasa a `publish_web_data(given=...)`, que sella secciones calculadas por quien llama.
 - Workflows propios `archive-ext-refresh.yml` y `web-data-ext.yml` (rama `web-data-ext`), sin relación con los de FEB.
 
 #### FIBA: `fiba_page` (#887, D3a)

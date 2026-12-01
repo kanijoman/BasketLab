@@ -65,7 +65,8 @@ def _conference_of(groups: Any) -> Optional[str]:
 
 
 def parse_scoreboard(data: Any) -> List[Dict[str, Any]]:
-    """The games of a day: ``{game_id, date, finished, neutral, teams: [{id, name, home, score, conference_id}]}`` (``conference_id`` is ``None`` for a team that is not Division I)."""
+    """The games of a day: ``{game_id, date, finished, neutral, conference_game, tournament, teams: [{id, name, home, score, conference_id}]}`` (``conference_id`` is ``None`` for a team that is not
+    Division I; ``conference_game`` is ESPN's ``conferenceCompetition`` and ``tournament`` a game of a tournament, ``TRNMNT``, as the conference tournaments of March, #1101: an answer without the type is a league game)."""
     events = data.get("events") if isinstance(data, dict) else None
     if not isinstance(events, list):
         raise NcaaPageError("the answer has no 'events' list")
@@ -75,7 +76,8 @@ def parse_scoreboard(data: Any) -> List[Dict[str, Any]]:
             competition = event["competitions"][0]
             teams = [{"id": str(c["team"]["id"]), "name": str(c["team"].get("displayName") or ""), "home": c["homeAway"] == "home", "score": int(c["score"]) if c.get("score") not in (None, "") else None,
                       "conference_id": str(c["team"]["conferenceId"]) if c["team"].get("conferenceId") else None} for c in competition["competitors"]]
-            games.append({"game_id": str(event["id"]), "date": str(event["date"]), "finished": event["status"]["type"]["name"] == "STATUS_FINAL", "neutral": bool(competition.get("neutralSite")), "teams": teams})
+            games.append({"game_id": str(event["id"]), "date": str(event["date"]), "finished": event["status"]["type"]["name"] == "STATUS_FINAL", "neutral": bool(competition.get("neutralSite")),
+                          "conference_game": bool(competition.get("conferenceCompetition")), "tournament": (competition.get("type") or {}).get("abbreviation") == "TRNMNT", "teams": teams})
         except (KeyError, IndexError, TypeError, ValueError) as error:
             raise NcaaPageError(f"an event of the scoreboard is not in the expected format ({type(error).__name__}: {error})") from error
     return games
