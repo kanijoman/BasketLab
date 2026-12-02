@@ -13,7 +13,7 @@ export const MIN_GAMES = 5
 /** Below this many scenarios there is nothing to compare with. */
 export const MIN_POOL = 30
 
-export type Reason = { kind: 'few-games'; team: string; name: string; games: number } | { kind: 'small-pool'; size: number }
+export type Reason = { kind: 'few-games'; team: string; name: string; games: number } | { kind: 'few-games-league'; teams: number; of: number } | { kind: 'small-pool'; size: number }
 
 export interface Confidence { level: 'baja' | 'normal'; reasons: Reason[] }
 
@@ -51,6 +51,15 @@ function confidenceOf(model: ForecastModel, own: string, rival: string): Confide
   const reasons: Reason[] = [own, rival]
     .map((team): Reason => ({ kind: 'few-games', team, name: nameOf(model, team), games: playedGamesOf(model.games, team).length }))
     .filter(r => r.kind === 'few-games' && r.games < MIN_GAMES)
+  if (model.pool.length < MIN_POOL) reasons.push({ kind: 'small-pool', size: model.pool.length })
+  return { level: reasons.length ? 'baja' : 'normal', reasons }
+}
+
+/** How far to trust the simulation of a league (#1171): the thresholds of the preview over every team (how many are still little known) and over the games to compare with. */
+export function leagueConfidence(model: ForecastModel, teams: string[]): Confidence {
+  const reasons: Reason[] = []
+  const few = teams.filter(team => playedGamesOf(model.games, team).length < MIN_GAMES).length
+  if (few > 0) reasons.push({ kind: 'few-games-league', teams: few, of: teams.length })
   if (model.pool.length < MIN_POOL) reasons.push({ kind: 'small-pool', size: model.pool.length })
   return { level: reasons.length ? 'baja' : 'normal', reasons }
 }

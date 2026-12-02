@@ -3,7 +3,7 @@
 import type { BucketId, Highlight } from './scenarios'
 import type { FactorKey } from './factors'
 import type { Band, BandInfo, Lever } from './levers'
-import type { Reason } from './preview'
+import { MIN_GAMES, type Reason } from './preview'
 import type { PointsSplit, ProjectionResult, SeasonRecord } from './projection/project'
 import { toInput } from './projection/query'
 import { variableOf, type Condition, type Side, type VariableId } from './projection/variables'
@@ -169,6 +169,7 @@ export const leverEvidence = (l: Lever): string =>
 export const highlightText = (h: Highlight): string => `${POSSESSIVE[h.side][h.factor]} ${FACTOR_NAMES[h.factor]}: ${pct(h.value)} (esperado ${pct(h.expected)})`
 
 export function confidenceText(reason: Reason): string {
+  if (reason.kind === 'few-games-league') return `${reason.teams} de ${reason.of} ${reason.teams === 1 ? 'equipos ha jugado' : 'equipos han jugado'} menos de ${MIN_GAMES} partidos.`
   if (reason.kind === 'small-pool') return `Hay pocos partidos de la competición para comparar (${reason.size}).`
   if (reason.games === 0) return `${reason.name} aún no ha jugado ningún partido.`
   return `${reason.name} solo ha jugado ${reason.games} ${reason.games === 1 ? 'partido' : 'partidos'}.`

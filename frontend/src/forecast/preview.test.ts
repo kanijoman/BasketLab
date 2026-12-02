@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildGames } from './gameLog'
 import { buildModel } from './pool'
-import { buildPreview, MIN_GAMES, MIN_POOL } from './preview'
+import { buildPreview, leagueConfidence, MIN_GAMES, MIN_POOL } from './preview'
 import { fbcyl, lfChallenge, lfChallengeCalendar, primera } from '@/test/forecastFixtures'
 
 // The preview of a match, composed on real competitions: the headline (always), and, when there are enough games to compare with, the scenarios, the objectives and the matchup.
@@ -106,5 +106,41 @@ describe('the awkward previews', () => {
     const games = buildGames(f.team_rows)
     const p = buildPreview(buildModel(games, f.gender), games[0].home, games[0].away, 'own')
     expect(p.headline.sigma).toBe(14)
+  })
+})
+
+// #1171: the simulation says how far to trust it, as the preview does: the same thresholds, over the teams of the league.
+describe('the confidence of the simulation of a league', () => {
+  const f = lfChallenge()
+  const all = buildGames(f.team_rows, lfChallengeCalendar())
+  const teams = [...new Set(all.flatMap(g => [g.home, g.away]))]
+
+  it('is normal when every team has played enough, and says nothing', () => {
+    const complete = primera()
+    const done = buildGames(complete.team_rows)
+    const ids = [...new Set(done.flatMap(g => [g.home, g.away]))]
+    expect(leagueConfidence(buildModel(done, complete.gender), ids)).toEqual({ level: 'normal', reasons: [] })
+  })
+
+  it('is low early in the season and says how many teams are still too little known (not one line per team)', () => {
+    const early = all.slice(0, 20)
+    const model = buildModel(early, f.gender)
+    const few = teams.filter(t => early.filter(g => g.home === t || g.away === t).length < MIN_GAMES)
+    expect(few.length).toBeGreaterThan(0)
+    expect(leagueConfidence(model, teams)).toEqual({ level: 'baja', reasons: [{ kind: 'few-games-league', teams: few.length, of: teams.length }, { kind: 'small-pool', size: model.pool.length }].filter(r => r.kind !== 'small-pool' || model.pool.length < MIN_POOL) })
+  })
+
+  it('judges the teams of the league by the same threshold as a preview: one game short is low, the minimum is normal', () => {
+    const [a, b] = teams
+    const upTo = (n: number) => all.filter(g => g.home === a || g.away === a).slice(0, n)
+    const model = (n: number) => buildModel(upTo(n), f.gender)
+    const lowFor = (n: number) => leagueConfidence(model(n), [a]).reasons.some(r => r.kind === 'few-games-league')
+    expect(b).toBeDefined()
+    expect(lowFor(MIN_GAMES - 1)).toBe(true)
+    expect(lowFor(MIN_GAMES)).toBe(false)
+  })
+
+  it('a team with no game at all counts as little known', () => {
+    expect(leagueConfidence(buildModel(all.slice(0, 20), f.gender), [...teams, 'nobody']).reasons).toContainEqual(expect.objectContaining({ kind: 'few-games-league' }))
   })
 })

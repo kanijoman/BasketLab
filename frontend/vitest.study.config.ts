@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       '@design': path.resolve(__dirname, '../design'),
+      '@config': path.resolve(__dirname, '../config'),
       '@live-package': path.resolve(__dirname, '../apps/live-android/src/package'),
     },
   },

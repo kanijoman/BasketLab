@@ -210,3 +210,10 @@ describe('the rest of the words', () => {
     expect(confidenceText({ kind: 'small-pool', size: 12 })).toBe('Hay pocos partidos de la competición para comparar (12).')
   })
 })
+
+describe('the confidence of the simulation of a league (#1171)', () => {
+  it('says how many teams are little known, in the singular and in the plural', () => {
+    expect(confidenceText({ kind: 'few-games-league', teams: 1, of: 16 })).toBe('1 de 16 equipos ha jugado menos de 5 partidos.')
+    expect(confidenceText({ kind: 'few-games-league', teams: 9, of: 16 })).toBe('9 de 16 equipos han jugado menos de 5 partidos.')
+  })
+})
