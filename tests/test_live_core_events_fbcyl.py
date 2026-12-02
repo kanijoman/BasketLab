@@ -70,12 +70,37 @@ def test_team_actions_and_period_markers():
     assert (end.kind, end.team_id) == ("period_end", None)
 
 
-def test_a_move_without_clock_keeps_its_place_in_the_list_and_a_bad_clock_is_dropped():
-    bare = parse_move({"move": "Canasta de 2", "idTeam": 1}, 3)
+def _sample_moves():
+    return json.loads(_SAMPLE.read_text("utf-8"))["moves"]
 
-    assert (bare.period, bare.remaining, bare.num) == (1, 0, 4)
-    assert parse_move({"move": "Canasta de 2", "idTeam": 1, "period": "x"}, 0) is None
-    assert len(parse_moves([_move("Canasta de 2"), {"move": "x"}])) == 2
+
+def _without_clock(moves, index):
+    """The REAL moves of the sample game with the clock of one of them taken away (the sample has none without it: this is the closest thing to a feed that loses it)."""
+    moves = [dict(m) for m in moves]
+    moves[index] = {k: v for k, v in moves[index].items() if k not in ("min", "sec")}
+    return moves
+
+
+def test_a_move_without_clock_keeps_its_place_in_the_list_and_a_bad_clock_is_dropped():
+    """The list is in game order, so a move with no clock is where the one before it was (#1185: it used to get 0:00, the END of its period, and jumped over everything that followed in it)."""
+    moves = _sample_moves()
+    at = 100                                                                  # in the middle of period 2
+    events = parse_moves(_without_clock(moves, at))
+    before, bare, after = events[at - 1], events[at], events[at + 1]
+
+    assert (bare.period, bare.remaining, bare.elapsed, bare.num) == (before.period, before.remaining, before.elapsed, at + 1)
+    assert before.elapsed <= bare.elapsed <= after.elapsed
+    assert [e.num for e in sorted(events, key=lambda e: (e.elapsed, e.num))] == [e.num for e in parse_moves(moves)]        # the same order as the game with its clock
+    assert parse_move({**moves[0], "period": "x"}, 0) is None
+    assert len(parse_moves([moves[0], {"move": "x"}])) == 2
+
+
+def test_a_move_without_clock_at_the_start_of_the_game_is_at_its_start_and_a_zero_clock_is_a_clock():
+    moves = _sample_moves()
+    first = parse_moves(_without_clock(moves, 0))[0]
+    assert (first.period, first.remaining, first.elapsed) == (1, 600, 0)
+    end = next(e for e, m in zip(parse_moves(moves), moves) if m["move"].lower().startswith("fin de") and m["period"] == 1)
+    assert (end.remaining, end.elapsed) == (0, 600)               # 0:00 is a clock: the end of the period, not a missing one
 
 
 def test_tracker_on_the_sample_game_adds_up_to_its_score():

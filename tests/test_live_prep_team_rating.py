@@ -80,3 +80,41 @@ def test_the_variance_of_a_team_is_public_a_new_team_has_the_prior_one_and_a_res
     gain = P0 / (P0 + P0 + NOISE)
     assert ratings.variance("A") == pytest.approx(P0 * (1 - gain) + Q_GAME) and ratings.variance("B") == pytest.approx(P0 * (1 - gain) + Q_GAME)
     assert ratings.variance("A") < P0 and ratings.variance("C") == P0
+
+
+# --- metamorphic (#1183) --------------------------------------------------------------------------------------------------------------
+
+from hypothesis import given, settings, strategies as st  # noqa: E402
+
+TEAMS = ["A", "B", "C", "D", "E"]
+GAMES = st.lists(st.tuples(st.sampled_from(TEAMS), st.sampled_from(TEAMS), st.integers(-40, 40)).filter(lambda g: g[0] != g[1]), min_size=1, max_size=30)
+
+
+def _flat_court(games):
+    """The ratings after ``games`` with a home court that is not learnt and is worth 0: only the teams and the margins count."""
+    ratings = TeamRatings()
+    ratings.home_advantage = lambda: 0.0                       # the learnt court moves with the sign of the margins: it is what breaks the symmetry, so it is fixed
+    for home, away, margin in games:
+        ratings.update(home, away, margin)
+    return ratings
+
+
+@settings(max_examples=200, deadline=None)
+@given(GAMES)
+def test_swapping_home_and_away_with_the_margin_negated_gives_the_same_ratings(games):
+    """The same result told from the other team's side (it was the away team and lost by what the home team won) is the same result: with no home court, the same rating and the same doubt."""
+    mirrored = [(away, home, -margin) for home, away, margin in games]
+    one, other = _flat_court(games), _flat_court(mirrored)
+    for team in TEAMS:
+        assert other.rating(team) == pytest.approx(one.rating(team), abs=1e-9)
+        assert other.variance(team) == pytest.approx(one.variance(team), abs=1e-9)
+
+
+@settings(max_examples=200, deadline=None)
+@given(GAMES)
+def test_negating_every_margin_negates_every_rating(games):
+    """Reverse every result (the winner lost): every rating changes sign and the doubt does not move (the update is odd in the margin and the variance does not read it)."""
+    one, other = _flat_court(games), _flat_court([(home, away, -margin) for home, away, margin in games])
+    for team in TEAMS:
+        assert other.rating(team) == pytest.approx(-one.rating(team), abs=1e-9)
+        assert other.variance(team) == pytest.approx(one.variance(team), abs=1e-9)

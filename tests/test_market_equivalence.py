@@ -134,6 +134,29 @@ class TestTheRealRows:
         assert len(moves) > 150
         assert all(m.from_node != m.to_node and m.to_season - m.from_season == 1 and m.from_node.split("|")[0] == m.to_node.split("|")[0] for m in moves)
 
+    def test_a_real_transfer_inside_a_competition_counts_once_with_the_row_of_more_minutes_whatever_the_order(self):
+        """#1185: 146 persons of the sample have two rows in a competition and season (a transfer: the team is part of the row). The observation of each is ONE, his row of more minutes among those that
+        played enough; the minutes of the other team are not added (a limit known and pinned here: the weight of the season in a blend is that of his main team), and the order of the rows does not matter."""
+        by_key = {}
+        for r in ROWS:
+            by_key.setdefault((person_of(r), r["comp"]), []).append(r)
+        transfers = {k: v for k, v in by_key.items() if len(v) > 1}
+        assert len(transfers) > 100
+        shuffled = list(ROWS)
+        random.Random(1185).shuffle(shuffled)
+        again = {(o.person, o.node, o.season): o for o in observations(shuffled, COMPETITIONS)}
+        once = {(o.person, o.node, o.season): o for o in REAL_OBSERVATIONS}
+        assert again == once
+        checked = 0
+        for (person, comp), rows in transfers.items():
+            entry = COMPETITIONS[comp]
+            key = (person, node_of(entry), int(entry["season"]))
+            usable = [r for r in rows if r.get("eligible") and r["minutes"] is not None]
+            if key in once and usable:
+                assert once[key].minutes == max(int(r["minutes"] or 0) for r in usable)
+                checked += 1
+        assert checked > 50
+
     def test_the_neighbouring_levels_the_sample_was_taken_for_have_movements_in_both_directions(self, obs):
         counts = edge_counts(movements(obs), node_levels(COMPETITIONS))
         for a, b in (("F|feb|L.F.-2", "F|feb|LF CHALLENGE"), ("M|feb|SEGUNDA FEB", "M|feb|PRIMERA FEB"), ("M|feb|SEGUNDA FEB", "M|feb|TERCERA FEB")):

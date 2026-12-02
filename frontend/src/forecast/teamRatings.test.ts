@@ -7,9 +7,9 @@ import vectors from '../../../tests/local_vectors/forecast.json'
 type Step = { home: string; away: string; margin: number; home_advantage: number; after: Record<string, { mean: number; var: number }> }
 type Gap = { own: string; rival: string; pace: number; gap100: number }
 
-it('has the constants of the Python module', () => {
-  const c = vectors.constants.team_ratings
-  expect({ P0, Q_GAME, NOISE, HOME_PRIOR, HOME_WEIGHT, DEFAULT_PACE }).toEqual({ P0: c.P0, Q_GAME: c.Q_GAME, NOISE: c.NOISE, HOME_PRIOR: c.HOME_PRIOR, HOME_WEIGHT: c.HOME_WEIGHT, DEFAULT_PACE: c.DEFAULT_PACE })
+// the constants of the Python module, one table (#1186): a constant that moves in one language and not in the other is named by the row that fails
+it.each(Object.entries({ P0, Q_GAME, NOISE, HOME_PRIOR, HOME_WEIGHT, DEFAULT_PACE }))('has the %s of the Python module', (name, value) => {
+  expect(value).toBe((vectors.constants.team_ratings as Record<string, number>)[name])
 })
 
 describe.each(vectors.competitions.map(c => [c.league, c] as const))('%s: the ratings after every result are the ones of Python', (_league, competition) => {
@@ -65,5 +65,45 @@ describe('the ratings of a whole season, published', () => {
     const same = new TeamRatings()
     same.update('a', 'b', 0)
     expect(TeamRatings.fromState({ a: [same.rating('a'), same.variance('a')], b: [same.rating('b'), same.variance('b')] }, { sum: HOME_PRIOR * HOME_WEIGHT, n: HOME_WEIGHT + 1 }).rating('a')).toBe(same.rating('a'))
+  })
+})
+
+// Metamorphic (#1183): the same result told from the other team's side is the same result. With a home court that is not learnt (it moves with the sign of the margins, which would break the symmetry) the
+// ratings after a sequence are the same with home and away swapped and the margin negated, and negated when every margin is.
+describe('the rating does not depend on the side the result is told from', () => {
+  const TEAMS = ['A', 'B', 'C', 'D', 'E']
+  /** A fixed pseudo-random sequence of results (a linear congruential generator: the same games in every run). */
+  const games = (n: number, seed: number): [string, string, number][] => {
+    let x = seed
+    const next = (m: number) => { x = (x * 1103515245 + 12345) % 2147483648; return x % m }
+    return Array.from({ length: n }, () => {
+      const home = next(5)
+      const away = (home + 1 + next(4)) % 5
+      return [TEAMS[home], TEAMS[away], next(81) - 40]
+    })
+  }
+  const play = (results: [string, string, number][]) => {
+    const ratings = new TeamRatings()
+    ratings.homeAdvantage = () => 0
+    for (const [home, away, margin] of results) ratings.update(home, away, margin)
+    return ratings
+  }
+
+  it.each([1, 7, 99])('swapping home and away with the margin negated gives the same ratings and doubts (sequence %i)', seed => {
+    const results = games(30, seed)
+    const one = play(results), other = play(results.map(([h, a, m]) => [a, h, -m]))
+    for (const t of TEAMS) {
+      expect(other.rating(t)).toBeCloseTo(one.rating(t), 9)
+      expect(other.variance(t)).toBeCloseTo(one.variance(t), 9)
+    }
+  })
+
+  it.each([1, 7, 99])('negating every margin negates every rating and leaves the doubts (sequence %i)', seed => {
+    const results = games(30, seed)
+    const one = play(results), other = play(results.map(([h, a, m]) => [h, a, -m]))
+    for (const t of TEAMS) {
+      expect(other.rating(t)).toBeCloseTo(-one.rating(t), 9)
+      expect(other.variance(t)).toBeCloseTo(one.variance(t), 9)
+    }
   })
 })

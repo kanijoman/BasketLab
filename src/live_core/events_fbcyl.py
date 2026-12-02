@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
-from .clock import period_length, period_start
+from .clock import FEB_SCHEME, Scheme, period_length, period_start
 from .events import Event
 
 _SHOT = re.compile(r"^(canasta|intento fallado) de ([123])$")
@@ -67,23 +67,39 @@ def _classify(text: str) -> Dict[str, Any]:
     return {"kind": "other"}
 
 
-def parse_move(move: Dict[str, Any], index: int) -> Optional[Event]:
+def _has_clock(move: Dict[str, Any]) -> bool:
+    return move.get("min") is not None or move.get("sec") is not None
+
+
+def parse_move(move: Dict[str, Any], index: int, scheme: Scheme = FEB_SCHEME, after: Optional[Event] = None) -> Optional[Event]:
     """One FBCYL move -> ``Event`` (None if its period or clock is not a number). ``index`` is its position in the game.
 
-    A move without clock is placed at 0:00 of period 1: the order of the list is then the order of the events."""
+    The list is in game order, so a move without clock (``min`` and ``sec`` missing) is where ``after`` (the event before it) was, or at the start of the game when it is the first; 0:00 is a clock, the
+    end of the period (#1185: a move without clock used to get it, so it jumped over everything that followed in its period)."""
     try:
-        period = int(move.get("period") or 1)
-        remaining = int(move.get("min") or 0) * 60 + int(move.get("sec") or 0)
+        period = int(move.get("period") or (after.period if after else 1))
+        if _has_clock(move):
+            remaining = int(move.get("min") or 0) * 60 + int(move.get("sec") or 0)
+        elif after is not None and after.period == period:
+            remaining = after.remaining
+        else:
+            remaining = period_length(period, scheme)          # the first move of the game or of a period: its start
     except (TypeError, ValueError):
         return None
     team = move.get("idTeam")
     actor = move.get("actorId")
     return Event(
         num=index + 1, period=period, remaining=remaining,
-        elapsed=period_start(period) + period_length(period) - remaining, team_id=str(team) if team else None,
+        elapsed=period_start(period, scheme) + period_length(period, scheme) - remaining, team_id=str(team) if team else None,
         player_id=str(actor) if actor else None, name=move.get("actorName"), text=str(move.get("move") or ""),
         **_classify(str(move.get("move") or "")))
 
 
-def parse_moves(moves: List[Dict[str, Any]]) -> List[Event]:
-    return [e for e in (parse_move(m, i) for i, m in enumerate(moves)) if e is not None]
+def parse_moves(moves: List[Dict[str, Any]], scheme: Scheme = FEB_SCHEME) -> List[Event]:
+    """The events of a game's moves; ``scheme`` is the regulation the game plays (``scheme_of``: minibasket has periods of 6 minutes, not 10), which the remaining time of each move is told against."""
+    events: List[Event] = []
+    for i, move in enumerate(moves):
+        event = parse_move(move, i, scheme, events[-1] if events else None)
+        if event is not None:
+            events.append(event)
+    return events

@@ -162,6 +162,18 @@
     {
       "issues": [],
       "what": "a 0-0 by points format, FBCYL with the remaining clock (#370), ids that change between seasons"
+    },
+    {
+      "issues": [
+        "#1185"
+      ],
+      "what": "a REAL minibasket game of FBCYL (periods of 6 minutes in stats.periodDurationList): tests/test_fbcyl_minibasket.py uses fbcyl_game_ok with its clock shortened until one appears"
+    },
+    {
+      "issues": [
+        "#1185"
+      ],
+      "what": "a real game of a team that has a player transferred in mid-season inside one competition, with both of his rows (tests/test_market_equivalence.py uses the 146 real transfers of the movers sample)"
     }
   ]
 }
