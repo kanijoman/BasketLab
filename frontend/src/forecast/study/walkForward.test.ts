@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildGames, type GameResult } from '../gameLog'
-import { walkForwardHeadline, walkForwardPreviews, walkForwardSeason } from './walkForward'
+import { dayBlocks, walkForwardHeadline, walkForwardPreviews, walkForwardSeason } from './walkForward'
 import { primera } from '@/test/forecastFixtures'
 
 // The walk-forward evaluation (#851) on a REAL season (Primera FEB 2025-26: 271 games, 17 teams; the first 150 here so it is quick): every forecast is made with the games BEFORE the one it is judged
@@ -114,5 +114,65 @@ describe('the simulation of the league, cut after cut', () => {
   it('does better than keeping today\'s order on average over the cuts', () => {
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
     expect(mean(rows.map(r => r.rps))).toBeLessThan(mean(rows.map(r => r.rpsBaseline)))
+  })
+})
+
+// #1170: the forecasts of a same day are made with the games of that day NOT yet played (a round is played at the same time: the game of the afternoon does not know the one of the morning).
+describe('the headline blocked by day', () => {
+  const day = (g: GameResult) => (g.played === null ? null : Math.floor(g.played / 86_400_000))
+  const sequential = walkForwardHeadline(games, 'M')
+  const blocked = walkForwardHeadline(games, 'M', { blockByDay: true })
+  const days = new Map<number, number[]>()
+  games.forEach((g, i) => { const d = day(g); if (d !== null) days.set(d, [...(days.get(d) ?? []), i]) })
+  const busy = [...days.values()].find(ix => ix.length >= 2 && ix[0] > 20)!
+
+  it('has the same rows as the sequential one when no two games share a day, and is the same function without the option', () => {
+    expect(walkForwardHeadline(games, 'M', { blockByDay: false })).toEqual(sequential)
+    expect(blocked).toHaveLength(sequential.length)
+    expect(blocked.map(r => r.y)).toEqual(sequential.map(r => r.y))
+  })
+
+  it('forecasts every game of a day with the games before that day and nothing else', () => {
+    expect(busy).toBeDefined()
+    for (const i of busy) {
+      const before = games.slice(0, busy[0])
+      const alone = walkForwardHeadline([...before, games[i]], 'M').slice(-1)[0]
+      expect(blocked[i].p).toBe(alone.p)
+    }
+  })
+
+  it('is the sequential one in a round where every team plays once: a game only moves the rating of its own two teams, so nobody knows what the others did that day', () => {
+    expect(busy).toBeDefined()
+    expect(blocked.map(r => r.p)).toEqual(sequential.map(r => r.p))
+  })
+
+  it('is NOT when a team plays twice in a day: its second game does not know the first, and nothing before the day is turned round (no leak)', () => {
+    const [i, j] = games.flatMap((g, k) => games.slice(k + 1).findIndex(h => h.home === g.home || h.away === g.home || h.home === g.away || h.away === g.away) === 0 && k > 40 ? [[k, k + 1]] : [])[0]
+    const sameDay = games.map((g, k) => (k === j ? { ...g, played: games[i].played } : g))
+    const [plain, split] = [walkForwardHeadline(sameDay, 'M'), walkForwardHeadline(sameDay, 'M', { blockByDay: true })]
+    expect(split[j].p).not.toBe(plain[j].p)
+    const start = dayBlocks(sameDay).find(b => b.includes(j))![0]
+    expect(split[j].p).toBe(walkForwardHeadline([...sameDay.slice(0, start), sameDay[j]], 'M').slice(-1)[0].p)
+    const turned = sameDay.map((g, k) => (k === i ? { ...g, margin: -g.margin, homePoints: g.awayPoints, awayPoints: g.homePoints } : g))
+    expect(walkForwardHeadline(turned, 'M', { blockByDay: true })[j].p).toBe(split[j].p)
+  })
+
+  it('still knows nothing of a game that cannot be dated: it goes alone', () => {
+    const undated = games.map((g, i) => (i > 100 ? { ...g, played: null } : g))
+    expect(walkForwardHeadline(undated, 'M', { blockByDay: true }).slice(101)).toEqual(walkForwardHeadline(undated, 'M').slice(101))
+  })
+})
+
+describe('the previews blocked by day (#1170)', () => {
+  it('make the model of a day with the games before that day: the pool of scenarios does not hold the games played at the same time', () => {
+    const [from, every] = [60, 30]
+    const plain = walkForwardPreviews(games, 'M', { from, every })
+    const blocked = walkForwardPreviews(games, 'M', { from, every, blockByDay: true })
+    expect(blocked.samples.map(x => x.k)).toEqual(plain.samples.map(x => x.k))
+    const k = blocked.samples[0].k
+    const start = dayBlocks(games).find(b => b.includes(k))![0]
+    const alone = walkForwardPreviews([...games.slice(0, start), games[k]], 'M', { from: start, every: 1 })
+    expect(blocked.samples[0]).toEqual({ ...alone.samples[0], k })
+    if (start !== k) expect(blocked.samples[0]).not.toEqual(plain.samples[0])
   })
 })

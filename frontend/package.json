@@ -19,6 +19,7 @@
     "e2e:talent:ci": "playwright test -c playwright.talent.config.ts",
     "study:forecast": "vitest run --config vitest.study.config.ts backtest",
     "study:projection": "vitest run --config vitest.study.config.ts projection",
+    "study:headline": "vitest run --config vitest.study.config.ts headline",
     "brand": "node scripts/make-brand.mjs"
   },
   "dependencies": {

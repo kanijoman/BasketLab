@@ -47,21 +47,45 @@ export interface HeadlineRow {
   baseline: number
 }
 
-/** The headline of every game with the ratings and paces of the games before it. */
-export function walkForwardHeadline(games: GameResult[], gender?: string): HeadlineRow[] {
+const DAY = 86_400_000
+
+/** The games that were played at the same time as game `k`: those of the same UTC day (a round is played at once; a game that cannot be dated is alone). */
+export const dayBlocks = (games: GameResult[]): number[][] => {
+  const blocks: number[][] = []
+  games.forEach((g, i) => {
+    const last = blocks[blocks.length - 1]
+    if (last && g.played !== null && games[last[0]].played !== null && Math.floor(g.played / DAY) === Math.floor(games[last[0]].played! / DAY)) last.push(i)
+    else blocks.push([i])
+  })
+  return blocks
+}
+
+/** The headline of every game with the ratings and paces of the games before it. With `blockByDay` the games of a day are forecast with what was known BEFORE that day: a game is not told what another one
+ *  played at the same time did (#1170). In a round where every team plays once this changes nothing (a game only moves the rating of its own two teams); it does when a team plays twice in a day. */
+export function walkForwardHeadline(games: GameResult[], gender?: string, { blockByDay = false }: { blockByDay?: boolean } = {}): HeadlineRow[] {
   const ratings = new TeamRatings()
   const paces = new PaceBook()
   const played = new Map<string, number>()
   let homeWins = 0
-  return games.map((g, k): HeadlineRow => {
-    const h = headline({ ratings, own: g.home, rival: g.away, court: 'own', pace: paces.pace(g.home, g.away), gender })
-    const row = { k, played: Math.min(played.get(g.home) ?? 0, played.get(g.away) ?? 0), p: h.p, y: outcome(g), baseline: (homeWins + 1) / (k + 2) }
+  const rows: HeadlineRow[] = []
+  for (const block of blockByDay ? dayBlocks(games) : games.map((_, i) => [i])) {
+    const [wins, known] = [homeWins, block[0]]                       // what was known when the block began: the games before it
+    for (const k of block) {
+      const g = games[k]
+      const h = headline({ ratings, own: g.home, rival: g.away, court: 'own', pace: paces.pace(g.home, g.away), gender })
+      rows.push({ k, played: Math.min(played.get(g.home) ?? 0, played.get(g.away) ?? 0), p: h.p, y: outcome(g), baseline: (wins + 1) / (known + 2) })
+      if (!blockByDay) learn(g)
+    }
+    if (blockByDay) block.forEach(k => learn(games[k]))
+  }
+  return rows
+
+  function learn(g: GameResult): void {
     ratings.update(g.home, g.away, g.margin)
     paces.add(g)
     for (const team of [g.home, g.away]) played.set(team, (played.get(team) ?? 0) + 1)
     homeWins += g.margin > 0 ? 1 : 0
-    return row
-  })
+  }
 }
 
 export interface LeverRecord {
@@ -108,12 +132,14 @@ function leverRecords(k: number, g: GameResult, own: string, levers: Lever[], he
 }
 
 /** The preview of the games from `from` on, every `every` games, each with the model of the games before it, judged against the game. */
-export function walkForwardPreviews(games: GameResult[], gender: string | undefined, { from = 40, every = 4 }: { from?: number; every?: number } = {}): PreviewStudy {
+export function walkForwardPreviews(games: GameResult[], gender: string | undefined, { from = 40, every = 4, blockByDay = false }: { from?: number; every?: number; blockByDay?: boolean } = {}): PreviewStudy {
   const study: PreviewStudy = { samples: [], skipped: 0, anchoredFailures: 0, buckets: { n: 0, brier: 0, brierBaseline: 0, logScore: 0, logScoreBaseline: 0 }, levers: [] }
+  const blocks = blockByDay ? dayBlocks(games) : []
   for (let k = from; k < games.length; k += every) {
     const g = games[k]
-    const model = buildModel(games.slice(0, k), gender)
-    const shares = bucketShares(games.slice(0, k))
+    const known = blockByDay ? (blocks.find(b => b.includes(k)) ?? [k])[0] : k                    // with `blockByDay` a game does not know the ones played the same day
+    const model = buildModel(games.slice(0, known), gender)
+    const shares = bucketShares(games.slice(0, known))
     for (const [own, rival, court, margin] of [[g.home, g.away, 'own', g.margin], [g.away, g.home, 'rival', -g.margin]] as const) {
       const preview = buildPreview(model, own, rival, court)
       if (!preview.detail) { if (court === 'own') study.skipped++; continue }
