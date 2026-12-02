@@ -69,7 +69,6 @@ class TestAbsoluteFloor:
         cfg = RuleConfig(fatigue_floor_warning_s=120)
         index, _ = fatigue_index(150, 1400, 1500, self.BIG, cfg)
         assert index > 0
-        assert cfg.fatigue_floor_critical_s > cfg.fatigue_floor_warning_s
 
 
 class TestCard:

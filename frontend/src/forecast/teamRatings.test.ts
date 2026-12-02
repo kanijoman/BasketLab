@@ -7,9 +7,9 @@ import vectors from '../../../tests/local_vectors/forecast.json'
 type Step = { home: string; away: string; margin: number; home_advantage: number; after: Record<string, { mean: number; var: number }> }
 type Gap = { own: string; rival: string; pace: number; gap100: number }
 
-it('has the constants of the Python module', () => {
-  const c = vectors.constants.team_ratings
-  expect({ P0, Q_GAME, NOISE, HOME_PRIOR, HOME_WEIGHT, DEFAULT_PACE }).toEqual({ P0: c.P0, Q_GAME: c.Q_GAME, NOISE: c.NOISE, HOME_PRIOR: c.HOME_PRIOR, HOME_WEIGHT: c.HOME_WEIGHT, DEFAULT_PACE: c.DEFAULT_PACE })
+// the constants of the Python module, one table (#1186): a constant that moves in one language and not in the other is named by the row that fails
+it.each(Object.entries({ P0, Q_GAME, NOISE, HOME_PRIOR, HOME_WEIGHT, DEFAULT_PACE }))('has the %s of the Python module', (name, value) => {
+  expect(value).toBe((vectors.constants.team_ratings as Record<string, number>)[name])
 })
 
 describe.each(vectors.competitions.map(c => [c.league, c] as const))('%s: the ratings after every result are the ones of Python', (_league, competition) => {

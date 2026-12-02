@@ -9,12 +9,11 @@ import vectors from '../../../tests/local_vectors/forecast.json'
 // numbers, so they are compared once rounded the same way.
 type Case = { own: string; rival: string; gender: string; court: 'own' | 'rival' | 'neutral'; pace: number; gap100: number; p: number; projected_margin: number; sd: number; poss_remaining: number; mu_per_100: number }
 
-it('the calibrated parameters of each family, and the neutral ones for a competition that does not say it', () => {
-  const v = vectors.constants.win_prob
-  expect(wpParams('F')).toEqual({ sigma: v.F.sigma, homeAdv: v.F.home_adv })
-  expect(wpParams('M')).toEqual({ sigma: v.M.sigma, homeAdv: v.M.home_adv })
-  expect(wpParams(undefined)).toEqual({ sigma: v.default.sigma, homeAdv: v.default.home_adv })
-  expect(wpParams('X')).toEqual(wpParams(undefined))
+// the calibrated parameters of each family, and the neutral ones for a competition that does not say it: one table (#1186)
+const FAMILIES = vectors.constants.win_prob as unknown as Record<string, { sigma: number; home_adv: number }>
+it.each([['F', 'F'], ['M', 'M'], ['without a gender', undefined], ['an unknown one', 'X']] as const)('has the parameters of the Python module for %s', (_name, gender) => {
+  const want = FAMILIES[gender === 'F' || gender === 'M' ? gender : 'default']
+  expect(wpParams(gender)).toEqual({ sigma: want.sigma, homeAdv: want.home_adv })
 })
 
 describe.each(vectors.competitions.map(c => [c.league, c] as const))('%s: the headline is the one of Python', (_league, competition) => {

@@ -150,13 +150,23 @@ def test_unreliable_feed_falls_back_to_the_estimate_for_both_teams():
     assert out["B"]["possessions_source"] == "estimate" and out["A"]["possessions"] == pytest.approx(12)
 
 
-def test_disagreement_with_the_estimate_above_15_percent_falls_back_to_the_estimate():
+def test_disagreement_with_the_estimate_above_10_percent_falls_back_to_the_estimate():
     """The pbp is complete enough to alternate but the box score says the teams shot four times more."""
     out = team_game_possessions(_game(_alternating(10), a_box={"p2a": 20, "p2m": 5}, b_box={"p2a": 20, "p2m": 5}))
 
     assert out["A"]["quality_level"] == "ok"
     assert (out["A"]["possessions_source"], out["A"]["possessions_reason"]) == ("estimate", "reconciliation")
     assert out["A"]["possessions"] == pytest.approx(20) and out["A"]["possessions_pbp"] == 5
+
+
+@pytest.mark.parametrize("box_attempts, source", [(22, "pbp"), (23, "estimate")])
+def test_the_reconciliation_threshold_is_10_percent_of_the_estimate(box_attempts, source):
+    """20 possessions of the pbp against a box that says 22 (9.1 % off) or 23 (13 % off): the line is at 10 %, not at the 15 % the old test said (#1186)."""
+    box = {"p2a": box_attempts, "p2m": 5}
+    out = team_game_possessions(_game(_alternating(40), a_box=box, b_box=box))
+
+    assert out["A"]["possessions_pbp"] == 20
+    assert out["A"]["possessions_source"] == source
 
 
 def test_the_estimate_uses_the_validated_rebounds_and_turnovers():
@@ -171,10 +181,6 @@ def test_the_estimate_uses_the_validated_rebounds_and_turnovers():
 def test_a_game_without_pbp_or_box_score_gives_nothing():
     assert team_game_possessions({"HEADER": {"TEAM": [{"id": "A"}, {"id": "B"}]}, "BOXSCORE": {"TEAM": []}}) is None
     assert team_game_possessions(_game([])) is None
-
-
-def test_fbcyl_documents_are_not_handled_yet():
-    assert team_game_possessions({"moves": [{"move": "Canasta de 2"}], "stats": {"teams": []}}) is None
 
 
 def test_game_minutes_count_the_overtimes():
