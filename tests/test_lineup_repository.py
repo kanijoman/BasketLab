@@ -170,16 +170,6 @@ class TestLineupAnalysisRepository(unittest.TestCase):
         expected_efg = ((18 + 0.5 * 6) / 50) * 100
         self.assertAlmostEqual(existing['efg_pct'], expected_efg, places=1)
     
-    def test_merge_lineup_stats_recalculates_ftr_as_a_percentage(self):
-        """FTr = FTA / FGA in %, as eFG% (#1166: it was a 0-1 ratio)."""
-        existing = {'points_for': 0, 'points_against': 0, 'fgm': 10, 'fga': 30, 'fg3m': 4, 'fg3a': 12, 'ftm': 0, 'fta': 6, 'orb': 0, 'drb': 0, 'trb': 0,
-                    'ast': 0, 'stl': 0, 'blk': 0, 'tov': 0, 'pf': 0, 'minutes': 12.0, 'possessions': 35, 'games_played': 1, 'segments_count': 3}
-        new_stats = {**existing, 'fgm': 8, 'fga': 20, 'fg3m': 2, 'fg3a': 8, 'fta': 4, 'minutes': 8.0, 'possessions': 25, 'segments_count': 2}
-
-        self.repo._merge_lineup_stats(existing, new_stats)
-
-        self.assertAlmostEqual(existing['ftr'], 10 / 50 * 100, places=1)          # 10 FTA over 50 FGA = 20 %
-
     def test_merge_lineup_stats_recalculates_tov_pct(self):
         """Test that TOV% is recalculated after merge."""
         existing = {

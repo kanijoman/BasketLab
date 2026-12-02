@@ -131,3 +131,18 @@ def test_the_free_throw_rate_of_a_lineup_is_a_percentage_like_the_other_factors_
                 assert lineup_row(bucket)["ftr"] == round(bucket["fta"] / fga * 100, 1)
                 checked += 1
     assert checked > 10
+
+
+def test_the_merge_of_games_rates_the_free_throws_over_the_field_goals_of_all_of_them_in_percent_regression():
+    """#1166: the FTr of two lineups of the real game, merged as the games of a lineup are, is FTA / FGA of the sum in % (one decimal), not the mean of their rates and not a 0-1 ratio."""
+    repo = BasketballRepository(MagicMock())
+    team = next(iter(game_onoff(GAME, False).fives))
+    rows = [stats for stats in _lineups(GAME, team, 5).values() if stats["fta"] and stats["fga"]]
+    assert len(rows) >= 2
+    first, second = dict(rows[0]), dict(rows[1])
+
+    total = dict(first)
+    repo._merge_lineup_stats(total, dict(second))
+
+    assert total["ftr"] == round((first["fta"] + second["fta"]) / (first["fga"] + second["fga"]) * 100, 1)
+    assert total["ftr"] > 1                                                        # a percentage: a ratio would be below 1
