@@ -24,7 +24,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 | `src/live_prep` | paquetes de preparación cifrados, canary, grabador, publicador, scouting | [detalle](#srclive_prep-paquetes-de-preparación-publisher-scouting_-recorder) |
 | `src/shotcharts` | cancha FIBA, zonas, visualizadores, valoración de zona | [detalle](#srcshotcharts-cancha-zonas-feb_zones-zone_rating-owned_shots) |
 | `src/stats` | calculadoras de estadísticas (equipo, avanzadas, jugador) | [detalle](#srcstats-calculadoras-match_derived) |
-| `src/utils` | `collection_utils` (`is_fbcyl`), `numeric_utils`, `team_utils` | [detalle](#srcutils-srcvisualization-srcjson_samples-y-appslive-android) |
+| `src/utils` | `collection_utils` (`is_fbcyl`), `numeric_utils`, `sources`, `team_utils` | [detalle](#srcutils-srcvisualization-srcjson_samples-y-appslive-android) |
 | `src/visualization` | radar chart | [detalle](#srcutils-srcvisualization-srcjson_samples-y-appslive-android) |
 | `src/local_data` | local-first: filas, archivo privado, publicación `web-data` | [detalle](#srclocal_data-exportación-archivo-privado-y-publicación-web-data-web_data-archive-contract) |
 | `src/market` | BasketLab Talent: equivalencias, identidad, filas por temporada, perfiles | [detalle](#srcmarket-talent-equivalence-identity-season_rows-profile-canonical) |
@@ -71,7 +71,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - `match_derived.with_derived` aplica las cifras exactas de `DERIVED` (posesiones, rebotes y pérdidas validados) a los totales de un partido, y el informe semanal la usa en «Último partido» (#379)
 
 ### `src/utils`, `src/visualization`, `src/JSON_samples` y `apps/live-android`
-- `src/utils`: `collection_utils` (`is_fbcyl`), `numeric_utils`, `team_utils`, `text` (`strip_accents`, `plain_words`: el único normalizador de nombres, con apóstrofos y Ł/Ø/ß/ı; #1128)
+- `src/utils`: `collection_utils` (`is_fbcyl`), `numeric_utils`, `sources` (#1162: el registro de las fuentes y sus capacidades, `config/sources.json`, con su gemelo `frontend/src/lib/sources.ts`: cada fuente dice su prefijo de persona (`feb:10100`, `fbcyl:<uuid>`; `person_id`, `source_of_person`, que da `None` ante un prefijo desconocido en vez de suponer FEB) y qué puede hacer (`can`: `talent` publica sus filas en Talent, `live_rosters` el paquete live pide a FEB la plantilla de sus equipos, solo FEB: un id de equipo de FBCYL no es de FEB); una fuente o capacidad que no está en el fichero es un error. Talent publica las fuentes con `talent` verdadero (hoy FEB y FBCYL; un test lo compara con la liga del contrato de `talent-data`): activar otra empieza por el fichero), `team_utils`, `text` (`strip_accents`, `plain_words`: el único normalizador de nombres, con apóstrofos y Ł/Ø/ß/ı; #1128)
 - `src/visualization`: radar chart
 - `src/JSON_samples/` = documentos reales de ejemplo (FEB y FBCYL) para tests. `apps/live-android/` = app móvil/tablet del motor live (fuera de `src/`; ver [LIVE.md](LIVE.md)).
 

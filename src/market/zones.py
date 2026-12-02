@@ -11,6 +11,7 @@ from typing import Any, Dict, Iterable, List, Sequence
 from src.live_core.zones import ZONES
 from src.shotcharts.owned_shots import OwnedShot, iter_owned_shots
 from src.utils.collection_utils import is_fbcyl
+from src.utils.sources import person_id
 
 ZONE_ORDER = tuple(ZONES)
 _INDEX = {zone: i for i, zone in enumerate(ZONE_ORDER)}
@@ -33,7 +34,7 @@ def zone_table(shots: Iterable[OwnedShot], fbcyl: bool) -> Dict[str, Any]:
     for shot in shots:
         _add(league, shot)
         if shot[1] is not None and shot[5] in _INDEX:
-            person = f"fbcyl:{shot[1]}" if fbcyl else f"feb:{shot[1]}"
+            person = person_id("fbcyl" if fbcyl else "feb", shot[1])
             _add(players.setdefault(f"{person}|{shot[0]}", [0] * WIDTH), shot)
     return {"league": league, "players": {k: players[k] for k in sorted(players)}}
 

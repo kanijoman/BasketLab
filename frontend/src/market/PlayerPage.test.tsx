@@ -55,6 +55,14 @@ describe('the profile page', () => {
     expect(host.requested).not.toContain(lf2.file)
   })
 
+  it('does not guess the league of an id with an unknown prefix: no competition is opened for it (#1162)', async () => {
+    host.requested.length = 0
+    open('nba:1')
+    await screen.findByText(/no corresponde a ningún jugador/)
+    const files = (JSON.parse(readTalent('index.json')).competitions as { file: string }[]).map(c => c.file)
+    expect(host.requested.filter(f => files.includes(f))).toEqual([])
+  })
+
   it('says «no data» for what a FBCYL player does not have (no bio) and never a zero', async () => {
     const fbcyl = (await loadCompetitionRows(FBCYL_KEY)).rows.find(r => !r.linked_to)!
     resetTalentData()
