@@ -13,6 +13,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # ── What changed (#1152) ───────────────────────────────────────────────────
+  # A pull request that touches only documentation (`docs/` and the markdown files of the root, `scripts/ci_scope.py`) does not run the four shares of the suite or the two browsers: the check that the
+  # ruleset requires (`Backend (pytest)`) still reports, and in their place it runs the tests that read the documentation. Anything else, a push to main or a manual run runs everything.
+  changes:
+    name: Which parts changed
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0        # the files of git diff base...HEAD need the history of the branch
+
+      - name: Is the pull request documentation only?
+        id: scope
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/ci_scope.py --base origin/${{ github.base_ref }} >> "$GITHUB_OUTPUT"
+
+      - name: Everything runs (not a pull request)
+        if: github.event_name != 'pull_request'
+        run: echo "docs_only=false" >> "$GITHUB_OUTPUT"
+
   # ── Backend tests ──────────────────────────────────────────────────────────
   # The suite is the longest job of an integration (issue #741), so it is split into SHARES that run as parallel jobs: `pytest-split` hands each share the tests that
   # add up to a quarter of the time stored in `.test_durations`, and inside a share pytest-xdist uses every CPU of the runner (4). `worksteal` hands tests out one by one
@@ -25,6 +47,8 @@ jobs:
   # gate job below combines them.
   backend-shard:
     name: Backend share ${{ matrix.group }}/4
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -78,7 +102,7 @@ jobs:
   # was measured, combines the data of the shares and applies the gate (82 %).
   test-backend:
     name: Backend (pytest)
-    needs: backend-shard
+    needs: [changes, backend-shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     env:
@@ -86,6 +110,7 @@ jobs:
 
     steps:
       - name: Every share passed
+        if: needs.changes.outputs.docs_only != 'true'
         run: |
           if [ "${{ needs.backend-shard.result }}" != "success" ]; then
             echo "::error::The backend shares finished as: ${{ needs.backend-shard.result }}"
@@ -93,12 +118,23 @@ jobs:
           fi
 
       - uses: actions/checkout@v7
-        if: env.WITH_COVERAGE == 'true'
+        if: env.WITH_COVERAGE == 'true' || needs.changes.outputs.docs_only == 'true'
 
       - uses: actions/setup-python@v7
-        if: env.WITH_COVERAGE == 'true'
+        if: env.WITH_COVERAGE == 'true' || needs.changes.outputs.docs_only == 'true'
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      # a documentation-only pull request: the shares did not run, so the tests that read the documentation are the suite of this check (#1152)
+      - name: Tests that read the documentation (documentation-only pull request)
+        if: needs.changes.outputs.docs_only == 'true'
+        env:
+          ENVIRONMENT: development
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest $(python scripts/ci_scope.py --docs-tests) --tb=short -q --override-ini='addopts='
 
       - name: Download the coverage data of the shares
         if: env.WITH_COVERAGE == 'true'
@@ -117,6 +153,8 @@ jobs:
   # ── Frontend tests ─────────────────────────────────────────────────────────
   test-frontend:
     name: Frontend (vitest + type-check)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -145,19 +183,15 @@ jobs:
         working-directory: frontend
         run: npm run test:run
 
-      - name: Build
-        working-directory: frontend
-        run: npm run build
-
-      - name: Build BasketLab Talent (second entry, #877)
-        working-directory: frontend
-        run: npm run build:market
+      # The production builds (Analytics and Talent) are made, and run, by the two browser jobs below: a build that breaks fails them, so this job does not build them a third and a fourth time (#1152).
 
   # ── Web smoke e2e (issue #111) ─────────────────────────────────────────────
   # Real Chromium against the production build, with the REAL publication of the fixtures league served in place of the `web-data` branch (frontend/e2e/publication.ts): no server,
   # no credentials, no network. Python is for `previa-completa` (it seals a publication on each run, tests/e2e_web/forecast_publication.py).
   e2e-web:
     name: Web smoke e2e (Playwright)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -182,9 +216,23 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # the browsers are the heavy part of the install: they are cached by the version of the lock (a new Playwright is a new key); the system libraries are not in the cache (#1152)
+      - name: Cache the browsers of Playwright
+        id: playwright
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
       - name: Install Chromium
+        if: steps.playwright.outputs.cache-hit != 'true'
         working-directory: frontend
         run: npx playwright install --with-deps chromium
+
+      - name: Install the system libraries of Chromium (the browser is cached)
+        if: steps.playwright.outputs.cache-hit == 'true'
+        working-directory: frontend
+        run: npx playwright install-deps chromium
 
       - name: Build
         working-directory: frontend
@@ -217,6 +265,8 @@ jobs:
   # (`tests/local_vectors/talent_data`, served by the tests in place of raw.githubusercontent.com): journeys, states, layout at 320/412/1280 px and axe in both themes. No API, no Python, no network.
   e2e-talent:
     name: Talent e2e (Playwright)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -232,9 +282,23 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # the browsers are the heavy part of the install: they are cached by the version of the lock (a new Playwright is a new key); the system libraries are not in the cache (#1152)
+      - name: Cache the browsers of Playwright
+        id: playwright
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
       - name: Install Chromium
+        if: steps.playwright.outputs.cache-hit != 'true'
         working-directory: frontend
         run: npx playwright install --with-deps chromium
+
+      - name: Install the system libraries of Chromium (the browser is cached)
+        if: steps.playwright.outputs.cache-hit == 'true'
+        working-directory: frontend
+        run: npx playwright install-deps chromium
 
       - name: Build Talent
         working-directory: frontend

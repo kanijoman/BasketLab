@@ -64,9 +64,10 @@ def test_the_stored_durations_cover_the_modules_of_the_suite():
 
 def test_the_gate_job_keeps_the_required_name_and_fails_if_a_share_fails():
     gate = JOBS["test-backend"]
-    assert gate["name"] == "Backend (pytest)" and gate["needs"] == "backend-shard" and "always()" in gate["if"]
+    assert gate["name"] == "Backend (pytest)" and set(gate["needs"]) == {"changes", "backend-shard"} and "always()" in gate["if"]
     check = next(s for s in gate["steps"] if "needs.backend-shard.result" in s.get("run", ""))
     assert "success" in check["run"] and "exit 1" in check["run"]                         # a skipped or cancelled share must not count as a pass
+    assert "docs_only != 'true'" in check["if"]                                            # ...except when the shares were skipped on purpose: a documentation-only pull request
 
 
 def test_the_coverage_of_the_shares_is_combined_and_gated_only_when_it_is_measured():
@@ -87,3 +88,52 @@ def test_a_manual_run_can_check_the_coverage_path_before_it_reaches_main():
 
 def test_the_split_tool_is_a_dev_dependency():
     assert "pytest-split" in (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+
+
+# ── #1152: what a pull request changes decides what runs; nothing is built twice; the browsers of Playwright are cached ──────────────────────────────────────────────────────────────────────────
+DOCS_SKIPPED = ("backend-shard", "test-frontend", "e2e-web", "e2e-talent")
+BUILDS = ("npm run build", "npm run build:market", "npm run build:talent")
+
+
+def _runs(job):
+    return [step.get("run", "") for step in JOBS[job]["steps"]]
+
+
+def test_a_job_tells_what_the_pull_request_changes_from_the_whole_history_of_its_branch():
+    changes = JOBS["changes"]
+    assert changes["name"] == "Which parts changed" and "docs_only" in changes["outputs"]
+    assert any(s.get("with", {}).get("fetch-depth") == 0 for s in changes["steps"])
+    scope = next(s for s in changes["steps"] if "ci_scope.py" in s.get("run", ""))
+    assert "pull_request" in scope["if"] and "--base origin/${{ github.base_ref }}" in scope["run"] and "$GITHUB_OUTPUT" in scope["run"]
+
+
+def test_a_documentation_only_pull_request_skips_the_shares_and_the_browsers_but_not_the_required_check():
+    for name in DOCS_SKIPPED:
+        assert "changes" in JOBS[name]["needs"] if isinstance(JOBS[name].get("needs"), list) else JOBS[name].get("needs") == "changes"
+        assert "docs_only != 'true'" in JOBS[name]["if"]
+    gate = JOBS["test-backend"]
+    assert "docs_only != 'true'" in gate["if"] or "always()" in gate["if"]                  # the check always reports: the ruleset waits for it
+    docs = next(s for s in gate["steps"] if "ci_scope.py --docs-tests" in s.get("run", ""))
+    assert "docs_only == 'true'" in docs["if"] and "pytest" in docs["run"]                 # in place of the suite, the tests that read the documentation
+
+
+def test_the_jobs_that_never_depended_on_the_change_still_run_on_every_pull_request():
+    for name in ("red-proof", "duplicate-code"):
+        assert "changes" not in str(JOBS[name].get("needs", "")) and "docs_only" not in str(JOBS[name].get("if", ""))
+
+
+def test_the_frontend_job_does_not_build_what_the_browser_jobs_build_and_test_anyway():
+    assert not any(any(run.strip().startswith(build) for build in BUILDS) for run in _runs("test-frontend"))      # a broken build fails e2e-web or e2e-talent, which need it
+    assert "npm run build" in " ".join(_runs("e2e-web")) and "npm run build:talent" in " ".join(_runs("e2e-talent"))
+
+
+def test_the_browsers_of_playwright_are_cached_by_the_version_of_the_lock_and_installed_only_without_the_cache():
+    for name in ("e2e-web", "e2e-talent"):
+        steps = JOBS[name]["steps"]
+        cache = next(s for s in steps if "actions/cache" in str(s.get("uses", "")) and s["with"]["path"] == "~/.cache/ms-playwright")
+        assert "hashFiles('frontend/package-lock.json')" in cache["with"]["key"] and cache["id"]
+        browser = next(s for s in steps if "playwright install --with-deps chromium" in s.get("run", ""))
+        assert f"steps.{cache['id']}.outputs.cache-hit != 'true'" in browser["if"]
+        deps = next(s for s in steps if "playwright install-deps chromium" in s.get("run", ""))            # the system libraries are not in the cache: they are always installed
+        assert f"steps.{cache['id']}.outputs.cache-hit == 'true'" in deps["if"]
+        assert steps.index(cache) < steps.index(browser)
