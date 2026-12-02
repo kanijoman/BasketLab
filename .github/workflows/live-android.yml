@@ -45,6 +45,29 @@ defaults:
     working-directory: apps/live-android
 
 jobs:
+  # Whether the native part of the app changed in the pull request (#1151): the APK and the Play bundle are only built then or for a release (they waited for the web job for 5 minutes on every pull request).
+  scope:
+    name: Did the native part change?
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.scope.outputs.android }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Does the pull request touch the Android project, Capacitor, its dependencies or its build?
+        id: scope
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/ci_scope.py --base origin/${{ github.base_ref }} >> "$GITHUB_OUTPUT"
+
+      - name: Not a pull request (a release builds both; a push to main does not)
+        if: github.event_name != 'pull_request'
+        run: echo "android=false" >> "$GITHUB_OUTPUT"
+
   web:
     name: Web app (types, unit + Pyodide tests, build, e2e on a phone viewport)
     runs-on: ubuntu-latest
@@ -59,6 +82,18 @@ jobs:
 
       - run: npm ci
 
+      # the crests of the teams are not committed: they are downloaded by the build. A cache with a key per week keeps them between runs, so the build asks nothing of FEB (#1151)
+      - name: Week of the cache of the crests
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the crests
+        id: logos
+        uses: actions/cache@v6
+        with:
+          path: apps/live-android/public/logos
+          key: logos-${{ steps.week.outputs.week }}
+
       - name: Type check
         run: npm run type-check
 
@@ -66,6 +101,8 @@ jobs:
         run: npm run test:run
 
       - name: Build
+        env:
+          LOGOS_CACHED: ${{ steps.logos.outputs.cache-hit }}
         run: npm run build
 
       - name: Install Chromium for the e2e tests
@@ -84,7 +121,8 @@ jobs:
 
   apk:
     name: Android APK
-    needs: web
+    needs: [web, scope]
+    if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch' || needs.scope.outputs.android == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write  # create the GitHub Release on tags
@@ -158,7 +196,8 @@ jobs:
   # pull requests; it is attached to the release of the version (attach-aab), never to the fixed APK link `live-android-latest`, whose users update by the app itself.
   aab:
     name: Android bundle (Google Play)
-    needs: web
+    needs: [web, scope]
+    if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch' || needs.scope.outputs.android == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

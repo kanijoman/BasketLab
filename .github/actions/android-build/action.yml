@@ -96,9 +96,24 @@ runs:
       run: |
         if [ -n "$DISTRIBUTION" ]; then echo "VITE_DISTRIBUTION=$DISTRIBUTION" >> "$GITHUB_ENV"; fi
 
+    # the crests of the teams: a cache with a key per week, so that the build asks nothing of FEB (#1151)
+    - name: Week of the cache of the crests
+      id: week
+      shell: bash
+      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the crests
+      id: logos
+      uses: actions/cache@v6
+      with:
+        path: apps/live-android/public/logos
+        key: logos-${{ steps.week.outputs.week }}
+
     - name: Build the web app and sync it into the Android project
       shell: bash
       working-directory: apps/live-android
+      env:
+        LOGOS_CACHED: ${{ steps.logos.outputs.cache-hit }}
       run: npm run cap:sync
 
     - name: Signing key

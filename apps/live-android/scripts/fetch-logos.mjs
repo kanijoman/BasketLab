@@ -3,12 +3,18 @@
 //   ids = teams of the demo matches + teams of the calendars of the catalogue config/competitions.json (FEB ones; FBCYL has its own below)
 import fs from "node:fs";
 import path from "node:path";
-import { downloadLogos, fbcylLogosFromCalendar, resizeLogo, teamIdsFromCalendar } from "./lib/logos.mjs";
+import { cachedLogos, downloadLogos, fbcylLogosFromCalendar, resizeLogo, teamIdsFromCalendar } from "./lib/logos.mjs";
 import { buildManifest } from "./lib/manifest.mjs";
 
 const appRoot = path.resolve(import.meta.dirname, "..");
 const repoRoot = path.resolve(appRoot, "../..");
 const outDir = path.join(appRoot, "public", "logos");
+
+const restored = cachedLogos(outDir);
+if (restored > 0) {
+  console.log(`fetch-logos: ${restored} crests restored from the cache of the CI: nothing is asked of FEB`);
+  process.exit(0);
+}
 
 const ids = new Set();
 for (const match of buildManifest(path.join(repoRoot, "tests/recordings"))) {

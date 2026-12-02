@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { downloadLogos, fbcylLogosFromCalendar, febLogoUrl, teamIdsFromCalendar } from './logos.mjs'
+import { cachedLogos, downloadLogos, fbcylLogosFromCalendar, febLogoUrl, teamIdsFromCalendar } from './logos.mjs'
 
 const calendar = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../tests/fixtures/feb_calendar_snippet.html'), 'utf8')
 const tmp = []
@@ -124,5 +124,27 @@ describe('FBCYL crests (issue #514)', () => {
     expect(fs.readdirSync(dir)).toEqual(['40285.png'])
     expect(fetchFn).toHaveBeenCalledWith('https://cdn.example/a.png', expect.anything())
     expect(result.saved).toBe(1)
+  })
+})
+
+// #1151: the crests are cached between runs (a key per week): with the cache restored nothing is asked of FEB (129 calendars and a crest each, 3 times per run, and slow when FEB is down)
+describe('cachedLogos', () => {
+  const withCrests = () => { const dir = outDir(); fs.writeFileSync(path.join(dir, '1.png'), png()); fs.writeFileSync(path.join(dir, '2.png'), png()); return dir }
+
+  it('counts the crests of a restored cache, only when the CI says it was restored', () => {
+    expect(cachedLogos(withCrests(), { LOGOS_CACHED: 'true' })).toBe(2)
+    expect(cachedLogos(withCrests(), { LOGOS_CACHED: 'false' })).toBe(0)
+    expect(cachedLogos(withCrests(), {})).toBe(0)                                  // a developer's build asks for what is missing, as always
+  })
+
+  it('is nothing when the cache is empty or the folder is not there: the build downloads them', () => {
+    expect(cachedLogos(outDir(), { LOGOS_CACHED: 'true' })).toBe(0)
+    expect(cachedLogos(path.join(outDir(), 'none'), { LOGOS_CACHED: 'true' })).toBe(0)
+  })
+
+  it('does not count what is not a crest', () => {
+    const dir = outDir()
+    fs.writeFileSync(path.join(dir, 'notes.txt'), 'x')
+    expect(cachedLogos(dir, { LOGOS_CACHED: 'true' })).toBe(0)
   })
 })
