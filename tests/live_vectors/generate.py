@@ -20,6 +20,7 @@ from builders import pad_to_score  # noqa: E402
 from context_cases import context_cases  # noqa: E402
 from formation_cases import formation_cases  # noqa: E402
 from possession_cases import possession_cases  # noqa: E402
+from vector_seal import INVARIANTS, seal  # noqa: E402
 from src.live_core.profiles import DEFAULT_LEAGUE  # noqa: E402
 from src.live_core.vectors import run_suite, unwrap_extended_json  # noqa: E402
 from src.live_prep.package_builder import build_package  # noqa: E402
@@ -241,8 +242,8 @@ def build_suite():
 
 def main():
     suite = build_suite()
-    with open(OUT, "w", encoding="utf-8", newline="\n") as handle:  # same bytes on Windows and Linux
-        handle.write(json.dumps(suite, sort_keys=True, indent=1, ensure_ascii=False) + "\n")
+    text = json.dumps(suite, sort_keys=True, indent=1, ensure_ascii=False) + "\n"
+    seal(OUT, suite, text, INVARIANTS[OUT.name])      # what changed is said and the invariants are checked before writing (#1184)
     kind = {}
     for c in suite["unit"]:
         kind[c["fn"].split(".")[0]] = kind.get(c["fn"].split(".")[0], 0) + 1

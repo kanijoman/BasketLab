@@ -14,9 +14,10 @@ from unittest.mock import MagicMock
 import mongomock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(Path(__file__).resolve().parent)]
+sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "tests"), str(Path(__file__).resolve().parent)]
 
 from fbcyl_games import build_games as build_fbcyl_games  # noqa: E402
+from vector_seal import INVARIANTS, seal  # noqa: E402
 from games import build_games, for_mongomock  # noqa: E402
 
 from src.database.aggregation import AggregationPipelineBuilder as Pipelines  # noqa: E402
@@ -462,7 +463,7 @@ def build_fbcyl_shots_vectors() -> dict:
 def _write(path: Path, vectors: dict, compact: bool = False) -> None:
     """``compact`` for the files of tables of numbers, whose every value on a line of its own would weigh several times more."""
     text = json.dumps(vectors, ensure_ascii=False, separators=(",", ":"), sort_keys=True) if compact else json.dumps(vectors, ensure_ascii=False, indent=1, sort_keys=True)
-    path.write_text(text + "\n", encoding="utf-8")
+    seal(path, vectors, text + "\n", INVARIANTS.get(path.name, ()))          # what changed is said and the invariants are checked before writing (#1184)
 
 
 # (file, builder, compact): the vectors of this module, written first
