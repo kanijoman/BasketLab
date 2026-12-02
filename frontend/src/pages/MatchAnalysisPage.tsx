@@ -22,21 +22,12 @@ import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
 import { Field, Select } from '@/components/ui/Field'
 import ExportButton from '@/components/ui/ExportButton'
+import { fmtVal } from './matchFormat'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function fmtVal(v: number, key: string): string {
-  if (v == null) return '—'
-  const pctKeys = ['fg_pct', 'two_pct', 'three_pct', 'ft_pct',
-                   'efg_pct', 'tov_pct', 'orb_pct']
-  if (pctKeys.includes(key)) return `${v.toFixed(1)}%`
-  if (key === 'ftr') return v.toFixed(3)
-  if (key === 'possessions') return v.toFixed(1)
-  if (['oer','der','net_rtg'].includes(key)) return v.toFixed(1)
-  return Number.isInteger(v) ? String(v) : v.toFixed(1)
-}
 
 const SECTION_ORDER = ['General', 'Tiro', 'Cuatro Factores', 'Posesiones', 'Avanzadas']
 

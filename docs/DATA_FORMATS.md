@@ -267,6 +267,8 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
   - `team_game_possessions` (`src/pbp/game_possessions.py`) lo calcula por partido y `DERIVED` lo guarda.
   - Ritmo: posesiones por 40 minutos **jugados**, prórroga incluida, en todas las competiciones (#1174): FEB por `HEADER.QUARTERS`, FBCYL por `stats.period` (5 min por periodo pasado el cuarto). Una sola definición, `pbp.game_possessions.game_pace` (las posesiones de `DERIVED`, o la estimación de la caja si no hay), que la web reproduce desde las filas (`gameLog.gamePace`), el paquete live (`pace_per_40`) y el informe de scouting usan. TOV% `TOV/(FGA+0.44·FTA+TOV)` · FTr `FTA/FGA`.
 
+- **FTr** (tiros libres intentados por tiro de campo) es un **porcentaje** en todas las tablas y publicaciones (`config/formulas.json`: `free_throw_rate`, escala 100; como eFG%, TOV% y ORB%, #1166): temporada, jugadoras, quintetos y IN/OUT (un decimal) y análisis de partido (dos); lo escribe la web con un decimal y `%`. Los factores del motor live (`live_core.four_factors`, `forecast/factors.ts`, el informe de scouting) trabajan con la **razón 0-1** por dentro, porque pesan diferencias; solo la muestran ×100.
+
 ### Filas del contrato de la web (`run_local_export.py`, #327)
 - **Filas del contrato de la web (`run_local_export.py`, #327)**: una por equipo y partido con lo que lee el `$group` de temporada.
   - En FEB, `possessions` va **reescalada a 40 minutos** (`possessions_per_40`: un partido con prórroga cuenta menos por fila) y la fila lleva `game_minutes` (40 + 5 por prórroga, #672) para que quien necesite la cuenta cruda —Evolución— la recupere (`possessions × game_minutes / 40`); las filas publicadas antes de #672 no la traen y se leen como 40.

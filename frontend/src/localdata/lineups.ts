@@ -62,7 +62,7 @@ function gameStats(game: Counters): Counters {
     net_rating: pyRound(game.ortg - game.drtg, 1),
     efg_pct: fga > 0 ? pyRound(((fgm + 0.5 * fg3m) / fga) * 100, 1) : 0,
     tov_pct: denominator > 0 ? pyRound((tov / denominator) * 100, 1) : 0,
-    ftr: fga > 0 ? pyRound(fta / fga, 2) : 0,
+    ftr: fga > 0 ? pyRound((fta / fga) * 100, 1) : 0,
     trb: game.orb + game.drb,
   }
 }
@@ -94,7 +94,7 @@ function merged(games: Counters[]): Counters {
   if (total.possessions > 0 || defended > 0) total.net_rating = pyRound(total.ortg - total.drtg, 1)
   if (total.fga > 0) {
     total.efg_pct = pyRound(((total.fgm + 0.5 * total.fg3m) / total.fga) * 100, 1)
-    total.ftr = pyRound(total.fta / total.fga, 2)
+    total.ftr = pyRound((total.fta / total.fga) * 100, 1)
   }
   const denominator = total.fga + FT_POSSESSION_COST * total.fta + total.tov
   if (denominator > 0) total.tov_pct = pyRound((total.tov / denominator) * 100, 1)

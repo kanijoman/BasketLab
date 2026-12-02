@@ -422,10 +422,14 @@ class TestFormulas:
         pts_row = next(r for r in result["comparison"] if r["stat_key"] == "pts")
         assert pts_row["delta"] == pytest.approx(10.0, abs=0.01)
 
-    def test_ftr_formula(self):
-        # FTr = FTA / FGA = 10 / 55 ≈ 0.182
-        row = self._get_comparison_row("ftr")
-        assert row["home_value"] == pytest.approx(0.182, abs=0.01)
+    def test_ftr_formula(self, feb_game_doc):
+        """FTr = FTA / FGA in % (#1166: it was a 0-1 ratio), over the REAL sample game: the free throws and field goals attempted of each box."""
+        result = _make_service([feb_game_doc]).get_match_analysis(match_id=feb_game_doc["_id"], is_fbcyl=False)
+        row = next(r for r in result["comparison"] if r["stat_key"] == "ftr")
+        home, away = (t["TOTAL"] for t in feb_game_doc["BOXSCORE"]["TEAM"])
+        want = [round(int(t["p1a"]) / (int(t["p2a"]) + int(t["p3a"])) * 100, 2) for t in (home, away)]
+
+        assert (row["home_value"], row["away_value"]) == pytest.approx(tuple(want), abs=0.01) and 5 < want[0] < 80
 
 
 # ===========================================================================

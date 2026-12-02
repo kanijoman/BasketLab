@@ -276,7 +276,7 @@ class LineupRepositoryMixin:
             existing['efg_pct'] = round(((fgm + 0.5 * fg3m) / fga) * 100, 1)
             
             fta = existing.get('fta', 0)
-            existing['ftr'] = round(fta / fga, 2)
+            existing['ftr'] = round(fta / fga * 100, 1)
         
         tov = existing.get('tov', 0)
         fta = existing.get('fta', 0)
