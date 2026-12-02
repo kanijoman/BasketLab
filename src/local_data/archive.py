@@ -18,6 +18,8 @@ from urllib.parse import quote
 
 from bson import json_util
 
+from src.local_data.publication import write_if_changed
+
 FORMAT = 1
 MANIFEST = "archive.json"
 SUFFIX = ".jsonl.gz"
@@ -77,11 +79,6 @@ def _read_meta(src_dir: Path, entry: Optional[Dict[str, Any]]) -> List[Dict[str,
     return [json_util.loads(line, json_options=_OPTIONS) for line in gzip.decompress((src_dir / entry["file"]).read_bytes()).splitlines()]
 
 
-def _write_if_changed(path: Path, data: bytes) -> None:
-    if not path.exists() or path.read_bytes() != data:
-        path.write_bytes(data)
-
-
 def _refuse_shrinking(db: Any, out_dir: Path, names: List[str], whole: bool) -> None:
     """Raise before writing anything if the archive already in ``out_dir`` has a collection that ``db`` no longer has (``whole`` only) or holds with fewer games."""
     if not (out_dir / MANIFEST).is_file():
@@ -112,7 +109,7 @@ def _dump_meta(db: Any, out_dir: Path, only: Optional[Iterable[str]]) -> Optiona
     if not docs:
         return None
     data = _meta_bytes(docs.values())
-    _write_if_changed(out_dir / META_FILE, data)
+    write_if_changed(out_dir / META_FILE, data)
     return {"file": META_FILE, "docs": len(docs), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -135,7 +132,7 @@ def dump_archive(db: Any, out_dir: Path, light: Optional[Callable[[str], bool]] 
     for name in (names if only is None else [n for n in names if n in set(only)]):
         is_light = bool(light(name))
         data = gzip.compress(b"".join(_lines(db[name], is_light, tuple(drop))), compresslevel=9, mtime=0)
-        _write_if_changed(out_dir / _file(name), data)
+        write_if_changed(out_dir / _file(name), data)
         entries[name] = {"name": name, "file": _file(name), "light": is_light, "games": db[name].count_documents({}),
                          "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     if only is None:
@@ -149,7 +146,7 @@ def dump_archive(db: Any, out_dir: Path, light: Optional[Callable[[str], bool]] 
             stale.unlink()
     if not meta and (out_dir / META_FILE).exists():
         (out_dir / META_FILE).unlink()
-    _write_if_changed(out_dir / MANIFEST, (json.dumps(manifest, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+    write_if_changed(out_dir / MANIFEST, (json.dumps(manifest, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
     return manifest
 
 

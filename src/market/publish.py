@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Seque
 
 from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.export import export_collection
+from src.local_data.publication import read_manifest, remove_unreferenced, write_if_changed
 from src.local_data.team_reports import seal_file
 from src.market.advanced import add_advanced, team_context
 from src.market.competitions import CompetitionSeason, competitions_of
@@ -86,11 +87,8 @@ def competition_rows(connection: Any, members: Sequence[Any], roster_rows: Itera
 
 
 def _read_previous(out_dir: Path) -> Dict[str, Dict[str, Any]]:
-    try:
-        manifest = json.loads((out_dir / INDEX).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {e["key"]: e for e in manifest.get("competitions", [])} if manifest.get("schema") == TALENT_SCHEMA else {}
+    manifest = read_manifest(out_dir / INDEX, TALENT_SCHEMA)
+    return {e["key"]: e for e in manifest.get("competitions", [])} if manifest else {}
 
 
 def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: CompetitionSeason, members: Sequence[Any], kept: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -103,11 +101,8 @@ def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: Compet
 
 
 def _read_previous_identities(out_dir: Path) -> Optional[Dict[str, Any]]:
-    try:
-        manifest = json.loads((out_dir / INDEX).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return manifest.get("identities") if manifest.get("schema") == TALENT_SCHEMA else None
+    manifest = read_manifest(out_dir / INDEX, TALENT_SCHEMA)
+    return manifest.get("identities") if manifest else None
 
 
 def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
@@ -127,11 +122,8 @@ def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows
 
 
 def _read_previous_entry(out_dir: Path, name: str) -> Optional[Dict[str, Any]]:
-    try:
-        manifest = json.loads((out_dir / INDEX).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return manifest.get(name) if manifest.get("schema") == TALENT_SCHEMA else None
+    manifest = read_manifest(out_dir / INDEX, TALENT_SCHEMA)
+    return manifest.get(name) if manifest else None
 
 
 def _modelled(out_dir: Path, sealer: Any, name: str, builder: Callable[..., Optional[Dict[str, Any]]], kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]],
@@ -153,12 +145,6 @@ def _equivalences(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], ro
 def _formation(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], entries: Sequence[Mapping[str, Any]]) -> Optional[Dict[str, Any]]:
     """The sealed ``formation`` file (#893, E3b): the index of the formation (``formation_publish``); ``None`` without formation, graph or players who made it to the senior game."""
     return _modelled(out_dir, sealer, FORMATION, build_formation, kept, rows_by_key, entries)
-
-
-def _write_if_changed(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists() or path.read_bytes() != data:
-        path.write_bytes(data)
 
 
 def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Iterable[str], catalogue: Sequence[Mapping[str, Any]],
@@ -197,10 +183,8 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     formation = _formation(out_dir, sealer, kept_formation, rows_by_key, entries)
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
                 **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {})}
-    _write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)
-    _write_if_changed(out_dir / INDEX, (json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8"))
+    write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)
+    write_if_changed(out_dir / INDEX, (json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8"))
     referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set())
-    for path in (out_dir / SUBDIR).glob("*.json"):
-        if f"{SUBDIR}{path.name}" not in referenced:
-            path.unlink()
+    remove_unreferenced(out_dir, SUBDIR, referenced)
     return manifest

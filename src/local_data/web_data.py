@@ -24,6 +24,7 @@ from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.contract import SCHEMA
 from src.local_data.export import export_collection, file_name
 from src.local_data.images_export import Source, current_season_collections, seal_images
+from src.local_data.publication import read_manifest, remove_unreferenced, write_if_changed
 from src.local_data.sections import section_payload
 from src.local_data.team_reports import seal_file, seal_reports
 
@@ -54,20 +55,6 @@ SECTION_MODULES = {
 
 def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
-
-
-def _read(path: Path) -> Optional[Dict[str, Any]]:
-    try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return manifest if manifest.get("schema") == SCHEMA else None
-
-
-def _write_if_changed(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists() or path.read_bytes() != data:
-        path.write_bytes(data)
 
 
 def _previous_reports(out_dir: Path, manifest: Optional[Dict[str, Any]]) -> Dict[Any, Dict[str, Any]]:
@@ -121,7 +108,7 @@ def _publish_report_index(handler: Any, collection: str, out_dir: Path, sealer: 
     data = (_json({"collection": collection, "reports": reports}) + "\n").encode("utf-8")
     sha = hashlib.sha256(data).hexdigest()
     file = REPORTS + file_name(f"{collection}|index|{sha[:12]}")
-    _write_if_changed(out_dir / file, data)
+    write_if_changed(out_dir / file, data)
     return {"collection": collection, "teams": len({r["team_id"] for r in reports}), "file": file, "bytes": len(data), "sha256": sha}
 
 
@@ -259,9 +246,7 @@ def _sweep_stale(out_dir: Path, manifest: Dict[str, Any]) -> None:
     """Remove the sealed files that the manifest no longer references."""
     keep = _referenced(out_dir, manifest)
     for folder in (ROWS, *SECTIONS.values(), REPORTS, SCOUTING, IMAGES):
-        for stale in (out_dir / folder).glob("*.json"):
-            if f"{folder}{stale.name}" not in keep:
-                stale.unlink()
+        remove_unreferenced(out_dir, folder, keep)
 
 
 def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: Iterable[str], keep_others: bool = False,
@@ -278,7 +263,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = list(collections)
-    previous = _read(out_dir / INDEX)
+    previous = read_manifest(out_dir / INDEX, SCHEMA)
     rows, reports, sections = _carried_over(previous, names, keep_others)
     memory = build_cache.load(out_dir)
     trusted = memory["epoch"] == build_cache.EPOCH                       # another epoch, or the old format with one version for all the code: compute everything once
@@ -304,8 +289,8 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
     manifest = {"schema": SCHEMA, "v": sealer.index_version, **sealer.index_extra(), **({"sources": sources} if sources is not None else {}),
                 "rows": [rows[n] for n in sorted(rows)], **{s: [sections[s][n] for n in sorted(sections[s])] for s in SECTIONS},
                 "reports": [reports[n] for n in sorted(reports)]}
-    _write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))
-    _write_if_changed(out_dir / INDEX, (_json(manifest) + "\n").encode("utf-8"))
-    _write_if_changed(out_dir / build_cache.CACHE, build_cache.save(out_dir, remembered))
+    write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))
+    write_if_changed(out_dir / INDEX, (_json(manifest) + "\n").encode("utf-8"))
+    write_if_changed(out_dir / build_cache.CACHE, build_cache.save(out_dir, remembered))
     _sweep_stale(out_dir, manifest)
     return manifest

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import quote
 
+from src.local_data.publication import write_if_changed
 from src.local_data.payload_format import FORMAT  # noqa: F401  (re-exported: the exporters and the tests import it from here)
 from src.database.aggregation import AggregationPipelineBuilder
 from src.database.aggregation.fbcyl_per_game_pipeline import build_fbcyl_season_rows_pipeline
@@ -122,11 +123,6 @@ def _dump(payload: Dict[str, Any]) -> bytes:
     return (json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8")
 
 
-def _write_if_changed(path: Path, data: bytes) -> None:
-    if not path.exists() or path.read_bytes() != data:
-        path.write_bytes(data)
-
-
 def _games_collections(db: Any) -> List[str]:
     from src.services.derived_backfill import fbcyl_collection_names, feb_collection_names
 
@@ -148,7 +144,7 @@ def export_all(db: Any, out_dir: Path, only: Optional[Iterable[str]] = None) -> 
     for name in wanted:
         payload = export_collection(db[name], name)
         data = _dump(payload)
-        _write_if_changed(out_dir / file_name(name), data)
+        write_if_changed(out_dir / file_name(name), data)
         entries[name] = {"name": name, "file": file_name(name), "league": payload["league"], "games": payload["games"], "bytes": len(data)}
     index = {"format": FORMAT, "collections": [entries[n] for n in sorted(entries)]}
     if only is None:
@@ -156,5 +152,5 @@ def export_all(db: Any, out_dir: Path, only: Optional[Iterable[str]] = None) -> 
         for stale in out_dir.glob("*.json"):
             if stale.name not in keep:
                 stale.unlink()
-    _write_if_changed(out_dir / INDEX, _dump(index))
+    write_if_changed(out_dir / INDEX, _dump(index))
     return index
