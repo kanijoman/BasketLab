@@ -310,7 +310,7 @@ def _compute_advanced(stats: Dict, opp: Dict, poss: Optional[float] = None, opp_
     efg_pct = round((fgm + 0.5 * p3m) / fga * 100, 2) if fga else 0.0
     tov_pct = round(tov / (fga + FT_POSSESSION_COST * p1a + tov) * 100, 2) if (fga + FT_POSSESSION_COST * p1a + tov) else 0.0
     orb_pct = round(orb / (orb + opp_drb) * 100, 2) if (orb + opp_drb) else 0.0
-    ftr     = round(p1a / fga, 3) if fga else 0.0
+    ftr     = round(p1a / fga * 100, 2) if fga else 0.0
 
     oer = round(pts / poss * 100, 2)
     der = round(opp["pts"] / opp_poss * 100, 2)

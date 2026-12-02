@@ -20,6 +20,7 @@ import {
   LINEUP_STAT_GROUPS,
   type LineupRow, type GameLogEntry,
 } from '@/api/client'
+import { fmtDiff, fmtStat } from './lineupFormat'
 
 /** Stats where lower values are better (sort ascending). */
 const REVERSE_STATS = new Set(['drtg', 'tov_pct'])
@@ -96,22 +97,6 @@ function PlayerAvatar({ name, photoUrl }: { name: string; photoUrl?: string }) {
 
   return <InitialsChip name={name} />
 }
-
-function fmtStat(val: number | undefined, key: string): string {
-  if (val == null) return '\u2014'
-  if (key === 'ftr') return val.toFixed(2)
-  if (['efg_pct', 'tov_pct', 'orb_pct'].includes(key)) return `${val.toFixed(1)}%`
-  if (key === 'plus_minus') return val > 0 ? `+${val}` : String(val)
-  return val.toFixed(1)
-}
-
-function fmtDiff(diff: number, key: string): string {
-  const v = key === 'ftr' ? Math.abs(diff).toFixed(2) : Math.abs(diff).toFixed(1)
-  if (diff > 0) return `+${v}`
-  if (diff < 0) return `-${v}`
-  return '0'
-}
-
 
 /** Empty-state text that reflects the minimums actually applied (0 = no minimum). */
 function emptyMessage(minMinutes: number, minGames: number): string {
@@ -301,7 +286,7 @@ export default function LineupsPage() {
 
   function rowDiff(val: number | undefined, ref: number | undefined) {
     if (val == null || ref == null) return null
-    return fmtDiff(val - ref, activeStat)
+    return fmtDiff(val - ref)
   }
 
   function renderRow(row: LineupRow, idx: number, group: 'top' | 'bottom') {

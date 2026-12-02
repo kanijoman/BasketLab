@@ -252,7 +252,7 @@ def lineup_row(bucket: Dict[str, int]) -> Dict[str, Any]:
         "points_for": bucket["points_for"], "points_against": bucket["points_against"], "plus_minus": bucket["points_for"] - bucket["points_against"],
         "possessions": bucket["possessions"], "opp_possessions": bucket["opp_possessions"], "ortg": ortg, "drtg": drtg, "net_rating": round(ortg - drtg, 1),
         "efg_pct": _rate(fgm + 0.5 * bucket["fgm_3"], fga), "tov_pct": _rate(bucket["tov"], fga + FT_POSSESSION_COST * bucket["fta"] + bucket["tov"]),
-        "orb_pct": _rate(bucket["orb"], bucket["orb"] + bucket["opp_drb"]), "ftr": _rate(bucket["fta"], fga, 1.0, 2),
+        "orb_pct": _rate(bucket["orb"], bucket["orb"] + bucket["opp_drb"]), "ftr": _rate(bucket["fta"], fga),
         "fgm": fgm, "fga": fga, "fg3m": bucket["fgm_3"], "fg3a": bucket["fga_3"], "ftm": bucket["ftm"], "fta": bucket["fta"], "orb": bucket["orb"], "opp_drb": bucket["opp_drb"],
         "drb": bucket["drb"], "trb": bucket["orb"] + bucket["drb"], "ast": bucket["ast"], "stl": bucket["stl"], "blk": bucket["blk"], "tov": bucket["tov"], "pf": bucket["pf"],
         "minutes": round(bucket["seconds"] / 60.0, 1), "games_played": 1, "segments_count": bucket.get("segments", 0),

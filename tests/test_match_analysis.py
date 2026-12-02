@@ -423,9 +423,9 @@ class TestFormulas:
         assert pts_row["delta"] == pytest.approx(10.0, abs=0.01)
 
     def test_ftr_formula(self):
-        # FTr = FTA / FGA = 10 / 55 ≈ 0.182
+        # FTr = FTA / FGA = 10 / 55 = 18.18 %: a percentage like eFG%, TOV% and ORB% (#1166)
         row = self._get_comparison_row("ftr")
-        assert row["home_value"] == pytest.approx(0.182, abs=0.01)
+        assert row["home_value"] == pytest.approx(18.18, abs=0.01)
 
 
 # ===========================================================================

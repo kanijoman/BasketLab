@@ -117,3 +117,17 @@ def test_the_merge_rates_the_defence_of_a_lineup_without_own_possessions_regress
     total = dict(rows[0])
     repo._merge_lineup_stats(total, rows[1])
     assert total["drtg"] == 250.0 and total["net_rating"] == round(total["ortg"] - 250.0, 1)
+
+
+def test_the_free_throw_rate_of_a_lineup_is_a_percentage_like_the_other_factors_regression():
+    """#1166: FTr was a ratio (0.27) in the lineups and the IN/OUT and a percentage (27.0) in the rest of the tables; it is FTA / FGA in %, as eFG%, TOV% and ORB%, one decimal, in the real game."""
+    from src.pbp.onoff_stats import lineup_row
+
+    checked = 0
+    for team in game_onoff(GAME, False).fives.values():
+        for bucket in team.values():
+            fga = bucket["fga_2"] + bucket["fga_3"]
+            if fga:
+                assert lineup_row(bucket)["ftr"] == round(bucket["fta"] / fga * 100, 1)
+                checked += 1
+    assert checked > 10
