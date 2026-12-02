@@ -68,3 +68,9 @@ export async function downloadLogos(ids, outDir, fetchFn = fetch, { resize = asy
   }
   return result;
 }
+
+/** The crests already in `outDir` when the CI says it restored its cache (`LOGOS_CACHED=true`, #1151): then the build asks nothing of FEB. 0 in every other case (a developer's build asks for what is missing). */
+export function cachedLogos(outDir, env = process.env) {
+  if (env.LOGOS_CACHED !== "true" || !fs.existsSync(outDir)) return 0;
+  return fs.readdirSync(outDir).filter((name) => name.endsWith(".png")).length;
+}

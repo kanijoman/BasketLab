@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from ci_scope import docs_only, docs_tests  # noqa: E402
+from ci_scope import android_changed, docs_only, docs_tests  # noqa: E402
 
 
 @pytest.mark.parametrize("files", [["docs/ARCHITECTURE.md"], ["CLAUDE.md", "README.md"], ["docs/evaluaciones/2026-12-02_x.md", "docs/DECISIONS.md", "CLAUDE.md"], ["docs/diagram.png"]])
@@ -45,6 +45,25 @@ def test_the_command_line_prints_what_the_workflow_writes_to_its_output(tmp_path
     def run(*args):
         return subprocess.run([sys.executable, str(ROOT / "scripts" / "ci_scope.py"), *args], capture_output=True, text=True, cwd=ROOT, check=True).stdout.strip()
 
-    assert run("--files", "docs/DECISIONS.md", "CLAUDE.md") == "docs_only=true"
-    assert run("--files", "src/a.py", "docs/b.md") == "docs_only=false"
+    assert run("--files", "docs/DECISIONS.md", "CLAUDE.md").splitlines()[0] == "docs_only=true"
+    assert run("--files", "src/a.py", "docs/b.md").splitlines()[0] == "docs_only=false"
     assert run("--docs-tests").startswith("tests/test_")
+
+
+# ── #1151: the Android build of a pull request only when the native part can have changed ────────────────────────────────────────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("files", [
+    ["apps/live-android/android/app/build.gradle"], ["apps/live-android/capacitor.config.ts"], ["apps/live-android/package.json"], ["apps/live-android/package-lock.json"],
+    [".github/actions/android-build/action.yml"], [".github/workflows/live-android.yml"], ["src/live_core/clock.py", "apps/live-android/android/variables.gradle"],
+])
+def test_the_native_part_changed(files):
+    assert android_changed(files) is True
+
+
+@pytest.mark.parametrize("files", [["apps/live-android/src/App.tsx"], ["src/live_core/clock.py"], ["tests/live_vectors/vectors.json"], ["docs/LIVE.md"], ["frontend/package.json"], []])
+def test_the_web_part_of_the_app_does_not_need_the_gradle_build(files):
+    assert android_changed(files) is False
+
+
+def test_the_command_line_says_both_things():
+    out = subprocess.run([sys.executable, str(ROOT / "scripts" / "ci_scope.py"), "--files", "apps/live-android/android/a.gradle"], capture_output=True, text=True, cwd=ROOT, check=True).stdout.split()
+    assert out == ["docs_only=false", "android=true"]

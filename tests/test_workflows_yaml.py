@@ -382,7 +382,7 @@ class TestPlayBundleJob:
     def test_it_builds_the_bundle_with_the_shared_action_and_the_play_flag_after_the_web_checks(self):
         job = self._job()
         build = next(s for s in job["steps"] if "android-build" in str(s.get("uses", "")))
-        assert job["needs"] == "web" and "if" not in job, "it also runs on pull requests that touch the app: it compiles and validates"
+        assert job["needs"] == ["web", "scope"] and "needs.scope.outputs.android == 'true'" in job["if"], "it compiles and validates on a pull request that touches the native part (#1151), not on every one"
         assert build["with"]["gradle-task"] == "bundleRelease" and build["with"]["distribution"] == "play" and build["id"] == "build"
         assert build["with"]["keystore-base64"] == "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" and build["with"]["dispatch-version"] == "${{ inputs.version }}"
 
