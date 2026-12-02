@@ -604,7 +604,7 @@ Si aun así se supera el límite: más memoria.
 
 ### Compilación en GitHub Actions: live-android.yml
 
-La app (`apps/live-android`) se compila **en GitHub Actions** (`.github/workflows/live-android.yml`); no hace falta Android Studio ni Java en local. Cada PR/push que toque la app deja el APK como artefacto del workflow (requiere sesión de GitHub para descargarlo). Para tener un **enlace directo** (el repo es público) se publica una Release con una etiqueta.
+La app (`apps/live-android`) se compila **en GitHub Actions** (`.github/workflows/live-android.yml`); no hace falta Android Studio ni Java en local. Un PR que toque la app corre el job `web` (tipos, tests con Pyodide real, build y e2e); el **APK y el bundle de Play solo se construyen en una release (etiqueta o ejecución manual) o cuando el PR toca la parte nativa** (el proyecto `android/`, `capacitor.config.*`, `package.json`/`package-lock.json` de la app, la acción `android-build` o el propio workflow: `scripts/ci_scope.py`, job `scope`, #1151). Los escudos de los equipos se cachean por semana (`LOGOS_CACHED`: `fetch-logos` no pide nada a la FEB con la caché restaurada). Con el APK de un PR (si lo hay) como artefacto del workflow (requiere sesión de GitHub para descargarlo). Para tener un **enlace directo** (el repo es público) se publica una Release con una etiqueta.
 
 ### Publicar una versión
 ```bash
@@ -643,7 +643,7 @@ Decisión del 13/10: **cada viernes por la mañana** se publica una versión con
 ### Qué genera el workflow: job aab y attach-aab
 
 - **Qué genera el workflow** (`live-android.yml`, job `aab`; lo común con el APK vive en la acción `.github/actions/android-build`): `bundleRelease` con `VITE_DISTRIBUTION=play` (la app no se actualiza por su cuenta, ver LIVE.md), firmado con **la misma clave que el APK**, validado con `bundletool validate` (versión fijada y hash comprobado) y con la huella del certificado impresa y, si existe la variable de repositorio `ANDROID_KEY_SHA256`, **comparada** con la esperada.
-- Sale `basketlab-live-<versión>.aab` como artefacto del run (también en los PR que tocan la app: ahí solo compila y valida) y, en cada release publicada (etiqueta o ejecución manual, o sea la del viernes), el job `attach-aab` lo **adjunta a la release de la versión**, nunca a `live-android-latest` (el enlace fijo del APK).
+- Sale `basketlab-live-<versión>.aab` como artefacto del run (también en los PR que tocan la parte nativa de la app: ahí solo compila y valida) y, en cada release publicada (etiqueta o ejecución manual, o sea la del viernes), el job `attach-aab` lo **adjunta a la release de la versión**, nunca a `live-android-latest` (el enlace fijo del APK).
 - **La subida a Play Console es manual**: descargar el `.aab` de la release y subirlo a *Pruebas internas*.
 - **Se mantiene manual** (decisión del 11/11/2026, #870 cerrado sin hacer): automatizarla exige una cuenta de servicio de Google Cloud, que pide una cuenta de facturación (prueba gratuita de tiempo limitado, después de pago), y una credencial con permiso de publicar no compensa para una subida semanal.
 
