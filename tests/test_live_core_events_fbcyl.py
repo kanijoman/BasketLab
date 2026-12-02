@@ -71,11 +71,21 @@ def test_team_actions_and_period_markers():
 
 
 def test_a_move_without_clock_keeps_its_place_in_the_list_and_a_bad_clock_is_dropped():
-    bare = parse_move({"move": "Canasta de 2", "idTeam": 1}, 3)
+    """The list is in game order, so a move with no clock is where the one before it was (#1185: it used to get 0:00, the END of its period, and jumped over everything that followed in it)."""
+    moves = [_move("Canasta de 2", period=2, minute=5, second=0), {"move": "Canasta de 2", "idTeam": 1}, _move("Canasta de 2", period=2, minute=4, second=30)]
+    before, bare, after = parse_moves(moves)
 
-    assert (bare.period, bare.remaining, bare.num) == (1, 0, 4)
+    assert (bare.period, bare.remaining, bare.elapsed, bare.num) == (before.period, before.remaining, before.elapsed, 2)
+    assert sorted([after, bare, before], key=lambda e: (e.elapsed, e.num)) == [before, bare, after]
     assert parse_move({"move": "Canasta de 2", "idTeam": 1, "period": "x"}, 0) is None
     assert len(parse_moves([_move("Canasta de 2"), {"move": "x"}])) == 2
+
+
+def test_a_move_without_clock_at_the_start_of_the_game_is_at_its_start_and_a_zero_clock_is_a_clock():
+    bare = parse_moves([{"move": "Comienzo del partido"}])[0]
+    assert (bare.period, bare.remaining, bare.elapsed) == (1, 600, 0)
+    end = parse_moves([_move("Fin de período", minute=0, second=0)])[0]
+    assert (end.remaining, end.elapsed) == (0, 600)               # 0:00 is a clock: the end of the period, not a missing one
 
 
 def test_tracker_on_the_sample_game_adds_up_to_its_score():

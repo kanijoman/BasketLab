@@ -12,7 +12,7 @@ from .period_scheme import scheme_of
 def game_events(game_data: Dict, is_fbcyl: bool) -> List[Event]:
     """Events in the order of the document (the consumers sort them by clock)."""
     if is_fbcyl:
-        return parse_moves(game_data.get("moves") or [])
+        return parse_moves(game_data.get("moves") or [], scheme_of(game_data))
     lines = (game_data.get("PLAYBYPLAY") or {}).get("LINES") or []
     # the real feed always has a line number; without one the position in the list is the order
     numbered = [line if line.get("num") not in (None, "") else {**line, "num": str(i + 1)} for i, line in enumerate(lines)]
