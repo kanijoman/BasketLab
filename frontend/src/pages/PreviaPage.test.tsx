@@ -18,7 +18,7 @@ import PreviaPage from './PreviaPage'
 // ITS calendar of matches to play, choose the match, and the analysis is made for that rival and that court.
 const f = lfChallenge()
 const calendar = lfChallengeCalendar()
-const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F', ratings: null }
+const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F', ratings: null, seeds: null }
 const games = buildGames(f.team_rows, calendar)
 const ids = [...new Set(games.flatMap(g => [g.home, g.away]))]
 const nameOf = (id: string) => games.find(g => g.home === id)?.homeName ?? games.find(g => g.away === id)!.awayName
@@ -160,6 +160,14 @@ describe('the analysis', () => {
     expect(screen.getByText('Probabilidad de victoria')).toBeInTheDocument()
     expect(screen.getByText('Margen esperado')).toBeInTheDocument()
     expect(screen.getByText('Cómo se calcula')).toBeInTheDocument()
+  })
+
+  it('says where the score of a team starts in a season: from what it was worth last season, and the ones that changed division from the mean of their kind (#1168)', async () => {
+    renderPage()
+    await chooseTeam(home)
+    const how = await screen.findByText(/Cada equipo tiene una puntuación que se actualiza con cada resultado/)
+    expect(how.textContent).toMatch(/empieza la temporada con lo que valió la anterior/)
+    expect(how.textContent).toMatch(/ascendidos, descendidos y recién llegados, con la media de los de su tipo/)
   })
 
   it('tells the four kinds of game and what each looks like', async () => {

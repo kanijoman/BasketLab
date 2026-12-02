@@ -5,6 +5,7 @@ import type { Competition } from '@/localdata/competition'
 import { loadWebCollectionInfos, WebDataUnavailable } from '@/webdata/client'
 import { loadWebCalendar, type Calendar } from '@/webdata/calendar'
 import { loadWebRatings, type SeasonRatings } from '@/webdata/ratings'
+import { loadWebSeeds, type SeasonSeeds } from '@/webdata/seeds'
 
 export interface ForecastInputs {
   collection: string
@@ -14,6 +15,8 @@ export interface ForecastInputs {
   gender?: 'F' | 'M'
   /** The ratings of the whole season of its source when they are published (#1101: the NCAA); `null` for FEB and FBCYL, which learn them from their rows. */
   ratings: SeasonRatings | null
+  /** Where the ratings of each team start (#1168): the seeds Python publishes for the regular leagues of FEB; `null` for FBCYL and when there are none (every team starts at 0). */
+  seeds: SeasonSeeds | null
 }
 
 async function orNothing<T>(read: () => Promise<T>): Promise<T | undefined> {
@@ -29,6 +32,6 @@ async function orNothing<T>(read: () => Promise<T>): Promise<T | undefined> {
 export async function localForecastInputs(collection: string): Promise<ForecastInputs | null> {
   const competition = await loadCompetition(collection)
   if (!competition) return null
-  const [calendar, infos, ratings] = await Promise.all([orNothing(() => loadWebCalendar(collection)), orNothing(loadWebCollectionInfos), orNothing(() => loadWebRatings(collection))])
-  return { collection, competition, calendar: calendar ?? null, gender: infos?.find(i => i.collection === collection)?.gender, ratings: ratings ?? null }
+  const [calendar, infos, ratings, seeds] = await Promise.all([orNothing(() => loadWebCalendar(collection)), orNothing(loadWebCollectionInfos), orNothing(() => loadWebRatings(collection)), orNothing(() => loadWebSeeds(collection))])
+  return { collection, competition, calendar: calendar ?? null, gender: infos?.find(i => i.collection === collection)?.gender, ratings: ratings ?? null, seeds: seeds ?? null }
 }

@@ -19,6 +19,27 @@ describe('the inputs of a competition', () => {
     expect(inputs.gender).toBe('F')
   })
 
+  it('carry the seeds of the ratings Python published (#1168): for the teams of the competition that have one, with the variance of the carry', async () => {
+    const inputs = (await localForecastInputs(FEB))!
+    const seeds = inputs.seeds!
+    expect(seeds.collection).toBe(FEB)
+    const teams = new Set(inputs.competition.team_rows.map(r => String(r.team_id)))
+    expect(Object.keys(seeds.teams).length).toBeGreaterThan(0)
+    expect(Object.keys(seeds.teams).every(id => teams.has(id))).toBe(true)
+    expect(Object.values(seeds.teams).every(([rating, variance]) => Number.isFinite(rating) && variance === 50)).toBe(true)
+  })
+
+  it('have no seeds for FBCYL (its games carry no teamCode: its ratings start from 0)', async () => {
+    expect((await localForecastInputs(FBCYL))!.seeds).toBeNull()
+  })
+
+  it('have no seeds when the publication has none for the competition', async () => {
+    const manifest = JSON.parse(readPublished('index.json'))
+    manifest.seeds = []
+    host.override['index.json'] = JSON.stringify(manifest)
+    expect((await localForecastInputs(FEB))!.seeds).toBeNull()
+  })
+
   it('of FBCYL too, with the ids of its rows as numbers and those of its calendar as texts', async () => {
     const inputs = (await localForecastInputs(FBCYL))!
     expect(inputs.calendar!.league).toBe('fbcyl')

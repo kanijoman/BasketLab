@@ -188,3 +188,32 @@ describe('the ratings and the pace of a matchup', () => {
     expect(mine.every(g => g.home === team || g.away === team)).toBe(true)
   })
 })
+
+describe('the ratings of a season that starts from seeds (#1168)', () => {
+  const games = buildGames(lfChallenge().team_rows, lfChallengeCalendar()).slice(0, 12)
+  const [home, away] = [games[0].home, games[0].away]
+  const seeds = { [home]: [6, 50], [away]: [-4, 60], nobody: [9, 50] } as Record<string, [number, number]>
+
+  it('starts the teams that have a seed at it and replays the games from there, as seeding by hand does', () => {
+    const by = buildRatings(games, seeds)
+    const manual = new TeamRatings()
+    for (const [team, [rating, variance]] of Object.entries(seeds)) manual.seed(team, rating, variance)
+    for (const g of games) manual.update(g.home, g.away, g.margin)
+    for (const g of games) {
+      expect(by.rating(g.home)).toBeCloseTo(manual.rating(g.home), 12)
+      expect(by.variance(g.away)).toBeCloseTo(manual.variance(g.away), 12)
+    }
+  })
+
+  it('is the same as without seeds when there are none, and the seeds of teams that never play do not show', () => {
+    expect(buildRatings(games, null).rating(home)).toBe(buildRatings(games).rating(home))
+    expect(buildRatings(games, {}).rating(home)).toBe(buildRatings(games).rating(home))
+    expect(buildRatings(games, seeds).rating('nobody')).toBe(9)
+  })
+
+  it('moves the first prediction towards what the seed says', () => {
+    expect(buildRatings([], seeds).rating(home)).toBe(6)
+    expect(buildRatings([], seeds).variance(away)).toBe(60)
+    expect(buildRatings([], null).rating(home)).toBe(0)
+  })
+})

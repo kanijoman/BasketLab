@@ -26,6 +26,7 @@ from src.local_data.calendar_export import CalendarSource  # noqa: E402
 from src.local_data.competition_gender import competition_genders  # noqa: E402
 from src.services.competition_category import competition_categories  # noqa: E402
 from src.local_data.images_export import Source  # noqa: E402
+from src.local_data.seeds_export import season_seeds  # noqa: E402
 from src.local_data.web_data import publish_web_data  # noqa: E402
 from src.scraper.calendar_parser import CalendarMatch  # noqa: E402
 from src.services.competition_catalogue import DEFAULT_CATALOGUE, load_catalogue  # noqa: E402
@@ -41,9 +42,35 @@ def fixture_handler():
     """A handler over a mongomock database with both leagues (the real ``deps._create_handler`` with the client swapped)."""
     handler = mongomock_handler()
     db = handler.connection.client["BASKETBALL"]
-    db[FEB].insert_many(games.build_games())
+    db[FEB].insert_many(coded(games.build_games()))
     db[FBCYL].insert_many(fbcyl_games.build_games())
+    db[FEB_BEFORE].insert_many(previous_season(coded(games.build_games())))
     return handler
+
+
+FEB_BEFORE = "L_F_-2_2024_2025_Liga_Regular_B"
+
+
+def coded(docs):
+    """The games with the ``teamCode`` of each team (FEB writes it in every header; the fixture games have none): what the seeds of the ratings find a team by (#1168)."""
+    out = copy.deepcopy(docs)
+    for doc in out:
+        for team in doc["HEADER"]["TEAM"]:
+            team["teamCode"] = f"CODE{team['id']}"
+    return out
+
+
+def previous_season(docs):
+    """The league of the year before (not published: it is what the seeds of the ratings read, #1168): the same games a year earlier under other ids, with the ``teamCode`` of each team, which does not change."""
+    out = []
+    for i, doc in enumerate(docs):
+        old = copy.deepcopy(doc)
+        old["_id"] = 5000 + i
+        old["HEADER"]["starttime"] = old["HEADER"]["starttime"].replace("2025", "2024").replace("2026", "2025")
+        for team in old["HEADER"]["TEAM"]:
+            team["id"] = str(int(team["id"]) + 1000)
+        out.append(old)
+    return out
 
 
 SAMPLE = ROOT / "src" / "JSON_samples" / "feb_game.json"
@@ -163,7 +190,7 @@ def main() -> None:
                                 scouting_service=fixture_scouting_service, image_source=FixtureFeb(),
                                 calendar_source=FixtureCalendar(), fbcyl_groups={FBCYL: "7298"},
                                 genders=competition_genders(handler, [FEB, FBCYL], load_catalogue(DEFAULT_CATALOGUE)),
-                                categories=competition_categories([FEB, FBCYL], load_catalogue(DEFAULT_CATALOGUE)))
+                                categories=competition_categories([FEB, FBCYL], load_catalogue(DEFAULT_CATALOGUE)), given={"seeds": season_seeds(handler, [FEB, FBCYL])})
     print("wrote", OUT, sum(1 for p in OUT.rglob("*") if p.is_file()), "files,", len(manifest["rows"]), "competitions")
 
 

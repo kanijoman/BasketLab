@@ -22,7 +22,7 @@ import SimulacionPage from './SimulacionPage'
 // so the test computes the same numbers the page shows.
 const f = lfChallenge()
 const calendar = lfChallengeCalendar()
-const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F', ratings: null }
+const inputs: ForecastInputs = { collection: COLLECTION, competition: f, calendar, gender: 'F', ratings: null, seeds: null }
 const model = buildModel(buildGames(f.team_rows, calendar), f.gender)
 const sim = simulateSeason(model, calendar)
 const byMean = [...sim.teams.keys()].sort((a, b) => sim.meanPosition[a] - sim.meanPosition[b])
@@ -79,6 +79,14 @@ describe('the table of the league', () => {
     await table()
     expect(screen.getByText(/No se modelan ascensos, descensos ni playoffs/)).toBeInTheDocument()
     expect(screen.getByText('Cómo se calcula')).toBeInTheDocument()
+  })
+
+  it('says where the score of each team starts: last season, and the mean of their kind for the ones that changed division (#1168)', async () => {
+    renderPage()
+    await table()
+    const how = screen.getByText(/Cada equipo tiene una puntuación que se actualiza/)
+    expect(how.textContent).toMatch(/Empieza la temporada con lo que valió la anterior/)
+    expect(how.textContent).toMatch(/ascendidos, descendidos y recién llegados, con la media de los de su tipo/)
   })
 
   it('says the ties are broken as Annex D of FIBA does, with the sub-groups looked at again, and no longer calls it an approximation (#1172)', async () => {
