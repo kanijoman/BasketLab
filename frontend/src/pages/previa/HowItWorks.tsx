@@ -6,7 +6,7 @@ export default function HowItWorks({ poolSize }: { poolSize: number | null }) {
       <div className="mt-2 space-y-2">
         <p>
           <strong className="text-ink">Pronóstico.</strong> Cada equipo tiene una puntuación que se actualiza con cada resultado de la competición (contando a quién se ha ganado y con qué margen) y la
-          ventaja de campo propia de la competición. De la diferencia sale la probabilidad de victoria y la diferencia de puntos que se espera.
+          ventaja de campo propia de la competición. En las ligas de FEB, cada equipo empieza la temporada con lo que valió la anterior (los ascendidos, descendidos y recién llegados, con la media de los de su tipo cuando hay datos suficientes) y deja de depender de ello a medida que juega; en las demás competiciones, desde cero. De la diferencia sale la probabilidad de victoria y la diferencia de puntos que se espera.
         </p>
         <p>
           <strong className="text-ink">Escenarios.</strong> Cada partido jugado de la competición se repite con estos dos equipos: lo que hizo cada lado frente a lo que se esperaba de él, el ritmo y cómo

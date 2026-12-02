@@ -9,6 +9,7 @@ export const NOISE = 144        // variance of the margin of one game around its
 export const HOME_PRIOR = 3     // home court (points) before any result is known
 export const HOME_WEIGHT = 20   // the home court prior counts as this many games
 export const DEFAULT_PACE = 70  // possessions per 40 minutes when the pace of the matchup is not known
+export const CARRY_VARIANCE = 50  // variance of a team that comes with its final rating of the last season (`team_rating.CARRY_VARIANCE`, #825)
 
 export class TeamRatings {
   private readonly mean = new Map<string, number>()
@@ -24,6 +25,14 @@ export class TeamRatings {
   /** How unsure the rating is, in points per game squared (`P0` for a team never seen). */
   variance(team: string): number {
     return this.vari.get(String(team)) ?? P0
+  }
+
+  /** Start `team` from a rating (#1168: the seed Python publishes, `season_seed`). A team already known keeps what this season taught it. */
+  seed(team: string, rating: number, variance: number = CARRY_VARIANCE): void {
+    const id = String(team)
+    if (this.mean.has(id)) return
+    this.mean.set(id, rating)
+    this.vari.set(id, variance)
   }
 
   homeAdvantage(): number {

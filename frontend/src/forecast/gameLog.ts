@@ -93,9 +93,10 @@ export function buildGames(rows: GameRow[], calendar?: Calendar | null): GameRes
 /** A result of the calendar that is a forfeit: 2-0 or 0-2, how FEB writes it (``competition_refresh._FORFEIT_SCORES``). */
 const isForfeit = ([home, away]: [number, number]): boolean => (home === 2 && away === 0) || (home === 0 && away === 2)
 
-/** The Kalman ratings after all the games, in order. A forfeit says nothing of how good the teams are: it is not one of them (#1174). */
-export function buildRatings(games: GameResult[]): TeamRatings {
+/** The Kalman ratings after all the games, in order, from the seeds of the teams that have one (#1168: `[rating, variance]` by team id; the rest start at 0). A forfeit says nothing of how good the teams are: it is not one of them (#1174). */
+export function buildRatings(games: GameResult[], seeds?: Record<string, [number, number]> | null): TeamRatings {
   const ratings = new TeamRatings()
+  for (const [team, [rating, variance]] of Object.entries(seeds ?? {})) ratings.seed(team, rating, variance)
   for (const g of games) if (!g.forfeit) ratings.update(g.home, g.away, g.margin)
   return ratings
 }

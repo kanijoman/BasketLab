@@ -40,7 +40,7 @@ export function useForecast(collection: string | undefined): Forecast {
   const model = useMemo(() => {
     if (!data) return null
     const published = data.ratings ? TeamRatings.fromState(data.ratings.teams, data.ratings.home) : null       // the NCAA: the whole season of its source (#1101)
-    return buildModel(buildGames(data.competition.team_rows, data.calendar), data.gender, published)
+    return buildModel(buildGames(data.competition.team_rows, data.calendar), data.gender, published, data.seeds?.teams)
   }, [data])
   const teams = useMemo(() => teamOptions(model?.games ?? [], data?.calendar ?? null), [model, data])
   return { model, calendar: data?.calendar ?? null, teams, isLoading, error }

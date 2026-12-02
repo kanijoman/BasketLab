@@ -107,3 +107,40 @@ describe('the rating does not depend on the side the result is told from', () =>
     }
   })
 })
+
+// The seeds (#1168): the web starts the ratings of a competition from the seed Python publishes (`season_seed`: the final rating of last season of the teams that stay, the mean of their kind for the rest).
+// Parity with `TeamRatings.seed` in Python over the real games of both fixture leagues, with a seed given late to a team already known.
+describe.each(vectors.competitions.map(c => [c.league, c] as const))('%s: the ratings seeded as Python seeds them', (_league, competition) => {
+  const seeded = (competition as unknown as { seeded: { seeds: [string, number, number][]; late: [string, number, number]; late_after: number; steps: Step[] } }).seeded
+
+  it('starts the seeded teams at their rating and their variance, and every other one as always', () => {
+    const ratings = new TeamRatings()
+    for (const [team, rating, variance] of seeded.seeds) ratings.seed(team, rating, variance)
+    for (const [team, rating, variance] of seeded.seeds) {
+      expect(ratings.rating(team)).toBe(rating)
+      expect(ratings.variance(team)).toBe(variance)
+    }
+    expect(ratings.rating('someone-else')).toBe(0)
+    expect(ratings.variance('someone-else')).toBe(P0)
+  })
+
+  it('gives the mean and the variance of Python after every game, and a team that the season already taught keeps what it learnt', () => {
+    const ratings = new TeamRatings()
+    for (const [team, rating, variance] of seeded.seeds) ratings.seed(team, rating, variance)
+    seeded.steps.forEach((step, k) => {
+      if (k === seeded.late_after) ratings.seed(...seeded.late)
+      ratings.update(step.home, step.away, step.margin)
+      for (const [team, state] of Object.entries(step.after)) {
+        expect(ratings.rating(team), `${team} after game ${k}`).toBeCloseTo(state.mean, 10)
+        expect(ratings.variance(team), `${team} after game ${k}`).toBeCloseTo(state.var, 10)
+      }
+    })
+  })
+
+  it('does not seed a team a second time, even before it has played: the first seed is the one', () => {
+    const ratings = new TeamRatings()
+    ratings.seed('A', 4, 50)
+    ratings.seed('A', -9, 10)
+    expect([ratings.rating('A'), ratings.variance('A')]).toEqual([4, 50])
+  })
+})

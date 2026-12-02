@@ -34,10 +34,10 @@ ROWS, REPORTS, SCOUTING, DERIVED, IMAGES = "rows/", "reports/", "scouting/", "de
 # The files of a competition besides its rows (#676, #684, #685): the manifest key and the folder of each (sealed for the competition, named after their hash)
 SECTIONS = {"derived": DERIVED, "shots": "shots/", "rotations": "rotations/", "matches": "matches/",
             "possessions": "possessions/", "possession_csv": "possession_csv/", "lineups": "lineups/", "inout": "inout/", "consistency": "consistency/", "rival_adjusted": "rival_adjusted/",
-            "assist_connections": "assist_connections/", "calendar": "calendar/", "ratings": "ratings/"}
+            "assist_connections": "assist_connections/", "calendar": "calendar/", "ratings": "ratings/", "seeds": "seeds/"}
 # What is not part of the build cache: the derived figures are its fingerprint, the calendar (#842) changes without a new game, so it is read on every publication, and the ratings of a whole
-# season of a source (#1101) depend on the games of other competitions: both come computed by the caller (``given``)
-UNCACHED = {"derived", "calendar", "ratings"}
+# season of a source (#1101) and the seeds of the ratings (#1168) depend on the games of other competitions and seasons: both come computed by the caller (``given``)
+UNCACHED = {"derived", "calendar", "ratings", "seeds"}
 CACHED = [s for s in SECTIONS if s not in UNCACHED]
 HANDLER = "src.database"   # the exporters are handed the database handler and call its methods without importing it: its code is a dependency of every section that uses it
 # The module that computes each section (#783): the version of the code of a section is the hash of what that module imports, so the cache recomputes only the sections whose code changed.

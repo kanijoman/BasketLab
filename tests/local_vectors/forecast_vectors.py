@@ -79,6 +79,23 @@ def _ratings_vectors(sequence: List[Tuple[str, str, int]]) -> Tuple[Dict[str, An
     return {"steps": steps}, ratings
 
 
+def _seeded_vectors(sequence: List[Tuple[str, str, int]]) -> Dict[str, Any]:
+    """The same games with some teams seeded (#1168): ``seeds`` are applied before the first game; ``late`` is a seed given AFTER the first games to a team already known, which must change nothing
+    (a team that the season already taught keeps what it learnt)."""
+    teams = sorted({t for h, a, _ in sequence for t in (h, a)})
+    seeds = [[teams[0], 5.0, 50.0], [teams[1], -3.5, 60.0], [teams[3], 2.25, 50.0]]
+    late = [teams[2], 9.0, 50.0]
+    ratings, steps = TeamRatings(), []
+    for team, rating, variance in seeds:
+        ratings.seed(team, rating, variance)
+    for k, (home, away, margin) in enumerate(sequence):
+        if k == 3:
+            ratings.seed(*late)
+        ratings.update(home, away, margin)
+        steps.append({"home": home, "away": away, "margin": margin, "after": {t: {"mean": ratings.rating(t), "var": ratings.variance(t)} for t in teams}})
+    return {"seeds": seeds, "late": late, "late_after": 3, "steps": steps}
+
+
 def _snapshot(own: str, rival: str, court: str) -> Dict[str, Any]:
     home = {"own": own, "rival": rival}.get(court)
     return {"home_id": home, "score": {own: 0, rival: 0}, "elapsed": 0}
@@ -125,7 +142,7 @@ def _competition(name: str, docs: List[Dict[str, Any]], fbcyl: bool) -> Dict[str
     steps, ratings = _ratings_vectors(_sequence(docs, fbcyl))
     teams = sorted({r["team_id"] if isinstance(r["team_id"], str) else str(r["team_id"]) for r in rows})
     pairs = [(teams[0], teams[1]), (teams[2], teams[3]), (teams[3], teams[0]), ("999", teams[0])]
-    return {"collection": name, "league": "fbcyl" if fbcyl else "feb", "ratings": steps, "gaps": _gaps(ratings, teams + ["999"]),
+    return {"collection": name, "league": "fbcyl" if fbcyl else "feb", "ratings": steps, "seeded": _seeded_vectors(_sequence(docs, fbcyl)), "gaps": _gaps(ratings, teams + ["999"]),
             "headline": [_headline(ratings, a, b, g, c, p) for a, b in pairs for g in GENDERS for c in COURTS for p in PACES],
             "factors": _factor_cases(rows), "levels": _levels(rows)}
 

@@ -42,6 +42,7 @@ def main(argv=None) -> int:
     from src.local_data import parallel_sections
     from src.local_data.calendar_export import CalendarSource
     from src.local_data.images_export import RECENT_SEASONS, Source, recent_season_collections
+    from src.local_data.seeds_export import season_seeds
     from src.local_data.web_data import publish_web_data
     from src.local_data.scouting_export import fbcyl_interest_clubs, interest_clubs, scouting_collections
     from src.local_data.competition_gender import competition_genders
@@ -67,7 +68,7 @@ def main(argv=None) -> int:
                                 on_section=lambda name, section, seconds, reused: print(f"  {name} · {section}: {'reused' if reused else f'{seconds:.1f} s'}", flush=True),
                                 image_source=None if args.no_images else Source(bio=_other_sources(args.ext)),
                                 calendar_source=None if args.no_calendar else CalendarSource(), fbcyl_groups=fbcyl_groups(catalogue), genders=competition_genders(handler, names, catalogue),
-                                categories=competition_categories(names, catalogue),
+                                categories=competition_categories(names, catalogue), given={"seeds": season_seeds(handler, names)},
                                 sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)
     size = sum(e["bytes"] for e in manifest["rows"] + manifest["reports"])
     print(f"{len(manifest['rows'])} competitions, {size / 1024:.0f} KB (manifests), {time.time() - started:.0f} s")

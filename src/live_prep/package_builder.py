@@ -18,6 +18,7 @@ from src.live_core.engine import LiveEngine
 from .category_strength import adjust, team_level
 from .game_sources import LEAGUE_KEY, LEVEL_KEY
 from .season_figures import league_shooting, season_context, season_figures
+from .season_seed import CompetitionSeeds
 from .team_rating import TeamRatings
 from src.live_core.four_factors import DEFAULT_SD, WEIGHTS, differentials, factors
 from src.pbp.game_possessions import game_pace
@@ -158,8 +159,9 @@ class SeasonAccumulator:
     evaluator relies on that; ``build_package`` is the one-pair wrapper.
     """
 
-    def __init__(self, track: Optional[Iterable[str]] = None, carry: Optional[Dict[str, float]] = None) -> None:
+    def __init__(self, track: Optional[Iterable[str]] = None, carry: Optional[Dict[str, float]] = None, seeds: Optional[CompetitionSeeds] = None) -> None:
         self._carry = dict(carry or {})   # teamCode -> final rating of the previous season (#825)
+        self._seeds = seeds               # what the teams that changed division, or are new, start with (#1168)
         self.codes: Dict[str, str] = {}   # team id -> teamCode
         self._track = {str(t) for t in track} if track is not None else None
         self.players: Dict[str, Dict[str, _PlayerAcc]] = {}
@@ -218,6 +220,8 @@ class SeasonAccumulator:
                 self.codes[str(t["id"])] = code
                 if code in self._carry:
                     self.ratings.seed(str(t["id"]), self._carry[code])
+                elif self._seeds and (seed := self._seeds.offset_seed(code)):
+                    self.ratings.seed(str(t["id"]), *seed)
 
     def link_clubs(self, team_ids: Iterable[str], linker: Any) -> None:
         """Teams that have not played yet: their club (``ClubLinker``) gives their teamCode of last season, and so its final rating (issue #862). A code another team of this season already has is not given twice (#1130)."""
@@ -393,8 +397,9 @@ def build_package(
     roster: Optional[Dict[str, Dict[str, Any]]] = None,
     rule_config: Optional[Dict[str, Any]] = None,
     carry: Optional[Dict[str, float]] = None,
+    seeds: Optional[CompetitionSeeds] = None,
 ) -> PreparationPackage:
-    acc = SeasonAccumulator(track=(str(team_id), str(rival_id)), carry=carry)
+    acc = SeasonAccumulator(track=(str(team_id), str(rival_id)), carry=carry, seeds=seeds)
     for game in games:
         acc.add_game(game)
     return acc.to_package(collection, season, team_id, rival_id, competition_meta, created_at, roster=roster, rule_config=rule_config)
