@@ -119,7 +119,7 @@ function reliability(rows: CalibrationBin[]): string {
 
 /** The section of the report of #1173: Brier of each line against the table of the day and against the share k / teams, the reliability of all of them, and the decisive games. */
 export function formatCutsReport(results: CutsResult[]): string {
-  const out: string[] = ['## Cortes de la clasificación (#1173)', '', 'Brier (menor es mejor) de «estar dentro de la línea» con los partidos jugados en cada corte, frente a la clasificación de ese día (0 o 1) y frente al reparto k / equipos. Cada fila junta todas las competiciones de la familia.']
+  const out: string[] = ['## Cortes de la clasificación (issue 1173)', '', 'Brier (menor es mejor) de «estar dentro de la línea» con los partidos jugados en cada corte, frente a la clasificación de ese día (0 o 1) y frente al reparto k / equipos. Cada fila junta todas las competiciones de la familia.']
   for (const [name, family] of [['Masculina', 'M'], ['Femenina', 'F']] as const) {
     const mine = results.filter(r => r.gender === family).flatMap(r => r.records)
     if (!mine.length) continue
