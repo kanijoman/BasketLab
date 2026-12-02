@@ -36,11 +36,13 @@ export interface TranslatedFit {
   translated: Translated | null
   /** The axes of the verdict that hold at the low end of the range (empty when nothing was translated). */
   steady: string[]
+  /** True when something was translated with a model that did not hold its validation (`usable` false): the verdict is shown as «Orientativo», like the other cards of equivalences (#1181). */
+  indicative: boolean
 }
 
 /** The fit of `row` with `rotation` of a team of the competition `teamComp` (node `teamNode`): his own percentiles when he plays in that competition or no translation exists; otherwise the translated ones. */
 export function fitTranslated(rotation: SearchRow[], row: SearchRow, teamComp: string, teamNode: string | null, doc: EquivalenceDocument | null | undefined, history: EstimateOrigin[]): TranslatedFit {
   const translated = doc && teamNode && row.comp_key !== teamComp ? translatedCandidate(doc, history, row, teamNode) : null
   const fit = fitIn(rotation, translated ? translated.row : row)
-  return { fit, translated, steady: translated ? steadyAxes(fit, translated.low) : [] }
+  return { fit, translated, steady: translated ? steadyAxes(fit, translated.low) : [], indicative: Boolean(translated && doc && !doc.usable) }
 }
