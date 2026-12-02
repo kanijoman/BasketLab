@@ -4,6 +4,7 @@
 import type { PlayerStat } from '@/api/client'
 import { PAPER } from '@design/paper'
 import { npMean } from '@/localdata/pyMath'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
 type Row = Record<string, unknown>
 
@@ -44,7 +45,7 @@ function metrics(player: Row): Row {
     Object.assign(out, { ast_ratio: player.ast_ratio, ast_to_ratio: player.ast_to_ratio, ast_usg: player.ast_usg })
   } else {
     const assists = count('total_assist'), turnovers = count('total_to'), usage = count('usage')
-    const possessions = count('total_p2a') + count('total_p3a') + 0.44 * count('total_p1a') + assists + turnovers
+    const possessions = count('total_p2a') + count('total_p3a') + FT_POSSESSION_COST * count('total_p1a') + assists + turnovers
     out.ast_ratio = possessions > 0 ? (100 * assists) / possessions : 0
     out.ast_to_ratio = turnovers > 0 ? assists / turnovers : 0
     out.ast_usg = usage > 0 ? (count('ast_pct') / usage) * 100 : 0

@@ -6,6 +6,7 @@ import type { PlayerStat } from '@/api/client'
 import { aggregateTeams, matchesFilters, parsePlayed, type GameRow, type LocalTeamStat, type TeamTableFilter } from './aggregateTeams'
 import * as adv from './advancedStats'
 import { pyRound } from './pyMath'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
 /** One player in one game he played (minutes in seconds, FEB's box score). */
 export interface PlayerGameRow {
@@ -45,7 +46,7 @@ function season(unsorted: PlayerGameRow[]): PlayerStat {
   const seconds = games.reduce((n, g) => n + g.minutes, 0)
   const n = games.length
   const fgAtt = sums.p2a + sums.p3a
-  const tsaDen = fgAtt + 0.44 * sums.p1a
+  const tsaDen = fgAtt + FT_POSSESSION_COST * sums.p1a
   return {
     player_id: last.player_id, player_name: last.player_name, team_name: last.team_name, team_id: last.team_id,
     games_played: n, total_minutes: seconds > 0 ? seconds / 60 : 0, minutes_per_game: n > 0 ? seconds / 60 / n : 0,

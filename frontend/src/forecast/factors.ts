@@ -3,13 +3,13 @@
 // (not turnovers per possession, as the season tables use), FTr = FTA / FGA, ORB% = ORB / (ORB + rival DRB). Parity with Python is pinned by `tests/local_vectors/forecast.json`.
 import { pyRound } from '@/localdata/pyMath'
 import type { GameRow } from '@/localdata/aggregateTeams'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
 export const FACTOR_KEYS = ['efg', 'tov', 'orb', 'ftr'] as const
 export type FactorKey = (typeof FACTOR_KEYS)[number]
 export type Factors = Record<FactorKey, number>
 
 export const WEIGHTS: Factors = { efg: 0.4, tov: 0.25, orb: 0.2, ftr: 0.15 }
-export const FT_POSSESSION_COST = 0.44
 /** The prior weight of the league in the level of a team: games / (games + 6). */
 export const SHRINK_GAMES = 6
 

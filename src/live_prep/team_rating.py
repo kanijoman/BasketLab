@@ -11,13 +11,14 @@ from __future__ import annotations
 
 from typing import Dict
 
+from src.live_core.pace import DEFAULT_PACE
+
 P0 = 60.0             # variance (points per game squared) of a team never seen: about +-8 points
 CARRY_VARIANCE = 50.0  # variance of a team that comes with its final rating of the last season (issue #825: 45-60 was the optimum, k = 1)
 Q_GAME = 0.3          # variance added to a team after each of its games: the season moves
 NOISE = 144.0         # variance of the margin of one game around its expectation (12 points)
 HOME_PRIOR = 3.0      # home court (points) before any result is known
 HOME_WEIGHT = 20      # the home court prior counts as this many games
-DEFAULT_PACE = 70.0   # possessions per 40 minutes when the pace of the matchup is not known
 
 
 class TeamRatings:

@@ -3,7 +3,7 @@
 // mean over its last `window` games and the cumulative one the mean of every team's running mean (a team with fewer than i games does not count at i).
 // Parity with the API: `evolution.test.ts` against `tests/local_vectors/evolution_*.json`. One team's own series (issue #708, `get_team_evolution`): `teamEvolution`, `teamEvolution.test.ts`
 // against `team_evolution_*.json`.
-import { evaluateAll } from '@/lib/formulas'
+import { evaluateAll, FT_POSSESSION_COST } from '@/lib/formulas'
 import type { CompetitionEvolutionPoint, EvolutionPoint } from '@/api/client'
 import { parsePlayed, type GameRow } from './aggregateTeams'
 import { pyRound } from './pyMath'
@@ -22,7 +22,7 @@ const whole = (value: unknown): number => (typeof value === 'number' && Number.i
 /** Python's `a / b * 100` when `b > 0`, else `null` (the ratio stats have no value without a denominator). */
 const ratio = (n: number, d: number): number | null => (d > 0 ? (n / d) * 100 : null)
 
-const estimate = (box: { fga: number; fta: number; tov: number; orb: number }) => box.fga + 0.44 * box.fta + box.tov - box.orb          // no floor: a game without possessions has no rate (#1153)
+const estimate = (box: { fga: number; fta: number; tov: number; orb: number }) => box.fga + FT_POSSESSION_COST * box.fta + box.tov - box.orb          // no floor: a game without possessions has no rate (#1153)
 
 /**
  * The possessions the service counts in a game: FEB's stored exact count (`DERIVED`) or, if the game has none, the box-score estimate; the published row holds them
