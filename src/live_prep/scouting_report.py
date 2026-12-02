@@ -13,6 +13,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from types import SimpleNamespace
 
 from src.live_core.lexicon import feminine, jugadores, object_pronoun
+from src.shotcharts.zone_rating import rate_zone
 from src.live_core.zones import ZONES, zone_family
 
 MAX_KEYS = 8
@@ -31,8 +32,7 @@ class ScoutingConfig:
     weak_edge_margin: float = -1.5     # ... of the first or last three minutes of a quarter
     timeout_min_n: int = 8             # timeouts needed to say anything about what follows them
     timeout_gap: float = 1.0           # points more conceded than scored in the two minutes after
-    zone_min_attempts: int = 30        # attempts of a zone needed to rate it
-    zone_excess_pp: float = 8.0        # percentage points over the league that make a zone a threat or a weakness
+    zone_min_attempts: int = 30        # attempts of a zone needed to say it is a threat or a weakness (its rating is the quartile among the teams of the league, #1158)
     lineup_min_seconds: int = 600
     lineup_net40: float = 8.0
     alert_min_per_game: float = 0.5
@@ -135,8 +135,15 @@ def _record(games: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
             "avg_margin": sum(g["margin"] for g in games) / n}
 
 
+def _rating(cell: Dict[str, int], zone: str, tables: Dict[str, Dict[str, Dict[str, int]]]) -> str:
+    """The quartile of a zone among the teams of the league (#1158, as Analytics: ``zone_rating.rate_zone``): above, average, below, or none / unknown without shots."""
+    entities = [(t.get(zone, {}).get("m", 0), t.get(zone, {}).get("a", 0)) for t in tables.values()]
+    return rate_zone(cell["m"], cell["a"], entities)["rating"]
+
+
 def _zone_rows(zones: Dict[str, Dict[str, Dict[str, int]]], cfg: ScoutingConfig) -> List[Dict[str, Any]]:
     own, conceded, league = zones.get("own", {}), zones.get("conceded", {}), zones.get("league", {})
+    teams = zones.get("teams") or {}
     rows = []
     for zone in set(own) | set(conceded):
         o, c, lg = own.get(zone, {"a": 0, "m": 0}), conceded.get(zone, {"a": 0, "m": 0}), league.get(zone, {"a": 0, "m": 0})
@@ -147,6 +154,7 @@ def _zone_rows(zones: Dict[str, Dict[str, Dict[str, int]]], cfg: ScoutingConfig)
             "own_delta_pp": own_pct - league_pct if own_pct is not None and league_pct is not None else None,
             "conceded_fga": c["a"], "conceded_fg_pct": conc_pct,
             "conceded_delta_pp": conc_pct - league_pct if conc_pct is not None and league_pct is not None else None,
+            "own_rating": _rating(o, zone, teams.get("own", {})), "conceded_rating": _rating(c, zone, teams.get("conceded", {})),
             "low_sample": o["a"] < cfg.zone_min_attempts})
     return sorted((r for r in rows if r["own_fga"] or r["conceded_fga"]), key=lambda r: (-r["own_fga"], r["zone"]))
 
@@ -198,12 +206,12 @@ def _timeout_key(data: Dict[str, Any], cfg: ScoutingConfig) -> List[Dict[str, st
 
 def _zone_keys(rows: List[Dict[str, Any]], cfg: ScoutingConfig) -> List[Dict[str, str]]:
     out: List[Dict[str, str]] = []
-    weak = [r for r in rows if r["conceded_fga"] >= cfg.zone_min_attempts and (r["conceded_delta_pp"] or 0) >= cfg.zone_excess_pp]
+    weak = [r for r in rows if r["conceded_fga"] >= cfg.zone_min_attempts and r["conceded_rating"] == "above"]          # it lets shoot better than three quarters of the league
     if weak:
         r = max(weak, key=lambda r: r["conceded_delta_pp"])
         out.append({"area": "defensa", "action": "exploit",
                     "text": f"Defiende mal {r['label']}: concede {r['conceded_fg_pct']:.0f} % (liga {r['league_fg_pct']:.0f} %, {r['conceded_fga']} tiros). Atacarla ahí."})
-    strong = [r for r in rows if r["own_fga"] >= cfg.zone_min_attempts and (r["own_delta_pp"] or 0) >= cfg.zone_excess_pp]
+    strong = [r for r in rows if r["own_fga"] >= cfg.zone_min_attempts and r["own_rating"] == "above"]
     if strong:
         r = max(strong, key=lambda r: r["own_delta_pp"])
         out.append({"area": "ataque", "action": "neutralize",

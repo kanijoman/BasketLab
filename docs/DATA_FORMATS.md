@@ -17,9 +17,9 @@ Claves raíz: `HEADER, SCOREBOARD, TEAMSTATS, TICKER, OVERVIEW, PLAYBYPLAY, BANN
 ### Identidad del jugador y HEADER
 - **Identidad del jugador FEB (#652)**: es el `id` del jugador dentro del `id` de su equipo
   - los nombres **no** son parte de ella (un equipo escrito con otra grafía en algunos partidos, o un nombre corregido, partía a la misma persona en dos filas: 35 de 4.403 pares en 2025-26 y 2026-27)
-  - y el nombre y el nombre de equipo que se muestran son los de su **último partido**
+  - y el nombre y el nombre de equipo que se muestran son los de su **último partido** (también en Talent desde #1163: `season_rows.played_key` ordena como `parsePlayed`)
   - un traspaso son dos filas, una por equipo.
-  - En FBCYL la identidad es el UUID completado (#644).
+  - En FBCYL la identidad es el UUID completado (#644); sin uuid, la clave es una sola (`utils/player_key.fbcyl_player_key`, #1163: la inicial y las dos últimas palabras, como el `$split` del pipeline; «ANA PEREZ» → «A ANA PEREZ»), también en IN/OUT, que tenía otra y no encontraba los nombres de dos palabras.
 - **`HEADER`**: `TEAM[2]` (`id`, `name` —puede traer espacios finales: `strip()`—, `pts` str, `teamCode`, `clubCode`, `logo`)
   - `starttime` `"dd-mm-YYYY - HH:MM"` (**rangos de fechas, #643**: `from_date` es el inicio de su día y `to_date` el **final** del suyo, `end_of_day` de `utils/time_utils`, en FEB y en FBCYL —que solo guarda el día—)
   - `status` (`'3'` = finalizado) y `statusText` (`FINISHED`), `quarter`, `time` (`"FINAL"` al acabar), `CompID`, `round`.

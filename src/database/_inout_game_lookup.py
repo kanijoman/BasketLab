@@ -11,15 +11,10 @@ _FBCYL_ACTIVITY_KEYS = ('score', 'shotsOfTwoAttempted', 'shotsOfThreeAttempted',
 
 
 def normalize_name(name: Optional[str]) -> str:
-    """First initial + surnames: ``'ANA PEREZ LOPEZ'`` → ``'A PEREZ LOPEZ'``; one surname when there are only two words."""
-    if not name:
-        return ""
-    words = name.split()
-    if len(words) >= 3:
-        return f"{words[0][0]} {words[-2]} {words[-1]}"
-    if len(words) >= 2:
-        return f"{words[0][0]} {words[-1]}"
-    return name
+    """The key of a FBCYL player without uuid: the one the published rows use (``utils.player_key``, #1163; IN/OUT had its own and missed names of two words)."""
+    from src.utils.player_key import fbcyl_player_key
+
+    return fbcyl_player_key(name) if name else ""
 
 
 def _fbcyl_team_id(team: Dict[str, Any]) -> Any:

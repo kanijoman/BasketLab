@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
+from src.stats.populations import policy
 import numpy as np
 from cachetools import TTLCache
 
@@ -144,7 +145,7 @@ class PlayerStatsService:
             for field in stat_fields:
                 values = [
                     float(p[field]) for p in players
-                    if p.get(field) is not None and p.get('games_played', 0) >= 3
+                    if p.get(field) is not None and p.get('games_played', 0) >= policy("quartiles")["min_games"]
                 ]
                 if len(values) >= 4:
                     values.sort()

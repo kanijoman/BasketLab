@@ -12,6 +12,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from src.stats.populations import policy
 from src.live_core.clock import GAME_SECONDS
 from src.live_core.engine import LiveEngine
 from .category_strength import adjust, team_level
@@ -42,7 +43,7 @@ FT_PRIOR_ATTEMPTS = 10    # free-throw attempts of weight the league mean has wh
 DEFAULT_FT_PCT = 0.72     # league mean when nobody has attempted a free throw yet (placeholder)
 PRIOR_SHRINK_GAMES = 6             # prior weight: games / (games + 6)
 SPREAD_FLOOR = 0.5                 # never below half of the default spread
-MIN_LEAGUE_SECONDS = 300           # players below this do not shape the league distribution
+MIN_LEAGUE_SECONDS = policy("live_league")["min_seconds"]   # players below this do not shape the league distribution (the registry of the populations, #1159)
 
 
 def league_spread(samples: List[Dict[str, float]]) -> Dict[str, float]:

@@ -15,10 +15,12 @@ from typing import Any, Dict, Iterable, List, Optional
 from src.live_core.clock import GAME_SECONDS
 from src.live_core.four_factors import FT_POSSESSION_COST
 from src.live_core.profiles import ROLE_DIMS, league_distribution, raw_rates, shrink_rates, z_scores
+from src.stats.populations import policy
 
-MIN_MINUTES_PER_GAME = 10                  # minutes per game he played (#1010)
-MIN_TEAM_GAMES_SHARE = Fraction(1, 3)               # of the games of HIS team (the most played of its players), so it works at the start and at the end of the season
-MIN_GAMES = 3
+_TALENT = policy("talent")                                   # the policy of who played enough, in the registry of the populations (#1159)
+MIN_MINUTES_PER_GAME = _TALENT["min_minutes_per_game"]     # minutes per game he played (#1010)
+MIN_TEAM_GAMES_SHARE = Fraction(*_TALENT["min_team_games_share"])   # of the games of HIS team (the most played of its players), so it works at the start and at the end of the season
+MIN_GAMES = _TALENT["min_games"]
 PERCENTILE_METRICS = ("pts", "orb", "drb", "ast", "tov", "stl", "blk", "fg3a", "fg2a", "usage", "efg", "ftr", "ts", "usage_pct", "pie")
 LOWER_IS_BETTER = frozenset({"tov"})
 _RATES = {"orb40": "orb", "drb40": "drb", "ast40": "ast", "tov40": "tov", "stl40": "stl", "blk40": "blk", "fg3a40": "fg3a", "fg2a40": "fg2a", "usage40": "usage", "efg": "efg", "ftr": "ftr"}

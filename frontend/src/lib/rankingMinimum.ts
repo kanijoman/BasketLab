@@ -3,11 +3,12 @@
 // a player qualifies when his volume reaches at least HALF OF THE MEDIAN volume per game of the team (the games his team has played), the median taken over the players of the
 // competition with at least three games. Volume is what the statistic is made of: the attempts of its category for the shooting percentages, the minutes for everything else.
 import type { PlayerStat } from '@/api/client'
+import { POPULATIONS } from '@/lib/populations'
 
-/** The share of the median volume that is the minimum (agreed on 05/11/2026). */
-export const SHARE_OF_MEDIAN = 0.5
+/** The share of the median volume that is the minimum (agreed on 05/11/2026; the registry of the populations, #1159). */
+export const SHARE_OF_MEDIAN = POPULATIONS.ranking.share_of_median
 /** The players that make the median: with fewer games their volume says little about what a normal one is. */
-export const MEDIAN_MIN_GAMES = 3
+export const MEDIAN_MIN_GAMES = POPULATIONS.ranking.median_min_games
 
 export type VolumeKind = 'minutes' | 'p1a' | 'p2a' | 'p3a' | 'fga' | 'tsa'
 

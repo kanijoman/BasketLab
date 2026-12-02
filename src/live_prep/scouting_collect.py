@@ -178,7 +178,8 @@ class _Agg:
             row["minutes"] += a["elapsed"] / 60
             row["severity"][a["severity"]] += 1
 
-    def result(self, league_zones: Dict[str, Dict[str, int]], league_origin: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+    def result(self, league_zones: Dict[str, Dict[str, int]], league_origin: Optional[Dict[str, float]] = None,
+               teams_zones: Optional[Dict[str, Dict[str, Dict[str, Dict[str, int]]]]] = None) -> Dict[str, Any]:
         n = len(self.games)
         total = sum(p["pts"] for p in self.players.values()) or 1
         players = sorted(({**p, "minutes": round(p["minutes"] / 60, 1), "pts_per_game": p["pts"] / n, "share": p["pts"] / total}
@@ -195,7 +196,7 @@ class _Agg:
             "team": {"id": self.team, "name": self.name}, "sample_games": n, "games": self.games,
             "factors": {side: {k: self.factors[side][k] / n for k in FACTOR_KEYS} for side in ("own", "rival")},
             "pace": self.pace / n, "players": players, "lineups": lineups,
-            "zones": {"own": self.zones["own"], "conceded": self.zones["conceded"], "league": league_zones},
+            "zones": {"own": self.zones["own"], "conceded": self.zones["conceded"], "league": league_zones, **({"teams": teams_zones} if teams_zones else {})},
             "quarters": {str(p): {"for": f / n, "against": a / n, "margin": (f - a) / n} for p, (f, a) in self.quarters.items()},
             "edges": {e: {str(p): (f - a) / n for p, (f, a) in v.items()} for e, v in self.edges.items()},
             "timeouts": {"per_game": t["n"] / n, "first_half": t["first_half"] / n, "second_half": t["second_half"] / n,
@@ -298,7 +299,8 @@ def scout_team_scopes(games: Iterable[Dict[str, Any]], team_id: str, collection:
         raise ValueError(f"El equipo {team_id} no tiene partidos con jugada a jugada en la colección")
     if sum(1 for name in aggs if name != ALL) < 2:
         aggs.pop(ALL, None)                                              # the grouped scope would repeat the only one
-    context = (acc.zone_league, league.result() if league.team_games else None)
+    # the zones of every team of the league, what it shoots and what it lets: the scouting rates a zone by its quartile among them (#1158)
+    context = (acc.zone_league, league.result() if league.team_games else None, {"own": acc.zone_team, "conceded": acc.zone_conceded})
     return {name: agg.result(*context) for name, agg in aggs.items()}
 
 

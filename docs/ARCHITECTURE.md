@@ -66,6 +66,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 ### `src/stats`: calculadoras, `match_derived`
 - `formulas` (#1153): el registro de las tasas de equipo, que lee `config/formulas.json` (evaluar, y construir la expresión de Mongo de los pipelines); su gemelo del navegador es `frontend/src/lib/formulas.ts` (alias `@config` en Vite/tsconfig) y el vector compartido `tests/formulas/vector.json`.
+- `populations` (#1159): el registro de las poblaciones mínimas, «quién cuenta», que lee `config/populations.json` (con su gemelo `frontend/src/lib/populations.ts`): `ranking` (la mitad de la mediana del volumen por partido del equipo, la mediana entre quien tiene 3 partidos), `quartiles` (los cuartiles del scouting individual: 3 partidos, `PlayerStatsService` y `playerQuartiles.ts`), `talent` (10 minutos por partido, un tercio de los partidos del equipo y 3 partidos, `market/profile.py`) y `live_league` (300 s para la distribución de la liga del motor, `package_builder`); la web dice cada regla con sus valores (`rankingRule`, `talentRule`), así que el texto no puede contradecir la regla. Los valores son los que había.
 - calculadoras (StatsCalculator, avanzadas, jugador)
 - `match_derived.with_derived` aplica las cifras exactas de `DERIVED` (posesiones, rebotes y pérdidas validados) a los totales de un partido, y el informe semanal la usa en «Último partido» (#379)
 
@@ -587,14 +588,14 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - en el móvil los enlaces se parten en dos líneas en vez de un desplazamiento lateral.
 
 ### Talent: mapa de zonas de la ficha (`zoneChart`, `FibaCourtSVG`, #1010)
-- **Mapa de zonas de la ficha (#1010)**: encima de la tabla «Tiros por zona», la **cancha de Analytics** (`FibaCourtSVG`) con una burbuja por zona con tiros (`zoneChart` en `market/zones.ts` convierte las líneas al formato de esa cancha): el color dice cómo está frente a la liga —por encima desde +8 puntos, por debajo desde −8, entre medias «en el promedio» (los 8 puntos de los informes de scouting, `zone_excess_pp`)— y una zona sin cifra de liga queda sin valorar, nunca inventada
+- **Mapa de zonas de la ficha (#1010)**: encima de la tabla «Tiros por zona», la **cancha de Analytics** (`FibaCourtSVG`) con una burbuja por zona con tiros (`zoneChart` en `market/zones.ts` convierte las líneas al formato de esa cancha): el color dice su **cuartil entre las jugadoras de la competición** (#1158, como Analytics valora a los equipos: `localdata/shots.rateZone`; por encima del tercer cuartil, por debajo del primero, entre medias «en el promedio») y una zona sin cifra de liga queda sin valorar, nunca inventada; las etiquetas son las del motor (`lib/engineZones.json`)
 - con menos de 10 intentos la burbuja va punteada (muestra pequeña: un jugador tiene muchos menos tiros por zona que un equipo, así que los 30 de los informes de equipo dejarían todas punteadas).
 - El mapa va oculto a lectores de pantalla (`aria-hidden`): la tabla dice lo mismo en texto, como el radar y su lista.
 
 ### Talent: jugadores parecidos (`similar.ts`, `SimilarPlayers.tsx`, #1010)
-- **Jugadores parecidos (#1010)**: la ficha lista los cinco jugadores cuyos percentiles están más cerca de los de la fila elegida (`similar.ts`, `SimilarPlayers.tsx`; sin datos nuevos, en el navegador con el fichero de la competición que la ficha ya abre).
+- **Jugadores parecidos (#1010, medida de #1161)**: la ficha lista los cinco jugadores cuyo **rol** está más cerca del de la fila elegida (`similar.ts`, `SimilarPlayers.tsx`; sin datos nuevos, en el navegador con el fichero de la competición que la ficha ya abre).
 - Solo cuentan las filas de **su** competición y temporada (nunca se mezclan competiciones) con minutos suficientes, y el jugador también debe tenerlos (si no, la tarjeta lo dice con la regla)
-- la distancia es la raíz de la diferencia cuadrática media entre los percentiles de los ejes que **ambos** tienen (un eje sin dato se deja fuera, nunca un cero; hacen falta al menos 6 de 8), y el parecido es 100 menos esa diferencia (0-100, en puntos de percentil).
+- la distancia es `role_distance` del motor en directo (`live_core.profiles`): la euclídea entre los 7 z de rol que publica Talent (`role`: rebotes ofensivos y defensivos, asistencias, tapones, tiros de 3 y de 2 y uso, cada uno frente a su competición), la única medida validada (decisión del 01/12/2026; antes, la diferencia media de percentiles del radar); el parecido que se muestra es 100·e^(−d/2) (100 el mismo rol, 61 a una desviación típica, 37 a dos). «A quién sustituiría» (#883, `fit.ts`) usa la misma: sustituye si llega a 60 (≈ 1 z; en LF2 2025, la misma proporción de parejas que el 85 de la regla anterior)
 - No mira la posición, la altura ni la edad (decisión del 20/11/2026: la edad se ve junto a cada uno)
 - un jugador cuenta una vez (su mejor fila) y nunca él mismo ni su fila enlazada
 - empates por minutos, nombre, equipo e id (no depende del orden de las filas).

@@ -73,6 +73,13 @@ def test_zones_of_its_shots_and_of_the_shots_it_conceded(one):
     assert sum(c["a"] for c in own.values()) > 0
 
 
+def test_the_zones_of_every_team_of_the_league_go_with_it_to_rate_them_by_quartiles(one):
+    """#1158: the report rates a zone among the teams of the league, so it gets what each team shot and let shoot (a team's conceded are its rival's own, game by game)."""
+    teams = one["zones"]["teams"]
+    assert set(teams["own"]) == set(teams["conceded"]) and len(teams["own"]) == 2
+    assert teams["own"][A] == one["zones"]["own"] and teams["conceded"][A] == one["zones"]["conceded"]
+
+
 def test_quarter_scoring_adds_up_to_the_final_score(one):
     quarters = one["quarters"]
     assert set(quarters) >= {"1", "2", "3", "4"}
