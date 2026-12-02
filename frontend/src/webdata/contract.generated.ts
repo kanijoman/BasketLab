@@ -77,6 +77,7 @@ export interface WebDataManifest {
   assist_connections?: RowsEntry[]
   calendar?: RowsEntry[]
   ratings?: RowsEntry[]
+  seeds?: RowsEntry[]
   reports: ReportIndexEntry[]
 }
 

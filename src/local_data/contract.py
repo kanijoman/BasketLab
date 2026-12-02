@@ -80,6 +80,7 @@ class WebDataManifest(TypedDict):
     assist_connections: NotRequired[List[RowsEntry]]
     calendar: NotRequired[List[RowsEntry]]
     ratings: NotRequired[List[RowsEntry]]
+    seeds: NotRequired[List[RowsEntry]]
     reports: List[ReportIndexEntry]
 
 
