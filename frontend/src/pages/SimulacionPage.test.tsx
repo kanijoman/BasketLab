@@ -61,6 +61,15 @@ describe('the table of the league', () => {
     expect(screen.getByText('Cómo se calcula')).toBeInTheDocument()
   })
 
+  it('says the ties are broken as Annex D of FIBA does, with the sub-groups looked at again, and no longer calls it an approximation (#1172)', async () => {
+    renderPage()
+    await table()
+    const how = screen.getByText(/La clasificación se ordena por victorias/)
+    expect(how.textContent).toMatch(/Anexo D de la FIBA/)
+    expect(how.textContent).toMatch(/subgrupo/i)
+    expect(how.textContent).not.toMatch(/aproximación/i)
+  })
+
   it('in a conference of the NCAA says it is the table of the conference: its league games, the strength of the whole season and the tie-breaks of the conference not modelled (#1101)', async () => {
     const feb = renderPage()
     await table()

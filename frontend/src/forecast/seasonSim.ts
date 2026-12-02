@@ -78,7 +78,7 @@ export function simulateSeason(model: ForecastModel, calendar: Calendar, { n = S
   const teams = Object.keys(names).sort()
   const T = teams.length
   const base = newLeague(teams)
-  for (const g of counted) addResult(base, base.index.get(g.home)!, base.index.get(g.away)!, g.margin, g.tied)
+  for (const g of counted) addResult(base, base.index.get(g.home)!, base.index.get(g.away)!, g.margin, g.tied, g.homePoints, g.awayPoints)
 
   const { sigma } = wpParams(model.gender)
   const sd = teams.map(t => Math.sqrt(model.ratings.variance(t)))

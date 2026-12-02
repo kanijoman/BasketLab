@@ -78,7 +78,7 @@ export default function SimulacionPage() {
         <summary className="cursor-pointer font-medium text-ink">Cómo se calcula</summary>
         <div className="mt-2 space-y-2">
           <p>Cada equipo tiene una puntuación que se actualiza con los resultados de la competición (contando también los que el calendario ya tiene aunque aún no estén en las estadísticas), con su margen de error. En cada temporada simulada se sortea la fuerza real de cada equipo dentro de ese margen y, desde ella, el resultado de cada partido que queda, con la ventaja de campo de la competición.</p>
-          <p>La clasificación se ordena por victorias; si hay empate, por los partidos entre los empatados, por la diferencia de puntos de toda la liga y, si aún no se distinguen, por sorteo. Es una aproximación: las bases de cada competición pueden desempatar de otra forma.</p>
+          <p>La clasificación se ordena por victorias; si hay empate se aplica el Anexo D de la FIBA: los partidos entre los empatados (victorias, diferencia de puntos y puntos a favor) y, si un subgrupo sigue empatado, lo mismo solo con los partidos de ese subgrupo; después la diferencia de puntos de toda la liga y, si aún no se distinguen, un sorteo. En las temporadas simuladas solo se sortea el margen de cada partido, así que los puntos a favor no desempatan.</p>
           <p>Las líneas de corte no se guardan en el repositorio: se recuerdan solo en este navegador.</p>
         </div>
       </details>
