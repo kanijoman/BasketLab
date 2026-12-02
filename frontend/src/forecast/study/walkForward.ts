@@ -159,7 +159,7 @@ export interface SeasonRow {
   ms: number
 }
 
-function calendarOf(results: GameResult[], pending: GameResult[]): Calendar {
+export function calendarOf(results: GameResult[], pending: GameResult[]): Calendar {
   const match = (g: GameResult, kind: 'result' | 'scheduled', i: number) => ({
     code: g.id, match_id: g.id, round: i + 1, kind, start: null, home: { id: g.home, name: g.homeName }, away: { id: g.away, name: g.awayName },
     score: kind === 'result' ? ([g.homePoints, g.awayPoints] as [number, number]) : null,
