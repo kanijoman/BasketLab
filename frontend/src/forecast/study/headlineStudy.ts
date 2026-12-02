@@ -30,7 +30,8 @@ export function headlineRows(competitions: ArchiveCompetition[]): StudyRow[] {
 /** The latest season with a full season of games (at least 90 % of the games of the fullest): the one in progress is not. */
 export function reservedSeason(rows: StudyRow[]): number {
   const counts = new Map<number, number>()
-  for (const r of rows.filter(x => x.phase === 'regular')) counts.set(r.season, (counts.get(r.season) ?? 0) + 1)
+  const regular = rows.filter(x => x.phase === 'regular')
+  for (const r of regular.length ? regular : rows) counts.set(r.season, (counts.get(r.season) ?? 0) + 1)
   const fullest = Math.max(...counts.values())
   return Math.max(...[...counts].filter(([, n]) => n >= 0.9 * fullest).map(([season]) => season))
 }
@@ -120,6 +121,7 @@ const LIMITS = [
 ]
 
 export function formatHeadlineReport(rows: StudyRow[], { date }: { date: string }, competitions: ArchiveCompetition[] = []): string {
+  if (!decided(rows).length) throw new Error('Informe sin partidos: no hay ningún partido terminado en lo leído (¿carpeta vacía, o temporadas que el archivo no tiene?).')
   return [`# Pronóstico del partido, todas las temporadas del archivo (${date})`,
     `${decided(rows).length} partidos de ${new Set(rows.map(r => r.collection)).size} ligas de ${[...new Set(rows.map(r => r.season))].length} temporadas. Cada pronóstico se hace **solo con los partidos anteriores al que se juzga**. Se reproduce con \`headline.study.ts\` (\`npm run study:headline\`).`,
     bySex(rows), byCompetition(rows), byPhase(rows), reliability(rows), reserved(rows), sameDay(rows), ...(competitions.length ? [homeCourt(competitions)] : []), '## Límites', LIMITS.map(l => `- ${l}`).join('\n')].join('\n\n') + '\n'

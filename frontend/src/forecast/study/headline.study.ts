@@ -1,6 +1,6 @@
 // The headline over every season of the archive (#1170). Run by hand over a checkout of the private archive:
 //   gh repo clone <propietario>/basketlab-archive DIR -- --depth 1
-//   cd frontend && FORECAST_ARCHIVE_DIR=DIR npm run study:headline
+//   cd frontend && FORECAST_ARCHIVE_DIR=../DIR npm run study:headline          (a relative DIR is from the root of the repository; an absolute path works from anywhere)
 // and the report goes to `test-results/forecast-headline.md` (git-ignored; `FORECAST_STUDY_OUT` changes it): the figures that matter are copied to docs/evaluaciones/. Settings: `FORECAST_ARCHIVE_SEASONS`
 // (comma-separated years the seasons start in; by default every one of the archive).
 import { mkdirSync, writeFileSync } from 'node:fs'

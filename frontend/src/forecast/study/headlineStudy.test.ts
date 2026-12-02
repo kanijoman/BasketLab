@@ -117,3 +117,14 @@ describe('the home court of the family', () => {
     expect(formatHeadlineReport(rows, { date: '2026-12-02' }, all)).toMatch(/^## Pista local de la familia/m)
   })
 })
+
+describe('an input without games', () => {
+  it('is refused with a reason instead of a report of NaN and -Infinity (an empty folder, or seasons that the archive does not have)', () => {
+    expect(() => formatHeadlineReport([], { date: '2026-12-02' })).toThrow(/sin partidos/)
+    expect(() => formatHeadlineReport(rows.filter(r => r.y === 0.5), { date: '2026-12-02' })).toThrow(/sin partidos/)
+  })
+
+  it('has a season kept apart even when only the other phases of a season are there', () => {
+    expect(reservedSeason(rows.filter(r => r.phase === 'regular').map(r => ({ ...r, phase: 'other' as const })))).toBe(2025)         // the latest FULL one, as with a regular league: 2026/27 is only started
+  })
+})
