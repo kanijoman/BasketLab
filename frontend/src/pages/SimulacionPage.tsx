@@ -7,10 +7,13 @@ import { useState, type ReactNode } from 'react'
 import { CalendarX2, ListOrdered } from 'lucide-react'
 import { leagueRows } from './simulacion/rows'
 import type { Cut } from '@/forecast/decisive'
+import { confidenceText } from '@/forecast/copy'
+import { leagueConfidence } from '@/forecast/preview'
 import { loadPrefs, savePrefs } from '@/forecast/storage'
 import { useForecast } from '@/forecast/useForecast'
 import { useSeasonSim } from '@/forecast/useSeasonSim'
 import { useCollection } from '@/context/CollectionContext'
+import Badge from '@/components/ui/Badge'
 import EmptyState from '@/components/ui/EmptyState'
 import PageHeader from '@/components/ui/PageHeader'
 import PageTransition from '@/components/ui/PageTransition'
@@ -39,12 +42,21 @@ export default function SimulacionPage() {
   const own = prefs.team && sim.teams.includes(prefs.team) ? prefs.team : null
   const rows = leagueRows(sim, prefs.cuts)
   const over = sim.remaining.length === 0
+  const confidence = model ? leagueConfidence(model, sim.teams) : null
 
   return wrap(
     <>
       <p className="text-sm text-ink-muted">
         {over ? 'No quedan partidos por jugar: esta es la clasificación final.' : `Se juegan ${sim.n.toLocaleString('es-ES')} veces los ${sim.remaining.length} partidos que quedan.`}
       </p>
+      {!over && confidence && (
+        <section aria-label="Confianza de la simulación" className="flex flex-wrap items-start gap-2">
+          <Badge tone={confidence.level === 'baja' ? 'warn' : 'ok'}>{confidence.level === 'baja' ? 'Confianza baja' : 'Confianza normal'}</Badge>
+          {confidence.reasons.length > 0 && (
+            <ul className="text-sm text-ink-muted">{confidence.reasons.map((reason, i) => <li key={i}>{confidenceText(reason)}</li>)}</ul>
+          )}
+        </section>
+      )}
       <p className="text-sm text-ink-muted">No se modelan ascensos, descensos ni playoffs: las reglas cambian con la competición y la temporada. Dibuja tú las líneas de corte que te interesen.</p>
       {calendar.league === 'ncaa' && (
         <p className="text-sm text-ink-muted">

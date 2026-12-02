@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ForecastInputs } from '@/api/forecast'
-import { pct } from '@/forecast/copy'
+import { confidenceText, pct } from '@/forecast/copy'
+import { leagueConfidence } from '@/forecast/preview'
 import { buildGames } from '@/forecast/gameLog'
 import { buildModel } from '@/forecast/pool'
 import { simulateSeason } from '@/forecast/seasonSim'
@@ -52,6 +53,25 @@ describe('the table of the league', () => {
     expect(within(rows[1]).getByText(sim.names[bestId])).toBeInTheDocument()
     expect(within(rows[1]).getByText(pct(sim.pFirst[byMean[0]], 0))).toBeInTheDocument()
     expect(within(rows[1]).getByText(sim.expectedWins[byMean[0]].toFixed(1).replace('.', ','))).toBeInTheDocument()
+  })
+
+  it('says how far to trust it, as the preview does: the level and why, from the same thresholds (#1171)', async () => {
+    const expected = leagueConfidence(model, sim.teams)
+    renderPage()
+    const region = await screen.findByRole('region', { name: 'Confianza de la simulación' })
+    expect(within(region).getByText(expected.level === 'baja' ? 'Confianza baja' : 'Confianza normal')).toBeInTheDocument()
+    for (const reason of expected.reasons) expect(within(region).getByText(confidenceText(reason))).toBeInTheDocument()
+  })
+
+  it('is of low confidence in the first weeks of a season: most of the teams have played less than five games', async () => {
+    const first = new Set(buildGames(f.team_rows, calendar).slice(0, 24).map(g => g.id))                // the first 24 games played: about three per team
+    const unplayed = { ...calendar, matches: calendar.matches.filter(m => m.kind !== 'result') }          // the calendar of those weeks does not have the later results either
+    const early = { ...inputs, calendar: unplayed, competition: { ...f, team_rows: f.team_rows.filter(r => first.has(String(r.match_id))) } }
+    api.getForecastInputs.mockResolvedValue(early)
+    renderPage()
+    const region = await screen.findByRole('region', { name: 'Confianza de la simulación' })
+    expect(within(region).getByText('Confianza baja')).toBeInTheDocument()
+    expect(within(region).getByText(/equipos han jugado menos de 5 partidos/)).toBeInTheDocument()
   })
 
   it('says what the simulation is and that no promotion, relegation or play-off rules are modelled', async () => {

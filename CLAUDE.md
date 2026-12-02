@@ -128,7 +128,7 @@ Stack: MongoDB + aggregation pipelines (sin SQL ni ORM) · pymongo síncrono · 
 - **App live**: release automática cada viernes por la mañana, el staff actualiza con el botón; acceso a paquetes por alcances (#410), `access.mode` `legacy` hasta la release que lee el índice v2; caminos no felices ya implementados (#219, #220), pendientes de tablet real.
 - **API eliminada** (27/11/2026, #1199; antes #334): `src/api`, `run_api.py` y `?data=api` ya no existen; **sin Render ni alojamiento** en el repositorio.
 - **Competiciones** (#435, #724): un solo catálogo, `config/competitions.json`.
-- **Predictivo en el navegador** (épicas #841, #935): TS sobre `web-data`, siempre probabilidad condicional, nunca promesa; sin ascensos, descensos ni playoffs; sin pista neutral (el local declarado es el local, #1174).
+- **Predictivo en el navegador** (épicas #841, #935): TS sobre `web-data`, siempre probabilidad condicional, nunca promesa; sin ascensos, descensos ni playoffs; sin pista neutral (el local declarado es el local, #1174); σ fija por familia y pista local aprendida del margen (medido, #1171, #1220).
 - **BasketLab Talent** (épica #872): app aparte en la misma plataforma; identidad anclada al `idPlayer` de FEB; escritura del staff decidida en #895.
 - **Local-first** (#326): la web lee la rama `web-data`; no hay API de respaldo (#1199).
 - **Producto** (26/10/2026): web multiusuario con niveles de acceso y app Android como cliente; el modelo se decide en #591 antes de cuentas (#153).
