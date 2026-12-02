@@ -22,7 +22,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
-from src.live_prep.season_seed import CompetitionSeeds, Game, GroupSeason, group_of, seeds_for  # noqa: E402
+from src.live_prep.season_seed import CompetitionSeeds, Game, GroupSeason, group_of, parse_collection, seeds_for  # noqa: E402
 from src.live_prep.team_rating import CARRY_VARIANCE, TeamRatings  # noqa: E402
 
 SIGMA = {"M": 15.0, "F": 14.0}
@@ -50,6 +50,8 @@ def load_archive(directory: Path) -> List[GroupSeason]:
     out: List[GroupSeason] = []
     for path in sorted(Path(directory).glob("*.jsonl.gz")):
         name = unquote(path.name[: -len(".jsonl.gz")].replace("~", "%"))
+        if not parse_collection(name):                         # FBCYL and the rest have no HEADER.TEAM: only the regular leagues of the ladder are read
+            continue
         rows = []
         with gzip.open(path, "rt", encoding="utf-8") as handle:
             for line in handle:
@@ -123,6 +125,9 @@ def table(history: Sequence[GroupSeason], seasons: Sequence[int]) -> str:
             cells = []
             for _, pick in BUCKETS:
                 idx = [i for i, (n, _) in enumerate(base) if pick(n)]
+                if not idx:
+                    cells.append("no games")
+                    continue
                 mean, low, high = bootstrap([base[i][1] for i in idx], [results[name][i][1] for i in idx])
                 cells.append(f"{sum(results[name][i][1] for i in idx) / len(idx):.4f} ({mean:+.4f} [{low:+.4f}, {high:+.4f}])")
             out.append(f"| {name} | " + " | ".join(cells) + " |")

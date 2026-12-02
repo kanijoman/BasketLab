@@ -93,6 +93,12 @@ class TestTheFinalRatings:
         best = max(ratings, key=ratings.get)
         assert best in sorted(wins, key=wins.get, reverse=True)[:3]
 
+    def test_the_centring_is_over_the_teams_with_a_code_as_the_carry_of_the_live_packages_does(self):
+        """A group where some team has no code: the mean is the one of the teams that have it (``season_carry`` centres the same way), so the web and the live packages seed the same number."""
+        games = (Game("1", "2", "A", "B", 80, 70), Game("2", "3", "B", None, 60, 75), Game("3", "1", None, "A", 71, 70), Game("1", "3", "A", None, 90, 60))
+        ratings = final_ratings(season_seed.GroupSeason("M", 2, 2024, "A", games))
+        assert set(ratings) == {"A", "B"} and sum(ratings.values()) == pytest.approx(0.0, abs=1e-9)
+
     def test_a_game_without_code_leaves_that_team_out_but_still_counts_for_the_rest(self):
         games = (Game("1", "2", "A", "B", 80, 70), Game("2", "3", None, "C", 60, 75), Game("3", "1", "C", "A", 71, 70))
         group = season_seed.GroupSeason("M", 2, 2024, "A", games)

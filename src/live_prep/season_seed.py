@@ -78,7 +78,7 @@ def final_ratings(group: GroupSeason) -> Dict[str, float]:
     for game in group.games:
         ratings.update(game.home, game.away, game.home_points - game.away_points)
         codes.update({t: c for t, c in ((game.home, game.home_code), (game.away, game.away_code)) if c})
-    known = ratings.known()
+    known = {team: rating for team, rating in ratings.known().items() if team in codes}          # the centring is over the teams that have a code, as ``season_carry`` always did
     mean = sum(known.values()) / len(known) if known else 0.0
     return {str(code): known[team] - mean for team, code in codes.items() if team in known}
 

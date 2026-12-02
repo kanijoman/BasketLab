@@ -85,8 +85,9 @@ describe('the table of the league', () => {
     renderPage()
     await table()
     const how = screen.getByText(/Cada equipo tiene una puntuación que se actualiza/)
-    expect(how.textContent).toMatch(/Empieza la temporada con lo que valió la anterior/)
-    expect(how.textContent).toMatch(/ascendidos, descendidos y recién llegados, con la media de los de su tipo/)
+    expect(how.textContent).toMatch(/En las ligas de FEB, cada equipo empieza la temporada con lo que valió la anterior/)
+    expect(how.textContent).toMatch(/ascendidos, descendidos y recién llegados, con la media de los de su tipo cuando hay datos suficientes/)
+    expect(how.textContent).toMatch(/en las demás competiciones, desde cero/)
   })
 
   it('says the ties are broken as Annex D of FIBA does, with the sub-groups looked at again, and no longer calls it an approximation (#1172)', async () => {

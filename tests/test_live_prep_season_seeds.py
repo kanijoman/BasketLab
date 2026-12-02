@@ -116,6 +116,16 @@ class TestWhatTheArchiveGives:
         carry = carry_for(outside, "LIGA_U_2025_2026_Liga_Regular_A")
         assert carry.seeds is None and set(carry.ratings) == {"X", "Y"}
 
+    def test_a_failing_history_loses_only_the_seeds_not_the_carry_of_last_season(self, monkeypatch):
+        from src.live_prep import season_carry
+
+        def broken(*args, **kwargs):
+            raise RuntimeError("an old collection cannot be read")
+
+        monkeypatch.setattr(season_carry, "history_for", broken)
+        carry = carry_for(self.handler, CHALLENGE)
+        assert carry.seeds is None and carry.ratings and carry.ids
+
     def test_a_failing_archive_gives_nothing(self):
         class Broken:
             repository = None

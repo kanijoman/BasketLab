@@ -89,10 +89,15 @@ def carry_for(handler: Any, collection: str) -> Carry:
             for code, rating in found.items():                  # each group on its own scale (#1130): centred before the groups are put together
                 seen.setdefault(code, []).append(rating - mean)
             ids.update(found_ids)
-        return Carry({code: sum(values) / len(values) for code, values in sorted(seen.items())}, ids, _seeds(handler, collection))
+        carry = Carry({code: sum(values) / len(values) for code, values in sorted(seen.items())}, ids, None)
     except Exception as exc:  # noqa: BLE001 - the carry only refines the prior
         log.warning("no carry-over ratings for %s: %s", collection, exc)
         return Carry({}, {}, None)
+    try:
+        return carry._replace(seeds=_seeds(handler, collection))
+    except Exception as exc:  # noqa: BLE001 - an old collection that cannot be read costs the seeds, never the carry of last season
+        log.warning("no seeds for %s: %s", collection, exc)
+        return carry
 
 
 def carry_ratings(handler: Any, collection: str) -> Dict[str, float]:

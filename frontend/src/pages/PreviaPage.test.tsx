@@ -166,8 +166,9 @@ describe('the analysis', () => {
     renderPage()
     await chooseTeam(home)
     const how = await screen.findByText(/Cada equipo tiene una puntuación que se actualiza con cada resultado/)
-    expect(how.textContent).toMatch(/empieza la temporada con lo que valió la anterior/)
-    expect(how.textContent).toMatch(/ascendidos, descendidos y recién llegados, con la media de los de su tipo/)
+    expect(how.textContent).toMatch(/En las ligas de FEB, cada equipo empieza la temporada con lo que valió la anterior/)
+    expect(how.textContent).toMatch(/ascendidos, descendidos y recién llegados, con la media de los de su tipo cuando hay datos suficientes/)
+    expect(how.textContent).toMatch(/en las demás competiciones, desde cero/)
   })
 
   it('tells the four kinds of game and what each looks like', async () => {

@@ -54,6 +54,8 @@ def test_the_archive_is_read_by_the_names_of_its_files(tmp_path):
         for h, a, hc, ac, hp, ap, start in item["games"][:40]:
             handle.write(json.dumps({"HEADER": {"time": "FINAL", "starttime": start, "TEAM": [{"id": h, "pts": str(hp), "teamCode": hc}, {"id": a, "pts": str(ap), "teamCode": ac}]}}) + "\n")
     (tmp_path / "PRIMERA_FEB_2024_2025_Playoff_Final.jsonl.gz").write_bytes(gzip.compress(b""))
+    with gzip.open(tmp_path / "FBCYL_1~C2~AA_FASE-GRUPO_A-1_2026_.jsonl.gz", "wt", encoding="utf-8") as handle:      # FBCYL has no HEADER.TEAM: it is not read, not even tried
+        handle.write(json.dumps({"stats": {"teams": []}, "moves": []}) + chr(10))
     groups = seed_study.load_archive(tmp_path)
     assert len(groups) == 1 and (groups[0].gender, groups[0].level, groups[0].season) == ("M", 2, 2024) and len(groups[0].games) == 40
     assert [(g.home, g.home_points) for g in groups[0].games] == [(h, float(hp)) for h, a, hc, ac, hp, ap, s in item["games"][:40]]
@@ -64,3 +66,9 @@ def test_the_table_has_a_row_per_policy_and_no_gaps():
     for name in seed_study.POLICIES:
         assert f"| {name} |" in text
     assert "nan" not in text.lower() and "## M:" in text and "## F:" in text
+
+
+def test_a_stretch_or_a_gender_without_games_is_said_not_a_crash():
+    only_men = [g for g in HISTORY if g.gender == "M"]
+    text = seed_study.table(only_men, SEASONS)
+    assert "## F: 0 games" in text and "no games" in text and "## M:" in text
