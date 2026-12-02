@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from src.market.bio import canonical_position, normalize_height, position_group, source_rank
 from src.market.countries import country, nationalities
+from src.utils.sources import person_id
 
 COUNTS = ("pts", "p1m", "p1a", "p2m", "p2a", "p3m", "p3a", "assist", "ro", "rd", "rt", "st", "to", "bs", "pf", "rf", "val", "pllss")
 FBCYL_SECONDS_PER_MINUTE = 60
@@ -46,7 +47,8 @@ def _whole(value: float) -> Any:
 
 
 def _person(row: Mapping[str, Any], league: str) -> str:
-    return f"fbcyl:{row['player_uuid']}" if league == "fbcyl" else f"feb:{row['player_id']}"
+    fbcyl = league == "fbcyl"          # the same rule as the zones (``zones.zone_table``): the two tables of a competition name a player the same way
+    return person_id("fbcyl" if fbcyl else "feb", row["player_uuid"] if fbcyl else row["player_id"])
 
 
 def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[Dict[str, Any]]:

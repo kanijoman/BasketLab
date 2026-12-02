@@ -2,7 +2,8 @@
 // results, as plain functions (no React, no network). It reuses the rules of the squad (`myTeam.ts`) and of the parallels (`similar.ts`); nothing here ranks players.
 //
 // Rules that were decided (20/11/2026):
-//  - the percentiles are each player's in HIS competition (never translated to the one of the team: that is the scoring of #894), so a verdict from another competition is indicative; the page says it;
+//  - `fitIn` judges the percentiles it is given, which are each player's in HIS competition; a candidate of another competition is translated BEFORE (`fitTranslated.ts`, #891), and without a translation his
+//    verdict is indicative: the page says it;
 //  - he STANDS OUT in an axis when he reaches `COVER_PCT`, the same percentile that makes a rotation cover it; rebounds are one axis (the mean of the two percentiles), as in the holes;
 //  - he COMPLEMENTS when he stands out in an axis that is a hole of the rotation; he COLLIDES when he stands out only where somebody of the rotation already does (the best of them is named); he is NEUTRAL
 //    when he stands out in nothing. A collision is information, not a reason to discard him: whom he would replace says how much;

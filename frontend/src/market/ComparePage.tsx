@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowLeft, ArrowUp, Scale, X } from 'lucide-react'
+import { sourceOfPerson } from '@/lib/sources'
 import Checkbox from '@/components/ui/Checkbox'
 import Card from '@/components/ui/Card'
 import ExportButton from '@/components/ui/ExportButton'
@@ -37,7 +38,7 @@ export default function ComparePage() {
     const wanted = new Set(ids.map(id => links[id] ?? id))
     const keys = new Set<string>()
     for (const id of wanted) for (const k of identities.data?.by_feb[id] ?? []) keys.add(k)
-    const leagues = new Set([...wanted].map(id => (id.startsWith('fbcyl:') ? 'fbcyl' : 'feb')))
+    const leagues = new Set([...wanted].map(sourceOfPerson))
     return (manifest.data ?? []).filter(e => searching || leagues.has(e.league) || keys.has(e.key))
   }, [manifest.data, identities.data, ids, searching])
   const loaded = useQueries({ queries: entries.map(e => ({ queryKey: ['talent-rows', e.key], queryFn: () => loadCompetitionRows(e.key) })) })

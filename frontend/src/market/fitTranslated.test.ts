@@ -60,6 +60,13 @@ describe('the candidate translated to the competition of the team', () => {
       expect(r.fit).toEqual(fitIn(rotation, t.row))
     })
 
+    it('says the translation is indicative when the model did not hold its validation (`usable` false), as the other cards of equivalences do (#1181)', () => {
+      const weak = { ...doc, usable: false } as EquivalenceDocument
+      expect(fitTranslated(rotation, base, 'team', sample.to, weak, sample.history).indicative).toBe(true)
+      expect(fitTranslated(rotation, base, 'team', sample.to, { ...doc, usable: true }, sample.history).indicative).toBe(false)
+      expect(fitTranslated(rotation, { ...base, comp_key: 'team' }, 'team', sample.to, weak, sample.history).indicative).toBe(false)   // nothing translated: nothing indicative
+    })
+
     it('falls back to his own percentiles, said by `translated: null`, without document, without node or without a translation', () => {
       for (const [d, node] of [[null, sample.to], [doc, null], [doc, 'F|feb|NO SUCH LEVEL']] as const) {
         const r = fitTranslated(rotation, base, 'team', node, d, sample.history)

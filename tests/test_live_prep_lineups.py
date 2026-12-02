@@ -60,3 +60,66 @@ def test_the_live_quintets_are_the_ones_the_web_publishes(feb_game_doc):
         for live in snapshot["lineups"][tid][:6]:
             published = web.fives[tid][tuple(sorted(live["players"]))]
             assert (live["seconds"], live["pts_for"], live["pts_against"]) == (published["seconds"], published["points_for"], published["points_against"])
+
+
+# --- parity in the other shapes of game (#1160): FBCYL and overtime ---------------------------------------------------------
+
+def _fbcyl_final_document():
+    import copy
+    import gzip
+    import json
+    from pathlib import Path
+
+    from src.live_core.fbcyl_adapter import to_feb_document
+
+    raw = json.loads(gzip.open(Path(__file__).parent / "fixtures" / "fbcyl_game_ok.json.gz").read())
+    return to_feb_document(copy.deepcopy(raw)), raw
+
+
+def _overtime_document():
+    """A game that goes to an overtime (period 5, 300 s), built by playing events: the quintet that closes the 4th plays the 5th, with a change in it."""
+    from tests.builders import Match
+
+    own, rival = "1", "2"
+    mine, theirs = [f"a{i}" for i in range(1, 7)], [f"b{i}" for i in range(1, 7)]
+    m = Match(own, rival).lineup(own, mine[:5]).lineup(rival, theirs[:5])
+    m.score(own, 2, at=60, player="a1").score(rival, 3, at=400, player="b2").substitution(own, "a5", "a6", at=900)
+    m.score(own, 2, at=1500, player="a2").score(rival, 2, at=2300, player="b1").period_end(4)
+    m.score(own, 3, at=2450, player="a3").substitution(rival, "b4", "b6", at=2550).score(rival, 2, at=2650, player="b6").period_end(5)
+    return m.document()
+
+
+def _same_court_seconds_and_points(snapshot, web, team_ids, web_ids=None):
+    """``web_ids``: the ids the web uses for the same teams, in the same order, when they are not the ones of the document (FBCYL: the engine reads the stable ``teamIdExtern``, the raw moves the internal id)."""
+    checked = 0
+    for tid, web_tid in zip(team_ids, web_ids or team_ids):
+        assert snapshot["lineups"][tid], f"the engine has no quintets for {tid}"
+        before = checked
+        for live in snapshot["lineups"][tid][:6]:
+            published = web.fives[web_tid][tuple(sorted(live["players"]))]
+            assert (live["seconds"], live["pts_for"], live["pts_against"]) == (published["seconds"], published["points_for"], published["points_against"])
+            checked += 1
+        assert checked > before, f"nothing compared for {tid}"                 # every team is compared, not only the total
+    return checked
+
+
+def test_the_live_quintets_of_a_fbcyl_game_are_the_ones_the_web_publishes():
+    """FBCYL reaches the engine as a FEB document (``to_feb_document``) and the web publishes ``game_onoff`` of its raw moves: same quintets, seconds and points, in a real game."""
+    from src.pbp.onoff_stats import game_onoff
+
+    doc, raw = _fbcyl_final_document()
+    snapshot = LiveEngine().update(doc)
+    web = game_onoff(raw, True)
+    teams = [t["id"] for t in doc["HEADER"]["TEAM"]]
+    assert _same_court_seconds_and_points(snapshot, web, teams, list(web.fives)) >= 6
+
+
+def test_the_live_quintets_of_a_game_with_an_overtime_are_the_ones_the_web_publishes():
+    from src.pbp.onoff_stats import game_onoff
+
+    doc = _overtime_document()
+    snapshot = LiveEngine().update(doc)
+    assert snapshot["period"] == 5                                      # the game did go to the overtime
+    web = game_onoff(doc, False)
+    assert _same_court_seconds_and_points(snapshot, web, ["1", "2"]) >= 2
+    assert sum(r["seconds"] for r in snapshot["lineups"]["1"]) == snapshot["elapsed"] == 2650      # every second up to the last line, the overtime's too: none lost at the end of the 4th

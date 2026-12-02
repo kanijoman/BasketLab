@@ -35,10 +35,11 @@ function Verdict({ fit, team }: { fit: Fit; team: string }) {
 const placeOf = (node: string) => node.split('|')[2]
 
 /** What was done to the percentiles of a candidate of another competition, and how much of the verdict survives the low end of the range. */
-function Translation({ t, fit, steady }: { t: Translated; fit: Fit; steady: string[] }) {
+export function Translation({ t, fit, steady, indicative }: { t: Translated; fit: Fit; steady: string[]; indicative: boolean }) {
   const standing = [...fit.fills.map(a => a.key), ...fit.collides.map(c => c.axis.key)]
   return (
     <p className="text-xs text-ink-muted">
+      {indicative && <><Badge tone="warn" title="La validación del modelo no cumplió el criterio de publicación">Orientativo</Badge>{' '}</>}
       Sus percentiles se han traducido a {placeOf(t.to)} (el centro de un margen del 80 %, a partir de {t.seasons === 2 ? 'la media de sus dos últimas temporadas' : 'su última temporada'} en {placeOf(t.from)}).
       {standing.length > 0 && (steady.length ? <> Se mantienen incluso en el extremo bajo del margen: {names(steady)}.</> : ' Ninguno de los ejes del veredicto se mantiene en el extremo bajo del margen: es una estimación frágil.')}
     </p>
@@ -87,7 +88,7 @@ export default function TeamFit({ row, personRows, entries }: { row: SearchRow; 
         <>
           <p className="mb-2 text-xs text-ink-muted">Equipo: <span className="font-medium text-ink">{team.team_name}</span> ({entry?.season_label} · {entry?.competition_label ?? entry?.competition}) · {toMyTeam}</p>
           <FitDetail fit={fit} team={team.team_name} />
-          {result?.translated && !fit.reason && <div className="mt-3"><Translation t={result.translated} fit={fit} steady={result.steady} /></div>}
+          {result?.translated && !fit.reason && <div className="mt-3"><Translation t={result.translated} fit={fit} steady={result.steady} indicative={result.indicative} /></div>}
           <p className="mt-3 text-xs text-ink-muted">
             {result?.translated ? 'Los jugadores del equipo van con sus percentiles; el del candidato es el traducido.' : `Los percentiles son los de cada jugador en su competición, sin traducir de una a otra${row.comp_key !== chosen.comp ? ': este jugador compite en otra, así que el encaje es orientativo' : ''}.`}
             El perfil que se juzga es el de la temporada elegida arriba. Es información para el staff, no una orden de fichar.

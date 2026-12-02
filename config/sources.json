@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "capabilities": {
+    "talent": "the rows of its players are published in Talent (talent-data)",
+    "live_rosters": "the live package takes the rosters and club names of the team from FEB's service (only FEB team ids are FEB ids)"
+  },
+  "sources": {
+    "feb": {"label": "FEB", "person_prefix": "feb", "can": {"talent": true, "live_rosters": true}},
+    "fbcyl": {"label": "FBCYL", "person_prefix": "fbcyl", "can": {"talent": true, "live_rosters": false}},
+    "ncaa": {"label": "NCAA", "person_prefix": "ncaa", "can": {"talent": false, "live_rosters": false}},
+    "fiba": {"label": "FIBA", "person_prefix": "fiba", "can": {"talent": false, "live_rosters": false}},
+    "euroleague": {"label": "Euroliga", "person_prefix": "euroleague", "can": {"talent": false, "live_rosters": false}},
+    "acb": {"label": "ACB", "person_prefix": "acb", "can": {"talent": false, "live_rosters": false}}
+  }
+}

@@ -18,6 +18,7 @@ import { loadCompetitionRows, loadIdentities, loadTalentCompetitions } from './d
 import { bioOf, personRows, radarAxes, trajectory, type BioField } from './player'
 import PlayerPhoto from '@/components/ui/PlayerPhoto'
 import { playerPhotoUrl } from '@/lib/playerPhoto'
+import { sourceOfPerson } from '@/lib/sources'
 import { ENOUGH_MINUTES } from './enoughMinutes'
 import PlayerEquivalence from './PlayerEquivalence'
 import PlayerFormation from './PlayerFormation'
@@ -72,7 +73,7 @@ const Back = () => <Link to="/" className="inline-flex items-center gap-1 text-s
 
 export default function PlayerPage() {
   const { personId = '' } = useParams()
-  const league = personId.startsWith('fbcyl:') ? 'fbcyl' : 'feb'
+  const league = sourceOfPerson(personId)          // an id of an unknown source opens no competition (#1162)
   const manifest = useQuery({ queryKey: ['talent-competitions'], queryFn: loadTalentCompetitions })
   const identities = useQuery({ queryKey: ['talent-identities'], queryFn: loadIdentities })
   // a FEB person has his FEB rows and the FBCYL competitions that hold rows linked to him (`identities`); a FBCYL one, only FBCYL (unless she is linked: she is redirected below)

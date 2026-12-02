@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from src.utils.collection_utils import is_fbcyl
+from src.utils.sources import can, source_of_collection
 
 from .competition_info import competition_infos, fbcyl_infos, normalize_catalog, public
 from .package_sealing import Sealer, as_sealer, make_sealer
@@ -192,8 +192,9 @@ def publish_round_bundles(db: Any, out: Any, passphrase: Any, collections: List[
                 teams[collection] = found["teams"]
             # the games are read ONCE for every match of every round that is next; each round then gets its own bundle (issue #450). The rosters are FEB's: a FBCYL team id is not a FEB
             # team id, and what FEB answered for it would be another team's (issue #446)
-            builder = build or functools.partial(build_round_packages_from_db, roster_source=None if is_fbcyl(collection) else fetch_rosters,
-                                                                  club_source=None if is_fbcyl(collection) else fetch_club_name)
+            feb_rosters = can(source_of_collection(collection), "live_rosters")
+            builder = build or functools.partial(build_round_packages_from_db, roster_source=fetch_rosters if feb_rosters else None,
+                                                                  club_source=fetch_club_name if feb_rosters else None)
             built = builder(db, collection, [m for r in rounds for m in r["matches"]], club_team_id=team_id,
                             **_rules_kwargs(collection, competitions))
             for r in rounds:
