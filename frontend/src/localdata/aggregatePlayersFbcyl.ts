@@ -6,6 +6,7 @@
 import type { PlayerStat } from '@/api/client'
 import { aggregateTeams, matchesFilters, type GameRow, type TeamTableFilter } from './aggregateTeams'
 import { advancedFigures, ZERO_ADVANCED, type PlayerTableFilter } from './aggregatePlayers'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
 /** One player in one game he played (minutes as FBCYL gives them: whole minutes, not seconds). */
 export interface FbcylPlayerGameRow {
@@ -29,7 +30,7 @@ function season(games: FbcylPlayerGameRow[]): PlayerStat {
   const minutes = games.reduce((n, g) => n + g.minutes, 0)
   const n = games.length
   const fga = s.p2a + s.p3a
-  const tsa = s.p2a + s.p3a + 0.44 * s.p1a
+  const tsa = s.p2a + s.p3a + FT_POSSESSION_COST * s.p1a
   const ts = tsa > 0 ? (s.pts / (2 * tsa)) * 100 : 0
   const efg = pct(s.p2m + s.p3m + 0.5 * s.p3m, fga)                         // sic: the pipeline adds the threes twice
   const threePr = pct(s.p3a, fga)

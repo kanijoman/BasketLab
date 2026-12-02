@@ -17,11 +17,11 @@ from typing import Any, Dict, List, Optional
 
 from .config import RuleConfig
 from .four_factors import WEIGHTS, points_per_unit, side_of
+from .pace import DEFAULT_PACE
 from .summary_pace import window_pace
 from .windows import window_stats
 from .clock import GAME_SECONDS, REGULATION_PERIODS
 
-DEFAULT_PACE_PER_40 = 70.0   # possessions per 40 min when the package has no pace
 
 
 def phi(x: float) -> float:
@@ -56,7 +56,7 @@ class WinProbabilityModel:
         mu = weight * float(ff.get("expected_net_rtg", 0.0)) + (1 - weight) * self._prior_net(snap)
         poss_left = (ff.get("projection") or {}).get("poss_remaining")
         if poss_left is None:
-            poss_left = float(self._base.get("pace_per_40") or DEFAULT_PACE_PER_40) * fraction
+            poss_left = float(self._base.get("pace_per_40") or DEFAULT_PACE) * fraction
         return {"margin": margin, "mu": mu, "poss_left": poss_left, "sd": self._cfg.wp_sigma * math.sqrt(fraction),
                 "reliable": bool(ff.get("reliable", False))}
 

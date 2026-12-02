@@ -1,6 +1,7 @@
 // Advanced player figures (USG%, ORtg, DRtg, PIE…) on the device: a line-by-line port of `src/live_core/advanced_stats.py` and
 // `advanced_ratings.py` (Basketball Reference formulas) so that the local player tables agree with the API (issue #327). Parity is enforced
 // by `aggregatePlayers.test.ts`; change the Python and the vectors first.
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 type Totals = Record<string, number | undefined>
 const v = (o: Totals, key: string, fallback = 0) => o[key] ?? fallback
 
@@ -14,8 +15,8 @@ export function usagePercentage(p: Totals, team: Totals): number {
   const mp = v(p, 'total_minutes')
   const tMp = teamMinutes(team)
   if (mp === 0 || tMp === 0) return 0
-  const plays = fga(p) + 0.44 * v(p, 'total_p1a') + v(p, 'total_to')
-  const teamPlays = teamFga(team) + 0.44 * v(team, 'ft_attempted') + v(team, 'turnovers')
+  const plays = fga(p) + FT_POSSESSION_COST * v(p, 'total_p1a') + v(p, 'total_to')
+  const teamPlays = teamFga(team) + FT_POSSESSION_COST * v(team, 'ft_attempted') + v(team, 'turnovers')
   if (teamPlays === 0) return 0
   return Math.min((100 * (plays * (tMp / 5))) / (mp * teamPlays), 100)
 }
@@ -31,7 +32,7 @@ export function assistPercentage(p: Totals, team: Totals): number {
 }
 
 export function turnoverPercentage(p: Totals): number {
-  const denominator = fga(p) + 0.44 * v(p, 'total_p1a') + v(p, 'total_to')
+  const denominator = fga(p) + FT_POSSESSION_COST * v(p, 'total_p1a') + v(p, 'total_to')
   return denominator === 0 ? 0 : (100 * v(p, 'total_to')) / denominator
 }
 

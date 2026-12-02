@@ -2,8 +2,8 @@
 // `pbp_extended_stats_service`, `pbp_situation_stats_service` and `derived_coverage_service` sum them in Mongo. Parity: `pbp.test.ts` against `tests/local_vectors/pbp_*.json`.
 // A game counts when its team entry says `reliable: true` (#390); one that is not is only counted (`games_unreliable`) and contributes nothing to a sum.
 import type { DerivedCoverage, OriginRow, PeriodRow, SituationRow, TimeoutRow } from '@/api/pbpExtended'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
-const FT_POSSESSION_COST = 0.44
 const ORIGIN_MIN_VERSION = 6               // every group needs the reliability flag of v5 (#390); the fast break (#398) is v6
 const PERIOD_MIN_VERSION = 5
 const SITUATION_MIN_VERSION = 5

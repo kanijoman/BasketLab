@@ -77,6 +77,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 ### `src/local_data`: exportación, archivo privado y publicación `web-data` (`web_data`, `archive`, `contract`)
 #### Exportación de filas (`export`, `run_local_export.py`)
+- `publication` (#1165): lo que toda publicación comparte —`write_if_changed` (solo escribe si los bytes cambian), `read_manifest(ruta, esquema)` (el manifiesto si se lee, es un objeto y es del esquema; si no, `None`) y `remove_unreferenced(directorio, prefijo, referenciados)` (borra los `*.json` sellados que ningún manifiesto referencia)—, usado por `web_data`, `market.publish`, `archive` y `export`; ningún módulo guarda su propia copia (lo vigila `tests/test_publication.py`)
 - **local-first (#327)**: `export` escribe un fichero por competición con las filas del contrato (equipo y jugador por partido) y un `index.json`, sin marcas de tiempo (un refresco sin partidos nuevos no cambia ningún byte)
 - `python run_local_export.py [--out DIR] [--collection N]` (por defecto `frontend/public/local-data`, ignorado por git)
 
@@ -505,7 +506,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 ### `localdata/`: tablas calculadas en el dispositivo (`aggregateTeams`, `aggregatePlayers`, `source.ts`)
 - `localdata/` (**spike local-first, #327**: las tablas de equipo, rival y jugador calculadas en el dispositivo a partir de las filas del contrato —una por equipo o jugador y partido—, sin servidor: `aggregateTeams` (FEB y FBCYL), `aggregatePlayers` + `advancedStats` (port de `live_core/advanced_stats`), `aggregatePlayersFbcyl` (**#644**: la tabla de jugadores de FBCYL, con su fórmula propia —suma por `(player_uuid, team_id)` de filas ya limpias— y su rival real
-  - `source.ts` elige la agregación por liga) y `pyMath`; las filas las exportan `build_season_rows_pipeline`, `build_season_player_rows_pipeline` y `build_fbcyl_season_rows_pipeline` de `src/database/aggregation`; todavía no lo usa ninguna página)
+  - `source.ts` elige la agregación por liga; sus lecturas publicadas se guardan con `memo.ts` (#1165: una lectura por clave, que no recuerda ni «no publicado» ni un fallo; `clearMemos` las olvida todas)) y `pyMath`; las filas las exportan `build_season_rows_pipeline`, `build_season_player_rows_pipeline` y `build_fbcyl_season_rows_pipeline` de `src/database/aggregation`; todavía no lo usa ninguna página)
 - `getTeamStats` y `getPlayerStats` de `api/client.ts` leen los ficheros de `local-data/` por `localdata/source.ts` —Resumen, Estadísticas de equipo, Individual, Rankings, Gráficos de tiro, IN/OUT, Combinaciones, Rotaciones
 - **no** Comparativas, que usa `GET /teams/{col}/compare` y queda por portar— y la cabecera muestra «Datos locales»
 - si la competición no está exportada, no tiene filas de jugador (una exportación anterior a #644) o falla la carga, vuelven a la API)

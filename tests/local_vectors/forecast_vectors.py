@@ -21,7 +21,8 @@ import games  # noqa: E402
 
 from src.live_core.config import WP_BY_GENDER, RuleConfig  # noqa: E402
 from src.live_core.four_factors import FT_POSSESSION_COST, WEIGHTS, factors, points_per_unit  # noqa: E402
-from src.live_core.win_prob import DEFAULT_PACE_PER_40, WinProbabilityModel  # noqa: E402
+from src.live_core.pace import DEFAULT_PACE
+from src.live_core.win_prob import WinProbabilityModel  # noqa: E402
 from src.live_prep import team_rating  # noqa: E402
 from src.live_prep.package_builder import PRIOR_SHRINK_GAMES, shrunk_team_level  # noqa: E402
 from src.live_prep.team_rating import TeamRatings  # noqa: E402
@@ -134,7 +135,7 @@ def build() -> Dict[str, Any]:
     return {
         "constants": {
             "team_ratings": {"P0": team_rating.P0, "Q_GAME": team_rating.Q_GAME, "NOISE": team_rating.NOISE, "HOME_PRIOR": team_rating.HOME_PRIOR, "HOME_WEIGHT": team_rating.HOME_WEIGHT,
-                             "DEFAULT_PACE": team_rating.DEFAULT_PACE, "DEFAULT_PACE_PER_40": DEFAULT_PACE_PER_40},
+                             "DEFAULT_PACE": DEFAULT_PACE, "DEFAULT_PACE_PER_40": DEFAULT_PACE},
             "win_prob": {g or "default": {"sigma": c.wp_sigma, "home_adv": c.wp_home_adv} for g, c in config.items()},
             "wp_by_gender": WP_BY_GENDER,
             "four_factors": {"weights": WEIGHTS, "shrink_games": PRIOR_SHRINK_GAMES, "ft_possession_cost": FT_POSSESSION_COST},

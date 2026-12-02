@@ -11,6 +11,9 @@ interface Formula { num?: Terms; den?: Terms; scale?: number; minus?: [string, s
 export const COUNTERS: string[] = registry.counters
 export const FORMULAS = registry.formulas as unknown as Record<string, Formula>
 
+/** What a free throw costs in the possessions and the shots (0.44): the coefficient the registry gives it in the turnover rate, which is the tracker's (`live_core.four_factors.FT_POSSESSION_COST`; #1166). */
+export const FT_POSSESSION_COST = FORMULAS.turnover_rate.den!.fta
+
 function combo(terms: Terms, counters: Counters): number {
   let total = 0
   for (const [name, coefficient] of Object.entries(terms)) {

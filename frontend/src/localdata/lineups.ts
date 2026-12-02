@@ -4,6 +4,7 @@
 // Parity: `lineups.test.ts` against `tests/local_vectors/lineups_*.json`.
 import type { GameLogEntry, LineupRow } from '@/api/client'
 import { npMean, npStd, pyRound } from './pyMath'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
 /** What the exporter publishes of a competition (`export_lineups`). */
 export interface Lineups {
@@ -53,7 +54,7 @@ function named(columns: string[], row: number[]): Counters {
 /** The ratios of one game from its counters (`LineupStatsCalculator._calculate_final_stats`): ORtg, DRtg and ORB% are the game's own (they need the opponent's figures). */
 function gameStats(game: Counters): Counters {
   const { fga, fgm, fg3m, fta, tov } = game
-  const denominator = fga + 0.44 * fta + tov
+  const denominator = fga + FT_POSSESSION_COST * fta + tov
   return {
     ...game,
     opp_possessions: game.opp_possessions ?? 0,          // a publication from before #1215 has no column: DRtg falls back to the own possessions, as the service does
@@ -95,7 +96,7 @@ function merged(games: Counters[]): Counters {
     total.efg_pct = pyRound(((total.fgm + 0.5 * total.fg3m) / total.fga) * 100, 1)
     total.ftr = pyRound(total.fta / total.fga, 2)
   }
-  const denominator = total.fga + 0.44 * total.fta + total.tov
+  const denominator = total.fga + FT_POSSESSION_COST * total.fta + total.tov
   if (denominator > 0) total.tov_pct = pyRound((total.tov / denominator) * 100, 1)
   const orbChances = total.orb + total.opp_drb
   if (orbChances > 0) total.orb_pct = pyRound((total.orb / orbChances) * 100, 1)                // over the totals (#691: it used to stay the first game's)

@@ -19,6 +19,7 @@ import type { DerivedCoverage, OriginRow, PeriodRow, SituationRow, TimeoutRow } 
 import { shotRaw, shotZones, type ShotFilter, type Shots } from './shots'
 import type { MatchAnalysis, MatchSummary, PossessionStat, RotationResult, TeamConsistencyResponse, ShotRawData, ShotZoneData } from '@/api/client'
 import { collectionList } from './collections'
+import { clearMemos, memo, type Memo } from './memo'
 import { loadWebCollectionInfos, loadWebAssistConnections, loadWebCollections, loadWebConsistency, loadWebDerived, loadWebInOut, loadWebMembers, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRivalAdjusted, loadWebRotations, loadWebRows, loadWebShots, WebDataUnavailable, type PublishedAssistConnections, type PublishedConsistency, type PublishedInOut, type PublishedMatches, type PublishedRivalAdjusted, type PublishedPossessionCsv, type PublishedPossessions, type Rotations } from '@/webdata/client'
 
 const FORMAT = 1
@@ -26,34 +27,23 @@ const FORMAT = 1
 interface IndexEntry { name: string; file: string; league: 'feb' | 'fbcyl'; games: number; bytes: number }
 
 let indexLoad: Promise<IndexEntry[] | null> | null = null
-const competitions = new Map<string, Promise<Competition | null>>()
-const derivedLoads = new Map<string, Promise<Derived | null>>()
-const shotLoads = new Map<string, Promise<Shots | null>>()
-const rotationLoads = new Map<string, Promise<Rotations | null>>()
-const assistLoads = new Map<string, Promise<PublishedAssistConnections | null>>()
-const lineupLoads = new Map<string, Promise<Lineups | null>>()
-const inOutLoads = new Map<string, Promise<PublishedInOut | null>>()
-const matchLoads = new Map<string, Promise<PublishedMatches | null>>()
-const consistencyLoads = new Map<string, Promise<PublishedConsistency | null>>()
-const rivalAdjustedLoads = new Map<string, Promise<PublishedRivalAdjusted | null>>()
-const possessionLoads = new Map<string, Promise<PublishedPossessions | null>>()
-const possessionCsvLoads = new Map<string, Promise<PublishedPossessionCsv | null>>()
+const competitions = memo<Competition>()
+const derivedLoads = memo<Derived>()
+const shotLoads = memo<Shots>()
+const rotationLoads = memo<Rotations>()
+const assistLoads = memo<PublishedAssistConnections>()
+const lineupLoads = memo<Lineups>()
+const inOutLoads = memo<PublishedInOut>()
+const matchLoads = memo<PublishedMatches>()
+const consistencyLoads = memo<PublishedConsistency>()
+const rivalAdjustedLoads = memo<PublishedRivalAdjusted>()
+const possessionLoads = memo<PublishedPossessions>()
+const possessionCsvLoads = memo<PublishedPossessionCsv>()
 
 /** Forget what was loaded (tests, or after a new export). */
 export function resetLocalData(): void {
   indexLoad = null
-  competitions.clear()
-  derivedLoads.clear()
-  shotLoads.clear()
-  rotationLoads.clear()
-  assistLoads.clear()
-  lineupLoads.clear()
-  inOutLoads.clear()
-  matchLoads.clear()
-  consistencyLoads.clear()
-  rivalAdjustedLoads.clear()
-  possessionLoads.clear()
-  possessionCsvLoads.clear()
+  clearMemos()
 }
 
 const url = (file: string) => `${import.meta.env.BASE_URL}local-data/${encodeURI(file)}`
@@ -111,13 +101,7 @@ async function listed<T>(collection: string, items: T[], teamOf: (item: T) => un
 }
 
 export function loadCompetition(name: string): Promise<Competition | null> {
-  let load = competitions.get(name)
-  if (!load) {
-    load = publishedRows(name).then(published => published ?? exportedRows(name))
-    competitions.set(name, load)
-    load.then(data => { if (!data) competitions.delete(name) }, () => competitions.delete(name))
-  }
-  return load
+  return competitions.get(name, () => publishedRows(name).then(published => published ?? exportedRows(name)))
 }
 
 /** `{team_stats, opponent_stats}` of the competition with the filters, or `null` to use the API. */
@@ -232,16 +216,10 @@ export async function localCompetitionEvolution(collection: string, stat: string
 
 /** The `DERIVED` of each game of a competition (the published `derived/`; there is no manual export of it), or `null` if it is not published. A reader without the key gets the access error. */
 function loadDerived(name: string): Promise<Derived | null> {
-  let load = derivedLoads.get(name)
-  if (!load) {
-    load = loadWebDerived(name).then(data => (data.format === FORMAT ? data : null), error => {
-      if (error instanceof WebDataUnavailable) return null
-      throw error
-    })
-    derivedLoads.set(name, load)
-    load.then(data => { if (!data) derivedLoads.delete(name) }, () => derivedLoads.delete(name))
-  }
-  return load
+  return derivedLoads.get(name, () => loadWebDerived(name).then(data => (data.format === FORMAT ? data : null), error => {
+    if (error instanceof WebDataUnavailable) return null
+    throw error
+  }))
 }
 
 /** One of the pbp tables of the competition (issue #676), or `null` to use the API (the dataset is off or the competition has no published `DERIVED`). */
@@ -257,17 +235,11 @@ export const localTimeoutEffects = (collection: string): Promise<TimeoutRow[] | 
 export const localDerivedCoverage = (collection: string): Promise<DerivedCoverage | null> => pbpTable(collection, derivedCoverage)
 
 /** A file of the publication that is read once per competition and kept; `null` if it is not published, the access error for a reader without the key (#684, #685). */
-function loadOnce<T extends { format: number }>(cache: Map<string, Promise<T | null>>, name: string, load: (name: string) => Promise<T>): Promise<T | null> {
-  let pending = cache.get(name)
-  if (!pending) {
-    pending = load(name).then(data => (data.format === FORMAT ? data : null), error => {
-      if (error instanceof WebDataUnavailable) return null
-      throw error
-    })
-    cache.set(name, pending)
-    pending.then(data => { if (!data) cache.delete(name) }, () => cache.delete(name))
-  }
-  return pending
+function loadOnce<T extends { format: number }>(cache: Memo<T>, name: string, load: (name: string) => Promise<T>): Promise<T | null> {
+  return cache.get(name, () => load(name).then(data => (data.format === FORMAT ? data : null), error => {
+    if (error instanceof WebDataUnavailable) return null
+    throw error
+  }))
 }
 
 /** Tiros (issue #685): the zones of a team, a player or the league, with their rating against the league, as `GET /shots/{collection}`; `null` to use the API. */

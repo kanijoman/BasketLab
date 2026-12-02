@@ -4,6 +4,7 @@
 // competition with at least three games. Volume is what the statistic is made of: the attempts of its category for the shooting percentages, the minutes for everything else.
 import type { PlayerStat } from '@/api/client'
 import { POPULATIONS } from '@/lib/populations'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 
 /** The share of the median volume that is the minimum (agreed on 05/11/2026; the registry of the populations, #1159). */
 export const SHARE_OF_MEDIAN = POPULATIONS.ranking.share_of_median
@@ -29,7 +30,7 @@ export const VOLUME: Record<VolumeKind, VolumeDef> = {
   p3a: { unit: 'intentos de triple', of: p => num(p.total_p3a) },
   fga: { unit: 'tiros de campo', of: fieldGoals },
   /** The shots that count for the true shooting: the field goals and 0.44 of the free throws. */
-  tsa: { unit: 'tiros (campo y libres)', of: p => fieldGoals(p) + 0.44 * num(p.total_p1a) },
+  tsa: { unit: 'tiros (campo y libres)', of: p => fieldGoals(p) + FT_POSSESSION_COST * num(p.total_p1a) },
 }
 
 const teamOf = (p: PlayerStat) => String(p.team_id ?? p.team_name)

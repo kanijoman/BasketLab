@@ -17,6 +17,8 @@ from typing import Any, Dict, Optional
 from .config import RuleConfig
 from .four_factors import GAME_SECONDS, possessions
 
+DEFAULT_PACE = 70.0      # possessions per 40 minutes when the pace of the matchup (or of the package) is not known: the ONE default (#1166)
+
 
 def _round(value: Optional[float]) -> Optional[float]:
     return None if value is None else round(value, 2)

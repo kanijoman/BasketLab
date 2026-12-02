@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-from src.local_data.archive import META_FILE, MANIFEST, _meta_bytes, _read_meta, _write_if_changed
+from src.local_data.archive import META_FILE, MANIFEST, _meta_bytes, _read_meta
+from src.local_data.publication import write_if_changed
 
 
 class NothingToPurge(ValueError):
@@ -72,12 +73,12 @@ def purge_archive(archive_dir: Any, names: Iterable[str]) -> Dict[str, Any]:
             import hashlib
 
             data = _meta_bytes(kept)
-            _write_if_changed(archive_dir / META_FILE, data)
+            write_if_changed(archive_dir / META_FILE, data)
             manifest["meta"] = {"file": META_FILE, "docs": len(kept), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
         else:
             (archive_dir / META_FILE).unlink(missing_ok=True)
             manifest.pop("meta")
-    _write_if_changed(archive_dir / MANIFEST, (json.dumps(manifest, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+    write_if_changed(archive_dir / MANIFEST, (json.dumps(manifest, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
     return {"collections": [c["name"] for c in gone], "games": sum(c["games"] for c in gone), "bytes": sum(c["bytes"] for c in gone), "metadata": metadata}
 
 

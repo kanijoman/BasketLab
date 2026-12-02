@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { boxOf, factors, leagueFactors, pointsPerUnit, shrunkLevel, sumBoxes, FACTOR_KEYS, FT_POSSESSION_COST, SHRINK_GAMES, WEIGHTS, type Box } from './factors'
+import { boxOf, factors, leagueFactors, pointsPerUnit, shrunkLevel, sumBoxes, FACTOR_KEYS, SHRINK_GAMES, WEIGHTS, type Box } from './factors'
+import { FT_POSSESSION_COST } from '@/lib/formulas'
 import vectors from '../../../tests/local_vectors/forecast.json'
 
 // The four factors of the live engine (`live_core.four_factors`) and the level of a team shrunk to the league (`live_prep.package_builder.shrunk_team_level`), over the REAL rows of the fixture leagues
