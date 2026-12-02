@@ -47,7 +47,8 @@ def _whole(value: float) -> Any:
 
 
 def _person(row: Mapping[str, Any], league: str) -> str:
-    return person_id(league, row["player_uuid"] if league == "fbcyl" else row["player_id"])
+    fbcyl = league == "fbcyl"          # the same rule as the zones (``zones.zone_table``): the two tables of a competition name a player the same way
+    return person_id("fbcyl" if fbcyl else "feb", row["player_uuid"] if fbcyl else row["player_id"])
 
 
 def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[Dict[str, Any]]:

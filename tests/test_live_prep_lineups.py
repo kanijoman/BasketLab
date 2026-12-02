@@ -93,10 +93,13 @@ def _same_court_seconds_and_points(snapshot, web, team_ids, web_ids=None):
     """``web_ids``: the ids the web uses for the same teams, in the same order, when they are not the ones of the document (FBCYL: the engine reads the stable ``teamIdExtern``, the raw moves the internal id)."""
     checked = 0
     for tid, web_tid in zip(team_ids, web_ids or team_ids):
+        assert snapshot["lineups"][tid], f"the engine has no quintets for {tid}"
+        before = checked
         for live in snapshot["lineups"][tid][:6]:
             published = web.fives[web_tid][tuple(sorted(live["players"]))]
             assert (live["seconds"], live["pts_for"], live["pts_against"]) == (published["seconds"], published["points_for"], published["points_against"])
             checked += 1
+        assert checked > before, f"nothing compared for {tid}"                 # every team is compared, not only the total
     return checked
 
 
