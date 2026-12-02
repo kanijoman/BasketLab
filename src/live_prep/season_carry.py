@@ -12,6 +12,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from .club_fetcher import normalize_club
 from .game_sources import is_knockout, is_fbcyl, play_key
+from .season_seed import CompetitionSeeds, Game, GroupSeason, group_of, parse_collection, seeds_for
 from .team_rating import TeamRatings
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ def previous_collections(handler: Any, collection: str) -> List[str]:
 class Carry(NamedTuple):
     ratings: Dict[str, float]   # teamCode -> final rating of the previous season
     ids: Dict[str, str]         # teamCode -> the team id of that season (its page tells the club, #862)
+    seeds: Optional[CompetitionSeeds] = None    # what a team that was promoted, relegated or is new starts with (#1168); None outside the ladder of FEB
 
 
 def _final_by_code(mongo_collection: Any) -> Tuple[Dict[str, float], Dict[str, str]]:
@@ -53,6 +55,29 @@ def _final_by_code(mongo_collection: Any) -> Tuple[Dict[str, float], Dict[str, s
     return {code: ratings.rating(i) for i, code in codes.items()}, {code: i for i, code in codes.items()}
 
 
+def history_for(handler: Any, gender: str, season: int) -> List[GroupSeason]:
+    """Every regular league of the ladder of ``gender`` before ``season``, read from the headers of its games (the rating only needs the final score)."""
+    fields = {"HEADER.TEAM.id": 1, "HEADER.TEAM.pts": 1, "HEADER.TEAM.teamCode": 1, "HEADER.starttime": 1}
+    out: List[GroupSeason] = []
+    for name in sorted(handler.repository.connection.get_database().list_collection_names()):
+        parsed = parse_collection(name)
+        if not parsed or parsed[0] != gender or parsed[2] >= season or is_fbcyl(name):
+            continue
+        docs = sorted((play_key(g["HEADER"].get("starttime")), str(g["_id"]), g["HEADER"]["TEAM"])
+                      for g in handler.repository.connection.get_collection(name).find({"HEADER.TEAM.pts": {"$exists": True}}, fields))
+        games = [Game(str(t[0]["id"]), str(t[1]["id"]), t[0].get("teamCode"), t[1].get("teamCode"), float(t[0]["pts"]), float(t[1]["pts"]))
+                 for _, _, t in docs if len(t) == 2 and all(x.get("pts") not in (None, "") for x in t)]
+        group = group_of(name, games)
+        if group:
+            out.append(group)
+    return out
+
+
+def _seeds(handler: Any, collection: str) -> Optional[CompetitionSeeds]:
+    parsed = parse_collection(collection)
+    return seeds_for(history_for(handler, parsed[0], parsed[2]), parsed[0], parsed[1], parsed[2]) if parsed else None
+
+
 def carry_for(handler: Any, collection: str) -> Carry:
     """The final ratings (by teamCode) of the previous season and the id each team had then; empty when there is none or anything fails (a package never depends on it)."""
     try:
@@ -64,10 +89,10 @@ def carry_for(handler: Any, collection: str) -> Carry:
             for code, rating in found.items():                  # each group on its own scale (#1130): centred before the groups are put together
                 seen.setdefault(code, []).append(rating - mean)
             ids.update(found_ids)
-        return Carry({code: sum(values) / len(values) for code, values in sorted(seen.items())}, ids)
+        return Carry({code: sum(values) / len(values) for code, values in sorted(seen.items())}, ids, _seeds(handler, collection))
     except Exception as exc:  # noqa: BLE001 - the carry only refines the prior
         log.warning("no carry-over ratings for %s: %s", collection, exc)
-        return Carry({}, {})
+        return Carry({}, {}, None)
 
 
 def carry_ratings(handler: Any, collection: str) -> Dict[str, float]:

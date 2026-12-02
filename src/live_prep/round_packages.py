@@ -65,10 +65,10 @@ class _Rosters:
 def build_round_packages(
     games: Iterable[Dict[str, Any]], collection: str, season: str, matches: List[Dict[str, Any]],
     club_team_id: Optional[str] = None, created_at: Optional[str] = None, roster_source: Optional[RosterSource] = None,
-    rule_config: Optional[Dict[str, Any]] = None, carry: Optional[Dict[str, float]] = None, linker: Any = None,
+    rule_config: Optional[Dict[str, Any]] = None, carry: Optional[Dict[str, float]] = None, linker: Any = None, seeds: Any = None,
 ) -> List[Dict[str, Any]]:
     """``[{match, own_id, rival_id, is_club, default, package}]``, two per match (one from each team), from a single pass over ``games``."""
-    acc = SeasonAccumulator(track=_team_ids(matches), carry=carry)
+    acc = SeasonAccumulator(track=_team_ids(matches), carry=carry, seeds=seeds)
     for game in games:
         acc.add_game(game)
     if linker is not None:      # the teams that have not played yet: their club tells whom they were last season (#862)
@@ -98,7 +98,7 @@ def build_round_packages_from_db(handler: Any, collection: str, matches: List[Di
     sources = source_collections(handler, collection, team_ids)    # the own collection + the other games of the teams of the round (#456)
     games = _counted(games_of_sources(handler, sources, team_ids, level_of or catalog_level_of(handler)), 0, None)
     return build_round_packages(games, collection, season or season_of(mongo, collection), matches, club_team_id,
-                                roster_source=roster_source, rule_config=rule_config, carry=carry.ratings,
+                                roster_source=roster_source, rule_config=rule_config, carry=carry.ratings, seeds=carry.seeds,
                                 linker=ClubLinker(carry, club_source) if club_source else None)
 
 
