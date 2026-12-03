@@ -72,8 +72,8 @@ export class LiveFeed extends FeedLoop {
       if (this.stopped) return { live: false, notStarted: false } // stopped while FEB was answering
       const text = JSON.stringify(doc)
       const changed = text !== this.lastText
-      this.lastText = text
       await onDocument(text, lagInfo(this.loop.now(), [box.age, shots.age, facts.age], doc.PLAYBYPLAY))
+      this.lastText = text                         // only once the engine took it: one it failed with is still new when it comes back
       return { live: true, final: String(header?.status ?? '') === FINAL_STATUS, notStarted: false, changed }
     } catch (error) {
       if (seenLive) this.onFailure('boxscore')

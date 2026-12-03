@@ -11,7 +11,7 @@ const kf = (n: number) => ok({ PLAYBYPLAY: { LINES: Array.from({ length: n }, (_
 const sc = ok({ SHOTCHART: { SHOTS: [] } })
 
 /** One scripted answer per poll and endpoint; the last one repeats. */
-function setup(script: Partial<Script>, opts: { tailPolls?: number } = {}) {
+function setup(script: Partial<Script>, opts: { tailPolls?: number; onDocument?: (json: string) => void } = {}) {
   const failures: string[] = []
   const full: Script = { boxscore: [notFound], keyfacts: [kf(0)], shotchart: [sc], ...script }
   const used = { boxscore: 0, keyfacts: 0, shotchart: 0 }
@@ -29,7 +29,7 @@ function setup(script: Partial<Script>, opts: { tailPolls?: number } = {}) {
   let clock = 1_000_000
   const feed = new LiveFeed({
     client, code: '777', tailPolls: opts.tailPolls ?? 2,
-    onDocument: json => { documents.push({ doc: JSON.parse(json) }) },
+    onDocument: json => { opts.onDocument?.(json); documents.push({ doc: JSON.parse(json) }) },
     onState: s => states.push(s),
     onFailure: endpoint => failures.push(endpoint),
     sleep: async ms => { sleeps.push(ms); clock += ms },
@@ -62,6 +62,15 @@ describe('LiveFeed', () => {
     await t.feed.start()
     const live = t.states.filter(s => s.kind === 'live') as Extract<FeedState, { kind: 'live' }>[]
     expect(live.map(s => s.changedAt)).toEqual([1_000_000, 1_000_000, 1_020_000, 1_030_000])   // the second poll repeats the first one: the data is as old as the first
+  })
+
+  it('a new document the engine failed with is still new when it comes back: the failure does not use it up (issue #1175, review of #1264)', async () => {
+    let calls = 0
+    const t = setup({ boxscore: [box('2'), box('2'), box('2'), box('2'), box('3')], keyfacts: [kf(5), kf(6), kf(6), kf(6), kf(6)] },
+      { tailPolls: 0, onDocument: () => { if (++calls === 2) throw new Error('engine failed') } })
+    await t.feed.start()
+    const changes = t.states.filter(s => s.kind === 'live' || s.kind === 'gap').map(s => [s.kind, s.changedAt])
+    expect(changes.slice(0, 4)).toEqual([['live', 1_000_000], ['gap', 1_000_000], ['live', 1_020_000], ['live', 1_020_000]])   // B failed at +10 s, accepted at +20 s; its repetition keeps +20 s
   })
 
   it('polls every 10 seconds while the match is on', async () => {
