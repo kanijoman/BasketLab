@@ -13,6 +13,31 @@ def _rows(handler):
     return web_data.export_collection(handler.connection.client["BASKETBALL"][FEB], FEB)
 
 
+def _count_aggregations(monkeypatch):
+    """The aggregations that reach mongomock (the boundary with Mongo), as a list that grows."""
+    import mongomock
+
+    seen, real = [], mongomock.collection.Collection.aggregate
+
+    def counting(self, *args, **kwargs):
+        seen.append(self.name)
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(mongomock.collection.Collection, "aggregate", counting)
+    return seen
+
+
+def test_the_second_identical_question_computes_nothing_and_a_deleted_game_computes_again(handler, monkeypatch):
+    _rows(handler)                                            # the first time is the real export
+    seen = _count_aggregations(monkeypatch)
+    _rows(handler)
+    assert seen == []
+    col = handler.connection.client["BASKETBALL"][FEB]
+    col.delete_one({"_id": col.find_one({})["_id"]})
+    _rows(handler)
+    assert seen
+
+
 def test_the_same_games_answer_from_memory_with_a_copy_nobody_can_spoil(handler):
     first = _rows(handler)
     first["games"] = -1                                       # a test that edits what it got must not change what the next one gets

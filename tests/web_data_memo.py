@@ -16,7 +16,7 @@ _CACHE: Dict[Any, Any] = {}
 
 def _digest(collection: Any) -> str:
     docs = collection._store._documents.values()               # what mongomock holds, read without the copy that ``find`` makes of every document
-    return hashlib.sha256(repr(sorted(docs, key=lambda d: str(d.get("_id")))).encode("utf-8")).hexdigest()
+    return hashlib.sha256(repr(list(docs)).encode("utf-8")).hexdigest()
 
 
 def memoized(kind: str, real: Callable[..., Any], key_of: Callable[..., Any], wrap: Callable[[Any], Any] = lambda value: value) -> Callable[..., Any]:

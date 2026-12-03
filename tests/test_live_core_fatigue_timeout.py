@@ -11,6 +11,7 @@ from src.live_core.events import parse_line
 from src.live_core.package import PreparationPackage
 from src.live_core.session import LiveSession
 from tests.builders import BASE, OWN, RIVAL, _player, engine, snap
+from tests.live_replay import replay_times
 
 RECORDINGS = Path(__file__).parent / "recordings"
 
@@ -69,8 +70,8 @@ def _replay_leon_unibasket():
     final = session._feed.document_at(session._feed.duration)
     timeouts = {e.num for e in map(parse_line, final["PLAYBYPLAY"]["LINES"]) if e and e.kind == "timeout"}
     alerts = []
-    for frame in session._feed.frames:                       # the document only changes at a recorded frame: one step per frame sees every state the app saw (#1149)
-        out = session.play(frame["t"])["output"]
+    for t in replay_times(session._feed):                    # one step per recorded frame and per end of gap sees every state the app saw (#1149)
+        out = session.play(t)["output"]
         if out:
             alerts += [(a, out["snapshot"]) for a in out["alerts"] if a["id"] == "fatigue_high"]
     return alerts, timeouts
