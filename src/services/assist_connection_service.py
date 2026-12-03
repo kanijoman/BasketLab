@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from typing import Any, Dict, Iterable, Iterator, List, Optional
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence
 
 from src.services.assist_links import GameLinks, extract_links
 from src.shotcharts.fbcyl_zones import _tid_query as _fbcyl_team_query
@@ -125,12 +125,14 @@ class AssistConnectionService:
         result["collection"] = collection
         return result
 
-    def get_all_teams(self, collection: str) -> List[Dict[str, Any]]:
-        """The connections of every team of the competition from ONE pass over its games (each game is read once, not once per team)."""
+    def get_all_teams(self, collection: str, members: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
+        """The connections of every team of the competition from ONE pass over its games (each game is read once, not once per team); only of ``members`` when given (#1136)."""
         fbcyl = is_fbcyl(collection)
         links = list(self._games(collection, None, fbcyl))          # the links of a game are a few KB: the 1 MB documents are not kept
         rows = []
         for team in self.handler.get_teams_with_ids(collection) or []:
+            if members is not None and str(team["id"]) not in members:
+                continue
             result = aggregate(links, str(team["id"]))
             if result["total_baskets"]:
                 rows.append({"team_id": str(team["id"]), "team_name": team["name"], "analysis": result})

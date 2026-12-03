@@ -40,6 +40,7 @@ def main(argv=None) -> int:
     from src.database.shared_handler import shared_handler
     from src.live_prep.package_sealing import make_sealer
     from src.local_data import parallel_sections
+    from src.local_data.build_stats import BuildStats
     from src.local_data.calendar_export import CalendarSource
     from src.local_data.images_export import RECENT_SEASONS, Source, recent_season_collections
     from src.local_data.seeds_export import season_seeds
@@ -62,14 +63,20 @@ def main(argv=None) -> int:
     scouting = [] if args.no_scouting else (args.scouting or [n for n in scouting_collections(handler, interest_clubs(), fbcyl_interest_clubs()) if n in names])
     catalogue = load_catalogue(DEFAULT_CATALOGUE)
     started = time.time()
-    # what each section cost, and which ones were reused because nothing changed (#700): the log is how a slow build is told apart from a stuck one
+    stats = BuildStats("web-data")
+
+    def on_section(name, section, seconds, reused):
+        # what each section cost, and which ones were reused because nothing changed (#700): the log is how a slow build is told apart from a stuck one; the stats (#1139) keep it
+        stats(name, section, seconds, reused)
+        print(f"  {name} · {section}: {'reused' if reused else f'{seconds:.1f} s'}", flush=True)
+
     manifest = publish_web_data(handler, args.out, sealer, names, keep_others=bool(args.collection), scouting=scouting,
-                                on_collection=lambda name: print(f"{name}: {time.time() - started:.0f} s"),
-                                on_section=lambda name, section, seconds, reused: print(f"  {name} · {section}: {'reused' if reused else f'{seconds:.1f} s'}", flush=True),
+                                on_collection=lambda name: print(f"{name}: {time.time() - started:.0f} s"), on_section=on_section,
                                 image_source=None if args.no_images else Source(bio=_other_sources(args.ext)),
                                 calendar_source=None if args.no_calendar else CalendarSource(), fbcyl_groups=fbcyl_groups(catalogue), genders=competition_genders(handler, names, catalogue),
                                 categories=competition_categories(names, catalogue), given={"seeds": season_seeds(handler, names)},
                                 sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)
+    stats.finish(args.out)
     size = sum(e["bytes"] for e in manifest["rows"] + manifest["reports"])
     print(f"{len(manifest['rows'])} competitions, {size / 1024:.0f} KB (manifests), {time.time() - started:.0f} s")
     return 0

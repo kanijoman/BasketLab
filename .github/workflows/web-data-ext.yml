@@ -88,7 +88,7 @@ jobs:
         env:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
-        run: python run_web_data_ext.py --archive archive-ext --out web-ext-out
+        run: python run_web_data_ext.py --archive archive-ext --out web-ext-out --workers 4
       - name: Publish to the web-data-ext branch
         # only when the build succeeded: after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-ext-out/index.json') != '' }}
@@ -98,7 +98,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if git rev-parse -q --verify HEAD >/dev/null && git diff --cached --quiet; then
+          if git rev-parse -q --verify HEAD >/dev/null && git diff --cached --quiet -- . ':(exclude)build-stats.json'; then
             echo "Nothing changed: the branch stays as it is"
             exit 0
           fi

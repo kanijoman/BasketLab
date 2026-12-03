@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -125,8 +126,9 @@ def _nearest_rivals_by_club(service: Any, collections: List[str], team_id: str, 
 
 def publish_all(db: Any, out: Any, passphrase: Any, collections: List[str], team_id: str,
                 service: Any = None, build: Optional[Callable[..., Any]] = None, upcoming: int = 3,
-                errors: Optional[List[str]] = None, competitions: Optional[Dict[str, Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
-    """Write the packages and the index; a rival whose package fails is reported in ``errors`` and skipped.
+                errors: Optional[List[str]] = None, competitions: Optional[Dict[str, Dict[str, Any]]] = None,
+                on_section: Optional[Callable[[str, str, float, bool], None]] = None) -> List[Dict[str, Any]]:
+    """Write the packages and the index; a rival whose package fails is reported in ``errors`` and skipped. ``on_section(collection, "package", seconds, False)`` says what each cost (#1139).
 
     ``competitions`` (``competition_infos``): per collection, the clubs whose rivals are prepared (``team_id`` when absent) and the
     structured data of the competition written in each entry (#438).
@@ -146,6 +148,7 @@ def publish_all(db: Any, out: Any, passphrase: Any, collections: List[str], team
     entries: List[Dict[str, Any]] = []
     for club, collection, match in chosen:
         rival = match["opponent"]
+        started = time.time()
         try:
             package = build(db, collection, club, rival["id"], competition_meta={"match": _match_meta(match)},
                             **_rules_kwargs(collection, competitions))
@@ -155,6 +158,9 @@ def publish_all(db: Any, out: Any, passphrase: Any, collections: List[str], team
             if errors is not None:
                 errors.append(f"{rival['id']} ({rival['name']}): {type(exc).__name__}: {exc}")
             continue
+        finally:
+            if on_section:
+                on_section(collection, "package", time.time() - started, False)
         (out / club / f"{rival['id']}.bpkg").write_text(content, encoding="utf-8")
         entries.append({
             "team_id": club, "rival_id": rival["id"], "rival": rival["name"], "collection": collection,
@@ -169,9 +175,10 @@ def publish_all(db: Any, out: Any, passphrase: Any, collections: List[str], team
 
 def publish_round_bundles(db: Any, out: Any, passphrase: Any, collections: List[str], team_id: str, service: Any = None,
                           build: Optional[Callable[..., Any]] = None, errors: Optional[List[str]] = None,
-                          competitions: Optional[Dict[str, Dict[str, Any]]] = None, teams: Optional[Dict[str, List[Dict[str, str]]]] = None) -> List[Dict[str, Any]]:
+                          competitions: Optional[Dict[str, Dict[str, Any]]] = None, teams: Optional[Dict[str, List[Dict[str, str]]]] = None,
+                          on_section: Optional[Callable[[str, str, float, bool], None]] = None) -> List[Dict[str, Any]]:
     """One bundle per round that is next in each competition (several when matches were postponed or advanced, #450); a competition that fails is reported in ``errors`` and skipped. ``teams``, when given,
-    is filled with the teams of each competition's calendar (#1105)."""
+    is filled with the teams of each competition's calendar (#1105); ``on_section(collection, "rounds", seconds, False)`` what each competition cost, failed or not (#1139)."""
     from src.live_prep.club_fetcher import fetch_club_name
     from src.live_prep.roster_fetcher import fetch_rosters
     from src.live_prep.round_packages import ROUNDS_DIR, build_round_packages_from_db, publish_rounds
@@ -183,6 +190,7 @@ def publish_round_bundles(db: Any, out: Any, passphrase: Any, collections: List[
         old.unlink()
     entries: List[Dict[str, Any]] = []
     for collection in collections:
+        started = time.time()
         try:
             found = service.next_rounds(collection)
             rounds = found["rounds"]
@@ -204,6 +212,9 @@ def publish_round_bundles(db: Any, out: Any, passphrase: Any, collections: List[
         except Exception as exc:  # noqa: BLE001 - one competition must not block the others
             if errors is not None:
                 errors.append(f"{collection}: {type(exc).__name__}: {exc}")
+        finally:
+            if on_section:
+                on_section(collection, "rounds", time.time() - started, False)
     return entries
 
 
@@ -254,6 +265,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("No se pudo conectar a la base de datos", file=sys.stderr)
         return 2
     errors: List[str] = []
+    from src.local_data.build_stats import BuildStats
     from src.scraper.fbcyl_calendar import http_rows
     from src.services.competition_catalogue import DEFAULT_CATALOGUE, fbcyl_groups, load_catalogue, package_entries
     from src.services.match_schedule_service import MatchScheduleService
@@ -268,8 +280,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 3
     collections = _collections(db)
     competitions = competition_infos(db, collections, config["competitions"], [config["team_id"]])
+    stats = BuildStats("live-packages")
     entries = publish_all(db, args.out, sealer, collections, config["team_id"],
-                          upcoming=config["upcoming"], errors=errors, competitions=competitions)
+                          upcoming=config["upcoming"], errors=errors, competitions=competitions, on_section=stats)
     rounds: List[Dict[str, Any]] = []
     if config["rounds"]:
         # the FBCYL groups of the catalogue that are in the archive publish their rounds too (issue #446); they have no club of the staff, so no per-team packages (``publish_all``)
@@ -278,9 +291,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         competitions = {**competitions, **fbcyl_infos({c: groups[c] for c in fbcyl}, catalogue, http_rows, [config["team_id"]])}
         teams: Dict[str, List[Dict[str, str]]] = {}
         rounds = publish_round_bundles(db, args.out, sealer, collections + fbcyl, config["team_id"], service=MatchScheduleService(db, fbcyl_groups=groups), errors=errors,
-                                       competitions=competitions, teams=teams)
+                                       competitions=competitions, teams=teams, on_section=stats)
         (Path(args.out) / "index.json").write_text(
             json.dumps(build_index(entries, rounds=rounds, club_team_id=config["team_id"], sealer=sealer, teams=teams), ensure_ascii=False, indent=1), encoding="utf-8")
+    stats.finish(args.out)
     lines = [f"# Paquetes live ({len(entries)})", ""]
     lines += [f"- {e['match']['start']} · {e['rival']} · {e['bytes'] // 1024} KB" for e in entries]
     lines += ["", f"## Jornadas completas ({len(rounds)})", ""]

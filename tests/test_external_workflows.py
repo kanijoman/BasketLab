@@ -95,6 +95,10 @@ class TestWebDataExt:
         assert re.search(r"publish:web-data-ext\b", text)
         assert not re.search(r"publish:(web-data(?!-ext)|talent-data|live-packages)", text)
 
+    def test_it_computes_the_sections_in_the_cores_of_the_runner_1137(self, wf):
+        runs = [step.get("run", "") for job in wf[0]["jobs"].values() for step in job["steps"]]
+        assert [r for r in runs if "run_web_data_ext.py" in r and "--workers 4" in r]
+
     def test_it_has_its_own_concurrency_group(self, wf):
         group = wf[0]["concurrency"]["group"]
         assert group == "web-data-ext" and group not in {load(n)[0].get("concurrency", {}).get("group") for n in ("web-data", "talent-data")}

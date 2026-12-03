@@ -29,11 +29,11 @@ class InProcess:
     def __init__(self, handler):
         self.handler, self.asked = handler, []
 
-    def __call__(self, tasks):
+    def __call__(self, tasks, members=None):
         self.asked.append(sorted(tasks))
         db = self.handler.connection.client["BASKETBALL"]
         for name, section in reversed(list(tasks)):
-            yield (name, section), web_data.section_payload(section, self.handler, db, name), 0.5
+            yield (name, section), web_data.section_payload(section, self.handler, db, name, (members or {}).get(name)), 0.5
 
 
 def _publish(handler, out, runner=None):
@@ -53,7 +53,9 @@ def test_with_a_runner_the_publication_is_the_same_as_in_series(handler, tmp_pat
     assert any(in_parallel[s] for s in CACHED)
 
 
-def test_only_the_sections_whose_code_changed_go_to_the_runner_and_new_games_are_computed_in_series(handler, tmp_path, calls, monkeypatch):
+def test_the_sections_whose_code_or_data_changed_go_to_the_runner_and_nothing_is_computed_in_series_1137(handler, tmp_path, calls, monkeypatch):
+    """#1137: the sections of a competition with new games were computed in series, after the runner, while the cores waited. The fingerprints (rows and derived figures) are cheap: they
+    are read first, and every section that will be computed (new code, new games, a file that is gone) goes to the runner."""
     runner = InProcess(handler)
     _publish(handler, tmp_path, runner)
     calls[:] = []
@@ -69,8 +71,16 @@ def test_only_the_sections_whose_code_changed_go_to_the_runner_and_new_games_are
     handler.connection.client["BASKETBALL"][FEB].delete_one({})        # a game of one competition changed (here, gone): its data, not the code
     calls[:] = []
     _publish(handler, tmp_path, runner)
-    assert runner.asked[-1] == []
-    assert {c for _, c in calls} == {FEB}, "the competition with news is computed as before, in series"
+    assert runner.asked[-1] == sorted((FEB, s) for s in CACHED), "every section of the competition with news, in parallel"
+    assert sorted(calls) == sorted((s, FEB) for s in CACHED), "each one once (the runner of the test computes in this process): none again in series"
+
+
+def test_in_series_the_competition_with_news_is_computed_as_before(handler, tmp_path, calls):
+    _publish(handler, tmp_path)
+    handler.connection.client["BASKETBALL"][FEB].delete_one({})
+    calls[:] = []
+    _publish(handler, tmp_path)
+    assert {c for _, c in calls} == {FEB} and {s for s, _ in calls} == set(CACHED)
 
 
 def test_the_sections_computed_by_the_runner_are_told_with_what_each_cost(handler, tmp_path):

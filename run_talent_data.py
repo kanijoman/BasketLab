@@ -38,6 +38,7 @@ def main(argv=None) -> int:
 
     from src.database.shared_handler import shared_handler
     from src.live_prep.package_sealing import make_sealer
+    from src.local_data.build_stats import BuildStats
     from src.market.publish import publish_talent_data
     from src.market.roster_store import read_rosters
     from src.services.competition_catalogue import DEFAULT_CATALOGUE, load_catalogue
@@ -56,9 +57,11 @@ def main(argv=None) -> int:
     links = read_links(args.ext) if args.ext else {}
     started = time.time()
     unknown = []
+    stats = BuildStats("talent-data")
     manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
-                                   on_unknown=unknown.extend)
+                                   on_unknown=unknown.extend, on_section=stats)
+    stats.finish(args.out)
     if unknown:
         print(f"{len(unknown)} collections say neither their competition nor their season and are left out: {', '.join(unknown)}")
     size = sum(e["bytes"] for e in manifest["competitions"])

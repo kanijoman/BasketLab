@@ -35,3 +35,22 @@ def test_team_report_loads_fbcyl_zones_rated_against_the_league():
     svc = TeamReportService(db, stats=MagicMock())
     zones = {z["zone"]: z for z in svc._load_zones("FBCYL_1A_2026", "1")}
     assert zones["key_area"]["fga"] == 10 and zones["key_area"]["rating"] == "above"
+
+
+def test_the_zones_of_the_competition_are_read_once_for_every_team_and_mode_1134(monkeypatch):
+    """``_load_zones`` read the shots of the whole competition (the reference of the ratings) once per team AND mode: 2 × teams times the same answer."""
+    from src.shotcharts import zone_distribution
+
+    calls = []
+    real = zone_distribution.zone_counts_by_owner
+    monkeypatch.setattr(zone_distribution, "zone_counts_by_owner", lambda *a, **k: (calls.append(a[1]), real(*a, **k))[1])
+    db = MagicMock()
+    db.connection.get_collection.return_value = _coll()
+    svc = TeamReportService(db, stats=MagicMock())
+    shared = [svc._load_zones("FBCYL_1A_2026", str(t)) for t in range(1, 7) for _mode in ("own", "rival")]
+    assert calls == ["FBCYL_1A_2026"]
+    calls[:] = []
+    alone = [TeamReportService(db, stats=MagicMock())._load_zones("FBCYL_1A_2026", str(t)) for t in range(1, 7) for _mode in ("own", "rival")]
+    assert shared == alone                                          # the same ratings as a service per team
+    shared[0][0]["rating"] = "changed by a caller"
+    assert svc._load_zones("FBCYL_1A_2026", "1")[0]["rating"] != "changed by a caller"      # what a caller does to its copy never reaches the next one

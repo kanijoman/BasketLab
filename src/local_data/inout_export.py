@@ -8,7 +8,7 @@ from game to game, so the page asks with ``player_uuid`` (#711) and that is what
 from __future__ import annotations
 
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Optional, Sequence
 
 from src.database.aggregation import AggregationPipelineBuilder
 from src.local_data.export import _rows, fbcyl_player_rows
@@ -16,8 +16,9 @@ from src.local_data.payload_format import FORMAT
 from src.utils.collection_utils import is_fbcyl
 
 
-def export_inout(handler: Any, name: str) -> Dict[str, Any]:
-    """``{player_id, analysis}`` of every player of ``name`` in the order of the player rows (``player_id`` is the uuid in FBCYL); ``analysis`` is ``{}`` for a player the endpoint cannot analyse."""
+def export_inout(handler: Any, name: str, members: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    """``{player_id, analysis}`` of every player of ``name`` in the order of the player rows (``player_id`` is the uuid in FBCYL); ``analysis`` is ``{}`` for a player the endpoint cannot analyse;
+    ``members`` (#1136): the teams of a conference (``None``: every team): a player is analysed when he played for one of them."""
     from src.services.inout_service import inout_analysis_many
 
     fbcyl = is_fbcyl(name)
@@ -27,7 +28,7 @@ def export_inout(handler: Any, name: str) -> Dict[str, Any]:
     key = "player_uuid" if fbcyl else "player_id"
     for row in rows:
         player_id = str(row.get(key))
-        if row.get(key) is None or player_id in seen:
+        if row.get(key) is None or player_id in seen or (members is not None and str(row.get("team_id")) not in members):
             continue
         seen.add(player_id)
         ids.append(player_id)

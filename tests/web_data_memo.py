@@ -38,9 +38,9 @@ def install(monkeypatch: Any) -> None:
         return tuple(id(getattr(sections, n)) for n in sorted(dir(sections)) if n.startswith("export_"))
 
     monkeypatch.setattr(web_data, "section_payload", memoized(
-        "section", web_data.section_payload, lambda section, handler, db, name: (section, name, _digest(db[name]), exporters())))
+        "section", web_data.section_payload, lambda section, handler, db, name, members=None: (section, name, _digest(db[name]), exporters(), None if members is None else tuple(members))))
 
     monkeypatch.setattr(web_data, "section_versions", memoized("versions", web_data.section_versions, lambda modules, *a, **k: (repr(modules), a, repr(k))))
     monkeypatch.setattr(web_data, "export_collection", memoized("rows", web_data.export_collection, lambda col, name: (name, _digest(col))))
     monkeypatch.setattr(team_reports, "build_reports", memoized(
-        "reports", team_reports.build_reports, lambda handler, name: (name, _digest(handler.connection.client["BASKETBALL"][name])), wrap=list))
+        "reports", team_reports.build_reports, lambda handler, name, members=None: (name, _digest(handler.connection.client["BASKETBALL"][name]), None if members is None else tuple(members)), wrap=list))

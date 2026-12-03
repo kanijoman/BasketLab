@@ -226,7 +226,10 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
   - la web (`loadWebMembers`) **lista solo esos** en la tabla de equipos y su rival, los nombres de los selectores y de los informes, la tabla de jugadores y la de posesiones.
 - **Las filas no se tocan**: lo que un miembro hizo contra ellos sigue contando en sus cifras.
 - Un manifiesto sin `members` (FEB, FBCYL, FIBA) o que no se puede leer lista a todos.
-- Sin cambiar: ajuste por rival, consistencia, lineups y multifase siguen con los equipos que traen (las páginas parten de la lista filtrada).
+- **Solo se calculan los miembros (#1136)**: los informes, las imágenes, los quintetos, las rotaciones, las asistencias y el IN/OUT de una competición con `members` se calculan solo para sus miembros, y un informe de rival se envuelve solo para los clubes miembros. Antes, el índice de informes de la ACC pesaba 3,6 MB (169 equipos para 18 miembros) y los quintetos del Big Ten 2,7 MB.
+  - `publish_web_data(members=…)` los pasa a `section_payload` y al runner paralelo, y entran en la huella de la competición. Una lista vacía equivale a no filtrar, como en la entrada de filas.
+  - El modelo de envoltorios (solo el ámbito de la competición) sigue pendiente de #591.
+- Sin cambiar: el ajuste por rival, la consistencia y la multifase siguen con los equipos que traen (las páginas parten de la lista filtrada).
 
 ### NCAA: histórico ligero, light_history (#967)
 
@@ -420,7 +423,12 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 
 ### Imágenes del DOCX (#717)
 
-**Imágenes del DOCX (#717)**: cada publicación revisa el escudo y las fotos de los equipos de las competiciones de la temporada más reciente (un HEAD por imagen, ocho a la vez: unos 300 por competición) y solo baja las nuevas o las que cambiaron de tamaño; `--no-images` en `run_web_data.py` las omite.
+**Imágenes del DOCX (#717)**: la publicación tiene el escudo y las fotos de los equipos de las competiciones de la temporada más reciente y solo baja las nuevas (un jugador o una URL nuevos) o las que cambiaron de tamaño; `--no-images` en `run_web_data.py` las omite.
+
+- **Cuándo pregunta (#1135)**: el tamaño de cada imagen (un HEAD) se pregunta **el día semanal de su equipo** (`reread_today`, el mismo de las páginas de jugadores) **o cuando cambia su plantilla**, no en cada run: ≈ 85 % menos de peticiones a la FEB.
+- Las peticiones de todos los equipos de una competición van a **un único pool** de ocho hilos.
+- Un servidor que da **10 errores seguidos** (5xx o sin respuesta) no se vuelve a preguntar en ese run (`images_source.BREAK_AFTER`). Un 404 de una imagen que no existe es una respuesta: no cuenta para el corte.
+- Si la FEB no dice el tamaño, se **conserva** la imagen publicada; antes se perdía hasta que la FEB volvía.
 
 ### Alta y baja de jugadores FEB (#1082, #1085)
 
@@ -429,19 +437,27 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 
 ### Calendario publicado: calendar/ (#842)
 
-**Calendario (#842)**: cada publicación lee el calendario de las competiciones de la temporada más reciente (FEB: la página del grupo; FBCYL: la API del ESB; ≈ 1 minuto en total) y publica `calendar/`, **sin caché** porque cambia sin que haya un partido nuevo; si la federación no responde o cambió su página, el log dice «calendar unavailable», **la publicación continúa** y conserva el calendario anterior (o ninguno), así que un fallo no para el refresco; `--no-calendar` lo omite. Antes de integrar un cambio del exportador, probarlo contra el archivo real con `--collection`.
+**Calendario (#842)**: cada publicación lee el calendario de las competiciones de la temporada más reciente (FEB: la página del grupo; FBCYL: la API del ESB; desde #1137, ocho a la vez: unos 10 s en vez de un minuto) y publica `calendar/`, **sin caché** porque cambia sin que haya un partido nuevo; si la federación no responde o cambió su página, el log dice «calendar unavailable», **la publicación continúa** y conserva el calendario anterior (o ninguno), así que un fallo no para el refresco; `--no-calendar` lo omite. Antes de integrar un cambio del exportador, probarlo contra el archivo real con `--collection`.
 
 ### Caché de construcción: build-cache.json (#700, #783, #944, #945)
 
-- **Una competición que no ha cambiado no se recalcula (#700)**: `build-cache.json` (hashes, junto al manifiesto) guarda por competición la huella de sus filas y cifras derivadas y **la versión del código de cada sección** (#783: el hash de los módulos que importa su exportador, leído del código fuente, más el código del `handler` de `src/database` que todas reciben, salvo tiros); con la misma huella y la misma versión de esa sección, esa sección reutiliza su fichero sellado.
-- Un partido nuevo o corregido recalcula solo su competición; **un cambio de código recalcula solo las secciones que dependen de él** (añadir una sección nueva o tocar un exportador calcula solo esa; tocar `src/database` o un servicio compartido recalcula las que lo usan, que son casi todas).
+- **Una competición que no ha cambiado no se recalcula (#700)**: `build-cache.json` (hashes, junto al manifiesto) guarda por competición la huella de sus filas y cifras derivadas y **la versión del código de cada sección** (#783: el hash de los módulos que importa su exportador, leído del código fuente, más **las partes de `src/database` que ejecuta de verdad** a través del `handler` que recibe, #1138); con la misma huella y la misma versión de esa sección, esa sección reutiliza su fichero sellado.
+- Un partido nuevo o corregido recalcula solo su competición; **un cambio de código recalcula solo las secciones que dependen de él**: añadir una sección nueva o tocar un exportador calcula solo esa, y tocar un pipeline o un mixin del repositorio recalcula solo las secciones que lo ejecutan (#1138: antes, cualquier fichero de `src/database` recalculaba las 4.290 tareas). Un servicio compartido sigue recalculando las que lo usan.
+- **Partes del repositorio (#1138)**: `src.database`, su repositorio y `src.database.aggregation` son fachadas (`build_cache.FACADES`): su texto cuenta, pero lo que importan no. Cada sección declara en `SECTION_MODULES` (con `build_cache.HANDLER`, `REPOSITORY` y `GAMES`) lo que ejecuta detrás del `handler`, y `test_build_cache_trace.py` ejecuta cada sección sobre partidos reales FEB y FBCYL y falla nombrando el fichero que no declara. El scouting no se puede trazar (mongomock no tiene `$dateFromString`) y depende de todo `src/database`.
 - Cada sección nueva se declara en `SECTION_MODULES` (`web_data.py`; un test falla si falta).
 - **Lo que una versión no ve**: las reglas de `_section_payload` (cuándo una sección no tiene nada que publicar) y el sellado (`team_reports.seal_file`): si se cambian, subir `build_cache.EPOCH` fuerza el recálculo de todo.
-- El log dice cuánto cuesta cada sección, las filas y los informes de cada competición y cuáles se reutilizan («reused»); la primera pasada tras el cambio de formato de la memoria calcula todo una vez (`timeout-minutes: 240`: **#944**).
+- **Informes y scouting también (#1134)**: eran el 93 % del run (1.971 s), recalculados en las 429 competiciones. Los informes de equipo se rehacen solo si cambian los partidos de su competición o su código. El scouting, además, si cambia una copa o una liga de su temporada, o el catálogo (`config/competitions.json`, `config/package_publish.json`). Cerrar la beta lo vuelve a sellar todo. Los índices de informes se escriben después de todas las competiciones.
+- El log dice cuánto cuesta cada sección, las filas, los informes, las imágenes y el scouting de cada competición, y cuáles se reutilizan («reused»); la primera pasada tras el cambio de formato de la memoria calcula todo una vez (`timeout-minutes: 240`: **#944**).
 - **Desde #945**, dos cosas:
 1. ajustar un umbral de las reglas live ya no recalcula nada (aquel cambio fue `close_remaining_s` en `live_core/config.py`, que entraba en todas las secciones a través de `four_factors`: el modelo del partido vive ahora en `four_factors_model` y un test impide que una sección vuelva a depender de `config.py` o de las reglas);
-2. **las secciones cuyo código cambió se calculan en 4 procesos** (`run_web_data.py --workers 4`, `local_data/parallel_sections`: cada uno con su conexión al Mongo efímero, y se sellan según llegan), y lo que cambia por partidos nuevos sigue en serie; el log dice lo que costó cada una.
+2. **todas las secciones que hay que calcular van a 4 procesos** (`run_web_data.py --workers 4` y, desde #1137, `run_web_data_ext.py --workers 4`; `local_data/parallel_sections`: cada uno con su conexión al Mongo efímero, y se sellan según llegan). Desde #1137 se leen antes las huellas de todas las competiciones (filas y cifras derivadas, baratas), así que también van en paralelo las secciones de las competiciones con partidos nuevos, no solo las de código cambiado. El log dice lo que costó cada una.
 - Sin `--workers` (o con 1) todo va en serie, como antes. Borrar `build-cache.json` también fuerza el recálculo completo.
+
+### Lo que cuesta cada publicación: build-stats.json (#1139)
+
+- Las cuatro publicaciones (`web-data`, `web-data-ext`, `talent-data` y `live-packages`) miden igual (`src/local_data/build_stats`): segundos por sección y competición, secciones calculadas y reutilizadas, las 20 parejas más lentas y el tamaño publicado (ficheros y bytes, en total y por carpeta).
+- Lo escriben en **`build-stats.json`**, junto al manifiesto de su rama, y como tabla en el **resumen del run** (`GITHUB_STEP_SUMMARY`): para saber qué ha costado un run, basta con abrirlo en Actions.
+- El fichero cambia en cada run (los segundos): la comprobación «nada cambió» de `web-data.yml`, `web-data-ext.yml` y `talent-data.yml` lo excluye (`':(exclude)build-stats.json'`), así que un run en el que solo cambian las estadísticas no sube ningún commit y la rama conserva las del último run que publicó algo.
 
 ### Secretos, clave abierta y lectura desde la web (#639)
 

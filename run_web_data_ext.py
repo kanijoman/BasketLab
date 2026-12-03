@@ -19,6 +19,7 @@ def main(argv=None, handler=None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--catalogue", default=None)
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
+    parser.add_argument("--workers", type=int, default=1, help="compute the sections to compute in this many processes, each with its own connection (#1137; default 1: in series)")
     args = parser.parse_args(argv)
 
     from src.external.publish import publish_external
@@ -34,9 +35,14 @@ def main(argv=None, handler=None) -> int:
         from src.database.shared_handler import shared_handler
 
         handler = shared_handler()
+    from src.local_data import parallel_sections
+    from src.local_data.build_stats import BuildStats
     from src.local_data.images_export import Source
 
-    manifest = publish_external(Path(args.archive), Path(args.out), load_catalogue(args.catalogue or DEFAULT_CATALOGUE), handler, sealer, image_fetch=Source())
+    stats = BuildStats("web-data-ext")
+    manifest = publish_external(Path(args.archive), Path(args.out), load_catalogue(args.catalogue or DEFAULT_CATALOGUE), handler, sealer, image_fetch=Source(), on_section=stats,
+                                sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)
+    stats.finish(args.out)
     for source in manifest["sources"]:
         print(f"{source['source']}: {source['state']}, last good run {source.get('last_ok', 'never')}, {source['published']} of {source['games']} games published ({source['unreliable']} do not reconcile)")
     print(f"{len(manifest['rows'])} competitions, {len(manifest['sources'])} sources")

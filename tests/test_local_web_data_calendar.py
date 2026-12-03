@@ -88,3 +88,21 @@ def test_asking_for_the_calendar_is_reported_as_a_section(handler, tmp_path):
     seen = []
     _publish(handler, tmp_path, Fake(feb=_calendar(), rows=_fbcyl_rows()), names=[FEB], on_section=lambda name, section, seconds, reused: seen.append((name, section)))
     assert (FEB, "calendar") in seen
+
+
+def test_the_calendars_are_read_at_the_same_time_1137(handler, tmp_path):
+    """#1137: 84 pages read one after the other took 64 s of every run. Two competitions whose federation answers only when both are asking at once: read in series, the first one waits
+    for nothing and its calendar is lost; read together, both are published."""
+    import threading
+
+    other = FEB.replace("_B", "_A")
+    handler.connection.client["BASKETBALL"][other].insert_many(games.build_games())
+    together = threading.Barrier(2, timeout=5)
+
+    class BothAtOnce(Fake):
+        def feb(self, handler, collection):
+            together.wait()
+            return super().feb(handler, collection)
+
+    manifest = _publish(handler, tmp_path, BothAtOnce(feb=_calendar(), rows=_fbcyl_rows()), names=(FEB, other))
+    assert set(_entries(manifest)) == {FEB, other}

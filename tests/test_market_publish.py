@@ -141,6 +141,26 @@ def test_a_second_run_keeps_every_byte_and_a_corrected_game_changes_only_its_com
     assert sum(1 for k in after if "zones" in k) == 2 and not [k for k in changed if "zones" in k]          # a corrected box score does not touch the shots: the zones keep their bytes (#994)
 
 
+def test_it_says_what_the_rows_and_zones_of_each_competition_and_the_models_cost_1139(connection, tmp_path):
+    """``talent-data`` only printed the seconds accumulated since the start: nothing said which competition or which part was slow."""
+    told = []
+    manifest = _publish(connection, tmp_path, on_section=lambda *call: told.append(call))
+    keys = {e["key"] for e in manifest["competitions"]}
+    assert {(c, s) for c, s, _, _ in told if s in ("rows", "zones")} == {(k, s) for k in keys for s in ("rows", "zones")}
+    assert {s for c, s, _, _ in told if c not in keys} == {"identities", "equivalences", "formation"}
+    assert all(seconds >= 0 and reused is False for _, _, seconds, reused in told)
+
+
+def test_the_entry_point_writes_the_stats_of_the_run_1139(connection, tmp_path, monkeypatch):
+    import run_talent_data
+
+    monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert run_talent_data.main(["--out", str(tmp_path), "--collection", LF2, "--collection", CHALLENGE]) == 0
+    stats = json.loads((tmp_path / "build-stats.json").read_text(encoding="utf-8"))
+    assert stats["publication"] == "talent-data" and stats["sections"]["rows"]["computed"] == 2 and stats["size"]["folders"]["players"]["files"] >= 2
+
+
 def test_collections_that_say_nothing_are_reported_and_the_rest_is_published(connection, tmp_path):
     connection.client["BASKETBALL"]["archive"].insert_one({"_id": 1})
     unknown = []

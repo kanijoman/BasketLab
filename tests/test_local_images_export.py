@@ -121,7 +121,7 @@ def test_the_next_one_only_asks_the_size_of_what_it_has_and_downloads_nothing_if
     """Bug it prevents: downloading ~300 photos on every publication (the FEB honours no conditional request, so the size of a HEAD is the only cheap sign of a change)."""
     first = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, FakeFeb(IMAGES, IDENTITIES))
     feb = FakeFeb(IMAGES, IDENTITIES)
-    again = team_payload(COLLECTION, "1", team_sources(collection)["1"], first, feb)
+    again = team_payload(COLLECTION, "1", team_sources(collection)["1"], first, feb, today=_day("1", True))
     assert again == first and feb.gets == [] and feb.scrapes == []
     assert sorted(feb.heads) == sorted([URLS["logo1"], URLS["p11"], URLS["p12"]])
 
@@ -134,7 +134,7 @@ def test_an_image_whose_size_changed_a_new_player_and_a_new_photo_url_are_downlo
     sources["players"]["13"] = {"name": "E. NUEVO", "no": "1", "photo": "https://img/p13"}   # a signing
     sources["players"]["12"]["photo"] = "https://img/p12b"                                    # a new URL for 12
     feb.images.update({"https://img/p13": jpeg(200, 300), "https://img/p12b": jpeg(220, 320)})
-    again = team_payload(COLLECTION, "1", sources, first, feb)
+    again = team_payload(COLLECTION, "1", sources, first, feb, today=_day("1", True))
     assert sorted(feb.gets) == sorted([URLS["p11"], "https://img/p13", "https://img/p12b"]) and feb.scrapes == [("1", "13")]
     assert again["players"]["11"]["photo"] != first["players"]["11"]["photo"] and again["logo"] == first["logo"]
 
@@ -205,7 +205,7 @@ def test_fbcyl_the_next_publication_asks_again_where_the_photo_is_but_downloads_
     changed = {**FB_IMAGES, FB_URLS["ph1"]: png(300, 401, (10, 200, 10, 255))}
     feb = FakeFeb(changed, photos={"u1": FB_URLS["ph1"], "u2": "https://s3/ph2-new.jpg"}, crests={"101": FB_URLS["crest101"]})
     feb.images["https://s3/ph2-new.jpg"] = jpeg(100, 140)
-    again = team_payload(FBCYL, "101", team_sources(fbcyl)["101"], first, feb)
+    again = team_payload(FBCYL, "101", team_sources(fbcyl)["101"], first, feb, today=_day("101", True))
     assert sorted(feb.gets) == sorted([FB_URLS["ph1"], "https://s3/ph2-new.jpg"]) and feb.scrapes == []
     assert again["logo"] == first["logo"] and again["players"]["u1"]["photo"] != first["players"]["u1"]["photo"]
 
@@ -227,7 +227,7 @@ def test_each_team_is_sealed_for_the_competition_and_the_clubs_and_an_unchanged_
     bytes_before = {e["file"]: (tmp_path / e["file"]).read_bytes() for e in entries}
     again = FakeFeb(IMAGES, IDENTITIES)
     old = {(e["collection"], e["team_id"], "images", None): e for e in entries}
-    second = seal_images(collection, COLLECTION, tmp_path, sealer, old, "images/", again)
+    second = seal_images(collection, COLLECTION, tmp_path, sealer, old, "images/", again, today=_day("1", True))
     assert again.gets == [] and again.scrapes == [] and [e["file"] for e in second] == [e["file"] for e in entries]
     assert all((tmp_path / e["file"]).read_bytes() == bytes_before[e["file"]] for e in second)          # sealing is random: the same file, not a new seal
     assert Path(tmp_path / entries[0]["file"]).stat().st_size < 60_000
@@ -295,3 +295,112 @@ def test_a_page_that_cannot_be_had_keeps_what_was_known_and_never_invents_a_baja
 def test_a_player_without_a_line_for_his_team_has_neither_alta_nor_baja(collection):
     payload = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, FakeFeb(IMAGES, IDENTITIES, trajectories={"11": [line("9")]}))
     assert payload["players"]["11"]["alta"] is None and payload["players"]["11"]["baja"] is None
+
+
+# ---- #1135: about 20,000 HEAD to the FEB on every run (48 runs a week), with no stop when it fails -------------------------------------------------------------------------------
+def test_on_a_day_that_is_not_the_teams_the_images_it_has_are_not_asked_for_1135(collection):
+    """The size of an image is asked on the day of its team (``reread_today``, the same as its pages), not on every run."""
+    first = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, FakeFeb(IMAGES, IDENTITIES))
+    feb = FakeFeb(IMAGES, IDENTITIES)
+    again = team_payload(COLLECTION, "1", team_sources(collection)["1"], first, feb, today=_day("1", False))
+    assert feb.heads == [] and feb.gets == [] and again == first
+
+
+def test_a_change_of_the_roster_checks_every_image_of_the_team_whatever_the_day_1135(collection):
+    """Review of #1246: #1135 says «on the day of the team OR when the roster changes». A signing is downloaded and the images of the others are checked too (the photo of 11 changed)."""
+    first = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, FakeFeb(IMAGES, IDENTITIES))
+    feb = FakeFeb({**IMAGES, URLS["p11"]: png(600, 801, (10, 200, 10, 255)), "https://img/p13": jpeg(200, 300)}, IDENTITIES)
+    sources = team_sources(collection)["1"]
+    sources["players"]["13"] = {"name": "E. NUEVO", "no": "1", "photo": "https://img/p13"}
+    again = team_payload(COLLECTION, "1", sources, first, feb, today=_day("1", False))
+    assert sorted(feb.heads) == sorted([URLS["logo1"], URLS["p11"], URLS["p12"]]) and sorted(feb.gets) == sorted([URLS["p11"], "https://img/p13"])
+    assert again["players"]["11"]["photo"] != first["players"]["11"]["photo"] and again["players"]["13"]["photo"]
+
+
+def test_a_size_the_feb_cannot_say_keeps_the_image_it_had_1135(collection):
+    """The HEAD failing (a 500 of the FEB) made it download the image again, which failed too: the photo was lost until the FEB came back."""
+    first = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, FakeFeb(IMAGES, IDENTITIES))
+    down = FakeFeb({}, IDENTITIES)                                     # answers nothing
+    again = team_payload(COLLECTION, "1", team_sources(collection)["1"], first, down, today=_day("1", True))
+    assert again["players"]["11"]["photo"] == first["players"]["11"]["photo"] and again["logo"] == first["logo"] and down.gets == []
+
+
+def test_the_teams_of_a_competition_share_one_pool_of_requests_1135(collection, tmp_path):
+    """Team by team, eight threads each, a team of three images left five idle: the crests of both teams are asked at the same time only if the teams share the pool."""
+    import threading
+
+    both = threading.Barrier(2, timeout=5)
+
+    class Crests(FakeFeb):
+        def get(self, url):
+            if url in (URLS["logo1"], URLS["logo2"]):
+                try:
+                    both.wait()
+                except threading.BrokenBarrierError:
+                    return None
+            return super().get(url)
+
+    entries = seal_images(collection, COLLECTION, tmp_path, ScopedSealer(MASTER, open_access=False), {}, "images/", Crests(IMAGES, IDENTITIES))
+    opened = [json.loads(open_sealed(json.loads((tmp_path / e["file"]).read_text(encoding="utf-8")), e["wraps"], {f"competicion:{COLLECTION}": scope_key(MASTER, f"competicion:{COLLECTION}")})) for e in entries]
+    assert all(team["logo"] for team in opened)
+
+
+class Answer:
+    def __init__(self, status, size=10):
+        self.status_code, self.headers, self.content = status, {"content-length": str(size)}, b"x" * size
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import requests
+
+            raise requests.HTTPError(str(self.status_code))
+
+
+def test_a_server_that_answers_500_again_and_again_is_not_asked_any_more_and_the_others_are_1135(monkeypatch):
+    """Tercera FEB answered 500 to every image: 57-91 s per group asking for nothing. After ``BREAK_AFTER`` errors in a row from the same server it is not asked again in this run."""
+    import requests
+
+    from src.local_data.images_export import BREAK_AFTER
+
+    asked = []
+
+    def head(url, **_kw):
+        asked.append(url)
+        return Answer(500 if "down" in url else 200)
+
+    monkeypatch.setattr(requests, "head", head)
+    monkeypatch.setattr(requests, "get", head)
+    source = Source()
+    assert [source.length(f"https://down.feb.es/p{i}") for i in range(BREAK_AFTER + 5)] == [None] * (BREAK_AFTER + 5)
+    assert len([u for u in asked if "down" in u]) == BREAK_AFTER
+    assert source.length("https://up.feb.es/p1") == 10 and source.get("https://down.feb.es/again") is None and asked[-1] == "https://up.feb.es/p1"
+
+
+def test_missing_images_404_never_cut_a_server_that_answers_1135(monkeypatch):
+    """Review of #1246: ``raise_for_status`` raises for a 404 too; ten missing photos must not leave the next good one of the same server unasked."""
+    import requests
+
+    from src.local_data.images_export import BREAK_AFTER
+
+    monkeypatch.setattr(requests, "head", lambda url, **_kw: Answer(404 if "missing" in url else 200))
+    source = Source()
+    assert [source.length(f"https://img.feb.es/missing{i}") for i in range(BREAK_AFTER + 2)] == [None] * (BREAK_AFTER + 2)
+    assert source.length("https://img.feb.es/there") == 10
+
+
+def test_an_answer_between_two_errors_starts_the_count_again_1135(monkeypatch):
+    import requests
+
+    from src.local_data.images_export import BREAK_AFTER
+
+    answers = iter([500] * (BREAK_AFTER - 1) + [200] + [500] * (BREAK_AFTER - 1) + [200])
+    monkeypatch.setattr(requests, "head", lambda url, **_kw: Answer(next(answers)))
+    source = Source()
+    found = [source.length("https://flaky.feb.es/p") for _ in range(2 * BREAK_AFTER)]
+    assert found[BREAK_AFTER - 1] == 10 and found[-1] == 10                     # never cut: the errors were not in a row
+
+
+def test_a_conference_publishes_the_images_of_its_members_only_1136(collection, tmp_path):
+    """The visitors of other conferences are in the games of a NCAA conference: their images were published too, each wrapped for every club of the competition."""
+    entries = seal_images(collection, COLLECTION, tmp_path, ScopedSealer(MASTER, open_access=False), {}, "images/", FakeFeb(IMAGES, IDENTITIES), members=["1"])
+    assert [e["team_id"] for e in entries] == ["1"] and {w["scope"] for w in entries[0]["wraps"]} == {f"competicion:{COLLECTION}", "club:1"}

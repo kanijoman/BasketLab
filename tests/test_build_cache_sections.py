@@ -140,7 +140,9 @@ def test_the_real_dependencies_of_the_sections_are_the_ones_each_exporter_uses()
     for section, files in closure.items():
         if section == "shots":
             continue                                                       # it reads the games' collection itself, not through the handler
-        assert "src/database/repository.py" in files, f"{section}: the exporters call the database handler they are given, so its code is a dependency"
+        assert {"src/database/__init__.py", "src/database/connection.py"} <= files, f"{section}: the exporters call the database handler they are given, so its code is a dependency"
+    # #1138: what each one runs behind the handler is checked on real games by ``test_build_cache_trace``; here, that the declarations are not all of the database again
+    assert "src/database/repository_lineup.py" not in closure["matches"] and "src/database/repository_inout.py" in closure["inout"]
     assert "src/live_core/engine.py" not in closure["assist_connections"], "the live engine is nothing of the assist connections"
 
 
