@@ -93,6 +93,41 @@ export async function loadIdentities(): Promise<TalentIdentities> {
   }, 'El fichero')
 }
 
+/** The CRC-32 (the one of zlib, IEEE 802.3) of the UTF-8 bytes of a text: the shard of a person is `crc32(id) % shards`, as the exporter computes it (`persons_publish.shard_of`, #1141). */
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
+export function crc32(text: string): number {
+  let crc = 0xffffffff
+  for (const byte of new TextEncoder().encode(text)) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8)
+  return (crc ^ 0xffffffff) >>> 0
+}
+export const shardOf = (personId: string, shards: number): number => crc32(personId) % shards
+
+/** One shard of the index of persons (#1141): the competitions (keys) where each person of the shard has rows. */
+interface PersonShard { format: number; shard: number; persons: Record<string, string[]> }
+const shards = new Map<string, Promise<PersonShard>>()
+talent.onReset(() => shards.clear())
+
+/** The keys of the competitions where a person has rows, from the shard of the index that holds him (a few KB: a profile opens only those competitions, not every one of his league, #1141), or `null` when the
+ *  publication has no index (one from before it): the caller opens what it always opened. A person nobody has rows of is `[]`. */
+export async function loadPersonCompetitions(personId: string): Promise<string[] | null> {
+  const persons = (await talent.loadManifest()).persons
+  if (!persons) return null
+  const n = shardOf(personId, persons.shards)
+  const entry = persons.files[n]
+  let load = shards.get(entry.file)
+  if (!load) {
+    load = talent.openSealed<PersonShard>(async () => {
+      const manifest = await talent.loadManifest()
+      const current = manifest.persons?.files[n]
+      if (!current) throw new TalentDataUnavailable('Esta publicación no tiene el índice de jugadores.')
+      return { manifest, wraps: current.wraps, text: await talent.fetchText(current.file) }
+    }, 'El fichero')
+    shards.set(entry.file, load)
+    load.catch(() => shards.delete(entry.file))
+  }
+  return (await load).persons[personId] ?? []
+}
+
 /** The shots by zone of a competition and season (#994): `players` are `<person_id>|<team_id>`; every count is `[made, attempted]` per zone of `zones`, flattened. */
 export interface TalentZones { format: number; zones: string[]; league: number[]; players: Record<string, number[]> }
 

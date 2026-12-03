@@ -26,6 +26,7 @@ from src.market.competitions import CompetitionSeason, competitions_of
 from src.market.contract import TALENT_SCHEMA
 from src.market.equivalence_publish import build_document
 from src.market.formation_publish import build_document as build_formation
+from src.market.persons_publish import seal_persons
 from src.market.profile import add_profiles
 from src.market.season_rows import attach_bio, season_player_rows
 from src.market.zones import ZONE_ORDER, competition_zones
@@ -35,6 +36,7 @@ INDEX = "index.json"
 IDENTITIES = "identities"
 EQUIVALENCES = "equivalences"
 FORMATION = "formation"
+PERSONS = "persons"
 SUBDIR = "players/"
 SCOPE = "talent"
 FORMAT = 1
@@ -197,10 +199,12 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, kept_identities, rows_by_key))
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
+    persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PERSONS), rows_by_key))     # #1141
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
-                **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {})}
+                **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {}),
+                **({"persons": persons} if persons else {})}
     write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)
     write_if_changed(out_dir / INDEX, (json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8"))
-    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set())
+    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set()) | ({f["file"] for f in persons["files"]} if persons else set())
     remove_unreferenced(out_dir, SUBDIR, referenced)
     return manifest

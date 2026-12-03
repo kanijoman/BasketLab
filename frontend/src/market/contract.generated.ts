@@ -49,6 +49,13 @@ export interface TalentFormationEntry extends FileEntry {
   sexes: ('F' | 'M')[]
 }
 
+/** The index person -> competitions (#1141): ``files`` are the ``shards`` sealed files (``players/``), in the order of their number; a person is in the one of the CRC-32 of his id modulo ``shards`` (``persons_publish.shard_of``) and
+    each says ``{format, shard, persons: {person_id: [competition keys]}}``: the competitions where he has rows, so a profile opens only those. */
+export interface TalentPersonsEntry {
+  shards: number
+  files: TalentZonesEntry[]
+}
+
 /** ``index.json`` of the ``talent-data`` branch: the only file that keeps its name. ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope). */
 export interface TalentManifest {
   schema: number
@@ -59,4 +66,5 @@ export interface TalentManifest {
   identities?: TalentIdentitiesEntry
   equivalences?: TalentEquivalencesEntry
   formation?: TalentFormationEntry
+  persons?: TalentPersonsEntry
 }
