@@ -5,14 +5,16 @@
  *  - before the match: "waiting", asked once a minute;
  *  - a failed round in the middle of the match is a "gap": no update, the last state stays, asked again every 10 s — never "not started" and never "finished";
  *  - after the end a few more rounds (`tailPolls`) and then "finished".
+ * `lastOkAt` is the last round that answered; `changedAt` the last one whose content was NEW (issue #1175): the age the staff sees is that one, since a feed answers every 10 s with the same body
+ * for a minute or more (FBCYL: a new body every ≈ 1 min, tails of 10 min, `docs/evaluaciones/2026-12-03_fbcyl-flujo-vs-final.md`).
  */
 
 export type FeedState =
   | { kind: 'idle' }
   | { kind: 'connecting' }
   | { kind: 'waiting' }
-  | { kind: 'live'; lastOkAt: number }
-  | { kind: 'gap'; lastOkAt: number | null; message?: string }
+  | { kind: 'live'; lastOkAt: number; changedAt: number }
+  | { kind: 'gap'; lastOkAt: number | null; changedAt: number | null; message?: string }
   | { kind: 'finished' }
   | { kind: 'stopped' }  // set by the UI when the user disconnects (a stopped feed reports nothing)
 
@@ -35,6 +37,8 @@ export interface Round {
   /** Nothing to see yet because the match has not started (waiting, asked at the slow pace). */
   notStarted: boolean
   failure?: string
+  /** The data that arrived is the same as the last round's (or a reading the engine discarded): the age of the data goes on counting. Missing: new. */
+  changed?: boolean
 }
 
 export abstract class FeedLoop {
@@ -76,6 +80,7 @@ export abstract class FeedLoop {
   /** Runs until the match is over or ``stop()`` (then it is silent: no state, no document); never rejects. */
   async start(): Promise<void> {
     let lastOkAt: number | null = null
+    let changedAt: number | null = null
     let seenLive = false
     let tailLeft: number | null = null
     this.report({ kind: 'connecting' })
@@ -86,7 +91,8 @@ export abstract class FeedLoop {
       if (round.live) {
         seenLive = true
         lastOkAt = this.loop.now()
-        this.report({ kind: 'live', lastOkAt })
+        if (round.changed !== false || changedAt === null) changedAt = lastOkAt
+        this.report({ kind: 'live', lastOkAt, changedAt })
         if (round.final) {
           tailLeft = tailLeft === null ? this.loop.tailPolls : tailLeft - 1
           if (tailLeft <= 0) {
@@ -97,7 +103,7 @@ export abstract class FeedLoop {
       } else if (round.notStarted) {
         this.report({ kind: 'waiting' })
       } else {
-        this.report({ kind: 'gap', lastOkAt, message: round.failure })
+        this.report({ kind: 'gap', lastOkAt, changedAt, message: round.failure })
       }
       await this.wait(round.notStarted ? this.loop.waitingIntervalMs : this.loop.intervalMs)
     }

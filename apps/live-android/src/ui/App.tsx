@@ -418,7 +418,8 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
           onPackages={() => setTab('paquetes')} />
       )}
       <Scoreboard own={own} rival={rival} homeId={snap?.home_id ?? meta?.home_id} score={snap?.score}
-        clock={snap ? clockLabel(snap.period, snap.remaining) : 'Q1 10:00'} lastEvent={snap?.last_event} ball={snap?.ball} />
+        clock={snap ? clockLabel(snap.period, snap.remaining) : 'Q1 10:00'} lastEvent={snap?.last_event} ball={snap?.ball}
+        changedAt={liveMode && (live.state.kind === 'live' || live.state.kind === 'gap') ? live.state.changedAt : null} />
 
       {/* the playback controls stay under the scoreboard to play comfortably (#405) */}
       {!liveMode && (

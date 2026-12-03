@@ -1,8 +1,9 @@
 /** Live mode of the app: connect to the federation (FEB or FBCYL, whichever the match belongs to) for the match of the loaded package and see what the connection is doing. */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { lagText, type LagSummary } from '../feed/feedLag'
 import { isConnectable, shownCode, sourceOf, type FeedSource } from '../feed/feedSource'
 import type { FeedState } from '../feed/liveFeed'
+import { ago, useNow } from './dataAge'
 import HelpHint from './HelpHint'
 
 interface Props {
@@ -18,32 +19,16 @@ interface Props {
   onStop: () => void
 }
 
-function ago(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / 1000))
-  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`
-}
-
-/** Re-renders every second while a "last data" age is on screen. */
-function useNow(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!active) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [active])
-  return now
-}
-
 function Status({ state, now, source }: { state: FeedState; now: number; source: FeedSource }) {
   switch (state.kind) {
     case 'connecting': return <p className="status">Conectando con {source}…</p>
     case 'waiting': return <p className="status">Esperando el inicio del partido…</p>
-    case 'live': return <p className="status">En directo · último dato hace {ago(now - state.lastOkAt)}</p>
+    case 'live': return <p className="status">En directo</p>          // the age of the data is next to the score (issue #1175)
     case 'gap':
       return (
         <p className="status warn">
           {state.message ?? `${source} no responde`}: se mantiene el último estado.
-          {state.lastOkAt !== null ? ` Último dato hace ${ago(now - state.lastOkAt)}.` : ''}
+          {state.changedAt !== null ? ` Último dato hace ${ago(now - state.changedAt)}.` : ''}
         </p>
       )
     case 'finished': return <p className="status">Partido finalizado</p>
@@ -54,7 +39,7 @@ function Status({ state, now, source }: { state: FeedState; now: number; source:
 
 export default function LiveConnect({ matchCode, state, running, awake = null, lag = null, onStart, onStop }: Props) {
   const [typed, setTyped] = useState('')
-  const now = useNow(state.kind === 'live' || state.kind === 'gap')
+  const now = useNow(state.kind === 'gap')
   const code = (matchCode ?? typed).trim()
   const valid = isConnectable(code)
   const source = sourceOf(code)

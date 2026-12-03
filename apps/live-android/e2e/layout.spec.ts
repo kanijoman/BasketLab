@@ -31,7 +31,7 @@ async function open(page: Page, width: number) {
 }
 
 async function problems(page: Page, width: number): Promise<string[]> {
-  const boxes = await page.evaluate(collectBoxes)
+  const boxes = await page.evaluate(collectBoxes, 'body')
   return layoutProblems(boxes, width)
 }
 

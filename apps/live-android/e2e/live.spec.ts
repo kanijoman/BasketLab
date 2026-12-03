@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import { FakeFeb } from '../src/feed/fakeFeb'
+import { collectBoxes, layoutProblems } from '../src/test/layoutCheck'
 
 /** The app opens on the list of matches (Partidos); most of these flows start on the match tab. */
 async function openApp(page: Page) {
@@ -180,7 +181,14 @@ test('live mode: connects to a (fake) FEB serving the real recording and follows
 
   await openApp(page)
   await page.getByRole('button', { name: 'Conectar con FEB' }).click({ timeout: 90_000 })
-  await expect(page.getByText(/En directo · último dato/)).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('En directo', { exact: true })).toBeVisible({ timeout: 60_000 })
+  // the age of the data is next to the score (issue #1175), and the scoreboard with it fits a phone and a narrow phone (only the scoreboard: the folded win probability card hides its
+  // content with a vertical overflow the geometry check does not clip, so the whole page would report it)
+  await expect(page.locator('.scoreboard .data-age')).toHaveText(/^Dato de hace \d+ (s|min)$/)
+  for (const width of [412, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    expect(layoutProblems(await page.evaluate(collectBoxes, '.scoreboard'), width)).toEqual([])
+  }
   await expect(page.getByText('MIPELLETYMAS B.F. LEON').first()).toBeVisible()
 
   // the whole match (7156 s of feed at 240x = 30 s) and the late final status: the official result

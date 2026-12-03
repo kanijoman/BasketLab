@@ -57,6 +57,13 @@ describe('LiveFeed', () => {
     expect(doc.SHOTCHART.SHOTS).toEqual([])
   })
 
+  it('the age of the data counts from the last poll whose content CHANGED, not from the last poll that answered (issue #1175)', async () => {
+    const t = setup({ boxscore: [box('2'), box('2'), box('2'), box('3')], keyfacts: [kf(5), kf(5), kf(6), kf(6)] }, { tailPolls: 0 })
+    await t.feed.start()
+    const live = t.states.filter(s => s.kind === 'live') as Extract<FeedState, { kind: 'live' }>[]
+    expect(live.map(s => s.changedAt)).toEqual([1_000_000, 1_000_000, 1_020_000, 1_030_000])   // the second poll repeats the first one: the data is as old as the first
+  })
+
   it('polls every 10 seconds while the match is on', async () => {
     const t = setup({ boxscore: [box('2'), box('2'), box('2'), box('3')] }, { tailPolls: 0 })
     await t.feed.start()
@@ -67,7 +74,7 @@ describe('LiveFeed', () => {
     const t = setup({ boxscore: [box('2'), notFound, notFound, box('2'), box('3')], keyfacts: [kf(5), kf(5), kf(5), kf(6)] }, { tailPolls: 0 })
     await t.feed.start()
     expect(t.kinds()).toContain('gap')
-    expect(t.states.find(s => s.kind === 'gap')).toMatchObject({ lastOkAt: expect.any(Number) })
+    expect(t.states.find(s => s.kind === 'gap')).toMatchObject({ changedAt: expect.any(Number) })
     expect(t.documents).toHaveLength(3)  // two 404 polls produced no document
     expect(t.kinds().slice(-1)[0]).toBe('finished')
     expect(t.sleeps.every(ms => ms === 10_000)).toBe(true)  // once the match is on a gap does not slow the polling down

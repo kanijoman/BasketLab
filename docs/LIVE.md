@@ -208,7 +208,7 @@ Pruebas (todo en la nube, workflow `live-android.yml`): vitest con **Pyodide rea
   - si la app **vuelve a primer plano** o **vuelve la red**, `LiveFeed.poke()` interrumpe la espera y sondea al momento (el WebView congela los temporizadores en segundo plano) y lo anota en el registro de sesión.
   - El token se renueva solo (ya lo hacía ante 401) y **no se persiste el último documento**: cada documento de FEB lleva todo el partido, así que reconectar reconstruye el estado completo; un cierre de la app no reanuda solo (hay que pulsar *Conectar*).
   - Se prueba en tablet real el sábado 17/10/2026.
-  - La UI muestra «Conectando…», «Esperando el inicio del partido…», «En directo · último dato hace N s», «FEB no responde (…): se mantiene el último estado», «Partido finalizado».
+  - La UI muestra «Conectando…», «Esperando el inicio del partido…», «En directo», «FEB no responde (…): se mantiene el último estado», «Partido finalizado». **La antigüedad del dato** va bajo el marcador («Dato de hace N s», #1175) y cuenta desde el último sondeo cuyo contenido **cambió** (`changedAt` de `FeedLoop`; `lastOkAt` es solo el último que respondió): FEB compara el documento fusionado; FBCYL, el cuerpo del flujo, y una lectura que retrocede (descartada por el motor) no cuenta. Igual en las dos ligas.
   - `capacitor.config.ts` activa `CapacitorHttp` (parchea `fetch`).
   - **Sin verificar en una tablet real** ni contra un partido en directo de verdad: la validación es con un FEB falso que sirve la grabación de Zamora–León (`feed/fakeFeb.ts`, gemelo en TypeScript de `fake_feb --recording`: misma página con JWT, 401 sin token, 404 donde los hubo).
   - Pendiente: mantener la pantalla encendida durante el partido y reconexión tras suspender la app (issues aparte).

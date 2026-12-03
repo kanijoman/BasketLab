@@ -89,6 +89,18 @@ describe('FbcylFeed: during the match', () => {
     expect(c.calendar.mock.calls.length).toBeLessThan(c.stream.mock.calls.length)         // the calendar is big: not read every 10 s
   })
 
+  it('the age of the data counts from the last reading that brought something new: a repeated body or one that goes back does not refresh it (issue #1175)', async () => {
+    const c = client({ calendar: [row({ adGameId: '23958', isLive: true })], stream: ['{"n":1}', '{"n":1}', '{"n":2}', '{"n":0}'] })
+    const changed: (number | null)[] = []
+    let time = 0
+    const f = new FbcylFeed({ client: c, matchId: MATCH, groupId: GROUP, intervalMs: 10, tailPolls: 0, calendarEveryMs: 1_000_000, sleep: async ms => { time += ms }, now: () => time,
+      onState: s => { if (s.kind === 'live') changed.push(s.changedAt); if (changed.length === 4) f.stop() },
+      onStream: async b => b !== '{"n":0}',                              // the engine discards the reading that goes back (stale)
+      onFinal: async () => undefined })
+    await f.start()
+    expect(changed).toEqual([0, 0, 20, 20])
+  })
+
   it('an answer that is not good in the middle of the match is a gap and the last state stays (the stream is asked again)', async () => {
     const c = client({ calendar: [row({ adGameId: '23958', isLive: true })], stream: ['{"n":1}', 503, '{"n":3}'] })
     const kinds: string[] = []

@@ -100,7 +100,7 @@ export function useLiveFeed({ engine, http = defaultHttp, device = capacitorDevi
     fbcylMatch.current = league === 'FBCYL'
     if (league === 'FBCYL' && !options.fbcylGroup) {
       // a package from before the group travelled in it: nothing can find the match in the calendar
-      setState({ kind: 'gap', lastOkAt: null, message: 'El paquete no trae el grupo de FBCYL del partido: vuelve a descargarlo desde Partidos' })
+      setState({ kind: 'gap', lastOkAt: null, changedAt: null, message: 'El paquete no trae el grupo de FBCYL del partido: vuelve a descargarlo desde Partidos' })
       return
     }
     setState({ kind: 'connecting' })
@@ -137,9 +137,10 @@ export function useLiveFeed({ engine, http = defaultHttp, device = capacitorDevi
         onStream: async (body, info) => {
           observe(info)
           const reading = await engine.updateStreaming(body, at())
-          if ('stale' in reading) return                      // the service answered a reading that goes backwards: nothing to show
+          if ('stale' in reading) return false                // the service answered a reading that goes backwards: nothing to show, and not new data
           keepEvery()
           onOutput(reading)
+          return true
         },
         onFinal: async (moves, stats) => { onOutput(await engine.updateFbcylFinal(moves, stats, at())) },
       })
