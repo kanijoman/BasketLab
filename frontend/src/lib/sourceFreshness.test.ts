@@ -32,8 +32,20 @@ describe('the notice of a source that is not fresh', () => {
     expect(freshnessNotice(NCAA, [entry({ last_ok: hoursAgo(36.1) })], NOW)).toMatch(/^Datos de NCAA del \d\d\/\d\d\.$/)
   })
 
-  it.each(['L_F_-2_2025_2026_Liga_Regular_B', 'FBCYL_1ª_FASE-GRUPO_A-1_2026_', 'NCAAB_2026', ''])('never has one for %s (not an external competition)', collection => {
-    expect(freshnessNotice(collection, [entry({ state: 'failed', ok: false })], NOW)).toBeNull()
+  it.each(['', 'L_F_-2_2025_2026_Liga_Regular_B', 'FBCYL_1ª_FASE-GRUPO_A-1_2026_', 'NCAAB_2026'])('says nothing of %s when the publication tells nothing of its source (#1147)', collection => {
+    expect(freshnessNotice(collection, [entry({ state: 'failed', ok: false })], NOW)).toBeNull()        // the list only has NCAA: a FEB or FBCYL competition is no external one
+  })
+
+  it('has one for a competition of FEB and one for FBCYL, from the refresh of the archive (#1147)', () => {
+    const feb = entry({ source: 'feb', state: 'failed', ok: false, last_ok: '2026-12-02T21:39:30Z', finished: '2026-12-03T13:41:10Z', games: undefined, unreliable: undefined, published: undefined })
+    expect(freshnessNotice('L_F_-2_2025_2026_Liga_Regular_B', [feb], NOW)).toBe('Datos de FEB del 02/12: la última actualización falló.')
+    expect(freshnessNotice('FBCYL_1ª_FASE-GRUPO_A-1_2026_', [feb], NOW)).toBeNull()                       // each competition looks at its own source
+    expect(freshnessNotice('FBCYL_1ª_FASE-GRUPO_A-1_2026_', [{ ...feb, source: 'fbcyl' }], NOW)).toBe('Datos de FBCYL del 02/12: la última actualización falló.')
+  })
+
+  it('says the date of the data of FEB when its refresh did not run for more than a day and a half', () => {
+    expect(freshnessNotice('LF2_2025_A', [entry({ source: 'feb', last_ok: '2026-11-15T07:00:00Z' })], NOW)).toBe('Datos de FEB del 15/11.')
+    expect(freshnessNotice('LF2_2025_A', [entry({ source: 'feb' })], NOW)).toBeNull()
   })
 
   it('looks at the source of the competition and not at the others', () => {

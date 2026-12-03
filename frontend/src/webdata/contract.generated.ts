@@ -44,17 +44,17 @@ export interface ReportIndexEntry {
   teams: number
 }
 
-/** How fresh the data of an external source is (#884, ``web-data-ext``): its last run (``state`` ``ok`` or ``failed``), when it last worked, and how many games it holds, how many do not reconcile with their
+/** How fresh the data of a source is (#884, ``web-data-ext``; #1147, FEB and FBCYL in ``web-data``): its last run (``state`` ``ok`` or ``failed``), when it last worked, and how many games it holds, how many do not reconcile with their
     official box (kept in the archive, never published) and how many were published. A failed run still publishes the rows of the last good one: the web says «data from <last_ok>». */
 export interface SourceFreshness {
-  source: 'acb' | 'euroleague' | 'fiba' | 'ncaa'
+  source: 'acb' | 'euroleague' | 'fiba' | 'ncaa' | 'feb' | 'fbcyl'
   state: string
   ok: boolean
   last_ok?: string
   finished?: string
-  games: number
-  unreliable: number
-  published: number
+  games?: number
+  unreliable?: number
+  published?: number
 }
 
 /** ``index.json``: the only file that keeps its name. ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope). */

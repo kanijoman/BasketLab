@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
 import { addRight, parseInvite, type Right } from '@live-package/rights'
-import { loadWebImages, loadWebConsistency, loadWebRivalAdjusted, loadWebMembers, loadReportTeams, loadScoutingScopes, loadWebReport, loadWebDerived, loadWebInOut, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRotations, loadWebRows, loadWebScouting, loadWebShots, resetWebData, setDataBase, WebDataUnavailable, publishedSectionsOf } from './client'
+import { loadSourceFreshness, loadWebImages, loadWebConsistency, loadWebRivalAdjusted, loadWebMembers, loadReportTeams, loadScoutingScopes, loadWebReport, loadWebDerived, loadWebInOut, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRotations, loadWebRows, loadWebScouting, loadWebShots, resetWebData, setDataBase, WebDataUnavailable, publishedSectionsOf } from './client'
 import { FBCYL, FEB, readPublished as read, serveWebData, WEB_BASE as BASE, type WebDataHost } from '@/test/webDataHost'
 
 // The browser side of `web-data` (issues #328, #639), tested against a REAL publication of the exporter (`tests/local_vectors/web_data`, made by
@@ -32,6 +32,20 @@ const withoutOpenKey = () => {
 
 beforeEach(() => { localStorage.clear(); resetWebData(); setDataBase(BASE); host = serveWebData() })
 afterEach(() => { vi.restoreAllMocks() })
+
+describe('the freshness of the sources (#884, #1147)', () => {
+  const feb = { source: 'feb', state: 'ok', ok: true, last_ok: '2026-12-03T13:41:10Z', finished: '2026-12-03T13:41:10Z' }
+
+  it('is the one the manifest of web-data says of FEB and FBCYL', async () => {
+    const manifest = JSON.parse(read('index.json'))
+    host.override['index.json'] = JSON.stringify({ ...manifest, sources: [feb, { ...feb, source: 'fbcyl' }] })
+    expect((await loadSourceFreshness()).filter(s => s.source === 'feb' || s.source === 'fbcyl').map(s => s.source)).toEqual(['feb', 'fbcyl'])
+  })
+
+  it('is empty when the manifest says nothing (a publication before #1147) and breaks nothing', async () => {
+    expect((await loadSourceFreshness()).filter(s => s.source === 'feb' || s.source === 'fbcyl')).toEqual([])
+  })
+});
 
 describe('the reports of web-data, opened in the browser', () => {
   it('opens a sealed own-team report with the open key the manifest publishes (beta), as the exporter wrote it', async () => {

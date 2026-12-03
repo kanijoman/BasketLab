@@ -48,16 +48,16 @@ class ReportIndexEntry(FileEntry):
 
 
 class SourceFreshness(TypedDict):
-    """How fresh the data of an external source is (#884, ``web-data-ext``): its last run (``state`` ``ok`` or ``failed``), when it last worked, and how many games it holds, how many do not reconcile with their
+    """How fresh the data of a source is (#884, ``web-data-ext``; #1147, FEB and FBCYL in ``web-data``): its last run (``state`` ``ok`` or ``failed``), when it last worked, and how many games it holds, how many do not reconcile with their
     official box (kept in the archive, never published) and how many were published. A failed run still publishes the rows of the last good one: the web says «data from <last_ok>»."""
-    source: Literal["acb", "euroleague", "fiba", "ncaa"]
+    source: Literal["acb", "euroleague", "fiba", "ncaa", "feb", "fbcyl"]
     state: str
     ok: bool
     last_ok: NotRequired[str]
     finished: NotRequired[str]
-    games: int
-    unreliable: int
-    published: int
+    games: NotRequired[int]                # the external sources count their games; FEB and FBCYL (#1147: only when the refresh last tried and when it worked) do not
+    unreliable: NotRequired[int]
+    published: NotRequired[int]
 
 
 class WebDataManifest(TypedDict):
@@ -65,7 +65,7 @@ class WebDataManifest(TypedDict):
     schema: int
     v: int
     open_key: NotRequired[str]
-    sources: NotRequired[List[SourceFreshness]]     # only the publication of the external sources (``web-data-ext``, #884)
+    sources: NotRequired[List[SourceFreshness]]     # the freshness of FEB and FBCYL (``web-data``, #1147) or of the external sources (``web-data-ext``, #884)
     rows: List[RowsEntry]
     derived: NotRequired[List[RowsEntry]]
     shots: NotRequired[List[RowsEntry]]

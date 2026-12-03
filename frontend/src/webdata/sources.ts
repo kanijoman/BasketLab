@@ -9,6 +9,15 @@ export function sourceOf(collection: string): ExternalSource | null {
   return EXTERNAL_SOURCES.find(source => source.toUpperCase() === prefix) ?? null
 }
 
+/** The sources that say how fresh their data is (#1147): the external ones (`web-data-ext`) and the archive of FEB and FBCYL (`web-data`). */
+export type FreshnessSource = ExternalSource | 'feb' | 'fbcyl'
+
+/** The source whose freshness a competition shows: its external source, `fbcyl`, or `feb` (as `sourceLabel`, nothing that is not FBCYL is FEB by default). `null` with no competition at all. */
+export function freshnessSourceOf(collection: string): FreshnessSource | null {
+  if (!collection) return null
+  return sourceOf(collection) ?? (collection.toUpperCase().startsWith('FBCYL') ? 'fbcyl' : 'feb')
+}
+
 const SOURCE_LABELS: Record<ExternalSource, string> = { acb: 'ACB', euroleague: 'Euroliga', fiba: 'FIBA', ncaa: 'NCAA' }
 const SOURCE_TITLES: Record<ExternalSource, string> = { acb: 'ACB — Liga Endesa', euroleague: 'Euroliga — Competición europea', fiba: 'FIBA — Competiciones internacionales', ncaa: 'NCAA — Baloncesto universitario' }
 const isFbcyl = (collection: string) => collection.toUpperCase().startsWith('FBCYL')

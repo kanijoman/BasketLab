@@ -27,11 +27,16 @@ describe('the notice of a stale external source', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Datos de NCAA del 17/11: la última actualización falló.')
   })
 
-  it('shows nothing on a competition of FEB or FBCYL, and does not even ask for the freshness', async () => {
+  it('shows nothing on a competition of FEB while the publication tells nothing of FEB (it is asked: FEB has a source too, #1147)', async () => {
     page('/L_F_-2_2025_2026_Liga_Regular_B/teams')
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await waitFor(() => expect(client.loadSourceFreshness).toHaveBeenCalled())
     expect(screen.queryByRole('status')).toBeNull()
-    expect(client.loadSourceFreshness).not.toHaveBeenCalled()
+  })
+
+  it('shows the date of the data on a competition of FEB or FBCYL whose refresh failed (#1147)', async () => {
+    vi.spyOn(client, 'loadSourceFreshness').mockResolvedValue([{ source: 'feb', state: 'failed', ok: false, last_ok: '2026-11-17T07:00:00Z', finished: '2026-11-18T07:00:00Z' }])
+    page('/L_F_-2_2025_2026_Liga_Regular_B/teams')
+    expect(await screen.findByRole('status')).toHaveTextContent('Datos de FEB del 17/11: la última actualización falló.')
   })
 
   it('shows nothing for a source that is fine', async () => {

@@ -34,12 +34,13 @@ def main(argv=None) -> int:
     parser.add_argument("--no-calendar", action="store_true", help="do not publish the calendar of the competitions of the newest season (#842: it is read from the federations on every run, about a minute)")
     parser.add_argument("--no-scouting", action="store_true", help="do not publish the full scouting of the rival (it takes about ten seconds per team)")
     parser.add_argument("--ext", help="the external archive (rosters/, fiba/, acb/): the individual scouting takes the highest height of every source (#1101); a missing folder is no bio of other sources")
+    parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked (FEB and FBCYL) in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1147)")
     parser.add_argument("--workers", type=int, default=1, help="compute the sections whose code changed in this many processes, each with its own connection (#945; default 1: in series)")
     args = parser.parse_args(argv)
 
     from src.database.shared_handler import shared_handler
     from src.live_prep.package_sealing import make_sealer
-    from src.local_data import parallel_sections
+    from src.local_data import archive_freshness, parallel_sections
     from src.local_data.build_stats import BuildStats
     from src.local_data.calendar_export import CalendarSource
     from src.local_data.images_export import RECENT_SEASONS, Source, recent_season_collections
@@ -75,6 +76,7 @@ def main(argv=None) -> int:
                                 image_source=None if args.no_images else Source(bio=_other_sources(args.ext)),
                                 calendar_source=None if args.no_calendar else CalendarSource(), fbcyl_groups=fbcyl_groups(catalogue), genders=competition_genders(handler, names, catalogue),
                                 categories=competition_categories(names, catalogue), given={"seeds": season_seeds(handler, names)},
+                                sources=archive_freshness.archive_freshness() if args.archive_freshness else None,
                                 sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)
     stats.finish(args.out)
     size = sum(e["bytes"] for e in manifest["rows"] + manifest["reports"])
