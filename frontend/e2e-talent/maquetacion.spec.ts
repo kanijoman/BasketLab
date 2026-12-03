@@ -59,3 +59,15 @@ test('the bar of the players ticked to compare fits on a phone and does not cove
   expect(box!.x).toBeGreaterThanOrEqual(0)
   expect(box!.x + box!.width).toBeLessThanOrEqual(320)
 })
+
+// #1251: the notice of the freshness of the archive, on every width and in both themes: it fits, and its colours are readable.
+test('the notice of a stale archive fits in 320, 412 and 1280 px and the page does not scroll sideways', async ({ page }) => {
+  await serveTalent(page, { stale: true })
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await open(page, '/')
+    await expect(page.getByRole('status').filter({ hasText: /Datos de FEB y FBCYL del 01\/12/ })).toBeVisible()
+    const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
+    expect(scroll, `the page scrolls sideways at ${width}`).toBeLessThanOrEqual(client)
+  }
+})

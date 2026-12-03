@@ -22,3 +22,16 @@ for (const theme of ['light', 'dark'] as const) {
     })
   }
 }
+
+// #1251: the notice of a stale archive, in both themes (contrast of the `warn` panel).
+for (const theme of ['light', 'dark'] as const) {
+  test(`no accessibility violations with the notice of a stale archive: ${theme}, 390 px`, async ({ page }) => {
+    await serveTalent(page, { stale: true })
+    await page.addInitScript(t => localStorage.setItem('basketlab-web-theme', t), theme)
+    await page.setViewportSize({ width: 390, height: 800 })
+    await open(page, '/')
+    await expect(page.getByRole('status').filter({ hasText: /Datos de FEB y FBCYL/ })).toBeVisible()
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+    expect(result.violations.map(v => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
+  })
+}

@@ -14,6 +14,7 @@ import talentMark from '@design/brand/talent-mark.svg'
 import BrandLogo from '@/components/BrandLogo'
 import ThemeControl from '@/components/ThemeControl'
 import ComparePage from './ComparePage'
+import DataFreshnessNotice from './DataFreshnessNotice'
 import MyTeamPage from './MyTeamPage'
 import { compareHref } from './compareMemory'
 import PlayerPage from './PlayerPage'
@@ -45,6 +46,7 @@ export default function MarketApp() {
         <div className="order-2 ml-auto sm:order-3"><ThemeControl /></div>
       </header>
       <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus:outline-none">
+        <DataFreshnessNotice />
         <Routes>
           <Route path="/" element={<SearchPage />} />
           <Route path="/jugador/:personId" element={<PlayerPage />} />

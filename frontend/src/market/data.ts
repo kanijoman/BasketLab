@@ -6,6 +6,7 @@ import type { FormationDocument } from './formation'
 import { DataUnavailable } from '@/datasource/resolve'
 import { createSealedClient } from '@/webdata/sealedClient'
 import { TALENT_SCHEMA, type TalentCompetitionEntry, type TalentManifest } from './contract.generated'
+import type { SourceFreshness } from '@/webdata/contract.generated'
 
 export const TALENT_DEFAULT_BASE = 'https://raw.githubusercontent.com/kanijoman/BasketLab/talent-data/'
 
@@ -67,6 +68,15 @@ export const resetTalentData = talent.reset
 /** The competitions and seasons published, with what the manifest says of each (league, gender, level, players). */
 export async function loadTalentCompetitions(): Promise<TalentCompetitionEntry[]> {
   return (await talent.loadManifest()).competitions
+}
+
+/** How fresh the archive Talent publishes from is: when its refresh last tried and last worked (FEB and FBCYL, #1251). Empty when the publication says nothing (one from before it) or cannot be had: a notice is no reason to fail. */
+export async function loadTalentFreshness(): Promise<SourceFreshness[]> {
+  try {
+    return (await talent.loadManifest()).sources ?? []
+  } catch {
+    return []
+  }
 }
 
 /** The rows of a competition and season, opened with the open key and the rights of the reader. */

@@ -14,6 +14,8 @@ export interface Serve {
   broken?: (path: string) => boolean
   /** ``false``: the photos of FEB do not load (404). */
   photos?: boolean
+  /** ``true``: the manifest says the last refresh of the archive failed (#1251), so the page shows its notice. */
+  stale?: boolean
 }
 
 /** Serve the real publication from the vectors: every request to the base of `talent-data` is answered from disk, so the browser opens the real sealed files with the real open key. */
@@ -25,6 +27,11 @@ export async function serveTalent(page: Page, options: Serve = {}): Promise<void
   await page.route(`${BASE}**`, route => {
     const path = decodeURIComponent(route.request().url().slice(BASE.length).split('?')[0])
     const file = join(DATA, path)
+    if (options.stale && path === 'index.json') {
+      const manifest = JSON.parse(readFileSync(file, 'utf-8'))
+      const failed = { state: 'failed', ok: false, last_ok: '2026-12-01T10:12:05Z', finished: '2026-12-02T12:21:49Z' }
+      return route.fulfill({ json: { ...manifest, sources: [{ source: 'feb', ...failed }, { source: 'fbcyl', ...failed }] } })
+    }
     if (options.broken?.(path)) return route.fulfill({ status: 500, body: '' })
     if (options.missing?.(path) || !existsSync(file)) return route.fulfill({ status: 404, body: '' })
     return route.fulfill({ body: readFileSync(file), contentType: extname(file) === '.json' ? 'application/json' : 'text/plain' })
