@@ -57,3 +57,17 @@ export function serveBoth(): TwoHosts {
   }) as unknown as typeof fetch
   return { web, ext }
 }
+
+/** The WHOLE manifest of a publication in the old format (schema 1: every competition's rows, sections and reports listed in `index.json`), put together from the root and the manifests of the
+ *  competitions of the real publication (#1140). A test that wants to change what the manifest says of a competition changes this and serves it as `index.json`: the browser reads both formats. */
+export function wholeManifest(read: (file: string) => string = readPublished): { schema: number; rows: Array<Record<string, unknown>>; reports: Array<Record<string, unknown>>; [section: string]: unknown } {
+  const root = JSON.parse(read('index.json')) as { rows: Array<{ manifest: { file: string } }> } & Record<string, unknown>
+  const whole: Record<string, unknown> = { ...root, schema: 1, rows: [], reports: [] }
+  for (const info of root.rows) {
+    const part = JSON.parse(read(info.manifest.file)) as { rows: unknown; reports: unknown; sections: Record<string, unknown> }
+    ;(whole.rows as unknown[]).push(part.rows)
+    ;(whole.reports as unknown[]).push(part.reports)
+    for (const [section, entry] of Object.entries(part.sections)) ((whole[section] ??= []) as unknown[]).push(entry)
+  }
+  return whole as ReturnType<typeof wholeManifest>
+}

@@ -29,7 +29,9 @@ def handler(monkeypatch):
 
 
 def _manifest() -> dict:
-    return json.loads((OUT / "index.json").read_text(encoding="utf-8"))
+    from src.local_data.publication import read_logical
+
+    return read_logical(OUT)                              # the whole manifest, from the root and the manifests of the competitions (#1140)
 
 
 def _open(entry: dict) -> str:
@@ -83,6 +85,9 @@ def test_every_file_of_the_publication_is_referenced_and_named_by_its_hash():
     files = {e["file"] for e in manifest["rows"] + [x for section in SECTIONS for x in manifest.get(section, [])] + manifest["reports"]}
     for entry in manifest["reports"]:
         files |= {e["file"] for e in json.loads((OUT / entry["file"]).read_text(encoding="utf-8"))["reports"]}
+    from src.local_data.publication import split_manifest
+
+    files |= set(split_manifest(manifest)[1])                                             # the manifests of the competitions (#1140)
     on_disk = {str(p.relative_to(OUT)).replace("\\", "/") for p in OUT.rglob("*") if p.is_file()}
     assert on_disk == files | {"index.json", "frontend/vercel.json", "build-cache.json"}      # the memory of the build (#700) is no artifact of the web
 

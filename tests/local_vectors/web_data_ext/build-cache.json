@@ -17,15 +17,19 @@
    ],
    "versions": {
     "shots": "9198acf8f3170b52",
-    "rotations": "3b11362ffa1c95b0",
-    "matches": "2f11c062dc55e01b",
-    "possessions": "a65558669b90b33e",
-    "possession_csv": "a65558669b90b33e",
-    "lineups": "2dfddcf05a974838",
-    "inout": "846088d0ca3be609",
-    "consistency": "dfa2c8d884b76acb",
-    "rival_adjusted": "e04bfef001db2fa3",
-    "assist_connections": "60907a02c1ad185c"
+    "rotations": "d3aade87ba4137b9",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "856be6d6dbaa8e6c",
+    "possession_csv": "856be6d6dbaa8e6c",
+    "lineups": "8b51eec3272b8e76",
+    "inout": "9a616dd644b24e2a",
+    "consistency": "a3c0c1d10c37ee40",
+    "rival_adjusted": "f1909e2adbf64fa3",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3ca7335a310ae1ed1b6a078aee6eb7a8f88c9d8515bb61439fcf02e79284d0a4",
+    "files": 4
    }
   },
   "NCAA_D1_2026_SEC": {
@@ -44,15 +48,19 @@
    ],
    "versions": {
     "shots": "9198acf8f3170b52",
-    "rotations": "3b11362ffa1c95b0",
-    "matches": "2f11c062dc55e01b",
-    "possessions": "a65558669b90b33e",
-    "possession_csv": "a65558669b90b33e",
-    "lineups": "2dfddcf05a974838",
-    "inout": "846088d0ca3be609",
-    "consistency": "dfa2c8d884b76acb",
-    "rival_adjusted": "e04bfef001db2fa3",
-    "assist_connections": "60907a02c1ad185c"
+    "rotations": "d3aade87ba4137b9",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "856be6d6dbaa8e6c",
+    "possession_csv": "856be6d6dbaa8e6c",
+    "lineups": "8b51eec3272b8e76",
+    "inout": "9a616dd644b24e2a",
+    "consistency": "a3c0c1d10c37ee40",
+    "rival_adjusted": "f1909e2adbf64fa3",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9e0938c84b26bdaf0b68c96e6f448417469edc824cd7a00ce0a0947ceb3716d1",
+    "files": 8
    }
   }
  }

@@ -1,8 +1,8 @@
 """What the refresh publishes for the web (#328, #640): the ``web-data`` branch, read through a static host with no server.
 
-``index.json`` is the manifest (the only file that keeps its name): ``schema`` of the contract, ``v`` and ``open_key`` of the sealing (same index as
-the live packages), the ``rows`` of each competition (the contract of ``export``) and, per competition, the index of its ``reports`` (``team_reports``).
-Everything but the manifest is sealed by scope and named after the hash of its content, so a file never changes in place: a client holding an older
+``index.json`` is the root (the only file that keeps its name, #1140): ``schema`` of the contract, ``v`` and ``open_key`` of the sealing (same index as the live packages), the ``sources`` and, per competition, what the
+lists read of it and the file of its own manifest (``competitions/``: its ``rows`` entry (the contract of ``export``), its sections and the index of its ``reports``, ``team_reports``). ``publish_web_data`` builds and returns the
+WHOLE manifest (what ``index.json`` was until schema 1) and ``publication.read_logical`` rebuilds it from the files. Everything but the root is sealed by scope and named after the hash of its content, so a file never changes in place: a client holding an older
 manifest finds either the old file or a 404, never a mix. The previous publication in ``out_dir`` is the base of the next one: what did not change
 keeps its bytes (sealing is random), what is no longer referenced is removed.
 """
@@ -24,7 +24,7 @@ from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.contract import SCHEMA
 from src.local_data.export import export_collection
 from src.local_data.images_export import Source, current_season_collections
-from src.local_data.publication import read_manifest, remove_unreferenced, write_if_changed
+from src.local_data.publication import COMPETITIONS, read_logical, remove_unreferenced, split_manifest, write_if_changed
 from src.local_data.report_index import IMAGES, REPORT_MODULES, REPORTS, SCOUTING, ReportIndex, previous_reports
 from src.local_data.sections import section_payload
 from src.local_data.team_reports import seal_file
@@ -148,7 +148,7 @@ def _publish_sections(ctx: "_Context", name: str, read: _Read) -> Dict[str, Dict
 
 
 def _referenced(out_dir: Path, manifest: Dict[str, Any]) -> set:
-    files = {INDEX, "frontend/vercel.json"}
+    files = {INDEX, "frontend/vercel.json", *split_manifest(manifest)[1]}
     for entry in manifest["rows"] + [e for section in SECTIONS for e in manifest.get(section, [])]:
         files.add(entry["file"])
     for entry in manifest["reports"]:
@@ -243,7 +243,7 @@ def _publish_reports(ctx: _Context, names: List[str], remembered: Dict[str, Dict
 def _sweep_stale(out_dir: Path, manifest: Dict[str, Any]) -> None:
     """Remove the sealed files that the manifest no longer references."""
     keep = _referenced(out_dir, manifest)
-    for folder in (ROWS, *SECTIONS.values(), REPORTS, SCOUTING, IMAGES):
+    for folder in (ROWS, *SECTIONS.values(), REPORTS, SCOUTING, IMAGES, COMPETITIONS):
         remove_unreferenced(out_dir, folder, keep)
 
 
@@ -261,7 +261,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = list(collections)
-    previous = read_manifest(out_dir / INDEX, SCHEMA)
+    previous = read_logical(out_dir)                                    # whole, from the root and the manifests of the competitions (or the old one-file manifest: nothing is sealed again for it, #1140)
     rows, reports, sections = _carried_over(previous, names, keep_others)
     memory = build_cache.load(out_dir)
     trusted = memory["epoch"] == build_cache.EPOCH                       # another epoch, or the old format with one version for all the code: compute everything once
@@ -293,7 +293,10 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                 "rows": [rows[n] for n in sorted(rows)], **{s: [sections[s][n] for n in sorted(sections[s])] for s in SECTIONS},
                 "reports": [reports[n] for n in sorted(reports)]}
     write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))
-    write_if_changed(out_dir / INDEX, (_json(manifest) + "\n").encode("utf-8"))
+    root, competitions = split_manifest(manifest)                      # #1140: a small root and one manifest per competition (the whole one is what this returns)
+    for file, data in competitions.items():
+        write_if_changed(out_dir / file, data)
+    write_if_changed(out_dir / INDEX, (_json(root) + "\n").encode("utf-8"))
     write_if_changed(out_dir / build_cache.CACHE, build_cache.save(out_dir, remembered))
     _sweep_stale(out_dir, manifest)
     return manifest

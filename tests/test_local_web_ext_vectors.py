@@ -20,7 +20,9 @@ OUT = vectors.OUT
 
 
 def _manifest() -> dict:
-    return json.loads((OUT / "index.json").read_text(encoding="utf-8"))
+    from src.local_data.publication import read_logical
+
+    return read_logical(OUT)                              # the whole manifest, from the root and the manifests of the competitions (#1140)
 
 
 def _open(directory: Path, entry: dict) -> dict:

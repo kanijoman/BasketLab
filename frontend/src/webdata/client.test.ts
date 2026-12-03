@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
 import { addRight, parseInvite, type Right } from '@live-package/rights'
-import { loadSourceFreshness, loadWebImages, loadWebConsistency, loadWebRivalAdjusted, loadWebMembers, loadReportTeams, loadScoutingScopes, loadWebReport, loadWebDerived, loadWebInOut, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRotations, loadWebRows, loadWebScouting, loadWebShots, resetWebData, setDataBase, WebDataUnavailable, publishedSectionsOf } from './client'
-import { FBCYL, FEB, readPublished as read, serveWebData, WEB_BASE as BASE, type WebDataHost } from '@/test/webDataHost'
+import { loadSourceFreshness, loadWebCollectionInfos, loadWebImages, loadWebConsistency, loadWebRivalAdjusted, loadWebMembers, loadReportTeams, loadScoutingScopes, loadWebReport, loadWebDerived, loadWebInOut, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRotations, loadWebRows, loadWebScouting, loadWebShots, resetWebData, setDataBase, WebDataUnavailable, publishedSectionsOf } from './client'
+import { FBCYL, FEB, readPublished as read, serveWebData, WEB_BASE as BASE, wholeManifest, type WebDataHost } from '@/test/webDataHost'
 
 // The browser side of `web-data` (issues #328, #639), tested against a REAL publication of the exporter (`tests/local_vectors/web_data`, made by
 // `generate_web_data.py`): sealed rows and reports, the manifest with the open key of the beta, the index of the reports of each competition.
@@ -79,8 +79,7 @@ describe('the reports of web-data, opened in the browser', () => {
   })
 
   it('the team list is sorted as MongoDB sorts it (by code unit), not by the locale: capitals first, accents last (issue #706)', async () => {
-    const manifest = JSON.parse(read('index.json'))
-    const entry = manifest.reports.find((r: { collection: string }) => r.collection === FEB)
+    const entry = JSON.parse(read(rootOf().rows.find((r: { collection: string }) => r.collection === FEB).manifest.file)).reports
     const index = JSON.parse(read(entry.file))
     index.reports = ['Ñandú', 'álamo', 'Zeta', 'alfa'].map((team, i) => ({ ...index.reports[0], team_id: String(i), team, mode: 'own' }))
     host.override[entry.file] = JSON.stringify(index)
@@ -132,8 +131,7 @@ describe('access: once the beta is closed the reader needs an invitation', () =>
 describe('a manifest that was replaced while the page was open', () => {
   it('a file that is gone (404) makes it read the manifest again, once (not in a loop), and carry on', async () => {
     await loadReportTeams(FEB)                                              // the page holds the manifest and the index of the competition
-    const manifest = JSON.parse(read('index.json'))
-    const entry = manifest.reports.find((r: { collection: string }) => r.collection === FEB)
+    const entry = JSON.parse(read(rootOf().rows.find((r: { collection: string }) => r.collection === FEB).manifest.file)).reports
     const old = JSON.parse(read(entry.file)).reports.find((r: { team_id: string; mode: string }) => r.team_id === '101' && r.mode === 'own')
     host.override[old.file] = null                                               // the publication moved on: the old file is gone
     host.requested.length = 0
@@ -380,7 +378,7 @@ describe('the possessions of web-data, opened in the browser', () => {
 // Issue #780: a page that depends on a section of the publication is only offered where the competition has it (the menu, the card and the route read this).
 describe('the sections a competition has published', () => {
   it('lists the sections whose entry is for the competition, and not the ones of another competition', async () => {
-    const manifest = JSON.parse(read('index.json'))
+    const manifest = wholeManifest()
     manifest.assist_connections = [{ collection: FEB, league: 'feb', games: 1, file: 'assist_connections/x.json', bytes: 1, sha256: 'x', wraps: [] }]
     host.override['index.json'] = JSON.stringify(manifest)
     const feb = await publishedSectionsOf(FEB)
@@ -390,7 +388,7 @@ describe('the sections a competition has published', () => {
   })
 
   it('a publication without the section (the page was deployed before its data) does not list it', async () => {
-    const manifest = JSON.parse(read('index.json'))
+    const manifest = wholeManifest()
     delete manifest.assist_connections                       // the case is built here: the committed fixture is the real publication, which may have the section
     host.override['index.json'] = JSON.stringify(manifest)
     expect((await publishedSectionsOf(FEB)).has('assist_connections')).toBe(false)
@@ -399,5 +397,75 @@ describe('the sections a competition has published', () => {
   it('an unreachable publication lists nothing instead of failing: the pages that need data stay hidden', async () => {
     host.override['index.json'] = null
     expect((await publishedSectionsOf(FEB)).size).toBe(0)
+  })
+})
+
+const rootOf = () => JSON.parse(read('index.json'))
+
+// #1140: the manifest in pieces. The root (`index.json`, schema 2) says what the lists read of every competition and where the manifest of each one is; a page loads the root and the manifest of its own competition
+// (plain, named after its hash: kept by the browser). The whole manifest of schema 1 is still read (the page may be deployed before its data, or the other way round).
+describe('the manifest in pieces (#1140)', () => {
+  const manifestFile = (collection: string) => rootOf().rows.find((r: { collection: string }) => r.collection === collection).manifest.file as string
+
+  it('is read as a root and the manifest of the competition that is opened, and no other', async () => {
+    await loadWebRows(FEB)
+    expect(host.requested.filter(f => f.startsWith('competitions/'))).toEqual([manifestFile(FEB)])
+    expect(host.requested).toContain('index.json')
+    expect(host.requested).not.toContain(manifestFile(FBCYL))
+  })
+
+  it('reads the manifest of a competition once however many of its files are opened', async () => {
+    await loadWebRows(FEB)
+    await loadReportTeams(FEB)
+    await loadWebLineups(FEB).catch(() => undefined)
+    expect(host.requested.filter(f => f === manifestFile(FEB))).toHaveLength(1)
+  })
+
+  it('lists the competitions from the root alone: nothing of their own manifests is downloaded for the selector', async () => {
+    const infos = await loadWebCollectionInfos()
+    expect(infos.map(i => i.collection).sort()).toEqual([FBCYL, FEB].sort())
+    expect(host.requested.filter(f => f.startsWith('competitions/'))).toEqual([])
+    expect(infos.find(i => i.collection === FEB)).toMatchObject({ league: 'feb' })
+  })
+
+  it('knows the sections of a competition from its own manifest', async () => {
+    const sections = await publishedSectionsOf(FEB)
+    expect(sections.has('rows') && sections.has('reports')).toBe(true)
+    const part = JSON.parse(read(manifestFile(FEB)))
+    for (const section of Object.keys(part.sections)) expect(sections.has(section)).toBe(true)
+    expect(host.requested.filter(f => f.startsWith('competitions/'))).toEqual([manifestFile(FEB)])
+  })
+
+  it('says a competition that is not in the root is not published, without asking for any manifest', async () => {
+    await expect(loadWebRows('NO_SUCH_COMPETITION')).rejects.toBeInstanceOf(WebDataUnavailable)
+    expect(host.requested.filter(f => f.startsWith('competitions/'))).toEqual([])
+  })
+
+  it('a manifest of a competition that is gone (the publication moved on) makes it read the root again, once, and carry on', async () => {
+    await loadWebRows(FEB)
+    resetWebData()
+    host.override[manifestFile(FEB)] = null
+    host.requested.length = 0
+    await expect(loadWebRows(FEB)).rejects.toBeInstanceOf(WebDataUnavailable)
+    expect(host.requested.filter(f => f === 'index.json')).toHaveLength(2)                    // the root again, once; the second 404 is the answer
+  })
+
+  it('a damaged manifest of a competition is unavailable, not a failure of the page', async () => {
+    host.override[manifestFile(FEB)] = '{not json'
+    await expect(loadWebRows(FEB)).rejects.toBeInstanceOf(WebDataUnavailable)
+  })
+
+  it('still reads the whole manifest of schema 1: the rows, the report teams, the sections and the lists', async () => {
+    host.override['index.json'] = JSON.stringify(wholeManifest())
+    expect((await loadWebRows(FEB)).collection).toBe(FEB)
+    expect((await loadReportTeams(FEB)).length).toBeGreaterThan(0)
+    expect((await publishedSectionsOf(FEB)).has('rows')).toBe(true)
+    expect((await loadWebCollectionInfos()).map(i => i.collection).sort()).toEqual([FBCYL, FEB].sort())
+    expect(host.requested.filter(f => f.startsWith('competitions/'))).toEqual([])
+  })
+
+  it('refuses a root of a schema it does not know', async () => {
+    host.override['index.json'] = JSON.stringify({ ...rootOf(), schema: 99 })
+    await expect(loadWebRows(FEB)).rejects.toBeInstanceOf(WebDataUnavailable)
   })
 })

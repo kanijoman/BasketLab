@@ -45,6 +45,8 @@ export interface SealedClientOptions {
   base: string
   /** The schema of the manifest this reader understands. */
   schema: number
+  /** The schema it still understands besides that one (the publication changes format while pages are open or deployed before their data, #1140). */
+  legacySchema?: number
   /** The error of the publication ("it cannot be had"): the callers say there is no answer instead of asking something else. */
   unavailable: new (message: string) => Error
 }
@@ -98,7 +100,7 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
   function loadManifest(): Promise<M> {
     if (!manifestLoad) {
       manifestLoad = fetchJson<M>('index.json').then(manifest => {
-        if (manifest?.schema !== options.schema) throw new Unavailable(`Versión de los datos publicados no soportada (${manifest?.schema}). Actualiza la página.`)
+        if (manifest?.schema !== options.schema && manifest?.schema !== options.legacySchema) throw new Unavailable(`Versión de los datos publicados no soportada (${manifest?.schema}). Actualiza la página.`)
         return manifest
       })
       manifestLoad.catch(() => { manifestLoad = null })           // a failed load is not remembered

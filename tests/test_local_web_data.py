@@ -101,7 +101,9 @@ def _tree(out: Path) -> dict:
 
 
 def _manifest(out: Path) -> dict:
-    return json.loads((out / "index.json").read_text(encoding="utf-8"))
+    from src.local_data.publication import read_logical
+
+    return read_logical(out)                      # the whole manifest, from the root and the manifests of the competitions (#1140)
 
 
 def _open(out: Path, entry: dict, scope: str) -> dict:
@@ -175,6 +177,9 @@ def test_a_new_game_never_changes_a_file_in_place_and_leaves_no_orphans(handler,
     manifest = _manifest(tmp_path)
     reports = [e["file"] for r in manifest["reports"] for e in json.loads(after[r["file"]])["reports"]]
     referenced = {e["file"] for e in manifest["rows"] + [x for section in SECTIONS for x in manifest.get(section, [])] + manifest["reports"]} | set(reports) | {"index.json", "frontend/vercel.json", "build-cache.json"}
+    from src.local_data.publication import split_manifest
+
+    referenced |= set(split_manifest(manifest)[1])                                                                 # the manifests of the competitions (#1140)
     assert set(after) == referenced
     untouched = [n for n in after if "FBCYL" in n and n in before]
     assert untouched                                                                                             # the other competition kept its files

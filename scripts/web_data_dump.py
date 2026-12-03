@@ -53,7 +53,11 @@ def _open(source: Any, entry: Dict[str, Any], keys: Dict[str, bytes]) -> Any:
 
 def dump(source: Any, out: Path, min_games: int = 100, pattern: str = "Liga_Regular") -> Dict[str, List[Dict[str, Any]]]:
     """Write the competitions of the publication with at least ``min_games`` games whose name matches ``pattern``; returns the index written."""
-    manifest = json.loads(source.read("index.json"))
+    from src.local_data.publication import logical_from
+
+    manifest = logical_from(source.read)                  # the root of schema 2 with the manifests of the competitions, or the whole manifest of schema 1 (#1140)
+    if manifest is None:
+        raise SystemExit("There is no publication of web-data here (its index.json is missing, unreadable or of another schema).")
     if not manifest.get("open_key"):
         raise SystemExit("The publication has no open key (the beta is closed): its rows need the key of a scope, which this dump does not take.")
     keys = {SCOPE_OPEN: base64.b64decode(manifest["open_key"])}

@@ -1,14 +1,15 @@
-// What the refresh publishes for the web (issues #328, #640, #639): the `web-data` branch, read through a static host with no server. The manifest
-// `index.json` is the only file that keeps its name; everything else carries the hash of its content, so a file is never read in a version that is not
-// the manifest's. Reports are sealed by scope: this opens them with the open key the manifest publishes while the beta lasts and with the invitations
+// What the refresh publishes for the web (issues #328, #640, #639): the `web-data` branch, read through a static host with no server. The root `index.json`
+// is the only file that keeps its name; everything else carries the hash of its content, so a file is never read in a version that is not the manifest's.
+// The root (schema 2, #1140) lists the competitions with what the lists read of each and the file of its own manifest (`competitions/`); a page loads the root and the manifest of its
+// competition. The whole manifest of schema 1 is still understood. Reports are sealed by scope: this opens them with the open key the manifest publishes while the beta lasts and with the invitations
 // (rights) of the reader. Unlocking is the live app's (`@live-package`): one implementation until the shared interface (#330).
 // Everything here answers `WebDataUnavailable` when the data cannot be had (host down, schema unknown, not published) so that the caller says there is no answer (no
 // fallback to the API, #334), and lets `ScopedAccessError` through: «you have no key for this» is not «try the API».
-import { createSealedClient, type Sealed as SealedOf } from './sealedClient'
+import { createSealedClient, Gone, type Sealed as SealedOf } from './sealedClient'
 import { sourceOf } from './sources'
 import type { ReportMode, TeamReport } from '@/api/teamReport'
 import type { ScoutingReport, ScoutingScope } from '@/api/scoutingRival'
-import { WEB_DATA_SCHEMA, type ReportEntry, type ReportIndex, type ReportIndexEntry, type SourceFreshness, type WebDataManifest } from './contract.generated'
+import { WEB_DATA_LEGACY_SCHEMA, WEB_DATA_SCHEMA, type CompetitionInfo, type CompetitionManifest, type ReportEntry, type ReportIndex, type ReportIndexEntry, type RowsEntry, type SourceFreshness, type WebDataManifest, type WebDataRoot } from './contract.generated'
 import { DataUnavailable } from '@/datasource/resolve'
 import type { Competition } from '@/localdata/competition'
 import type { Lineups } from '@/localdata/lineups'
@@ -29,9 +30,11 @@ export type { FileEntry, ReportEntry, ReportIndex, ReportIndexEntry, RowsEntry, 
 export { freshnessSourceOf, sourceOf } from './sources'
 
 // The generic part (base, manifest, fetch and unlocking) is shared with the other publication, `talent-data` (#878): `./sealedClient.ts`.
-const web = createSealedClient<WebDataManifest>({ base: (import.meta.env.VITE_DATA_BASE as string | undefined) || DEFAULT_BASE, schema: SCHEMA, unavailable: WebDataUnavailable })
+/** What `index.json` can be: the root of schema 2 or the whole manifest of schema 1. */
+type WebManifest = WebDataRoot | WebDataManifest
+const web = createSealedClient<WebManifest>({ base: (import.meta.env.VITE_DATA_BASE as string | undefined) || DEFAULT_BASE, schema: SCHEMA, legacySchema: WEB_DATA_LEGACY_SCHEMA, unavailable: WebDataUnavailable })
 // The external sources (ACB, FIBA, NCAA; #884) are published in `web-data-ext`, apart from `web-data`: a failure of one never stops the other. The competition decides which one is asked (`sourceOf`).
-const ext = createSealedClient<WebDataManifest>({ base: (import.meta.env.VITE_DATA_EXT_BASE as string | undefined) || DEFAULT_EXT_BASE, schema: SCHEMA, unavailable: WebDataUnavailable })
+const ext = createSealedClient<WebManifest>({ base: (import.meta.env.VITE_DATA_EXT_BASE as string | undefined) || DEFAULT_EXT_BASE, schema: SCHEMA, legacySchema: WEB_DATA_LEGACY_SCHEMA, unavailable: WebDataUnavailable })
 const indexes = new Map<string, Promise<ReportIndex>>()
 web.onReset(() => indexes.clear())
 ext.onReset(() => indexes.clear())
@@ -58,12 +61,62 @@ function loadIndex(entry: ReportIndexEntry, from: typeof web): Promise<ReportInd
   return load
 }
 
-async function reportIndexOf(collection: string): Promise<{ manifest: WebDataManifest; index: ReportIndex }> {
+/** The files a competition has besides its rows, one folder of the publication each. */
+export type SectionName = 'derived' | 'shots' | 'rotations' | 'matches' | 'possessions' | 'possession_csv' | 'lineups' | 'inout' | 'consistency' | 'rival_adjusted' | 'assist_connections' | 'calendar' | 'ratings' | 'seeds'
+const SECTION_NAMES: SectionName[] = ['derived', 'shots', 'rotations', 'matches', 'possessions', 'possession_csv', 'lineups', 'inout', 'consistency', 'rival_adjusted', 'assist_connections', 'calendar', 'ratings', 'seeds']
+
+/** What a competition publishes: its rows, its report index and its sections, with the manifest they came from (the root, or the whole one of schema 1). */
+interface CompetitionFiles { manifest: WebManifest; rows?: RowsEntry; reports?: ReportIndexEntry; sections: Partial<Record<SectionName, RowsEntry>> }
+
+const parts = new Map<string, Promise<CompetitionManifest>>()
+web.onReset(() => parts.clear())
+ext.onReset(() => parts.clear())
+
+/** The manifest of a competition (`competitions/`, plain, named after its hash: it never changes, the browser keeps it). A 404 is `Gone` (the publication moved on); anything else that is not a manifest is unavailable. */
+function loadPart(file: string, from: typeof web): Promise<CompetitionManifest> {
+  let load = parts.get(file)
+  if (!load) {
+    load = from.fetchText(file).then(text => {
+      try {
+        return JSON.parse(text) as CompetitionManifest
+      } catch {
+        throw new WebDataUnavailable('Los datos publicados están dañados.')
+      }
+    })
+    parts.set(file, load)
+    load.catch(() => parts.delete(file))
+  }
+  return load
+}
+
+function legacyOf(manifest: WebDataManifest, collection: string): CompetitionFiles {
+  const own = (list?: Array<{ collection: string }>) => list?.find(r => r.collection === collection) as RowsEntry | undefined
+  return { manifest, rows: own(manifest.rows), reports: manifest.reports.find(r => r.collection === collection), sections: Object.fromEntries(SECTION_NAMES.flatMap(s => { const entry = own(manifest[s]); return entry ? [[s, entry]] : [] })) }
+}
+
+/** The rows, the report index and the sections of a competition: from its own manifest (schema 2) or from the whole one (schema 1). A manifest that is gone makes it read the root again, once: the publication moved on while the page was open. */
+async function competitionOf(collection: string): Promise<CompetitionFiles> {
   const from = publication(collection)
-  const manifest = await from.loadManifest()
-  const entry = manifest.reports.find(r => r.collection === collection)
-  if (!entry) throw new WebDataUnavailable('Esta competición no tiene informes publicados.')
-  return { manifest, index: await loadIndex(entry, from) }
+  for (let attempt = 0; ; attempt++) {
+    const manifest = await from.loadManifest()
+    const info = (manifest.rows as Array<CompetitionInfo | RowsEntry>).find(r => r.collection === collection)
+    if (!info) return { manifest, sections: {} }
+    if (!('manifest' in info)) return legacyOf(manifest as WebDataManifest, collection)
+    try {
+      const part = await loadPart(info.manifest.file, from)
+      return { manifest, rows: part.rows, reports: part.reports, sections: part.sections }
+    } catch (error) {
+      if (!(error instanceof Gone)) throw error
+      if (attempt > 0) throw new WebDataUnavailable('Los datos publicados han cambiado: recarga la página.')
+      from.reset()
+    }
+  }
+}
+
+async function reportIndexOf(collection: string): Promise<{ manifest: WebManifest; index: ReportIndex }> {
+  const { manifest, reports } = await competitionOf(collection)
+  if (!reports) throw new WebDataUnavailable('Esta competición no tiene informes publicados.')
+  return { manifest, index: await loadIndex(reports, publication(collection)) }
 }
 
 /** The teams that have reports in the competition, by name. */
@@ -75,7 +128,7 @@ export async function loadReportTeams(collection: string): Promise<Array<{ id: s
 }
 
 /** A sealed file of the publication with the manifest it came from, the wraps of its key and its text. */
-type Sealed = SealedOf<WebDataManifest>
+type Sealed = SealedOf<WebManifest>
 
 /** The sealed file of the first report of the competition that `find` accepts, with the manifest it came from. */
 async function sealedFile(collection: string, find: (entry: ReportEntry) => boolean): Promise<Sealed> {
@@ -87,19 +140,15 @@ async function sealedFile(collection: string, find: (entry: ReportEntry) => bool
 
 /** The sealed rows of a competition (`rows/`), with the manifest they came from. */
 async function sealedRows(collection: string): Promise<Sealed> {
-  const manifest = await publication(collection).loadManifest()
-  const entry = manifest.rows.find(r => r.collection === collection)
+  const { manifest, rows: entry } = await competitionOf(collection)
   if (!entry) throw new WebDataUnavailable('Esta competición no tiene datos publicados.')
   return { manifest, wraps: entry.wraps, text: await publication(collection).fetchText(entry.file) }
 }
 
-/** The files a competition has besides its rows, one folder of the publication each. */
-export type SectionName = 'derived' | 'shots' | 'rotations' | 'matches' | 'possessions' | 'possession_csv' | 'lineups' | 'inout' | 'consistency' | 'rival_adjusted' | 'assist_connections' | 'calendar' | 'ratings' | 'seeds'
-
 /** A sealed file a competition has besides its rows (`derived/`, `shots/`, `rotations/`), with the manifest it came from. */
 async function sealedSection(section: SectionName, collection: string, missing: string): Promise<Sealed> {
-  const manifest = await publication(collection).loadManifest()
-  const entry = (manifest[section] ?? []).find(r => r.collection === collection)
+  const { manifest, sections } = await competitionOf(collection)
+  const entry = sections[section]
   if (!entry) throw new WebDataUnavailable(missing)
   return { manifest, wraps: entry.wraps, text: await publication(collection).fetchText(entry.file) }
 }
@@ -132,7 +181,7 @@ export const loadWebScouting = (collection: string, teamId: string, scope: Scout
   publication(collection).openSealed<ScoutingReport>(() => sealedFile(collection, r => r.team_id === teamId && r.mode === 'scouting' && r.scope === scope), 'El informe')
 
 /** The manifest of the external publication, or `null` when it cannot be had (down, not created yet, another schema): FEB never depends on it. */
-async function externalManifest(): Promise<WebDataManifest | null> {
+async function externalManifest(): Promise<WebManifest | null> {
   try {
     return await ext.loadManifest()
   } catch (error) {
@@ -145,7 +194,7 @@ async function externalManifest(): Promise<WebDataManifest | null> {
 export const loadWebCollections = async (): Promise<string[]> => [...(await web.loadManifest()).rows, ...((await externalManifest())?.rows ?? [])].map(r => r.collection)
 
 /** What the manifest says of a published competition: what the list of competitions and its selector read. */
-export type PublishedInfo = Pick<WebDataManifest['rows'][number], 'collection' | 'league' | 'games' | 'gender' | 'category' | 'age_group' | 'competition_label' | 'group_label'>
+export type PublishedInfo = Pick<CompetitionInfo, 'collection' | 'league' | 'games' | 'gender' | 'category' | 'age_group' | 'competition_label' | 'group_label'>
 
 const KEPT = ['gender', 'category', 'age_group', 'competition_label', 'group_label'] as const
 
@@ -208,10 +257,10 @@ export const loadWebAssistConnections = (collection: string) => loadWebSection<P
 export async function publishedSectionsOf(collection: string): Promise<Set<string>> {
   const sections = new Set<string>()
   try {
-    const manifest = await publication(collection).loadManifest()
-    for (const [key, entries] of Object.entries(manifest)) {
-      if (Array.isArray(entries) && entries.some(e => (e as { collection?: string })?.collection === collection)) sections.add(key)
-    }
+    const { rows, reports, sections: own } = await competitionOf(collection)
+    if (rows) sections.add('rows')
+    if (reports) sections.add('reports')
+    for (const key of Object.keys(own)) sections.add(key)
   } catch {
     sections.clear()
   }

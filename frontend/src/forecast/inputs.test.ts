@@ -3,7 +3,7 @@ import { resetLocalData } from '@/localdata/source'
 import { resetWebData, setDataBase, setExtDataBase } from '@/webdata/client'
 import { getForecastInputs } from '@/api/forecast'
 import { localForecastInputs } from './inputs'
-import { EXT_BASE, FBCYL, FEB, NCAA, readPublished, serveBoth, serveWebData, WEB_BASE, type WebDataHost } from '@/test/webDataHost'
+import { EXT_BASE, FBCYL, FEB, NCAA, readPublished, serveBoth, serveWebData, WEB_BASE, wholeManifest, type WebDataHost } from '@/test/webDataHost'
 
 // What the preview and the simulation read of a competition: its rows, its calendar (the competition may have none published) and its gender, from the REAL publication of the exporter
 // (tests/local_vectors/web_data). Without the published files there is nothing to read and the pages say so: the API has no predictive any more.
@@ -34,7 +34,7 @@ describe('the inputs of a competition', () => {
   })
 
   it('have no seeds when the publication has none for the competition', async () => {
-    const manifest = JSON.parse(readPublished('index.json'))
+    const manifest = wholeManifest()                       // the whole manifest of schema 1: the one a test changes
     manifest.seeds = []
     host.override['index.json'] = JSON.stringify(manifest)
     expect((await localForecastInputs(FEB))!.seeds).toBeNull()
@@ -48,7 +48,7 @@ describe('the inputs of a competition', () => {
   })
 
   it('have no calendar when the publication has none for the competition (the preview still has the games of the rows)', async () => {
-    const manifest = JSON.parse(readPublished('index.json'))
+    const manifest = wholeManifest()
     manifest.calendar = []
     host.override['index.json'] = JSON.stringify(manifest)
     const inputs = (await localForecastInputs(FEB))!

@@ -71,7 +71,9 @@ def test_the_whole_chain_publishes_the_reliable_games_of_a_source_under_its_own_
     validate_manifest(manifest)
     [entry] = manifest["rows"]
     assert (entry["collection"], entry["league"], entry["gender"], entry["category"]) == (NAME, "fiba", "F", "senior")
-    assert json.loads((tmp_path / "web-ext" / "index.json").read_text(encoding="utf-8")) == manifest and manifest["open_key"]
+    from src.local_data.publication import read_logical
+
+    assert read_logical(tmp_path / "web-ext") == manifest and manifest["open_key"]
     rows = _open(tmp_path, entry)
     assert rows["league"] == "fiba" and {r["team_id"] for r in rows["team_rows"]} == {"fiba:982047", "fiba:981204"}
 

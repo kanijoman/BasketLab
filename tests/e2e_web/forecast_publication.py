@@ -17,6 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from src.live_prep.package_sealing import ScopedSealer  # noqa: E402
 from src.local_data.contract import SCHEMA, validate_manifest  # noqa: E402
 from src.local_data.team_reports import seal_file  # noqa: E402
+from src.local_data.publication import split_manifest  # noqa: E402
 from src.local_data.web_data import INDEX, ROWS, SECTIONS  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures" / "forecast"
@@ -44,7 +45,11 @@ def publish(out_dir: Path) -> dict:
     manifest = {"schema": SCHEMA, "v": sealer.index_version, **sealer.index_extra(), "rows": [entry], **{s: [] for s in SECTIONS}, "reports": []}
     manifest["calendar"] = [cal]
     validate_manifest(manifest)                      # raises when the index breaks the contract
-    (out_dir / INDEX).write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    root, competitions = split_manifest(manifest)    # as the publication writes it (#1140): a root and the manifest of each competition
+    for file, data in competitions.items():
+        (out_dir / file).parent.mkdir(parents=True, exist_ok=True)
+        (out_dir / file).write_bytes(data)
+    (out_dir / INDEX).write_text(json.dumps(root, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     return manifest
 
 
