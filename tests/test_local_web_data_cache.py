@@ -166,8 +166,9 @@ def test_the_memory_is_not_a_readable_copy_of_anything_it_only_has_hashes(handle
     _publish(handler, tmp_path)
     memory = json.loads((tmp_path / "build-cache.json").read_text(encoding="utf-8"))
     assert set(memory) == {"epoch", "competitions"} and set(memory["competitions"]) == {FEB, FBCYL}
-    assert all(set(v) == {"fingerprint", "sections", "versions"} for v in memory["competitions"].values())
+    assert all(set(v) == {"fingerprint", "sections", "versions", "reports"} for v in memory["competitions"].values())
     assert all(set(v["versions"]) == set(HEAVY) for v in memory["competitions"].values()), "one version per section, hashes only"
+    assert all(set(v["reports"]) == {"key", "files"} and len(v["reports"]["key"]) == 64 for v in memory["competitions"].values()), "#1134: a hash and how many files"
 
 
 def test_a_partial_refresh_keeps_the_memory_of_the_competitions_it_did_not_touch(handler, tmp_path, calls):
@@ -179,7 +180,7 @@ def test_a_partial_refresh_keeps_the_memory_of_the_competitions_it_did_not_touch
 
 
 def test_the_log_also_says_what_the_rows_and_the_reports_of_each_competition_cost_issue_783(handler, tmp_path):
-    """Not everything is a section: the rows and the reports (scouting, images) are computed on every publication; the next saving needs to know what they cost."""
+    """Not everything is a section: the rows are computed on every publication and the reports have a cache of their own (#1134, ``test_local_web_data_reports_cache``); the log says what each cost."""
     seen = []
     publish_web_data(handler, tmp_path, ScopedSealer(MASTER), [FEB, FBCYL], on_section=lambda name, section, seconds, reused: seen.append((name, section)))
     for name in (FEB, FBCYL):

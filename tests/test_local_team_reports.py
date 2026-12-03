@@ -60,6 +60,20 @@ def test_every_team_gets_its_own_and_its_rival_report_and_the_season_is_read_onc
     assert len(loads) == 1                                                 # 8 reports, one pass over the season
 
 
+@pytest.mark.parametrize("name", [FEB, FBCYL])
+def test_the_reads_of_the_season_are_shared_without_a_copy_and_every_report_is_the_one_of_a_service_of_its_own_1134(handler, name):
+    """The memo deep-copied the whole season for every report (#1134); nothing a report does to what it reads may reach the next one, so sharing is the same as a service per report."""
+    from src.local_data.team_reports import _Memo
+    from src.services.team_report_service import TeamReportService
+    from src.services.team_stats_service import TeamStatsService
+
+    memo = _Memo(TeamStatsService(handler))
+    assert memo.load_season_data(name) is memo.load_season_data(name)
+    shared = {(tid, mode): _dump(r) for tid, _n, mode, r in build_reports(handler, name)}
+    alone = {(tid, mode): _dump(TeamReportService(handler).build(name, tid, mode)) for tid, mode in shared}
+    assert shared == alone
+
+
 def test_who_may_read_what():
     ids = ["101", "102", "103"]
     assert report_scopes("own", "101", ids, FEB) == ["club:101", f"competicion:{FEB}"]

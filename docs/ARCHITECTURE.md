@@ -86,6 +86,12 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - `team_reports` (**clase B, #638**): el informe de equipo propio y el scouting del rival de cada equipo (FEB y, desde #635, los grupos de FBCYL donde juega un equipo de interés), calculados con `TeamReportService` (la temporada se lee una vez por competición), sellados una vez con clave aleatoria y envueltos por alcance (`package_scopes`: el análisis propio para `club:<equipo>`, el scouting para los clubes de la competición, todo para `competicion:<col>` y `abierto` mientras dure la beta
   - la política vive en `report_scopes`), un fichero por equipo y modo más `index.json`, y un informe que no cambió no se reescribe
 - `python run_local_reports.py [--out DIR] [--collection N] [--closed]` con `PACKAGE_MASTER_KEY`
+- `report_index` (#1134): el índice de informes de cada competición en `web-data` (informes de equipo, imágenes y scouting). Se publica **después** de las filas y secciones de todas las competiciones, y los informes y el scouting reutilizan sus ficheros cuando nada de lo que leen cambió:
+  - los **informes** usan la huella de las secciones y su propia versión del código (`REPORT_MODULES`);
+  - el **scouting** usa además las huellas de las demás colecciones FEB de su temporada (copas: partidos de copa; ligas: categoría de cada rival), el hash del catálogo (`catalogue_digest`) y su versión.
+
+  Una colección de la temporada que no esté en la publicación (ni en la memoria de una publicación parcial) obliga a rehacer ese scouting. Las imágenes se miran siempre. La memoria (`build-cache.json`) guarda de cada uno la clave (un hash) y cuántos ficheros tenía.
+- La temporada que comparten los informes de una competición (`team_reports._Memo`) se entrega **sin copiar**: los informes la leen y construyen la suya. `TeamReportService` lee las zonas de la competición una vez para todos sus equipos y las de cada equipo una vez para sus dos modos.
 
 #### Filas de jugador de FBCYL (`fbcyl_player_rows`, #644)
 - filas de jugador de FBCYL (**#644**, `fbcyl_player_rows` sobre `build_fbcyl_season_player_rows_pipeline`): el *pipeline* de temporada resuelve la identidad en Mongo (nombre normalizado, UUID completado con `$max`, fantasmas, `$reduce` del +/-), aquí lo hace el exportador en Python sobre **toda la temporada** —un jugador con el UUID ausente en algunos partidos es una sola persona sea cual sea el filtro

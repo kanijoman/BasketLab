@@ -7,7 +7,6 @@ A file is only rewritten when its report changed (sealing is random: rewriting a
 """
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 from pathlib import Path
@@ -30,7 +29,8 @@ def report_scopes(mode: str, team_id: str, team_ids: Sequence[str], collection: 
 
 
 class _Memo:
-    """Reads of the season shared by every report of a competition (each would otherwise load the whole season again); callers get copies."""
+    """Reads of the season shared by every report of a competition (each would otherwise load the whole season again). Callers get the SAME object, never a copy (#1134: the deep copy of the
+    season for every report cost more than the report): they read it and build their own (``test_local_team_reports`` checks every report is the one of a service of its own)."""
 
     def __init__(self, target: Any) -> None:
         self._target, self._cache = target, {}
@@ -44,7 +44,7 @@ class _Memo:
             key = (name, args, tuple(sorted(kwargs.items())))
             if key not in self._cache:
                 self._cache[key] = attr(*args, **kwargs)
-            return copy.deepcopy(self._cache[key])
+            return self._cache[key]
 
         return call
 

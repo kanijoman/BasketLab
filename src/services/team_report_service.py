@@ -1,4 +1,5 @@
 """Gathers season data for the rule-based team report."""
+import copy
 from typing import Any, Dict, List, Optional
 
 from src.report_engine import build_team_report
@@ -33,6 +34,8 @@ class TeamNotFoundError(LookupError):
 class TeamReportService:
     def __init__(self, db, stats=None, zones=None, pbp=None):
         self._db = db
+        self._rated_zones: Dict[Any, List[Dict[str, Any]]] = {}             # (collection, team): both modes of a team read the same zones (#1134)
+        self._zone_reference: Dict[str, List[Any]] = {}                     # collection: the zones of all its teams, read once for every team (#1134)
         self._zones = zones or self._load_zones
         self._pbp = pbp or self._load_pbp
         if stats is None:
@@ -96,8 +99,12 @@ class TeamReportService:
         from src.shotcharts.zone_rating import rate_zones
         from utils.collection_utils import is_fbcyl
 
-        stream = stream_zone_counts_fbcyl if is_fbcyl(collection) else stream_zone_counts_feb
-        coll = self._db.connection.get_collection(collection)
-        team = aggregate_zones(stream(coll, team_id=team_id, player_filter=None))
-        teams = zone_counts_by_owner(coll, collection, "team")                  # the reference is how the competition's teams shoot in each zone (#760)
-        return rate_zones(team, list(teams.values()))
+        key = (collection, str(team_id))
+        if key not in self._rated_zones:
+            stream = stream_zone_counts_fbcyl if is_fbcyl(collection) else stream_zone_counts_feb
+            coll = self._db.connection.get_collection(collection)
+            team = aggregate_zones(stream(coll, team_id=team_id, player_filter=None))
+            if collection not in self._zone_reference:                          # the reference is how the competition's teams shoot in each zone (#760)
+                self._zone_reference[collection] = list(zone_counts_by_owner(coll, collection, "team").values())
+            self._rated_zones[key] = rate_zones(team, self._zone_reference[collection])
+        return copy.deepcopy(self._rated_zones[key])                            # a copy: what a caller does to it never reaches the next report

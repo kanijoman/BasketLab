@@ -8,7 +8,6 @@ keeps its bytes (sealing is random), what is no longer referenced is removed.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import time
@@ -22,15 +21,16 @@ from src.local_data.calendar_export import CalendarSource, calendar_collections,
 from src.local_data.build_cache import section_versions
 from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.contract import SCHEMA
-from src.local_data.export import export_collection, file_name
-from src.local_data.images_export import Source, current_season_collections, seal_images
+from src.local_data.export import export_collection
+from src.local_data.images_export import Source, current_season_collections
 from src.local_data.publication import read_manifest, remove_unreferenced, write_if_changed
+from src.local_data.report_index import IMAGES, REPORT_MODULES, REPORTS, SCOUTING, ReportIndex, previous_reports
 from src.local_data.sections import section_payload
-from src.local_data.team_reports import seal_file, seal_reports
+from src.local_data.team_reports import seal_file
 
 log = logging.getLogger(__name__)
 INDEX = "index.json"
-ROWS, REPORTS, SCOUTING, DERIVED, IMAGES = "rows/", "reports/", "scouting/", "derived/", "images/"
+ROWS, DERIVED = "rows/", "derived/"
 # The files of a competition besides its rows (#676, #684, #685): the manifest key and the folder of each (sealed for the competition, named after their hash)
 SECTIONS = {"derived": DERIVED, "shots": "shots/", "rotations": "rotations/", "matches": "matches/",
             "possessions": "possessions/", "possession_csv": "possession_csv/", "lineups": "lineups/", "inout": "inout/", "consistency": "consistency/", "rival_adjusted": "rival_adjusted/",
@@ -57,19 +57,6 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
-def _previous_reports(out_dir: Path, manifest: Optional[Dict[str, Any]]) -> Dict[Any, Dict[str, Any]]:
-    """The entries of the reports already published, by ``(collection, team_id, mode)``."""
-    old: Dict[Any, Dict[str, Any]] = {}
-    for entry in (manifest or {}).get("reports", []):
-        try:
-            index = json.loads((out_dir / entry["file"]).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for report in index.get("reports", []):
-            old[(entry["collection"], report["team_id"], report["mode"], report.get("scope"))] = {**report, "collection": entry["collection"]}
-    return old
-
-
 def _category_fields(category: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """``category``, ``age_group``, ``competition_label`` and ``group_label`` of a competition (#914, #920), when the catalogue says them: the selector of the browser groups and names the competitions with them."""
     said = category or {}
@@ -92,24 +79,6 @@ def _seal_section(section: str, payload: Optional[Dict[str, Any]], collection: s
         return None
     fields = seal_file(out_dir, f"{collection}", _json(payload), [f"competicion:{collection}"], sealer, kept, SECTIONS[section])
     return {"collection": collection, "league": payload["league"], "games": payload.get("games", len(payload.get("teams", payload.get("players", [])))), **fields}       # rotations: ``games`` counts the teams
-
-
-def _publish_report_index(handler: Any, collection: str, out_dir: Path, sealer: Sealer, old: Dict[Any, Dict[str, Any]], scout: bool = False,
-                          scouting_service: Optional[Callable[[Any], Any]] = None, images: Optional[Source] = None) -> Dict[str, Any]:
-    """Seal the reports of a competition (and its scouting and the crest and photos of its teams, when asked) and write their index (plain: the wraps are not secret), named after its hash."""
-    entries = seal_reports(handler, collection, out_dir, sealer, old, REPORTS)
-    if images is not None:
-        entries += seal_images(handler.connection.client["BASKETBALL"][collection], collection, out_dir, sealer, old, IMAGES, images)
-    if scout:
-        from src.local_data.scouting_export import seal_scouting
-
-        entries += seal_scouting(handler, collection, out_dir, sealer, old, SCOUTING, scouting_service)
-    reports = [{k: v for k, v in e.items() if k != "collection"} for e in entries]
-    data = (_json({"collection": collection, "reports": reports}) + "\n").encode("utf-8")
-    sha = hashlib.sha256(data).hexdigest()
-    file = REPORTS + file_name(f"{collection}|index|{sha[:12]}")
-    write_if_changed(out_dir / file, data)
-    return {"collection": collection, "teams": len({r["team_id"] for r in reports}), "file": file, "bytes": len(data), "sha256": sha}
 
 
 def _can_reuse(section: str, same_data: bool, versions: Dict[str, str], old_versions: Dict[str, str], had: List[str],
@@ -220,7 +189,8 @@ def _carried_over(previous: Optional[Dict[str, Any]], names: List[str], keep_oth
 
 
 def _publish_competition(ctx: _Context, name: str):
-    """One competition: its rows, its sections and its report index, in that order (what each cost goes to ``on_section``). Returns the entry of the rows, those of the sections (with ``_memory``) and the report index."""
+    """One competition: its rows and its sections, in that order (what each cost goes to ``on_section``). Returns the entry of the rows and those of the sections (with ``_memory``); its report
+    index comes after every competition (``_publish_reports``): the scouting reads the fingerprints of the other collections of its season."""
     started = time.time()
     rows_entry = _publish_rows(ctx.db, name, ctx.out_dir, ctx.sealer, ctx.kept_rows.get(name), ctx.genders.get(name), ctx.categories.get(name), ctx.members.get(name))
     if ctx.on_section:
@@ -234,12 +204,16 @@ def _publish_competition(ctx: _Context, name: str):
         entry = _seal_section(section, payloads.get(name), name, ctx.out_dir, ctx.sealer, ctx.kept_sections[section].get(name))
         if entry:
             entries[section] = entry
-    started = time.time()
-    report_index = _publish_report_index(ctx.handler, name, ctx.out_dir, ctx.sealer, ctx.old_reports, name in ctx.scouted, ctx.scouting_service,
-                                         ctx.image_source if name in ctx.imaged else None)
-    if ctx.on_section:
-        ctx.on_section(name, "reports", time.time() - started, False)
-    return rows_entry, entries, report_index
+    return rows_entry, entries
+
+
+def _publish_reports(ctx: _Context, names: List[str], remembered: Dict[str, Dict[str, Any]], reports: Dict[str, Dict[str, Any]]) -> None:
+    """The report index of every competition (#1134: the team reports and the scouting reuse their files when nothing they read changed), and what to remember of each."""
+    index = ReportIndex(ctx.out_dir, ctx.sealer, ctx.old_reports, ctx.memory["competitions"] if ctx.trusted else {}, ctx.versions,
+                        {n: m["fingerprint"] for n, m in remembered.items() if m.get("fingerprint")}, ctx.on_section)
+    for name in names:
+        reports[name], memory = index.publish(ctx.handler, name, name in ctx.scouted, ctx.scouting_service, ctx.image_source if name in ctx.imaged else None)
+        remembered[name] = {**remembered[name], **memory}
 
 
 def _sweep_stale(out_dir: Path, manifest: Dict[str, Any]) -> None:
@@ -270,7 +244,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
     ctx = _Context(handler=handler, db=handler.connection.client["BASKETBALL"], out_dir=out_dir, sealer=sealer,
                    kept_rows={e["collection"]: e for e in (previous or {}).get("rows", [])},
                    kept_sections={s: {e["collection"]: e for e in (previous or {}).get(s, [])} for s in SECTIONS},
-                   old_reports=_previous_reports(out_dir, previous), memory=memory, trusted=trusted, versions=section_versions(SECTION_MODULES),
+                   old_reports=previous_reports(out_dir, previous), memory=memory, trusted=trusted, versions=section_versions({**SECTION_MODULES, **REPORT_MODULES}),
                    on_section=on_section, scouted=set(scouting or []), scouting_service=scouting_service, image_source=image_source,
                    imaged=(set(images_for) if images_for is not None else current_season_collections(names)) if image_source is not None else set(),
                    calendar_source=calendar_source, calendar_names=calendar_collections(names, fbcyl_groups or {}) if calendar_source is not None else set(), groups=fbcyl_groups or {}, genders=genders or {}, categories=categories or {}, members=members or {},
@@ -280,12 +254,13 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
         ctx.precomputed = parallel_sections.precompute(tasks, sections_runner, lambda task, payload: _seal_section(task[1], payload, task[0], out_dir, sealer, ctx.kept_sections[task[1]].get(task[0])), on_section)
     remembered = {k: v for k, v in memory["competitions"].items() if trusted and keep_others and k not in names}
     for name in names:
-        rows[name], entries, reports[name] = _publish_competition(ctx, name)
+        rows[name], entries = _publish_competition(ctx, name)
         remembered[name] = entries.pop("_memory")
         for section, entry in entries.items():
             sections[section][name] = entry
         if on_collection:
             on_collection(name)
+    _publish_reports(ctx, names, remembered, reports)
     manifest = {"schema": SCHEMA, "v": sealer.index_version, **sealer.index_extra(), **({"sources": sources} if sources is not None else {}),
                 "rows": [rows[n] for n in sorted(rows)], **{s: [sections[s][n] for n in sorted(sections[s])] for s in SECTIONS},
                 "reports": [reports[n] for n in sorted(reports)]}
