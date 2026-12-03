@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DataUnavailable } from '@/datasource/resolve'
-import { loadCompetitionRows, loadTalentCompetitions, resetTalentData, setTalentBase, TALENT_DEFAULT_BASE, TalentDataUnavailable } from './data'
-import { FBCYL_KEY, LF2_KEY, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import { crc32, loadCompetitionRows, loadPersonCompetitions, loadTalentCompetitions, resetTalentData, setTalentBase, shardOf, TALENT_DEFAULT_BASE, TalentDataUnavailable } from './data'
+import { FBCYL_KEY, LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
 
 /** BasketLab Talent reads `talent-data` (#878) as the browser would: against the REAL publication of the exporter (`tests/local_vectors/talent_data`), sealed with the open key of the beta. */
@@ -56,5 +56,49 @@ describe('the rows of a competition', () => {
     const lf2 = (await loadTalentCompetitions()).find(c => c.key === LF2_KEY)!
     host.override[lf2.file] = null
     await expect(loadCompetitionRows(LF2_KEY)).rejects.toThrow(/han cambiado/)
+  })
+})
+
+// #1141: the index person -> competitions. A profile used to open EVERY competition of the league of the player (129 files, 15.7 MB); the publication says where each person has rows, in sealed shards by the
+// CRC-32 of his id (`persons_publish.shard_of`), and the browser opens only those.
+describe('the index of the competitions of a person (#1141)', () => {
+  it('computes the shard as the exporter does: the CRC-32 of the id in UTF-8 modulo the shards (the same numbers are pinned in Python)', () => {
+    expect(['feb:10101', 'fbcyl:abc', 'feb:1', 'x'].map(p => shardOf(p, 32))).toEqual([1, 14, 12, 3])
+    expect(crc32('feb:10101')).toBe(803793825)
+    expect(crc32('é')).toBe(235179326)                                                       // the id is UTF-8 (two bytes), not UTF-16
+    expect(crc32('ñandú|2')).toBe(3925760184)
+  })
+
+  it('says where each person of the publication has rows: the competitions that hold rows of him and no others', async () => {
+    for (const competition of await loadTalentCompetitions()) {
+      for (const row of (await loadCompetitionRows(competition.key)).rows) expect(await loadPersonCompetitions(row.person_id)).toContain(competition.key)
+    }
+    expect(await loadPersonCompetitions('feb:10100')).toEqual([LF2_KEY])
+    expect(await loadPersonCompetitions('fbcyl:34001-00')).toEqual([FBCYL_KEY])
+  })
+
+  it('says none for a person nobody has rows of', async () => {
+    expect(await loadPersonCompetitions('feb:999999')).toEqual([])
+  })
+
+  it('reads the shard of a person once however many people of it are asked', async () => {
+    const asked = () => host.requested.filter(f => f.startsWith('players/persons'))
+    await loadPersonCompetitions('feb:10100')
+    await loadPersonCompetitions('feb:10100')
+    expect(asked()).toHaveLength(1)
+  })
+
+  it('is null when the publication has no index (one from before it): the callers open what they opened before', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    delete manifest.persons
+    host.override['index.json'] = JSON.stringify(manifest)
+    expect(await loadPersonCompetitions('feb:10100')).toBeNull()
+  })
+
+  it('a shard that has gone makes it read the manifest again, once', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    host.override[manifest.persons.files[shardOf('feb:10100', manifest.persons.shards)].file] = null
+    await expect(loadPersonCompetitions('feb:10100')).rejects.toThrow(/han cambiado/)
+    expect(host.requested.filter(f => f === 'index.json')).toHaveLength(2)
   })
 })

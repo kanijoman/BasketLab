@@ -137,7 +137,7 @@ def test_a_second_run_keeps_every_byte_and_a_corrected_game_changes_only_its_com
     after = _tree(tmp_path)
     changed = {k for k in set(before) | set(after) if before.get(k) != after.get(k)}
     assert {k for k in changed if k.startswith("players/")} and all("lfchallenge" in k for k in changed if k.startswith("players/")) and "index.json" in changed
-    assert sum(1 for k in after if k.startswith("players/") and "zones" not in k) == 2          # the old file of the corrected competition is gone
+    assert sum(1 for k in after if k.startswith("players/") and "zones" not in k and "persons" not in k) == 2          # the old file of the corrected competition is gone (the shards of the index of persons, #1141, are their own)
     assert sum(1 for k in after if "zones" in k) == 2 and not [k for k in changed if "zones" in k]          # a corrected box score does not touch the shots: the zones keep their bytes (#994)
 
 
@@ -147,7 +147,7 @@ def test_it_says_what_the_rows_and_zones_of_each_competition_and_the_models_cost
     manifest = _publish(connection, tmp_path, on_section=lambda *call: told.append(call))
     keys = {e["key"] for e in manifest["competitions"]}
     assert {(c, s) for c, s, _, _ in told if s in ("rows", "zones")} == {(k, s) for k in keys for s in ("rows", "zones")}
-    assert {s for c, s, _, _ in told if c not in keys} == {"identities", "equivalences", "formation"}
+    assert {s for c, s, _, _ in told if c not in keys} == {"identities", "equivalences", "formation", "persons"}
     assert all(seconds >= 0 and reused is False for _, _, seconds, reused in told)
 
 

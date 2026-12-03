@@ -55,6 +55,35 @@ describe('the profile page', () => {
     expect(host.requested).not.toContain(lf2.file)
   })
 
+  it('opens only the competitions where the person has rows, not every one of his league (#1141: 129 files, 15.7 MB, for one profile)', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    const lf2 = manifest.competitions.find((c: { key: string }) => c.key === LF2_KEY)
+    const others = ['a', 'b', 'c'].map(n => ({ ...lf2, key: `feb|other-${n}|2025`, competition: `OTRA ${n}`, file: `players/other-${n}.json` }))     // competitions of his league with no row of him: their files do not exist
+    host.override['index.json'] = JSON.stringify({ ...manifest, competitions: [...manifest.competitions, ...others] })
+    host.requested.length = 0
+    open('feb:10100')
+    expect(await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })).toBeInTheDocument()
+    expect(host.requested.filter(f => f.includes('other-'))).toEqual([])
+    expect(screen.queryByText(/No se ha podido abrir/)).not.toBeInTheDocument()
+    expect(host.requested.filter(f => f.startsWith('players/persons'))).toHaveLength(1)                 // one shard of the index
+  })
+
+  it('opens what it opened before when the publication has no index of persons (one from before #1141)', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    delete manifest.persons
+    host.override['index.json'] = JSON.stringify(manifest)
+    open('feb:10100')
+    expect(await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })).toBeInTheDocument()
+    expect(host.requested.filter(f => f.startsWith('players/persons'))).toEqual([])
+  })
+
+  it('a player linked to FBCYL still opens those competitions: the identities say them', async () => {
+    open('feb:10100')
+    await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })
+    const fbcyl = JSON.parse(readTalent('index.json')).competitions.find((c: { key: string }) => c.key === FBCYL_KEY)
+    await waitFor(() => expect(host.requested).toContain(fbcyl.file))
+  })
+
   it('does not guess the league of an id with an unknown prefix: no competition is opened for it (#1162)', async () => {
     host.requested.length = 0
     open('nba:1')

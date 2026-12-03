@@ -14,7 +14,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import { Field, Select } from '@/components/ui/Field'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
-import { loadCompetitionRows, loadIdentities, loadTalentCompetitions } from './data'
+import { loadCompetitionRows, loadIdentities, loadPersonCompetitions, loadTalentCompetitions } from './data'
 import { bioOf, personRows, radarAxes, trajectory, type BioField } from './player'
 import PlayerPhoto from '@/components/ui/PlayerPhoto'
 import { playerPhotoUrl } from '@/lib/playerPhoto'
@@ -76,8 +76,15 @@ export default function PlayerPage() {
   const league = sourceOfPerson(personId)          // an id of an unknown source opens no competition (#1162)
   const manifest = useQuery({ queryKey: ['talent-competitions'], queryFn: loadTalentCompetitions })
   const identities = useQuery({ queryKey: ['talent-identities'], queryFn: loadIdentities })
-  // a FEB person has his FEB rows and the FBCYL competitions that hold rows linked to him (`identities`); a FBCYL one, only FBCYL (unless she is linked: she is redirected below)
-  const entries = useMemo(() => (manifest.data ?? []).filter(e => e.league === league || (identities.data?.by_feb[personId] ?? []).includes(e.key)), [manifest.data, league, identities.data, personId])
+  const where = useQuery({ queryKey: ['talent-person-competitions', personId], queryFn: () => loadPersonCompetitions(personId), enabled: league !== null })        // #1141: where he has rows
+  // the competitions where he has rows (the index of persons) and the FBCYL ones that hold rows linked to him (`identities`); a publication without the index opens every competition of his league, as before it
+  // (a FBCYL person who is linked is redirected below)
+  const entries = useMemo(() => {
+    if (where.isPending && league !== null) return []                                  // nothing is opened until the index says where he plays (not every competition of his league meanwhile)
+    const linked = identities.data?.by_feb[personId] ?? []
+    const keys = where.data ? new Set([...where.data, ...linked]) : null
+    return (manifest.data ?? []).filter(e => (keys ? keys.has(e.key) : e.league === league || linked.includes(e.key)))
+  }, [manifest.data, league, identities.data, personId, where.data, where.isPending])
   const loaded = useQueries({ queries: entries.map(e => ({ queryKey: ['talent-rows', e.key], queryFn: () => loadCompetitionRows(e.key) })) })
   const failed = entries.filter((_, i) => loaded[i]?.isError).map(e => e.competition_label ?? e.competition)
   const mine = useMemo(() => personRows(loaded.flatMap((q, i) => (q.data ? q.data.rows.map(r => toSearchRow(entries[i], r)) : [])), personId),
@@ -90,7 +97,7 @@ export default function PlayerPage() {
 
   const feb = identities.data?.links[personId]
   if (feb) return <Navigate to={`/jugador/${encodeURIComponent(feb)}`} replace />
-  if (manifest.isLoading || identities.isLoading || (manifest.isSuccess && loaded.some(q => q.isLoading))) {
+  if (manifest.isLoading || identities.isLoading || where.isLoading || (manifest.isSuccess && loaded.some(q => q.isLoading))) {
     return <div className="flex flex-col items-center gap-2 p-12"><Spinner size="lg" label="Cargando la ficha" /><p className="text-sm text-ink-muted">Cargando competiciones ({loaded.filter(q => !q.isLoading).length}/{entries.length})</p></div>
   }
   if (manifest.isError || (manifest.data ?? []).length === 0) {

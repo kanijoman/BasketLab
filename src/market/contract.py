@@ -56,6 +56,13 @@ class TalentFormationEntry(FileEntry):
     sexes: List[Literal["F", "M"]]
 
 
+class TalentPersonsEntry(TypedDict):
+    """The index person -> competitions (#1141): ``files`` are the ``shards`` sealed files (``players/``), in the order of their number; a person is in the one of the CRC-32 of his id modulo ``shards`` (``persons_publish.shard_of``) and
+    each says ``{format, shard, persons: {person_id: [competition keys]}}``: the competitions where he has rows, so a profile opens only those."""
+    shards: int
+    files: List[TalentZonesEntry]
+
+
 class TalentManifest(TypedDict):
     """``index.json`` of the ``talent-data`` branch: the only file that keeps its name. ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope)."""
     schema: int
@@ -66,9 +73,10 @@ class TalentManifest(TypedDict):
     identities: NotRequired[TalentIdentitiesEntry]
     equivalences: NotRequired[TalentEquivalencesEntry]
     formation: NotRequired[TalentFormationEntry]
+    persons: NotRequired[TalentPersonsEntry]
 
 
-MODELS = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentManifest)
+MODELS = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentPersonsEntry, TalentManifest)
 FILE_ENTRIES = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry)
 
 

@@ -5,10 +5,12 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetTalentData, setTalentBase } from './data'
 import ComparePage from './ComparePage'
-import { serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import type { WebDataHost } from '@/test/webDataHost'
+import { LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 
 /** The comparator (B5, #881) as the staff uses it, over the REAL publication of the exporter. */
-beforeEach(() => { localStorage.clear(); resetTalentData(); setTalentBase(TALENT_BASE); serveTalentData() })
+let host: WebDataHost
+beforeEach(() => { localStorage.clear(); resetTalentData(); setTalentBase(TALENT_BASE); host = serveTalentData() })
 
 const Where = () => <p data-testid="where">{useLocation().search}</p>
 
@@ -30,6 +32,27 @@ describe('the comparison page', () => {
     expect(within(table).getByRole('rowheader', { name: /Cuidar el balón/ })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Comparación de ANA PRUEBA UNO, BEA PRUEBA DOS/ })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: /Tabla de comparación/ })).toHaveAttribute('tabindex', '0')          // a scrollable table is reachable with the keyboard on a phone (axe: scrollable-region-focusable)
+  })
+
+  it('opens only the competitions of the players of the address, not every one of their leagues (#1141)', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    const lf2 = manifest.competitions.find((c: { key: string }) => c.key === LF2_KEY)
+    host.override['index.json'] = JSON.stringify({ ...manifest, competitions: [...manifest.competitions, { ...lf2, key: 'feb|other|2025', competition: 'OTRA', file: 'players/other.json' }] })
+    host.requested.length = 0
+    open('?j=feb:10100,feb:10200')
+    await screen.findByRole('table', { name: /Comparación de jugadores/ })
+    expect(host.requested.filter(f => f.includes('other'))).toEqual([])
+  })
+
+  it('looks in every competition of the league only while a player is being searched by name (#1141)', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    const lf2 = manifest.competitions.find((c: { key: string }) => c.key === LF2_KEY)
+    host.override['index.json'] = JSON.stringify({ ...manifest, competitions: [...manifest.competitions, { ...lf2, key: 'feb|other|2025', competition: 'OTRA', file: 'players/other.json' }] })
+    open('?j=feb:10100')
+    await screen.findByRole('table', { name: /Comparación de jugadores/ }).catch(() => undefined)
+    host.requested.length = 0
+    await userEvent.type(await screen.findByRole('searchbox'), 'bea')
+    await waitFor(() => expect(host.requested.filter(f => f.includes('other')).length).toBeGreaterThan(0))
   })
 
   it('has a column with the difference (the second minus the first) only when there are two players (#1009)', async () => {

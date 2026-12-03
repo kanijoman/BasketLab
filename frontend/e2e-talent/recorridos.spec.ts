@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test'
-import { ANA, enc, FBCYL_ALONE, FBCYL_LINKED, LF2_COMP, MY_TEAM, NO_SHOTS, open, serveTalent, WITH_SHOTS } from './support'
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { ANA, BASE, enc, FBCYL_ALONE, FBCYL_LINKED, LF2_COMP, MY_TEAM, NO_SHOTS, open, serveTalent, WITH_SHOTS } from './support'
 
 // The ways through Talent the staff takes, over the real publication of the exporter: search, profile and comparator, and the FBCYL player that IS a FEB person.
 test.beforeEach(async ({ page }) => { await serveTalent(page) })
@@ -103,6 +106,49 @@ test.describe('filters (#1008)', () => {
     for (const i of [0, 1, 2]) await boxes.nth(i).check()
     await expect(boxes.nth(3)).toBeDisabled()
     await expect(page.getByText(/Máximo 3 jugadores/)).toBeVisible()
+  })
+})
+
+// #1141: a profile and a comparison open where the person plays, not every competition of his league (129 files, 15.7 MB for one profile). The publication of the fixtures has two competitions: five more of the league of
+// the player are added to its manifest here, with files that do not exist, and nothing must ask for them.
+test.describe('the profile and the comparison ask only where the person plays (#1141)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route(`${BASE}index.json`, async route => {
+      const manifest = JSON.parse(readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), '../../tests/local_vectors/talent_data/index.json'), 'utf-8'))
+      const lf2 = manifest.competitions.find((c: { key: string }) => c.key === LF2_COMP)
+      manifest.competitions.push(...[1, 2, 3, 4, 5].map(n => ({ ...lf2, key: `feb|otra-${n}|2025`, competition: `OTRA ${n}`, file: `players/otra-${n}.json`, zones: undefined })))
+      await route.fulfill({ json: manifest })
+    })
+  })
+
+  const asked = (page: Page) => {
+    const files: string[] = []
+    page.on('request', r => { if (r.url().startsWith(BASE)) files.push(r.url().slice(BASE.length)) })
+    return files
+  }
+
+  test('the profile of a FEB player opens one shard of the index and the competitions where he has rows', async ({ page }) => {
+    const files = asked(page)
+    await open(page, `/jugador/${enc(WITH_SHOTS)}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(files.filter(f => f.includes('otra-'))).toEqual([])
+    expect(files.filter(f => f.startsWith('players/persons'))).toHaveLength(1)
+    await expect(page.getByText(/No se ha podido abrir/)).toHaveCount(0)
+  })
+
+  test('the profile of a FEB player linked to FBCYL still opens those competitions', async ({ page }) => {
+    const files = asked(page)
+    await open(page, `/jugador/${enc(ANA)}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(files.filter(f => f.includes('otra-'))).toEqual([])
+    await expect(page.getByText(/2026/).first()).toBeVisible()
+  })
+
+  test('the comparison opens only the competitions of the players of the address', async ({ page }) => {
+    const files = asked(page)
+    await open(page, `/comparar?j=${enc(WITH_SHOTS)},${enc(NO_SHOTS)}`)
+    await expect(page.getByRole('table', { name: 'Comparación de jugadores' })).toBeVisible()
+    expect(files.filter(f => f.includes('otra-'))).toEqual([])
   })
 })
 
