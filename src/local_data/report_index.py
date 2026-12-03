@@ -18,14 +18,15 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
+from src.local_data.build_cache import DATABASE, REPOSITORY
 from src.local_data.export import file_name
 from src.local_data.images_export import seal_images
 from src.local_data.publication import write_if_changed
 from src.local_data.team_reports import MODES, seal_reports
 
 REPORTS, SCOUTING, IMAGES = "reports/", "scouting/", "images/"
-# The code of each kind of report (#1134), hashed like the sections (``build_cache.section_versions``); ``src.database`` is the handler they are given and call without importing it.
-REPORT_MODULES = {"reports": ["src.local_data.team_reports", "src.database"], "scouting": ["src.local_data.scouting_export", "src.database"]}
+# The code of each kind of report (#1134), hashed like the sections (``build_cache.section_versions``), with the parts of the database they run (#1138, ``test_build_cache_trace``).
+REPORT_MODULES = {"reports": ["src.local_data.team_reports", *REPOSITORY], "scouting": ["src.local_data.scouting_export", *DATABASE]}       # the scouting cannot be traced (mongomock lacks ``$dateFromString``): all of the database
 _CONFIG = Path(__file__).resolve().parents[2] / "config"
 CATALOGUE_FILES = ("competitions.json", "package_publish.json")       # the level and the gender of every competition, and the club of the publisher
 

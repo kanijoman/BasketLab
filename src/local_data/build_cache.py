@@ -21,6 +21,18 @@ CACHE = "build-cache.json"
 EPOCH = 1                            # raise it to make the next publication compute everything again (a change in how sections are sealed, a doubt about the memory)
 _REPO = Path(__file__).resolve().parent.parent.parent
 _OUT_OF_THE_BUILD: Set[str] = set()   # source folders that do not shape a published file (the routers of ``src/api`` were the only one until the API was retired, #1199)
+# The modules that re-export a whole package (#1138): the database handler (``src.database``) imports the repository, the repository every mixin and ``src.database.aggregation`` every
+# pipeline, so following them made every section depend on all of ``src/database`` (touching one pipeline recomputed the 4,290 tasks of a publication). Their text counts, what they import
+# is never followed: a section declares the parts of the database it really runs (``web_data.SECTION_MODULES``) and ``test_build_cache_trace`` checks it on real games.
+FACADES = {"src.database", "src.database.repository", "src.database.aggregation"}
+# The parts of the database a section or a report runs (#1138): the exporters are handed the database handler and call its methods without importing it, so what those methods run is
+# declared with the exporter (``web_data.SECTION_MODULES``, ``report_index.REPORT_MODULES``); ``test_build_cache_trace`` runs each on real games of FEB and FBCYL and fails naming any file it
+# runs that its version does not see.
+HANDLER = ["src.database", "src.database.connection"]                                          # the handler (its connection: ``handler.connection.client``)
+REPOSITORY = HANDLER + ["src.database.repository"]                                              # its repository
+GAMES = REPOSITORY + ["src.database.repository_games", "src.database.indexes"]                  # the games of a team or a competition
+DATABASE = sorted(".".join(p.relative_to(_REPO).with_suffix("").parts).removesuffix(".__init__") for p in (_REPO / "src" / "database").rglob("*.py")
+                  if "__pycache__" not in p.parts)                                              # all of it: for what cannot be traced (the scouting, ``report_index``)
 
 
 # --------------------------------------------------------------------------------------------- the import graph
@@ -42,6 +54,10 @@ def _out_of_the_build(path: Path, root: Path) -> bool:
 
 def _everything(root: Path) -> Set[Path]:
     return {p for p in (root / "src").rglob("*.py") if "__pycache__" not in p.parts and not _out_of_the_build(p, root)}
+
+
+def _facade(name: str) -> bool:
+    return name in FACADES or f"src.{name}" in FACADES                   # the entry points put ``src`` on the path: ``database.repository`` is the same module
 
 
 def _module_of(path: Path, root: Path) -> str:
@@ -82,7 +98,7 @@ def module_files(module: str, root: Optional[Path] = None) -> Set[Path]:
 
     The ``__init__`` of a package that is only on the way to a module (``src/services/__init__.py`` for ``src.services.assist_links``) counts as a file (its text is hashed) but its own
     imports are not followed: those files re-export the whole package, and following them would make every section depend on everything. The ``__init__`` of a package that is
-    imported itself (``from src.database import MongoDBHandler``) is followed: its members really come from there."""
+    imported itself (``from src.services import x``) is followed: its members really come from there; except the ``FACADES`` (#1138), whose text counts and whose imports never do."""
     root = Path(root) if root is not None else _REPO
     if _resolve(module, root) is None:
         return set()                                                          # not found: the caller decides (the whole tree)
@@ -101,7 +117,7 @@ def module_files(module: str, root: Optional[Path] = None) -> Set[Path]:
             if path is None or _out_of_the_build(path, root):
                 continue
             files.add(path)
-            if i == len(parts) and path not in followed:                      # the module itself (or the package imported by name): what it imports counts
+            if i == len(parts) and path not in followed and not _facade(name):    # the module itself (or the package imported by name): what it imports counts
                 followed.add(path)
                 imported = _imports(path, root)
                 if imported is None:                                          # cannot analyse it: depend on everything

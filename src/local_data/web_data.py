@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 from src.live_prep.package_sealing import Sealer
 from src.local_data import build_cache, parallel_sections
 from src.local_data.calendar_export import CalendarSource, calendar_collections, export_calendar
-from src.local_data.build_cache import section_versions
+from src.local_data.build_cache import GAMES, HANDLER, REPOSITORY, section_versions
 from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.contract import SCHEMA
 from src.local_data.export import export_collection
@@ -39,17 +39,18 @@ SECTIONS = {"derived": DERIVED, "shots": "shots/", "rotations": "rotations/", "m
 # season of a source (#1101) and the seeds of the ratings (#1168) depend on the games of other competitions and seasons: both come computed by the caller (``given``)
 UNCACHED = {"derived", "calendar", "ratings", "seeds"}
 CACHED = [s for s in SECTIONS if s not in UNCACHED]
-HANDLER = "src.database"   # the exporters are handed the database handler and call its methods without importing it: its code is a dependency of every section that uses it
+# The parts of the database each section runs are declared next to its exporter (#1138: ``build_cache.HANDLER``, ``REPOSITORY``, ``GAMES``).
 # The module that computes each section (#783): the version of the code of a section is the hash of what that module imports, so the cache recomputes only the sections whose code changed.
 # A new section must be declared here (``test_build_cache_sections`` fails otherwise): without it nothing would notice a change in its exporter. ``derived`` is not cached (it is the fingerprint).
 # What a version does NOT see: the rules of ``sections.section_payload`` (when a section has nothing to publish) and how files are sealed (``team_reports.seal_file``): changing them needs ``build_cache.EPOCH`` raised.
+POSSESSIONS = ["src.local_data.possessions_export", *GAMES, "src.database.repository_possession", "src.database.possession_analyzer", "src.database.aggregation.fbcyl_pipeline", "src.pbp.game_possessions"]
 SECTION_MODULES = {
     "shots": "src.local_data.shots_export",                                                     # reads the games' collection directly: its imports are all it depends on
-    "rotations": ["src.local_data.rotations_export", HANDLER], "matches": ["src.local_data.matches_export", HANDLER],
-    "possessions": ["src.local_data.possessions_export", HANDLER], "possession_csv": ["src.local_data.possessions_export", HANDLER],
-    "lineups": ["src.local_data.lineups_export", HANDLER], "inout": ["src.local_data.inout_export", HANDLER],
-    "consistency": ["src.local_data.consistency_export", HANDLER], "rival_adjusted": ["src.local_data.rival_adjusted_export", HANDLER],
-    "assist_connections": ["src.local_data.assist_connections_export", HANDLER],
+    "rotations": ["src.local_data.rotations_export", *GAMES], "matches": ["src.local_data.matches_export", *HANDLER],
+    "possessions": POSSESSIONS, "possession_csv": POSSESSIONS,
+    "lineups": ["src.local_data.lineups_export", *GAMES], "inout": ["src.local_data.inout_export", *GAMES, "src.database.repository_inout", "src.pbp.onoff_stats"],
+    "consistency": ["src.local_data.consistency_export", *HANDLER], "rival_adjusted": ["src.local_data.rival_adjusted_export", *HANDLER],
+    "assist_connections": ["src.local_data.assist_connections_export", *REPOSITORY],
 }
 
 
