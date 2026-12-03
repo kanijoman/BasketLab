@@ -40,7 +40,7 @@ def engine_calls(monkeypatch):
 def test_over_a_real_match_every_poll_gives_what_a_computation_from_scratch_gives():
     code = "2536133"                                             # Cultural - Melilla: 869 polls, 515 of them repeat the one before
     package = (RECORDINGS / f"{code}.package.json").read_text(encoding="utf-8")
-    reference, fast = LiveSession(package), LiveSession(package)
+    reference = LiveSession(package)
     start_json(package)
     repeated = 0
     previous = None
