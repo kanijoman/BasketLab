@@ -429,7 +429,7 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 
 ### Calendario publicado: calendar/ (#842)
 
-**Calendario (#842)**: cada publicación lee el calendario de las competiciones de la temporada más reciente (FEB: la página del grupo; FBCYL: la API del ESB; ≈ 1 minuto en total) y publica `calendar/`, **sin caché** porque cambia sin que haya un partido nuevo; si la federación no responde o cambió su página, el log dice «calendar unavailable», **la publicación continúa** y conserva el calendario anterior (o ninguno), así que un fallo no para el refresco; `--no-calendar` lo omite. Antes de integrar un cambio del exportador, probarlo contra el archivo real con `--collection`.
+**Calendario (#842)**: cada publicación lee el calendario de las competiciones de la temporada más reciente (FEB: la página del grupo; FBCYL: la API del ESB; desde #1137, ocho a la vez: unos 10 s en vez de un minuto) y publica `calendar/`, **sin caché** porque cambia sin que haya un partido nuevo; si la federación no responde o cambió su página, el log dice «calendar unavailable», **la publicación continúa** y conserva el calendario anterior (o ninguno), así que un fallo no para el refresco; `--no-calendar` lo omite. Antes de integrar un cambio del exportador, probarlo contra el archivo real con `--collection`.
 
 ### Caché de construcción: build-cache.json (#700, #783, #944, #945)
 
@@ -442,7 +442,7 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 - El log dice cuánto cuesta cada sección, las filas, los informes, las imágenes y el scouting de cada competición, y cuáles se reutilizan («reused»); la primera pasada tras el cambio de formato de la memoria calcula todo una vez (`timeout-minutes: 240`: **#944**).
 - **Desde #945**, dos cosas:
 1. ajustar un umbral de las reglas live ya no recalcula nada (aquel cambio fue `close_remaining_s` en `live_core/config.py`, que entraba en todas las secciones a través de `four_factors`: el modelo del partido vive ahora en `four_factors_model` y un test impide que una sección vuelva a depender de `config.py` o de las reglas);
-2. **las secciones cuyo código cambió se calculan en 4 procesos** (`run_web_data.py --workers 4`, `local_data/parallel_sections`: cada uno con su conexión al Mongo efímero, y se sellan según llegan), y lo que cambia por partidos nuevos sigue en serie; el log dice lo que costó cada una.
+2. **todas las secciones que hay que calcular van a 4 procesos** (`run_web_data.py --workers 4` y, desde #1137, `run_web_data_ext.py --workers 4`; `local_data/parallel_sections`: cada uno con su conexión al Mongo efímero, y se sellan según llegan). Desde #1137 se leen antes las huellas de todas las competiciones (filas y cifras derivadas, baratas), así que también van en paralelo las secciones de las competiciones con partidos nuevos, no solo las de código cambiado. El log dice lo que costó cada una.
 - Sin `--workers` (o con 1) todo va en serie, como antes. Borrar `build-cache.json` también fuerza el recálculo completo.
 
 ### Lo que cuesta cada publicación: build-stats.json (#1139)

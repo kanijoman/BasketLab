@@ -200,6 +200,33 @@ class TestEntryPoint:
         assert {"rows", "derived", "reports"} <= set(stats["sections"]) and stats["size"]["folders"]["rows"]["files"] == 1
         assert "## web-data-ext" in summary.read_text(encoding="utf-8")
 
+    def test_it_computes_the_sections_in_processes_when_it_is_asked_to_1137(self, cli, tmp_path, handler, monkeypatch):
+        """``run_web_data_ext.py`` had no ``--workers``: every section of the 129 external competitions, in series."""
+        from src.local_data import parallel_sections
+
+        monkeypatch.setenv("PACKAGE_MASTER_KEY", SECRET)
+        registry.register(FixtureSource("fiba"))
+        cat = _catalogue(tmp_path, "fiba")
+        _refresh(tmp_path, cat)
+        made, asked = [], []
+
+        def runner(workers):
+            made.append(workers)
+            db = handler.connection.client["BASKETBALL"]
+            from src.local_data.sections import section_payload
+
+            def run(tasks):
+                asked.extend(tasks)
+                for name, section in tasks:
+                    yield (name, section), section_payload(section, handler, db, name), 0.1
+            return run
+
+        monkeypatch.setattr(parallel_sections, "in_processes", runner)
+        assert cli.main(self._argv(tmp_path, tmp_path / "competitions.json"), handler=handler) == 0
+        assert made == []
+        assert cli.main([*self._argv(tmp_path, tmp_path / "competitions.json"), "--workers", "3"], handler=handler) == 0
+        assert made == [3]
+
     def test_without_the_master_key_it_refuses_and_writes_nothing(self, cli, tmp_path, handler, monkeypatch):
         monkeypatch.delenv("PACKAGE_MASTER_KEY", raising=False)
         monkeypatch.delenv("PACKAGE_PASSWORD", raising=False)

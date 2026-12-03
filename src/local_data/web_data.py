@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
@@ -30,6 +31,7 @@ from src.local_data.team_reports import seal_file
 
 log = logging.getLogger(__name__)
 INDEX = "index.json"
+CALENDAR_THREADS = 8                  # the calendars read at the same time (#1137): pages of the federations, mostly waiting
 ROWS, DERIVED = "rows/", "derived/"
 # The files of a competition besides its rows (#676, #684, #685): the manifest key and the folder of each (sealed for the competition, named after their hash)
 SECTIONS = {"derived": DERIVED, "shots": "shots/", "rotations": "rotations/", "matches": "matches/",
@@ -82,48 +84,65 @@ def _seal_section(section: str, payload: Optional[Dict[str, Any]], collection: s
     return {"collection": collection, "league": payload["league"], "games": payload.get("games", len(payload.get("teams", payload.get("players", [])))), **fields}       # rotations: ``games`` counts the teams
 
 
-def _can_reuse(section: str, same_data: bool, versions: Dict[str, str], old_versions: Dict[str, str], had: List[str],
-               kept_entry: Optional[Dict[str, Any]], out_dir: Path) -> bool:
-    """A section reuses its sealed file when the data and the code of the section are those of the previous publication and, if the section had a file, that file is still there."""
-    if not (same_data and section in versions and old_versions.get(section) == versions[section]):
-        return False
-    return section not in had or bool(kept_entry and (out_dir / kept_entry["file"]).is_file())
+@dataclass
+class _Read:
+    """What the first pass reads of a competition (#1137): its rows and derived figures, the fingerprint of both and what the memory says of it."""
+    rows: Dict[str, Any]
+    derived: Optional[Dict[str, Any]]
+    fingerprint: str
+    remembered: Optional[Dict[str, Any]]
+
+    @property
+    def had(self) -> List[str]:
+        return [s for s in (self.remembered or {}).get("sections", []) if s in CACHED]
+
+    @property
+    def same_data(self) -> bool:
+        return bool(self.remembered) and self.remembered.get("fingerprint") == self.fingerprint
 
 
-def _publish_sections(name: str, rows_entry: Dict[str, Any], handler: Any, db: Any, out_dir: Path, sealer: Sealer, kept_sections: Dict[str, Dict[str, Any]],
-                      remembered: Optional[Dict[str, Any]], on_section: Optional[Callable[[str, str, float, bool], None]],
-                      versions: Optional[Dict[str, str]] = None, precomputed: Optional[Dict[Any, Optional[Dict[str, Any]]]] = None) -> Dict[str, Dict[str, Any]]:
-    """The entries of the files of a competition besides its rows, by section, and what to remember of it (#700, #783): the derived figures are always read (they are cheap and part of
-    the fingerprint); a section reuses its sealed file and computes nothing when the fingerprint of the rows and the derived is the one of the previous publication AND the version of
-    the code of that section (the hash of the modules its exporter imports) is too; a section whose code changed, or that the memory never saw, is the only one computed (or comes
-    already sealed in ``precomputed``, by the runner of ``parallel_sections``, #945)."""
-    versions, precomputed = versions or {}, precomputed or {}
-    entries: Dict[str, Dict[str, Any]] = {}
+def _read_competition(ctx: "_Context", name: str) -> _Read:
+    """The rows and the derived figures of a competition, always computed (cheap, and the fingerprint of its data, #700); what each cost goes to ``on_section``."""
     started = time.time()
-    derived = _publish_section("derived", handler, db, name, out_dir, sealer, kept_sections["derived"].get(name))
-    if derived:
-        entries["derived"] = derived
-    if on_section:
-        on_section(name, "derived", time.time() - started, False)
-    fp = build_cache.fingerprint(rows_entry["sha256"], derived["sha256"] if derived else None)
-    had = [s for s in (remembered or {}).get("sections", []) if s in CACHED]
-    same_data = bool(remembered) and remembered.get("fingerprint") == fp
-    old_versions = (remembered or {}).get("versions") or {}
+    rows_entry = _publish_rows(ctx.db, name, ctx.out_dir, ctx.sealer, ctx.kept_rows.get(name), ctx.genders.get(name), ctx.categories.get(name), ctx.members.get(name))
+    if ctx.on_section:
+        ctx.on_section(name, "rows", time.time() - started, False)
+    started = time.time()
+    derived = _publish_section("derived", ctx.handler, ctx.db, name, ctx.out_dir, ctx.sealer, ctx.kept_sections["derived"].get(name))
+    if ctx.on_section:
+        ctx.on_section(name, "derived", time.time() - started, False)
+    return _Read(rows_entry, derived, build_cache.fingerprint(rows_entry["sha256"], derived["sha256"] if derived else None),
+                 ctx.memory["competitions"].get(name) if ctx.trusted else None)
+
+
+def _reusable(ctx: "_Context", name: str, read: _Read, section: str) -> bool:
+    """A section reuses its sealed file when the data and the code of the section are those of the previous publication and, if the section had a file, that file is still there."""
+    if not (read.same_data and section in ctx.versions and ((read.remembered or {}).get("versions") or {}).get(section) == ctx.versions[section]):
+        return False
+    kept_entry = ctx.kept_sections[section].get(name)
+    return section not in read.had or bool(kept_entry and (ctx.out_dir / kept_entry["file"]).is_file())
+
+
+def _publish_sections(ctx: "_Context", name: str, read: _Read) -> Dict[str, Dict[str, Any]]:
+    """The entries of the files of a competition besides its rows, by section, and what to remember of it (#700, #783): a section reuses its sealed file and computes nothing when the
+    fingerprint of the rows and the derived is the one of the previous publication AND the version of the code of that section (the hash of the modules it runs) is too; any other
+    section comes already sealed in ``precomputed`` (by the runner of ``parallel_sections``, #945, #1137) or, without a runner, is computed here."""
+    entries: Dict[str, Dict[str, Any]] = {"derived": read.derived} if read.derived else {}
     for section in CACHED:
         started = time.time()
-        kept_entry = kept_sections[section].get(name)
-        reuse = _can_reuse(section, same_data, versions, old_versions, had, kept_entry, out_dir)
-        if (name, section) in precomputed:
-            entry = precomputed[(name, section)]                       # computed by the runner and told already
+        kept_entry = ctx.kept_sections[section].get(name)
+        reuse = _reusable(ctx, name, read, section)
+        if (name, section) in ctx.precomputed:
+            entry = ctx.precomputed[(name, section)]                   # computed by the runner and told already
         elif reuse:
-            entry = kept_entry if section in had else None
+            entry = kept_entry if section in read.had else None
         else:
-            entry = _publish_section(section, handler, db, name, out_dir, sealer, kept_entry)
+            entry = _publish_section(section, ctx.handler, ctx.db, name, ctx.out_dir, ctx.sealer, kept_entry)
         if entry:
             entries[section] = entry
-        if on_section and (name, section) not in precomputed:
-            on_section(name, section, time.time() - started, reuse)
-    entries["_memory"] = {"fingerprint": fp, "sections": [s for s in SECTIONS if s in entries], "versions": {s: versions[s] for s in SECTIONS if s in versions}}
+        if ctx.on_section and (name, section) not in ctx.precomputed:
+            ctx.on_section(name, section, time.time() - started, reuse)
+    entries["_memory"] = {"fingerprint": read.fingerprint, "sections": [s for s in SECTIONS if s in entries], "versions": {s: ctx.versions[s] for s in SECTIONS if s in ctx.versions}}
     return entries
 
 
@@ -165,19 +184,28 @@ class _Context:
     given: Dict[str, Dict[str, Dict[str, Any]]]
 
 
-def _publish_calendar(ctx: _Context, name: str) -> Optional[Dict[str, Any]]:
-    """The sealed calendar of a competition of the newest season (#842), read now; one that cannot be read keeps the previous entry (its file is still there) and, with none, publishes nothing."""
-    if ctx.calendar_source is None or name not in ctx.calendar_names:
-        return None
-    started = time.time()
-    kept = ctx.kept_sections["calendar"].get(name)
-    entry = _seal_section("calendar", export_calendar(ctx.calendar_source, ctx.handler, name, ctx.groups.get(name)), name, ctx.out_dir, ctx.sealer, kept)
-    if entry is None and kept and (ctx.out_dir / kept["file"]).is_file():
-        log.warning("%s: calendar unavailable, the previous one is kept", name)
-        entry = kept
-    if ctx.on_section:
-        ctx.on_section(name, "calendar", time.time() - started, False)
-    return entry
+def _read_calendars(ctx: _Context, names: List[str]) -> Dict[str, Optional[Dict[str, Any]]]:
+    """The sealed calendar of every competition of the newest season (#842), read now and at the same time (#1137: 84 pages one after the other were a minute of every run); one that
+    cannot be read keeps the previous entry (its file is still there) and, with none, publishes nothing."""
+    wanted = [n for n in names if n in ctx.calendar_names] if ctx.calendar_source is not None else []
+
+    def read(name: str):
+        started = time.time()
+        return export_calendar(ctx.calendar_source, ctx.handler, name, ctx.groups.get(name)), time.time() - started
+
+    with ThreadPoolExecutor(max_workers=CALENDAR_THREADS) as pool:
+        payloads = dict(zip(wanted, pool.map(read, wanted)))
+    out: Dict[str, Optional[Dict[str, Any]]] = {}
+    for name in wanted:
+        payload, seconds = payloads[name]
+        kept = ctx.kept_sections["calendar"].get(name)
+        out[name] = _seal_section("calendar", payload, name, ctx.out_dir, ctx.sealer, kept)
+        if out[name] is None and kept and (ctx.out_dir / kept["file"]).is_file():
+            log.warning("%s: calendar unavailable, the previous one is kept", name)
+            out[name] = kept
+        if ctx.on_section:
+            ctx.on_section(name, "calendar", seconds, False)
+    return out
 
 
 def _carried_over(previous: Optional[Dict[str, Any]], names: List[str], keep_others: bool):
@@ -189,23 +217,17 @@ def _carried_over(previous: Optional[Dict[str, Any]], names: List[str], keep_oth
     return kept(before.get("rows", [])), kept(before.get("reports", [])), {s: kept(before.get(s, [])) for s in SECTIONS}
 
 
-def _publish_competition(ctx: _Context, name: str):
-    """One competition: its rows and its sections, in that order (what each cost goes to ``on_section``). Returns the entry of the rows and those of the sections (with ``_memory``); its report
-    index comes after every competition (``_publish_reports``): the scouting reads the fingerprints of the other collections of its season."""
-    started = time.time()
-    rows_entry = _publish_rows(ctx.db, name, ctx.out_dir, ctx.sealer, ctx.kept_rows.get(name), ctx.genders.get(name), ctx.categories.get(name), ctx.members.get(name))
-    if ctx.on_section:
-        ctx.on_section(name, "rows", time.time() - started, False)
-    entries = _publish_sections(name, rows_entry, ctx.handler, ctx.db, ctx.out_dir, ctx.sealer, ctx.kept_sections,
-                                ctx.memory["competitions"].get(name) if ctx.trusted else None, ctx.on_section, ctx.versions, ctx.precomputed)
-    calendar = _publish_calendar(ctx, name)
+def _publish_competition(ctx: _Context, name: str, read: _Read, calendar: Optional[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """The entries of one competition besides its rows (``_read_competition``): its sections, its calendar and what the caller computed (with ``_memory``); its report index comes after
+    every competition (``_publish_reports``): the scouting reads the fingerprints of the other collections of its season."""
+    entries = _publish_sections(ctx, name, read)
     if calendar:
         entries["calendar"] = calendar
     for section, payloads in ctx.given.items():                        # computed by the caller: the ratings of a whole season of a source (#1101)
         entry = _seal_section(section, payloads.get(name), name, ctx.out_dir, ctx.sealer, ctx.kept_sections[section].get(name))
         if entry:
             entries[section] = entry
-    return rows_entry, entries
+    return entries
 
 
 def _publish_reports(ctx: _Context, names: List[str], remembered: Dict[str, Dict[str, Any]], reports: Dict[str, Dict[str, Any]]) -> None:
@@ -234,7 +256,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
     """Write the artifacts of ``collections`` and the manifest (returned). With ``keep_others`` the competitions of the previous publication that are
     not in ``collections`` stay as they were (a partial refresh); otherwise the directory mirrors ``collections``. ``scouting`` lists the
     collections whose teams also get their full scouting by scope (``scouting_export``; ``scouting_service`` builds the service, for tests). A competition that has not
-    changed since the previous publication (``build_cache``) reuses its sealed files; ``image_source`` (the FEB, or a fake) makes the competitions of the newest season publish the crest and the photos of their teams (#717); ``on_section(competition, section, seconds, reused)`` says what each one cost (#700); ``calendar_source`` (the federations, or a fake) makes the competitions of the newest season publish their calendar (#842; ``fbcyl_groups`` maps a FBCYL competition to its ESB group), always read again; ``genders`` (``competition_gender.competition_genders``) puts the ``F``/``M`` of each competition in its rows entry (#843); ``sections_runner`` (``parallel_sections.in_processes``) computes first, in parallel, the sections whose code changed (#945); ``sources`` (the publication of the external sources, #884) puts the freshness of each in the manifest; ``given`` (``{section: {competition: payload}}``) are sections the caller computed (the ratings of a whole season of a source, #1101)."""
+    changed since the previous publication (``build_cache``) reuses its sealed files; ``image_source`` (the FEB, or a fake) makes the competitions of the newest season publish the crest and the photos of their teams (#717); ``on_section(competition, section, seconds, reused)`` says what each one cost (#700); ``calendar_source`` (the federations, or a fake) makes the competitions of the newest season publish their calendar (#842; ``fbcyl_groups`` maps a FBCYL competition to its ESB group), always read again; ``genders`` (``competition_gender.competition_genders``) puts the ``F``/``M`` of each competition in its rows entry (#843); ``sections_runner`` (``parallel_sections.in_processes``) computes first, in parallel, every section that will be computed: its code or its data changed (#945, #1137); ``sources`` (the publication of the external sources, #884) puts the freshness of each in the manifest; ``given`` (``{section: {competition: payload}}``) are sections the caller computed (the ratings of a whole season of a source, #1101)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = list(collections)
@@ -250,12 +272,15 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                    imaged=(set(images_for) if images_for is not None else current_season_collections(names)) if image_source is not None else set(),
                    calendar_source=calendar_source, calendar_names=calendar_collections(names, fbcyl_groups or {}) if calendar_source is not None else set(), groups=fbcyl_groups or {}, genders=genders or {}, categories=categories or {}, members=members or {},
                    precomputed={}, given=given or {})
+    read = {name: _read_competition(ctx, name) for name in names}       # the fingerprints first (#1137): every section that will be computed is known before any is
     if sections_runner is not None:
-        tasks = parallel_sections.changed_code(names, CACHED, ctx.versions, memory["competitions"] if trusted else {})
+        tasks = [(name, section) for name in names for section in CACHED if not _reusable(ctx, name, read[name], section)]
         ctx.precomputed = parallel_sections.precompute(tasks, sections_runner, lambda task, payload: _seal_section(task[1], payload, task[0], out_dir, sealer, ctx.kept_sections[task[1]].get(task[0])), on_section)
+    calendars = _read_calendars(ctx, names)
     remembered = {k: v for k, v in memory["competitions"].items() if trusted and keep_others and k not in names}
     for name in names:
-        rows[name], entries = _publish_competition(ctx, name)
+        rows[name] = read[name].rows
+        entries = _publish_competition(ctx, name, read[name], calendars.get(name))
         remembered[name] = entries.pop("_memory")
         for section, entry in entries.items():
             sections[section][name] = entry

@@ -88,7 +88,7 @@ jobs:
         env:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
-        run: python run_web_data_ext.py --archive archive-ext --out web-ext-out
+        run: python run_web_data_ext.py --archive archive-ext --out web-ext-out --workers 4
       - name: Publish to the web-data-ext branch
         # only when the build succeeded: after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-ext-out/index.json') != '' }}
