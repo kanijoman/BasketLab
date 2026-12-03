@@ -82,6 +82,9 @@ def cheap_lineups(monkeypatch):
 @pytest.fixture()
 def handler(monkeypatch):
     from src.database import shared_handler as _shared
+    from tests import web_data_memo
+
+    web_data_memo.install(monkeypatch)                       # the rows and the reports of the same games are computed once (#1148)
 
     monkeypatch.setattr(pymongo, "MongoClient", mongomock.MongoClient)
     _shared.shared_handler.cache_clear()

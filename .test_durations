@@ -7868,6 +7868,8 @@
     "tests/test_web_data_ext.py::test_the_manifest_says_how_fresh_each_source_is": 6.781697100001111,
     "tests/test_web_data_ext.py::test_the_whole_chain_publishes_the_reliable_games_of_a_source_under_its_own_league": 4.494916099998591,
     "tests/test_web_data_ext.py::test_with_no_archive_it_publishes_an_empty_valid_manifest": 2.0722540999995545,
+    "tests/test_web_data_memo.py::test_a_changed_game_never_gets_the_rows_of_the_games_before_it": 2.871885300031863,
+    "tests/test_web_data_memo.py::test_the_same_games_answer_from_memory_with_a_copy_nobody_can_spoil": 1.7359903000760823,
     "tests/test_web_data_recent_seasons.py::test_a_collection_that_says_no_season_is_kept_not_guessed_to_be_old": 0.0003282999969087541,
     "tests/test_web_data_recent_seasons.py::test_a_competition_that_stopped_before_the_previous_season_is_not_kept_by_its_own_newest_season": 0.00035099999513477087,
     "tests/test_web_data_recent_seasons.py::test_a_season_change_drops_the_season_of_two_years_ago_from_the_published_branch_and_its_files": 49.754349800001364,
