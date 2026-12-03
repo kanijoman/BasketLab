@@ -35,12 +35,26 @@ def _purge(args) -> int:
     return 0
 
 
+def _read_touched(path):
+    """The collections the refresh said it changed (#1144), or None (everything is dumped) when the file is missing or unreadable."""
+    import json
+    from pathlib import Path
+
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return [str(c) for c in data["collections"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Dump or restore the archive of the games")
     sub = parser.add_subparsers(dest="command", required=True)
     dump = sub.add_parser("dump", help="write the archive of the database")
     dump.add_argument("--out", required=True)
     dump.add_argument("--collection", action="append", help="only this collection (repeatable); the rest of the archive is kept")
+    dump.add_argument("--touched", help="JSON file (``{\"collections\": [...]}``, written by the refresh and the backfill, #1144) with the collections they changed: only those are serialised; without the file (a run that "
+                                        "did not get to write it) everything is")
     dump.add_argument("--no-shrink", action="store_true", help="refuse (exit 1, nothing written) to replace the archive in --out with fewer games")
     load = sub.add_parser("load", help="restore the archive into the database (replaces its collections)")
     load.add_argument("--src", required=True)
@@ -86,7 +100,8 @@ def main(argv=None) -> int:
         return 0
     if args.command == "dump":
         try:
-            manifest = dump_archive(db, args.out, only=args.collection, allow_shrink=not args.no_shrink)
+            touched = _read_touched(args.touched) if args.touched and not args.collection else None
+            manifest = dump_archive(db, args.out, only=args.collection, allow_shrink=not args.no_shrink, touched=touched)
         except ValueError as error:
             print(error, file=sys.stderr)
             return 1

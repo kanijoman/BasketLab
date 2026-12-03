@@ -114,10 +114,16 @@ def _dump_meta(db: Any, out_dir: Path, only: Optional[Iterable[str]]) -> Optiona
 
 
 def dump_archive(db: Any, out_dir: Path, light: Optional[Callable[[str], bool]] = None, only: Optional[Iterable[str]] = None,
-                 allow_shrink: bool = True, drop: Iterable[str] = PLAY_BY_PLAY) -> Dict[str, Any]:
+                 allow_shrink: bool = True, drop: Iterable[str] = PLAY_BY_PLAY, touched: Optional[Iterable[str]] = None) -> Dict[str, Any]:
     """Write the file of every games collection and ``archive.json`` (returned); ``light(name)`` says which are kept without play-by-play
     (default: the ones outside the working set). With ``only`` the other files and entries are kept. Files of collections gone are removed.
-    ``drop`` are the fields a light game leaves out. ``allow_shrink=False`` (what a refresh uses) refuses, before touching anything, to replace the archive with fewer games."""
+    ``drop`` are the fields a light game leaves out. ``allow_shrink=False`` (what a refresh uses) refuses, before touching anything, to replace the archive with fewer games.
+
+    ``touched`` (#1144): ``db`` is a COMPLETE restore of the archive in ``out_dir`` that a refresh brought up to date, and these are the collections it changed. Everything is checked and kept as in a
+    whole dump (the shrink check, the metadata, the collections that are gone, the working set) but the file of a collection is only serialised and compressed when it is touched, new to the archive or
+    whose light flag changed; the result is the one of a whole dump."""
+    if touched is not None and only is None:
+        return _dump_touched(db, Path(out_dir), set(touched), light, allow_shrink, drop)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = _games_collections(db)
@@ -139,6 +145,45 @@ def dump_archive(db: Any, out_dir: Path, light: Optional[Callable[[str], bool]] 
         entries = {n: e for n, e in entries.items() if n in set(names)}
     manifest = {"format": FORMAT, "collections": [entries[n] for n in sorted(entries)]}
     meta = _dump_meta(db, out_dir, only)
+    if meta:
+        manifest["meta"] = meta
+    for stale in out_dir.glob("*" + SUFFIX):
+        if stale.name not in {e["file"] for e in entries.values()} | {META_FILE}:
+            stale.unlink()
+    if not meta and (out_dir / META_FILE).exists():
+        (out_dir / META_FILE).unlink()
+    write_if_changed(out_dir / MANIFEST, (json.dumps(manifest, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+    return manifest
+
+
+def _manifest_entries(out_dir: Path) -> Dict[str, Dict[str, Any]]:
+    if not (out_dir / MANIFEST).is_file():
+        return {}
+    return {c["name"]: c for c in json.loads((out_dir / MANIFEST).read_text(encoding="utf-8"))["collections"]}
+
+
+def _dump_touched(db: Any, out_dir: Path, touched: set, light: Optional[Callable[[str], bool]], allow_shrink: bool, drop: Iterable[str]) -> Dict[str, Any]:
+    """The whole dump of a refresh, writing only the files that can have changed (#1144)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    names = _games_collections(db)
+    if not allow_shrink:
+        _refuse_shrinking(db, out_dir, names, whole=True)
+    if light is None:
+        in_set = working_set(names)
+        light = lambda name: not in_set(name)  # noqa: E731
+    stored = _manifest_entries(out_dir)
+    entries: Dict[str, Dict[str, Any]] = {}
+    for name in names:
+        is_light = bool(light(name))
+        old = stored.get(name)
+        if old is not None and name not in touched and bool(old.get("light")) == is_light and (out_dir / old["file"]).is_file():
+            entries[name] = old                                       # nothing can have changed: its file and its entry stay as they are
+            continue
+        data = gzip.compress(b"".join(_lines(db[name], is_light, tuple(drop))), compresslevel=9, mtime=0)
+        write_if_changed(out_dir / _file(name), data)
+        entries[name] = {"name": name, "file": _file(name), "light": is_light, "games": db[name].count_documents({}), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    manifest = {"format": FORMAT, "collections": [entries[n] for n in sorted(entries)]}
+    meta = _dump_meta(db, out_dir, None)
     if meta:
         manifest["meta"] = meta
     for stale in out_dir.glob("*" + SUFFIX):

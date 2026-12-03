@@ -30,6 +30,19 @@ def backfill_collection(collection: Any, fbcyl: bool = False) -> Dict[str, int]:
     return result
 
 
+def write_touched(path: Any, names: Any) -> None:
+    """Add ``names`` to the file of the collections a run changed (``run_archive.py dump --touched``, #1144); a file that cannot be read starts again from nothing."""
+    import json
+    from pathlib import Path
+
+    target = Path(path)
+    try:
+        known = set(json.loads(target.read_text(encoding="utf-8"))["collections"])
+    except (OSError, ValueError, KeyError, TypeError):
+        known = set()
+    target.write_text(json.dumps({"collections": sorted(known | set(names))}, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def feb_collection_names(db: Any) -> list:
     """Every collection of FEB games (what ``CollectionService`` does not skip or tag as FBCYL)."""
     from src.services.collection_service import CollectionService as C
@@ -48,6 +61,7 @@ def fbcyl_collection_names(db: Any) -> list:
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(description="Backfill DERIVED in the stored FEB and FBCYL games")
     parser.add_argument("--collection", help="only this collection (default: every games collection, FEB and FBCYL)")
+    parser.add_argument("--touched", help="add the collections it updated to this file (what ``run_archive.py dump --touched`` writes, #1144)")
     parser.add_argument("--require-env", action="store_true", help="fail unless MONGODB_CONNECTION_STRING is set (CI)")
     args = parser.parse_args(argv)
     if args.require_env and not os.environ.get("MONGODB_CONNECTION_STRING"):
@@ -65,6 +79,12 @@ def main(argv: Optional[list] = None) -> int:
     db = MongoClient(conn)["BASKETBALL"]
     fbcyl = set(fbcyl_collection_names(db))
     names = [args.collection] if args.collection else feb_collection_names(db) + sorted(fbcyl)
+    changed = []
     for name in sorted(names):
-        print(name, backfill_collection(db[name], fbcyl=name in fbcyl))
+        result = backfill_collection(db[name], fbcyl=name in fbcyl)
+        print(name, result)
+        if result["updated"]:
+            changed.append(name)
+    if args.touched:
+        write_touched(args.touched, changed)
     return 0

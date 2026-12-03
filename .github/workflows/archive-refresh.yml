@@ -96,14 +96,14 @@ jobs:
           SEASON: ${{ github.event.inputs.season }}
           LEAGUE: ${{ github.event.inputs.league }}
           FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}
-        run: python run_refresh.py --config config/competitions.json --require-env --max-minutes 70 ${ONLY:+--only "$ONLY"} ${SEASON:+--season "$SEASON"} ${LEAGUE:+--league "$LEAGUE"} ${FORCE:+--force-check}
+        run: python run_refresh.py --config config/competitions.json --require-env --max-minutes 70 ${ONLY:+--only "$ONLY"} ${SEASON:+--season "$SEASON"} ${LEAGUE:+--league "$LEAGUE"} ${FORCE:+--force-check} --touched touched.json
       # Games stored before a new DERIVED_VERSION get the field here; idempotent and cheap. Runs even if the scrape reported a problem.
       - name: Fill DERIVED in the games
         if: steps.restore.outcome == 'success' && !cancelled()
         continue-on-error: true
         env:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
-        run: python run_backfill_derived.py --require-env
+        run: python run_backfill_derived.py --require-env --touched touched.json
       # The archive is saved even if the scrape reported a problem (the new games are worth keeping), but only after a complete restore and never with fewer games or
       # metadata than it had (`--no-shrink`): the last versions stay tagged in the repository.
       - name: Save the archive
@@ -112,7 +112,7 @@ jobs:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
         run: |
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/archive_key -o IdentitiesOnly=yes"
-          python run_archive.py dump --out archive --no-shrink
+          python run_archive.py dump --out archive --no-shrink --touched touched.json      # #1144: only the collections the scrape and the backfill changed; without the file (a cut run), all
           python run_archive.py push --repo "git@github.com:${{ github.repository_owner }}/basketlab-archive.git" --dir archive --message "Archive $(date -u +%Y-%m-%dT%H:%MZ)"
       - name: Fail the run if the scrape reported a problem
         if: ${{ !cancelled() && steps.scrape.outcome == 'failure' }}

@@ -329,6 +329,11 @@ def refresh_all(db: Any, entries: List[RefreshEntry], scraper: Optional[Any] = N
     return report
 
 
+def touched_collections(report: List[Dict[str, Any]]) -> List[str]:
+    """The collections the run stored or corrected games in (#1144): the ones the save of the archive has to write."""
+    return sorted({item["job"]["collection"] for item in report if item.get("job") and (item["job"].get("stored") or item["job"].get("corrected"))})
+
+
 def needs_attention(report: List[Dict[str, Any]]) -> bool:
     return any(r["fatal"] or (r["freshness"] or {}).get("up_to_date") is False for r in report)
 
@@ -400,6 +405,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--force-check", action="store_true", help="check the closed collections too (by default a collection whose last game is over 14 days old and was up to date is checked every 7 days)")
     parser.add_argument("--max-minutes", type=_positive_minutes, metavar="N",
                         help="stop starting competitions after N minutes and leave the rest for the next run (#1067): the job can then save what it has before its own limit")
+    parser.add_argument("--touched", help="write here the collections it stored or corrected games in (``run_archive.py dump --touched``, #1144)")
     parser.add_argument("--require-env", action="store_true", help="fail unless MONGODB_CONNECTION_STRING is set (CI)")
     args = parser.parse_args(argv)
     if args.require_env and not os.environ.get("MONGODB_CONNECTION_STRING"):
@@ -419,6 +425,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
     deadline = time.monotonic() + args.max_minutes * 60 if args.max_minutes else None
     report = refresh_all(db, entries, force=args.force_check, deadline=deadline, clock=time.monotonic)
+    if args.touched:
+        from src.services.derived_backfill import write_touched
+
+        write_touched(args.touched, touched_collections(report))
     text = to_markdown(report)
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")

@@ -27,6 +27,7 @@ def store_fbcyl_match(job: Dict[str, Any], db: Any, scraper: Any, collection_nam
         doc = scraper.get_match_complete_data(uuid, league_ctx=league_ctx)
         if doc:
             db.insert_fbcyl_match(collection_name, uuid, doc)
+            job["stored"] = job.get("stored", 0) + 1
             if state is not None:
                 record_success(state, uuid)
         else:
