@@ -33,9 +33,9 @@ def test_a_manifest_that_does_not_satisfy_the_contract_says_where(change, where)
 
 def test_the_typescript_reuses_the_shared_types_instead_of_declaring_them_twice():
     ts = render_typescript()
-    assert "import type { FileEntry, Wrap } from '@/webdata/contract.generated'" in ts
+    assert "import type { FileEntry, SourceFreshness, Wrap } from '@/webdata/contract.generated'" in ts
     assert "export interface TalentManifest" in ts and "export interface TalentCompetitionEntry" in ts
-    assert "export interface Wrap" not in ts and f"export const TALENT_SCHEMA = {TALENT_SCHEMA}" in ts
+    assert "export interface Wrap" not in ts and "export interface SourceFreshness" not in ts and f"export const TALENT_SCHEMA = {TALENT_SCHEMA}" in ts
     assert "kind: 'talent'" in ts
 
 

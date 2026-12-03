@@ -33,11 +33,13 @@ def main(argv=None) -> int:
     parser.add_argument("--rosters", help="folder with rosters/<season>.json (default: no rosters)")
     parser.add_argument("--ext", help="the external archive (basketlab-archive-ext) with links/fiba.json and fiba/ (the linked players lend their bio, #979) and links/fbcyl.json (the FBCYL players linked to a FEB person, #996)")
     parser.add_argument("--collection", action="append", help="only this collection (repeatable); only for tests: the competitions of the others are not published")
+    parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1251)")
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
     args = parser.parse_args(argv)
 
     from src.database.shared_handler import shared_handler
     from src.live_prep.package_sealing import make_sealer
+    from src.local_data import archive_freshness
     from src.local_data.build_stats import BuildStats
     from src.market.publish import publish_talent_data
     from src.market.roster_store import read_rosters
@@ -60,7 +62,8 @@ def main(argv=None) -> int:
     stats = BuildStats("talent-data")
     manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
-                                   on_unknown=unknown.extend, on_section=stats)
+                                   on_unknown=unknown.extend, on_section=stats,
+                                   sources=archive_freshness.archive_freshness() if args.archive_freshness else None)
     stats.finish(args.out)
     if unknown:
         print(f"{len(unknown)} collections say neither their competition nor their season and are left out: {', '.join(unknown)}")

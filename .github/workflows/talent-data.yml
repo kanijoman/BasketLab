@@ -33,6 +33,7 @@ on:
 
 permissions:
   contents: write
+  actions: read      # #1251: the runs of archive-refresh.yml say when the archive was last refreshed (the freshness in the manifest)
 
 concurrency:
   group: talent-data
@@ -118,7 +119,8 @@ jobs:
         env:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
-        run: python run_talent_data.py --out talent-out --rosters archive-ext/rosters --ext archive-ext
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python run_talent_data.py --out talent-out --rosters archive-ext/rosters --ext archive-ext --archive-freshness
       - name: Publish to the talent-data branch
         # only when the build succeeded: after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('talent-out/index.json') != '' }}

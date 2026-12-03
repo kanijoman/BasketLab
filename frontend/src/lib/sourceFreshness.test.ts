@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { freshnessNotice, STALE_AFTER_HOURS } from './sourceFreshness'
+import { freshnessNotice, freshnessNotices, STALE_AFTER_HOURS } from './sourceFreshness'
 import type { SourceFreshness } from '@/webdata/client'
 
 // The notice of a stale external source (#884, PR C): discreet, with the date of the data, and only when there is something to say: the last run of the source failed, or its last good data is more than a day and
@@ -61,5 +61,35 @@ describe('the notice of a source that is not fresh', () => {
 
   it('writes the day by its UTC date, so the text does not depend on the time zone of the browser', () => {
     expect(freshnessNotice(NCAA, [entry({ state: 'failed', ok: false, last_ok: '2026-11-17T23:30:00Z' })], NOW)).toContain('17/11')
+  })
+})
+
+// #1251: Talent has no competition in the address: it says how fresh the archive it publishes from is, once, with the sources that are in the same state together («FEB y FBCYL»).
+describe('the notices of Talent', () => {
+  const feb = (over: Partial<SourceFreshness> = {}) => entry({ source: 'feb', games: undefined, unreliable: undefined, published: undefined, ...over })
+  const fbcyl = (over: Partial<SourceFreshness> = {}) => feb({ source: 'fbcyl', ...over })
+
+  it('says nothing when the archive is fresh, or when the publication says nothing of it', () => {
+    expect(freshnessNotices([feb(), fbcyl()], NOW)).toEqual([])
+    expect(freshnessNotices([], NOW)).toEqual([])
+  })
+
+  it('says it once for the sources that are in the same state: «FEB y FBCYL»', () => {
+    const failed = { state: 'failed', ok: false, last_ok: '2026-11-17T07:00:00Z' }
+    expect(freshnessNotices([feb(failed), fbcyl(failed)], NOW)).toEqual(['Datos de FEB y FBCYL del 17/11: la última actualización falló.'])
+  })
+
+  it('says it apart for the sources that are not', () => {
+    expect(freshnessNotices([feb({ state: 'failed', ok: false, last_ok: '2026-11-17T07:00:00Z' }), fbcyl({ last_ok: '2026-11-15T07:00:00Z' })], NOW))
+      .toEqual(['Datos de FEB del 17/11: la última actualización falló.', 'Datos de FBCYL del 15/11.'])
+  })
+
+  it('says the date when the last good data is more than a day and a half old, and that it never worked when it did not', () => {
+    expect(freshnessNotices([feb({ last_ok: '2026-11-15T07:00:00Z' }), fbcyl({ last_ok: '2026-11-15T07:00:00Z' })], NOW)).toEqual(['Datos de FEB y FBCYL del 15/11.'])
+    expect(freshnessNotices([feb({ state: 'failed', ok: false, last_ok: undefined }), fbcyl({ state: 'failed', ok: false, last_ok: undefined })], NOW)).toEqual(['La última actualización de FEB y FBCYL falló.'])
+  })
+
+  it('does not speak of the external sources: they have their own publication and their own notice', () => {
+    expect(freshnessNotices([entry({ state: 'failed', ok: false })], NOW)).toEqual([])
   })
 })
