@@ -601,7 +601,7 @@ Para evitar avisos de permiso en lo habitual se puede añadir `permissions.allow
   - `test_scraper_group_page.py` (la navegación común a temporada y grupo: 13 casos que fijan lo que hacía `get_matches` antes de extraerla —ninguna petición ni postback cambia— y 6 de `group_page`; además se comparó con el `get_matches` anterior sobre 61.440 combinaciones de comportamientos del sitio, sin diferencias)
   - `test_group_calendar_client.py` (el cliente con el facade real: postback, grupo ya mostrado, sin selector, otra temporada, fallos, caché por grupo)
   - `test_data_freshness.py` (calendario del grupo).
-- Grabador FBCYL (#444): `test_fbcyl_recorder.py` (calendario en Base64, planificador, bucle con FBCYL simulado y reloj falso, informe GO/NO-GO) y la forma del workflow en `test_workflows_yaml.py`.
+- Grabador FBCYL (#444): `test_fbcyl_recorder.py` (calendario en Base64, planificador, bucle con FBCYL simulado y reloj falso, informe GO/NO-GO) y la forma del workflow en `test_workflows_yaml.py`; `test_fbcyl_recording_flow.py` (#1176) compara flujo y documento final sobre una grabación REAL recortada (`fixtures/fbcyl_recording_flow`, 28/11: lecturas que retroceden, movimientos solo en el flujo).
 - Grabador FEB: `test_feb_recorder.py` (bucle de sondeo con FEB simulado y reloj falso)
   - `test_feb_recorder_plan.py` (qué grabar ahora, CLI, import limpio)
   - `test_calendar_refs.py` (calendarios por grupo y `g=all` de la lista)

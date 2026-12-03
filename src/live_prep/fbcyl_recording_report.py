@@ -8,8 +8,12 @@ the id of the stats, which exists when the match is over) proves nothing about i
 
 from __future__ import annotations
 
+import glob
+import gzip
 import json
+import statistics
 import sys
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -39,6 +43,54 @@ def readings(folder: Path) -> List[Dict[str, Any]]:
 def live_readings(folder: Path) -> List[Dict[str, Any]]:
     """The successful readings of the live feed of the web: ``{t, n}`` in order."""
     return [{"t": _when(p["t"]), "n": p["n_moves"]} for p in _read(folder / "polls.jsonl") if p.get("endpoint") == "live" and p.get("status") == 200 and "n_moves" in p]
+
+
+def _bodies(folder: Path, endpoint: str) -> Dict[str, Any]:
+    """The saved bodies of an endpoint in order of saving (file names ``NNNNN-<endpoint>-<sha8>``), keyed by the sha8."""
+    out = {}
+    for name in sorted(glob.glob(str(folder / "bodies" / f"*-{endpoint}-*.json.gz"))):
+        out[Path(name).name.split("-")[-1].split(".")[0]] = json.loads(gzip.open(name).read())
+    return out
+
+
+def _move_key(move: Dict[str, Any]) -> tuple:
+    """Identity of a move by its content (``eventUuid`` is missing in a quarter of the moves of the flow)."""
+    return (move.get("period"), move.get("min"), move.get("sec"), move.get("idMove"), move.get("idTeam"), move.get("actorId"))
+
+
+def _live_bodies(folder: Path) -> List[Dict[str, Any]]:
+    """The bodies of the live feed in the order the content changed, as the recorder saved them (a body with moves only)."""
+    return [b for b in _bodies(folder, "live").values() if isinstance(b, dict) and isinstance(b.get("moves"), list)]
+
+
+def compare_flow_with_final(folder: Path) -> Optional[Dict[str, Any]]:
+    """What the live flow gave against the final document of moves (#1176): moves of the final one the flow never showed, moves of the flow the final one does not keep, and readings that go back.
+
+    The readings are applied as the engine does: one that goes back in (period, number of moves) is stale and discarded. Moves are compared as multisets by content. ``None`` when the recording has no bodies.
+    """
+    flow, finals = _live_bodies(Path(folder)), [b for b in _bodies(Path(folder), "moves").values() if isinstance(b, list)]
+    if not flow or not finals:
+        return None
+    best, stale, seen = (0, 0), 0, Counter()
+    for body in flow:
+        mark = (body.get("period") or 0, len(body["moves"]))
+        if mark < best:
+            stale += 1
+            continue
+        best = mark
+        for key, n in Counter(_move_key(m) for m in body["moves"]).items():
+            seen[key] = max(seen[key], n)
+    final = Counter(_move_key(m) for m in finals[-1])
+    return {"final": sum(final.values()), "flow": sum(seen.values()), "only_final": sum((final - seen).values()), "only_flow": sum((seen - final).values()), "stale": stale, "readings": len(flow)}
+
+
+def cadence(folder: Path) -> Optional[Dict[str, Any]]:
+    """How often the CONTENT of the live feed changed (seconds between changes: median and p90), what the app can honestly say about the age of its data (#1175). ``None`` with fewer than two changes."""
+    times = [_when(p["t"]) for p in _read(Path(folder) / "polls.jsonl") if p.get("endpoint") == "live" and p.get("status") == 200 and p.get("changed")]
+    gaps = sorted((b - a).total_seconds() for a, b in zip(times, times[1:]))
+    if not gaps:
+        return None
+    return {"changes": len(times), "median_s": round(statistics.median(gaps)), "p90_s": round(gaps[min(len(gaps) - 1, int(len(gaps) * 0.9))]), "max_s": round(gaps[-1])}
 
 
 def verdict(folder: Path) -> Dict[str, Any]:
@@ -74,6 +126,12 @@ def report(folder: Path) -> str:
               f"- Primera lectura con movimientos: {first_data['t'].strftime('%H:%M:%S') if first_data else 'ninguna'}.",
               f"- El calendario marcó «en directo»: {live_seen or 'nunca'}; partido jugado: {ended.strftime('%H:%M:%S') if ended else 'no visto'}.",
               f"- Filas del calendario guardadas: {len(rows)}; lecturas del flujo en directo: {len(live_readings(folder))}; lecturas de movimientos: {len(readings(folder))}."]
+    diff, pace = compare_flow_with_final(folder), cadence(folder)
+    if diff:
+        lines.append(f"- Flujo contra documento final: {diff['only_final']} movimientos del documento final que el flujo no mostró y {diff['only_flow']} movimientos del flujo que el documento final no tiene "
+                     f"({diff['final']} finales, {diff['flow']} vistos en el flujo); lecturas que retroceden: {diff['stale']} de {diff['readings']}.")
+    if pace:
+        lines.append(f"- El contenido del flujo cambió {pace['changes']} veces: mediana {pace['median_s']} s entre cambios, p90 {pace['p90_s']} s, máximo {pace['max_s']} s.")
     return "\n".join(lines)
 
 
