@@ -83,12 +83,17 @@ describe('Layout notice of a stale external source (#884)', () => {
     expect(notice.compareDocumentPosition(screen.getByText('Página')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()      // before the page, not after
   })
 
-  it('does not show it on a competition of FEB, nor ask for it', async () => {
-    const asked = vi.spyOn(webdata, 'loadSourceFreshness').mockResolvedValue([failed])
+  it('does not show the notice of an external source on a competition of FEB', async () => {
+    vi.spyOn(webdata, 'loadSourceFreshness').mockResolvedValue([failed])
     shell('/LF2/teams')
     await screen.findByText('Página')
     expect(screen.queryByRole('status')).toBeNull()
-    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('shows the notice of the refresh of the archive above the page of a competition of FEB whose last refresh failed (#1147)', async () => {
+    vi.spyOn(webdata, 'loadSourceFreshness').mockResolvedValue([{ source: 'feb', state: 'failed', ok: false, last_ok: '2026-11-17T07:00:00Z', finished: '2026-11-18T07:00:00Z' }])
+    shell('/LF2/teams')
+    expect(await screen.findByRole('status')).toHaveTextContent('Datos de FEB del 17/11: la última actualización falló.')
   })
 })
 

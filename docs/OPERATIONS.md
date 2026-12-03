@@ -467,6 +467,14 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 - Lo escriben en **`build-stats.json`**, junto al manifiesto de su rama, y como tabla en el **resumen del run** (`GITHUB_STEP_SUMMARY`): para saber qué ha costado un run, basta con abrirlo en Actions.
 - El fichero cambia en cada run (los segundos): la comprobación «nada cambió» de `web-data.yml`, `web-data-ext.yml` y `talent-data.yml` lo excluye (`':(exclude)build-stats.json'`), así que un run en el que solo cambian las estadísticas no sube ningún commit y la rama conserva las del último run que publicó algo.
 
+### Frescura del archivo de FEB y FBCYL en el manifiesto (#1147)
+
+- **Qué dice**: `sources` del manifiesto de `web-data` lleva una entrada `feb` y otra `fbcyl` (`{source, state, ok, last_ok?, finished}`), con la misma forma que las de las fuentes externas (`web-data-ext`) pero sin cuentas de partidos: el último intento (`finished`) y cuándo funcionó por última vez (`last_ok`). La web reutiliza su aviso («Datos de FEB del 02/12: la última actualización falló.», o la fecha si el último dato bueno tiene más de 36 h).
+- **De dónde sale**: del archivo no, para no hacer un commit en cada refresco. Se leen las ejecuciones de `archive-refresh.yml` con la API de GitHub (`src/local_data/archive_freshness`, `run_web_data.py --archive-freshness`, `GITHUB_TOKEN` y `actions: read` en `web-data.yml`): el último run que acabó (éxito o fallo) es el intento y el último con éxito es el dato bueno; uno cancelado, en curso o de un pull request no cuenta. FEB y FBCYL comparten el run, así que comparten estado.
+- **Si no se puede leer** (sin token, API caída), no se publica ninguna entrada y la web no dice nada: nunca para una publicación.
+- **Un run en rojo avisa en todas las páginas de FEB**: el run sale en rojo también cuando una competición tiene un hueco (aunque se guarden los partidos). Si resulta ruidoso, se afina con el resumen del run.
+- Talent no tiene aún nada equivalente.
+
 ### Secretos, clave abierta y lectura desde la web (#639)
 
 - Secretos: `ARCHIVE_DEPLOY_KEY` y `PACKAGE_MASTER_KEY` (o `PACKAGE_PASSWORD`, ≥ 8 caracteres; los mismos de los paquetes live).

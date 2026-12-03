@@ -26,7 +26,7 @@ export class WebDataUnavailable extends DataUnavailable {}
 
 // The shape of the manifest and of the report indexes is generated from the Python contract (`src/local_data/contract.py`, issue #328)
 export type { FileEntry, ReportEntry, ReportIndex, ReportIndexEntry, RowsEntry, SourceFreshness, Wrap, WebDataManifest } from './contract.generated'
-export { sourceOf } from './sources'
+export { freshnessSourceOf, sourceOf } from './sources'
 
 // The generic part (base, manifest, fetch and unlocking) is shared with the other publication, `talent-data` (#878): `./sealedClient.ts`.
 const web = createSealedClient<WebDataManifest>({ base: (import.meta.env.VITE_DATA_BASE as string | undefined) || DEFAULT_BASE, schema: SCHEMA, unavailable: WebDataUnavailable })
@@ -162,9 +162,10 @@ export async function loadWebMembers(collection: string): Promise<Set<string> | 
   return members && members.length ? new Set(members) : null
 }
 
-/** How fresh the data of each external source is: when its last run was, when it last worked and how many games it holds, publishes and left out as unreliable. Empty when the publication cannot be had or says nothing (#884). */
+/** How fresh the data of each source is: when its last run was and when it last worked (FEB and FBCYL, from the manifest of `web-data`, #1147) and, for the external sources, how many games it holds, publishes and left out as unreliable (#884). Empty when the publications cannot be had or say nothing. */
 export async function loadSourceFreshness(): Promise<SourceFreshness[]> {
-  return (await externalManifest())?.sources ?? []
+  const own = (await web.loadManifest().catch(() => null))?.sources ?? []
+  return [...own, ...((await externalManifest())?.sources ?? [])]
 }
 
 /** The rows of the contract of a competition (what its season tables are computed from on the device), issue #673. */
