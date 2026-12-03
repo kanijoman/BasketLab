@@ -7,8 +7,9 @@ is), for the **current season only**, reduced (a photo to 200 px high in JPEG on
 FBCYL (#721) has the crest and a photo per player too, but not the date of birth nor the height (no public source): they are asked of the ESB of the federation, by team id (crest) and by the uuid of
 the player (photo; it says which photo he has now, so it is asked every time, and the image is downloaded only if its size changed).
 
-The publisher is the one that downloads, and only what changed: an image already in the previous publication is kept when the size the FEB announces (a ``HEAD``) is the one it had, since
-the FEB honours no conditional request (no ETag, a ``Last-Modified`` that is always now); a new one is downloaded; identity (birth date, height) is scraped once, but the alta and the baja of the «Trayectoria» (#1082) are read again once a week per team (#1085: a baja comes after the first publication, but there are few and reading every page on each of the three daily publications cost 4 to 9 minutes).
+The publisher is the one that downloads, and only what changed: an image already in the previous publication is kept when its URL is the same and, on the day of its team (``reread_today``,
+#1135: not on every run), the size the FEB announces (a ``HEAD``) is the one it had or cannot be had, since the FEB honours no conditional request (no ETag, a ``Last-Modified`` that is always
+now); a new one is downloaded; the requests of all the teams of a competition share one pool, and a server that keeps failing is not asked again (``images_source``); identity (birth date, height) is scraped once, but the alta and the baja of the «Trayectoria» (#1082) are read again once a week per team (#1085: a baja comes after the first publication, but there are few and reading every page on each of the three daily publications cost 4 to 9 minutes).
 """
 from __future__ import annotations
 
@@ -26,88 +27,14 @@ from src.live_prep.package_scopes import open_sealed, scope_key
 from src.market.person_bio import scouting_identity
 from src.live_prep.package_sealing import Sealer
 from src.local_data.export import FORMAT
+from src.local_data.images_source import BREAK_AFTER, FBCYL_ESB, TEAM_LOGO, Source  # noqa: F401  (re-exported: the publication and the tests take them from here)
 from src.local_data.team_reports import report_scopes, seal_file
 from src.utils.collection_utils import is_fbcyl
 
-WORKERS = 8                  # the FEB answers in about a quarter of a second: a competition has ~300 images, so they are asked eight at a time
+WORKERS = 8                  # the FEB answers in about a quarter of a second: a competition has ~300 images, so they are asked eight at a time (one pool for all its teams, #1135)
 PHOTO_HEIGHT = 200
 LOGO_HEIGHT = 128
-TEAM_LOGO = "https://imagenes.feb.es/imagen.aspx?i={tid}&ti=1"
-FBCYL_ESB = "https://esb.optimalwayconsulting.com/fbcyl/1/jR4rgA5K6Chhh5vyfrxo9wTScdg2NT7K"
 _YEARS = re.compile(r"^\d{4}$")
-
-
-class Source:
-    """What the FEB answers: the bytes of an image, the size it announces, and the identity of a player. Replaced by a fake in the tests. ``bio`` are the candidates of every source of each FEB
-    person (``market.person_bio.person_candidates``, #1101): the height of the scouting is the highest of all of them and the page (decision of 01/12/2026)."""
-
-    def __init__(self, bio: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> None:
-        self.bio = bio or {}
-
-    def candidates(self, player_id: str) -> List[Dict[str, Any]]:
-        """What every source says of the FEB person of ``player_id`` (``bio``); a subclass of the tests may not call ``__init__``."""
-        return (getattr(self, "bio", None) or {}).get(f"feb:{player_id}", [])
-
-    def linked_photo(self, player_id: str) -> Optional[str]:
-        """The photo of a player whose games have none (the external sources: the one of his linked FEB person, ``ExternalSource``)."""
-        return None
-
-    def default_logo(self, team_id: str) -> Optional[str]:
-        """The crest of a team whose games say none: the FEB's by its id (an external team has none)."""
-        return TEAM_LOGO.format(tid=team_id)
-
-    def get(self, url: str) -> Optional[bytes]:
-        import requests
-
-        try:
-            response = requests.get(url, timeout=10)
-            response.raise_for_status()
-            return response.content
-        except Exception:  # noqa: BLE001 - an image that cannot be had is left out, not a failure of the publication
-            return None
-
-    def length(self, url: str) -> Optional[int]:
-        import requests
-
-        try:
-            response = requests.head(url, timeout=10, allow_redirects=True)
-            response.raise_for_status()
-            return int(response.headers["content-length"])
-        except Exception:  # noqa: BLE001
-            return None
-
-    def identity(self, team_id: str, player_id: str) -> Tuple[Optional[str], Optional[str]]:
-        """``(birth date dd/mm/yyyy, height "NNN cm")`` as the server scraped them from the FEB's player page (``PlayerDataFetcher``)."""
-        from src.services.player_data_fetcher import PlayerDataFetcher
-
-        birth, _age, height = PlayerDataFetcher(None, "").get_player_birth_info(player_id, team_id)
-        return birth, height
-
-    def trajectory(self, team_id: str, player_id: str) -> Optional[List[Dict[str, Optional[str]]]]:
-        """The lines of the «Trayectoria» of the player page (``feb_trajectory``), or ``None`` when the page cannot be had or read: a player is never hidden for not knowing (#1082)."""
-        from src.local_data.feb_trajectory import fetch_trajectory
-
-        return fetch_trajectory(team_id, player_id)
-
-    def _esb(self, path: str) -> Any:
-        import requests
-
-        try:
-            response = requests.get(f"{FBCYL_ESB}{path}", timeout=10)
-            response.raise_for_status()
-            return json.loads(base64.b64decode(response.text)).get("messageData")
-        except Exception:  # noqa: BLE001 - an answer that cannot be had is a blank, not a failure of the publication
-            return None
-
-    def photo_url(self, uuid: str) -> Optional[str]:
-        """FBCYL: the URL of the photo a player (by uuid) has now, or ``None``."""
-        found = self._esb(f"/Federateds/getPhotobyUuidFederat/{uuid}")
-        return (found[0].get("photoUrl") or None) if isinstance(found, list) and found else None
-
-    def team_logo_url(self, team_id: str) -> Optional[str]:
-        """FBCYL: the URL of the crest of a team (by ``teamIdExtern``), or ``None``."""
-        found = self._esb(f"/Clubs/getImageByTeamId/{team_id}")
-        return found if isinstance(found, str) and found.startswith("http") else None
 
 
 def reduce_photo(raw: bytes) -> Optional[bytes]:
@@ -235,12 +162,12 @@ def _previous(out_dir: Path, sealer: Sealer, collection: str, entry: Optional[Di
         return {}
 
 
-def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[bytes]], kept: Dict[str, Any], source: Source) -> Tuple[Optional[str], Optional[int]]:
-    """``(data URL, size the FEB announced)`` of an image: the previous copy (``kept``: its URL, size and data) when the URL and the size are the same, else downloaded and reduced;
-    ``(None, None)`` when it cannot be had."""
+def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[bytes]], kept: Dict[str, Any], source: Source, check: bool = True) -> Tuple[Optional[str], Optional[int]]:
+    """``(data URL, size the FEB announced)`` of an image: the previous copy (``kept``: its URL, size and data) when the URL is the same and, on the day it is checked (``check``, #1135), the
+    size too, or the FEB cannot say it (a server down keeps what was published); else downloaded and reduced; ``(None, None)`` when it cannot be had."""
     if not url:
         return None, None
-    if kept.get("data") and kept.get("url") == url and source.length(url) == kept.get("size"):
+    if kept.get("data") and kept.get("url") == url and (not check or source.length(url) in (kept.get("size"), None)):
         return kept["data"], kept["size"]
     raw = source.get(url)
     reduced = reduce(raw) if raw else None
@@ -275,7 +202,14 @@ def _page(kept: Dict[str, Any], known: Dict[str, Any]) -> Optional[Tuple[Optiona
 
 def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: Dict[str, Any], source: Source, workers: int = WORKERS, today: Optional[date] = None) -> Dict[str, Any]:
     """The images and the identity of a team: its crest and, per player, his photo, date of birth and height, and his alta and baja (read the first time he is seen and then once a week, ``reread_today``). ``previous`` is what the last publication said of the team;
-    ``sources`` keeps, per image, the URL and the size the FEB announced, to tell next time whether it changed."""
+    ``sources`` keeps, per image, the URL and the size the FEB announced, to tell next time whether it changed (asked on the day of the team too, #1135)."""
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return team_payload_later(collection, team_id, team, previous, source, pool, today)()
+
+
+def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], previous: Dict[str, Any], source: Source, pool: ThreadPoolExecutor,
+                       today: Optional[date] = None) -> Callable[[], Dict[str, Any]]:
+    """``team_payload`` with its requests handed to ``pool`` now and the payload made when it is called: the teams of a competition share one pool (#1135)."""
     old_sources = previous.get("sources") or {}
     fbcyl = bool(team.get("fbcyl"))
     logo_url = (source.team_logo_url(team_id) if fbcyl else team.get("logo") or source.default_logo(team_id))
@@ -286,7 +220,7 @@ def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: 
         pid, player = item
         known = (previous.get("players") or {}).get(pid) or {}
         url = source.photo_url(pid) if fbcyl else player["photo"] or source.linked_photo(pid)
-        photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source)
+        photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source, due)
         if fbcyl:
             return photo, (None, None), url, (None, None), None                    # no page of the FBCYL to keep
         page = _page(((old_sources.get("players") or {}).get(pid) or {}), known) or source.identity(team_id, pid)
@@ -294,28 +228,37 @@ def team_payload(collection: str, team_id: str, team: Dict[str, Any], previous: 
         seen = "alta" in known                                       # a player the last publication did not have is read now, whatever the day
         return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known), page
 
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        crest = pool.submit(_image, logo_url, "png", reduce_logo, {**(old_sources.get("logo") or {}), "data": previous.get("logo")}, source)
-        found = list(pool.map(one, ordered))
+    crest = pool.submit(_image, logo_url, "png", reduce_logo, {**(old_sources.get("logo") or {}), "data": previous.get("logo")}, source, due)
+    pending = [pool.submit(one, item) for item in ordered]
+
+    def payload() -> Dict[str, Any]:
         logo, logo_size = crest.result()
-    players: Dict[str, Any] = {}
-    sources: Dict[str, Any] = {"logo": {"url": logo_url, "size": logo_size}, "players": {}}
-    for (pid, player), ((photo, size), (birth, height), url, (alta, baja), page) in zip(ordered, found):
-        sources["players"][pid] = {"url": url, "size": size, **({"page": list(page)} if page is not None else {})}
-        players[pid] = {"name": player["name"], "no": player["no"], "photo": photo, "birth_date": birth, "height": height, "alta": alta, "baja": baja}
-    return {"format": FORMAT, "collection": collection, "team_id": team_id, "team": team["name"], "logo": logo, "players": players, "sources": sources}
+        players: Dict[str, Any] = {}
+        sources: Dict[str, Any] = {"logo": {"url": logo_url, "size": logo_size}, "players": {}}
+        for (pid, player), future in zip(ordered, pending):
+            (photo, size), (birth, height), url, (alta, baja), page = future.result()
+            sources["players"][pid] = {"url": url, "size": size, **({"page": list(page)} if page is not None else {})}
+            players[pid] = {"name": player["name"], "no": player["no"], "photo": photo, "birth_date": birth, "height": height, "alta": alta, "baja": baja}
+        return {"format": FORMAT, "collection": collection, "team_id": team_id, "team": team["name"], "logo": logo, "players": players, "sources": sources}
+
+    return payload
 
 
 def seal_images(collection_handle: Any, collection: str, out_dir: Path, sealer: Sealer, old: Dict[Any, Dict[str, Any]], subdir: str = "",
-                source: Optional[Source] = None) -> List[Dict[str, Any]]:
-    """The sealed file of every team of the competition (``old``: the previous entries by ``(collection, team id, mode, scope)``) and its entries, ``mode`` ``images``."""
+                source: Optional[Source] = None, today: Optional[date] = None) -> List[Dict[str, Any]]:
+    """The sealed file of every team of the competition (``old``: the previous entries by ``(collection, team id, mode, scope)``) and its entries, ``mode`` ``images``; the requests of all the
+    teams share one pool (#1135)."""
     source = source or Source()
     teams = team_sources(collection_handle)
     team_ids = sorted(teams)
     entries = []
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        later = {team_id: team_payload_later(collection, team_id, teams[team_id], _previous(out_dir, sealer, collection, old.get((collection, team_id, "images", None))), source, pool, today)
+                 for team_id in team_ids}
+        payloads = {team_id: make() for team_id, make in later.items()}
     for team_id in team_ids:
         previous_entry = old.get((collection, team_id, "images", None))
-        payload = team_payload(collection, team_id, teams[team_id], _previous(out_dir, sealer, collection, previous_entry), source)
+        payload = payloads[team_id]
         fields = seal_file(out_dir, f"{collection}|images|{team_id}", json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True), report_scopes("rival", team_id, team_ids, collection),
                            sealer, previous_entry, subdir)
         entries.append({"collection": collection, "team_id": team_id, "team": teams[team_id]["name"] or team_id, "mode": "images", **fields})

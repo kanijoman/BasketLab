@@ -420,7 +420,12 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 
 ### Imágenes del DOCX (#717)
 
-**Imágenes del DOCX (#717)**: cada publicación revisa el escudo y las fotos de los equipos de las competiciones de la temporada más reciente (un HEAD por imagen, ocho a la vez: unos 300 por competición) y solo baja las nuevas o las que cambiaron de tamaño; `--no-images` en `run_web_data.py` las omite.
+**Imágenes del DOCX (#717)**: la publicación tiene el escudo y las fotos de los equipos de las competiciones de la temporada más reciente y solo baja las nuevas (un jugador o una URL nuevos) o las que cambiaron de tamaño; `--no-images` en `run_web_data.py` las omite.
+
+- **Cuándo pregunta (#1135)**: el tamaño de cada imagen (un HEAD) se pregunta **el día semanal de su equipo** (`reread_today`, el mismo de las páginas de jugadores), no en cada run: ≈ 85 % menos de peticiones a la FEB.
+- Las peticiones de todos los equipos de una competición van a **un único pool** de ocho hilos.
+- Un servidor que da **10 errores seguidos** no se vuelve a preguntar en ese run (`images_source.BREAK_AFTER`).
+- Si la FEB no dice el tamaño, se **conserva** la imagen publicada; antes se perdía hasta que la FEB volvía.
 
 ### Alta y baja de jugadores FEB (#1082, #1085)
 
