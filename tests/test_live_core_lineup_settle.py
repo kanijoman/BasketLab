@@ -171,8 +171,8 @@ def lineup_alerts(recording, rival=None):
     session = LiveSession(package_for(rival))
     session.load_recording((RECORDINGS / recording).read_bytes())
     found = []
-    for t in range(0, 8000, 5):
-        out = session.play(t)["output"]
+    for frame in session._feed.frames:                       # the document only changes at a recorded frame: one step per frame sees every state the app saw (#1149; every 5 s repeated each one ~5 times)
+        out = session.play(frame["t"])["output"]
         found += [(a["id"], out["snapshot"]["last_event"]["kind"]) for a in (out["alerts"] if out else []) if a["id"] in LINEUP_RULES]
     return found
 

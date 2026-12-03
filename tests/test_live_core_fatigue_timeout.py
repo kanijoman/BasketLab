@@ -69,8 +69,8 @@ def _replay_leon_unibasket():
     final = session._feed.document_at(session._feed.duration)
     timeouts = {e.num for e in map(parse_line, final["PLAYBYPLAY"]["LINES"]) if e and e.kind == "timeout"}
     alerts = []
-    for t in range(0, 8000, 5):
-        out = session.play(t)["output"]
+    for frame in session._feed.frames:                       # the document only changes at a recorded frame: one step per frame sees every state the app saw (#1149)
+        out = session.play(frame["t"])["output"]
         if out:
             alerts += [(a, out["snapshot"]) for a in out["alerts"] if a["id"] == "fatigue_high"]
     return alerts, timeouts
