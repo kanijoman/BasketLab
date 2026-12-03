@@ -100,11 +100,15 @@ class RecordedFeed:
         """True while at least one of the three endpoints answered nothing (a client would see a failed poll)."""
         return any(self.in_gap(endpoint, t) for endpoint in ENDPOINTS)
 
+    def frame_at(self, t: float) -> int:
+        """The frame served ``t`` seconds in (-1: before the first poll); two moments of the same frame get the same document."""
+        return bisect.bisect_right(self._times, t) - 1
+
     def document_at(self, t: float, endpoint: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """What FEB served ``t`` seconds in (``endpoint`` = boxscore / shotchart / keyfacts); None = not available."""
         if endpoint and self.in_gap(endpoint, t):
             return None
-        frame = bisect.bisect_right(self._times, t) - 1
+        frame = self.frame_at(t)
         if frame < 0:
             return None
         if self._cache is None or self._cache[0] != frame:

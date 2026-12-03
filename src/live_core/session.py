@@ -34,13 +34,43 @@ class LiveSession:
         self._replay_doc: Optional[Dict[str, Any]] = None
         self._feed: Optional[RecordedFeed] = None
         self._recording: Optional[RecordingBuilder] = None
+        self._computed: Optional[Dict[str, Any]] = None         # the document of the last update
         self._last_document: Optional[Dict[str, Any]] = None   # the FEB document of the last reading of the FBCYL streaming (or of its closing)
         self._stream_best: Tuple[int, int] = (0, 0)      # (period, moves) of the best reading of the FBCYL streaming: a reading with less than that is ignored
+        # the last poll computed, to answer one that repeats it without computing it again (#1179): its key (the text that came in, or the frame of a recording), the document, the
+        # output with no new alert and, once asked, that output as text
+        self._repeat: Optional[Dict[str, Any]] = None
         self.replay_info: Dict[str, Any] = {}
 
     def set_mode(self, mode: Optional[str]) -> None:
         """Change the alert mode (issue #130). The advice engine is rebuilt, so what it remembered (what it already said) starts again."""
         self._advice = AdviceEngine.from_package(self.package, mode)
+        self._repeat = None                              # the rules are others: the same document says something else
+
+    def repeated(self, key: Any, at: Optional[float] = None) -> Optional[Dict[str, Any]]:
+        """The output of a poll that brings the same as the last one computed (same ``key``): what was shown, with no new alert, and the poll in the recording; None otherwise.
+
+        Two of every three polls of a real match repeat the one before (#1179); computing them again gives the same (``test_live_core_session_repeat``)."""
+        if key is None or self._repeat is None or self._repeat["key"] != key:
+            return None
+        if self._recording is not None and at is not None:
+            self._recording.add(at, self._repeat["doc"])
+        return self._repeat["output"]
+
+    def repeated_text(self, key: Any, at: Optional[float] = None) -> Optional[str]:
+        """``repeated`` as the text the entry points answer (serialised once)."""
+        output = self.repeated(key, at)
+        if output is None:
+            return None
+        if self._repeat["text"] is None:
+            self._repeat["text"] = _dump(output)
+        return self._repeat["text"]
+
+    def remember(self, key: Any, output: Dict[str, Any]) -> Dict[str, Any]:
+        """Keep the poll just computed (``key``) so that the same one again is not computed (``repeated``); a stale reading is not a poll that was computed."""
+        if key is not None and not output.get("stale"):
+            self._repeat = {"key": key, "doc": self._computed, "output": {**output, "alerts": []}, "text": None}
+        return output
 
     @property
     def meta(self) -> Dict[str, Any]:
@@ -78,6 +108,7 @@ class LiveSession:
         """Process the latest FEB document (``at`` = seconds since the first poll of the feed); returns the snapshot, the NEW alerts and the analysis.
 
         Under a package prepared for another match (#417) the advice is withheld: ``package_match`` says so and the rest is empty."""
+        self._repeat, self._computed = None, doc
         snapshot = self._engine.update(doc)
         if self._recording is not None and at is not None:
             self._recording.add(at, doc)
@@ -144,11 +175,13 @@ class LiveSession:
         """
         if self._feed is None:
             raise RuntimeError("No recording loaded (call load_recording first)")
-        if self._feed.document_at(t) is None:
+        if self._feed.frame_at(t) < 0:
             return {"feed": "waiting", "output": None}
         if self._feed.in_any_gap(t):
             return {"feed": "gap", "output": None}
-        return {"feed": "ok", "output": self.update(self._feed.document_at(t))}
+        key = ("frame", self._feed.frame_at(t))                  # the same frame is the same document: it is not even rebuilt
+        output = self.repeated(key)
+        return {"feed": "ok", "output": output if output is not None else self.remember(key, self.update(self._feed.document_at(t)))}
 
     def replay(self, elapsed: int) -> Dict[str, Any]:
         """The loaded game as it was ``elapsed`` game-seconds after tip-off."""
@@ -196,11 +229,15 @@ def replay_json(elapsed: int) -> str:
 
 
 def update_json(doc_json: str, at: Optional[float] = None) -> str:
-    return _dump(_session().update(unwrap_extended_json(json.loads(doc_json)), at))
+    session = _session()
+    repeated = session.repeated_text(("feb", doc_json), at)       # the same text as the poll before: nothing to parse nor compute (#1179)
+    return repeated if repeated is not None else _dump(session.remember(("feb", doc_json), session.update(unwrap_extended_json(json.loads(doc_json)), at)))
 
 
 def update_streaming_json(body_json: str, at: Optional[float] = None) -> str:
-    return _dump(_session().update_streaming(json.loads(body_json), at))
+    session = _session()
+    repeated = session.repeated_text(("fbcyl", body_json), at)
+    return repeated if repeated is not None else _dump(session.remember(("fbcyl", body_json), session.update_streaming(json.loads(body_json), at)))
 
 
 def update_fbcyl_final_json(moves_json: str, stats_json: str, at: Optional[float] = None) -> str:
