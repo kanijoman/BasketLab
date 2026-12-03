@@ -226,7 +226,10 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
   - la web (`loadWebMembers`) **lista solo esos** en la tabla de equipos y su rival, los nombres de los selectores y de los informes, la tabla de jugadores y la de posesiones.
 - **Las filas no se tocan**: lo que un miembro hizo contra ellos sigue contando en sus cifras.
 - Un manifiesto sin `members` (FEB, FBCYL, FIBA) o que no se puede leer lista a todos.
-- Sin cambiar: ajuste por rival, consistencia, lineups y multifase siguen con los equipos que traen (las páginas parten de la lista filtrada).
+- **Solo se calculan los miembros (#1136)**: los informes, las imágenes, los quintetos, las rotaciones, las asistencias y el IN/OUT de una competición con `members` se calculan solo para sus miembros, y un informe de rival se envuelve solo para los clubes miembros. Antes, el índice de informes de la ACC pesaba 3,6 MB (169 equipos para 18 miembros) y los quintetos del Big Ten 2,7 MB.
+  - `publish_web_data(members=…)` los pasa a `section_payload` y al runner paralelo, y entran en la huella de la competición.
+  - El modelo de envoltorios (solo el ámbito de la competición) sigue pendiente de #591.
+- Sin cambiar: el ajuste por rival, la consistencia y la multifase siguen con los equipos que traen (las páginas parten de la lista filtrada).
 
 ### NCAA: histórico ligero, light_history (#967)
 

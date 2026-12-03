@@ -215,10 +215,10 @@ class TestEntryPoint:
             db = handler.connection.client["BASKETBALL"]
             from src.local_data.sections import section_payload
 
-            def run(tasks):
+            def run(tasks, members=None):
                 asked.extend(tasks)
                 for name, section in tasks:
-                    yield (name, section), section_payload(section, handler, db, name), 0.1
+                    yield (name, section), section_payload(section, handler, db, name, (members or {}).get(name)), 0.1
             return run
 
         monkeypatch.setattr(parallel_sections, "in_processes", runner)

@@ -26,7 +26,7 @@ FBCYL = "FBCYL_1ª_FASE-GRUPO_A-1_2026_"
 MASTER = "a-master-secret-for-the-tests"
 
 
-def _fast_lineups(handler, name):
+def _fast_lineups(handler, name, members=None):
     """What the lineups of a competition cost (four sizes of every team over every game) is not what these tests are about: a payload as small as the real one is shaped."""
     from src.local_data.export import FORMAT
     from src.local_data.lineups_export import COLUMNS
@@ -35,7 +35,7 @@ def _fast_lineups(handler, name):
             "teams": [{"team_id": "1", "team_name": "A", "games": [], "players": {}, "sizes": {}}]}
 
 
-def _fast_inout(handler, name):
+def _fast_inout(handler, name, members=None):
     """One analysed player and one not, as the real exporter lists them (the id is the uuid in FBCYL, #711)."""
     from src.local_data.export import FORMAT
 
@@ -62,7 +62,7 @@ def _fast_rival_adjusted(handler, name):
             "teams": {} if fbcyl else {"ALPHA": {"ortg": {"raw_avg": 100.0, "adj_avg": 101.5, "adj": 1.5, "sos": 99.0, "n": 6}}, "BRAVO": {}}}
 
 
-def _fast_assist_connections(handler, name):
+def _fast_assist_connections(handler, name, members=None):
     from src.local_data.export import FORMAT
 
     fbcyl = "FBCYL" in name

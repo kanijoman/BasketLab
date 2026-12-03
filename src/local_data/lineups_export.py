@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from src.database.repository_lineup import LINEUP_FBCYL_PROJECTION, LINEUP_FEB_PROJECTION
 from src.local_data.payload_format import FORMAT
@@ -67,11 +67,13 @@ def _team(handler: Any, name: str, team_id: str, team_name: str, fbcyl: bool) ->
     }
 
 
-def export_lineups(handler: Any, name: str) -> Dict[str, Any]:
-    """``{team_id, team_name, games, players, sizes}`` of every team of ``name`` with games with play-by-play, in the order of ``get_teams_with_ids``."""
+def export_lineups(handler: Any, name: str, members: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    """``{team_id, team_name, games, players, sizes}`` of every team of ``name`` with games with play-by-play, in the order of ``get_teams_with_ids``; ``members`` (#1136): the teams of a conference (``None``: every team)."""
     fbcyl = is_fbcyl(name)
     teams = []
     for team in handler.get_teams_with_ids(name) or []:
+        if members is not None and str(team["id"]) not in members:
+            continue
         published = _team(handler, name, team["id"], team["name"], fbcyl)
         if published:
             teams.append(json.loads(json.dumps(published, default=str)))

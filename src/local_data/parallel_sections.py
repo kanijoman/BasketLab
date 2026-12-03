@@ -15,37 +15,37 @@ from __future__ import annotations
 import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from multiprocessing import get_context
-from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Mapping, Optional, Tuple
 
 Task = Tuple[str, str]                                           # (competition, section)
 Payload = Optional[Dict[str, Any]]                               # what the exporter says; None: nothing to publish
 Computed = Tuple[Task, Payload, float]                           # and what it cost, in seconds
-Runner = Callable[[List[Task]], Iterable[Computed]]
+Runner = Callable[[List[Task], Mapping[str, List[str]]], Iterable[Computed]]       # the tasks and the members of each competition that has them (#1136)
 
 
-def _from_the_shared_handler(task: Task) -> Payload:
+def _from_the_shared_handler(task: Task, members: Optional[List[str]] = None) -> Payload:
     from src.database.shared_handler import shared_handler
     from src.local_data.sections import section_payload
 
     name, section = task
     handler = shared_handler()
-    return section_payload(section, handler, handler.connection.client["BASKETBALL"], name)
+    return section_payload(section, handler, handler.connection.client["BASKETBALL"], name, members)
 
 
-def _timed(compute: Callable[[Task], Payload], task: Task) -> Computed:
+def _timed(compute: Callable[[Task, Optional[List[str]]], Payload], task: Task, members: Optional[List[str]]) -> Computed:
     started = time.time()
-    return task, compute(task), time.time() - started
+    return task, compute(task, members), time.time() - started
 
 
-def in_processes(workers: int, compute: Callable[[Task], Payload] = _from_the_shared_handler) -> Runner:
+def in_processes(workers: int, compute: Callable[[Task, Optional[List[str]]], Payload] = _from_the_shared_handler) -> Runner:
     """A runner of the tasks in ``workers`` processes; the results come as they are done. A task that fails stops the rest (what has not started is cancelled) and fails the
     publication, as it would in series: nothing is published half done (``web-data.yml`` publishes only after a successful build)."""
-    def run(tasks: List[Task]) -> Iterator[Computed]:
+    def run(tasks: List[Task], members: Optional[Mapping[str, List[str]]] = None) -> Iterator[Computed]:
         if not tasks:
             return
         pool = ProcessPoolExecutor(max_workers=max(1, min(workers, len(tasks))), mp_context=get_context("spawn"))
         try:
-            pending = {pool.submit(_timed, compute, task) for task in tasks}
+            pending = {pool.submit(_timed, compute, task, (members or {}).get(task[0])) for task in tasks}
             while pending:
                 done, pending = wait(pending, return_when=FIRST_COMPLETED)     # each one as soon as it is done (a failure too): the payloads are not held until the end
                 for future in done:
@@ -56,10 +56,10 @@ def in_processes(workers: int, compute: Callable[[Task], Payload] = _from_the_sh
 
 
 def precompute(tasks: List[Task], runner: Runner, seal: Callable[[Task, Payload], Optional[Dict[str, Any]]],
-               on_section: Optional[Callable[[str, str, float, bool], None]]) -> Dict[Task, Optional[Dict[str, Any]]]:
-    """The entry of every task, sealed as its payload arrives (the payload is not kept: only the entry), and what each cost to ``on_section``."""
+               on_section: Optional[Callable[[str, str, float, bool], None]], members: Optional[Mapping[str, List[str]]] = None) -> Dict[Task, Optional[Dict[str, Any]]]:
+    """The entry of every task, sealed as its payload arrives (the payload is not kept: only the entry), and what each cost to ``on_section``; ``members`` go to the runner (#1136)."""
     entries: Dict[Task, Optional[Dict[str, Any]]] = {}
-    for task, payload, seconds in runner(tasks):
+    for task, payload, seconds in runner(tasks, members or {}):
         entries[task] = seal(task, payload)
         if on_section:
             on_section(task[0], task[1], seconds, False)

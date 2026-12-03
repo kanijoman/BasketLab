@@ -73,8 +73,9 @@ def _publish_rows(db: Any, collection: str, out_dir: Path, sealer: Sealer, kept:
     return {"collection": collection, "league": payload["league"], "games": payload["games"], **({"gender": gender} if gender else {}), **_category_fields(category), **({"members": members} if members else {}), **fields}      # ``gender`` (#843): the family of the win probability; ``members`` (#1103): the teams a conference lists
 
 
-def _publish_section(section: str, handler: Any, db: Any, collection: str, out_dir: Path, sealer: Sealer, kept: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    return _seal_section(section, section_payload(section, handler, db, collection), collection, out_dir, sealer, kept)
+def _publish_section(section: str, handler: Any, db: Any, collection: str, out_dir: Path, sealer: Sealer, kept: Optional[Dict[str, Any]],
+                     members: Optional[List[str]] = None) -> Optional[Dict[str, Any]]:
+    return _seal_section(section, section_payload(section, handler, db, collection, members), collection, out_dir, sealer, kept)
 
 
 def _seal_section(section: str, payload: Optional[Dict[str, Any]], collection: str, out_dir: Path, sealer: Sealer, kept: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -111,7 +112,7 @@ def _read_competition(ctx: "_Context", name: str) -> _Read:
     derived = _publish_section("derived", ctx.handler, ctx.db, name, ctx.out_dir, ctx.sealer, ctx.kept_sections["derived"].get(name))
     if ctx.on_section:
         ctx.on_section(name, "derived", time.time() - started, False)
-    return _Read(rows_entry, derived, build_cache.fingerprint(rows_entry["sha256"], derived["sha256"] if derived else None),
+    return _Read(rows_entry, derived, build_cache.fingerprint(rows_entry["sha256"], derived["sha256"] if derived else None, ctx.members.get(name)),
                  ctx.memory["competitions"].get(name) if ctx.trusted else None)
 
 
@@ -137,7 +138,7 @@ def _publish_sections(ctx: "_Context", name: str, read: _Read) -> Dict[str, Dict
         elif reuse:
             entry = kept_entry if section in read.had else None
         else:
-            entry = _publish_section(section, ctx.handler, ctx.db, name, ctx.out_dir, ctx.sealer, kept_entry)
+            entry = _publish_section(section, ctx.handler, ctx.db, name, ctx.out_dir, ctx.sealer, kept_entry, ctx.members.get(name))
         if entry:
             entries[section] = entry
         if ctx.on_section and (name, section) not in ctx.precomputed:
@@ -233,7 +234,7 @@ def _publish_competition(ctx: _Context, name: str, read: _Read, calendar: Option
 def _publish_reports(ctx: _Context, names: List[str], remembered: Dict[str, Dict[str, Any]], reports: Dict[str, Dict[str, Any]]) -> None:
     """The report index of every competition (#1134: the team reports and the scouting reuse their files when nothing they read changed), and what to remember of each."""
     index = ReportIndex(ctx.out_dir, ctx.sealer, ctx.old_reports, ctx.memory["competitions"] if ctx.trusted else {}, ctx.versions,
-                        {n: m["fingerprint"] for n, m in remembered.items() if m.get("fingerprint")}, ctx.on_section)
+                        {n: m["fingerprint"] for n, m in remembered.items() if m.get("fingerprint")}, ctx.on_section, ctx.members)
     for name in names:
         reports[name], memory = index.publish(ctx.handler, name, name in ctx.scouted, ctx.scouting_service, ctx.image_source if name in ctx.imaged else None)
         remembered[name] = {**remembered[name], **memory}
@@ -275,7 +276,7 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
     read = {name: _read_competition(ctx, name) for name in names}       # the fingerprints first (#1137): every section that will be computed is known before any is
     if sections_runner is not None:
         tasks = [(name, section) for name in names for section in CACHED if not _reusable(ctx, name, read[name], section)]
-        ctx.precomputed = parallel_sections.precompute(tasks, sections_runner, lambda task, payload: _seal_section(task[1], payload, task[0], out_dir, sealer, ctx.kept_sections[task[1]].get(task[0])), on_section)
+        ctx.precomputed = parallel_sections.precompute(tasks, sections_runner, lambda task, payload: _seal_section(task[1], payload, task[0], out_dir, sealer, ctx.kept_sections[task[1]].get(task[0])), on_section, ctx.members)
     calendars = _read_calendars(ctx, names)
     remembered = {k: v for k, v in memory["competitions"].items() if trusted and keep_others and k not in names}
     for name in names:

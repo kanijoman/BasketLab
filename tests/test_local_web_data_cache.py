@@ -23,7 +23,7 @@ HEAVY = [s for s in SECTIONS if s not in UNCACHED]
 def cheap_exporters(monkeypatch):
     """These tests are about what is computed and when, not about what the heavy exporters say (their own tests do): each answers a payload of the shape the publisher reads."""
     def small(**extra):
-        return lambda handler, name: {"format": 1, "collection": name, "league": "fbcyl" if "FBCYL" in name else "feb", **extra}
+        return lambda handler, name, members=None: {"format": 1, "collection": name, "league": "fbcyl" if "FBCYL" in name else "feb", **extra}
 
     monkeypatch.setattr(sections, "export_matches", small(matches=[1]))
     monkeypatch.setattr(sections, "export_possessions", small(table=[1]))
@@ -37,10 +37,10 @@ def calls(monkeypatch):
     seen = []
     real = web_data.section_payload
 
-    def counting(section, handler, db, collection):
+    def counting(section, handler, db, collection, members=None):
         if section != "derived":
             seen.append((section, collection))
-        return real(section, handler, db, collection)
+        return real(section, handler, db, collection, members)
 
     monkeypatch.setattr(web_data, "section_payload", counting)
     return seen

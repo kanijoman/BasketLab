@@ -379,3 +379,9 @@ def test_an_answer_between_two_errors_starts_the_count_again_1135(monkeypatch):
     source = Source()
     found = [source.length("https://flaky.feb.es/p") for _ in range(2 * BREAK_AFTER)]
     assert found[BREAK_AFTER - 1] == 10 and found[-1] == 10                     # never cut: the errors were not in a row
+
+
+def test_a_conference_publishes_the_images_of_its_members_only_1136(collection, tmp_path):
+    """The visitors of other conferences are in the games of a NCAA conference: their images were published too, each wrapped for every club of the competition."""
+    entries = seal_images(collection, COLLECTION, tmp_path, ScopedSealer(MASTER, open_access=False), {}, "images/", FakeFeb(IMAGES, IDENTITIES), members=["1"])
+    assert [e["team_id"] for e in entries] == ["1"] and {w["scope"] for w in entries[0]["wraps"]} == {f"competicion:{COLLECTION}", "club:1"}

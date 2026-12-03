@@ -245,11 +245,11 @@ def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], prev
 
 
 def seal_images(collection_handle: Any, collection: str, out_dir: Path, sealer: Sealer, old: Dict[Any, Dict[str, Any]], subdir: str = "",
-                source: Optional[Source] = None, today: Optional[date] = None) -> List[Dict[str, Any]]:
+                source: Optional[Source] = None, today: Optional[date] = None, members: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """The sealed file of every team of the competition (``old``: the previous entries by ``(collection, team id, mode, scope)``) and its entries, ``mode`` ``images``; the requests of all the
-    teams share one pool (#1135)."""
+    teams share one pool (#1135); only ``members``, when given (#1136: the visitors of other conferences are in the games of a NCAA conference)."""
     source = source or Source()
-    teams = team_sources(collection_handle)
+    teams = {tid: team for tid, team in team_sources(collection_handle).items() if members is None or tid in members}
     team_ids = sorted(teams)
     entries = []
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:

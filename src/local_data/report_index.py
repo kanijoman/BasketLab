@@ -72,9 +72,10 @@ class ReportIndex:
     """What the indexes of one publication share: where they are written, the previous entries and memory, the versions of the code and the fingerprint of every competition."""
 
     def __init__(self, out_dir: Path, sealer: Any, old: Dict[Any, Dict[str, Any]], memory: Mapping[str, Any], versions: Mapping[str, str],
-                 fingerprints: Mapping[str, str], on_section: Optional[Callable[[str, str, float, bool], None]] = None) -> None:
+                 fingerprints: Mapping[str, str], on_section: Optional[Callable[[str, str, float, bool], None]] = None,
+                 members: Optional[Mapping[str, List[str]]] = None) -> None:
         self.out_dir, self.sealer, self.old, self.memory, self.versions = out_dir, sealer, old, memory, versions
-        self.fingerprints, self.on_section = fingerprints, on_section
+        self.fingerprints, self.on_section, self.members = fingerprints, on_section, members or {}
 
     def _sealed_for(self, collection: str) -> List[str]:
         return self.sealer.scopes_for([f"competicion:{collection}"]) if hasattr(self.sealer, "scopes_for") else []
@@ -114,10 +115,11 @@ class ReportIndex:
         memory: Dict[str, Any] = {}
         key = _hash(self.fingerprints[collection], self.versions.get("reports"), self._sealed_for(collection))
         entries = self._timed(collection, "reports", key, lambda e: e["mode"] in MODES,
-                              lambda: seal_reports(handler, collection, self.out_dir, self.sealer, self.old, REPORTS), memory)
+                              lambda: seal_reports(handler, collection, self.out_dir, self.sealer, self.old, REPORTS, self.members.get(collection)), memory)
         if images is not None:
             started = time.time()
-            entries = entries + seal_images(handler.connection.client["BASKETBALL"][collection], collection, self.out_dir, self.sealer, self.old, IMAGES, images)
+            entries = entries + seal_images(handler.connection.client["BASKETBALL"][collection], collection, self.out_dir, self.sealer, self.old, IMAGES, images,
+                                            members=self.members.get(collection))
             if self.on_section:
                 self.on_section(collection, "images", time.time() - started, False)
         if scout:

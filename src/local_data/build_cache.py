@@ -147,8 +147,10 @@ def section_versions(modules: Mapping[str, Union[str, Sequence[str]]], root: Opt
 
 
 # ------------------------------------------------------------------------------------------------- the memory
-def fingerprint(rows_sha: str, derived_sha: Optional[str]) -> str:
-    return hashlib.sha256(f"{rows_sha}|{derived_sha or ''}".encode("utf-8")).hexdigest()
+def fingerprint(rows_sha: str, derived_sha: Optional[str], members: Optional[Sequence[str]] = None) -> str:
+    """The inputs of a competition: its rows, its derived figures and, for a conference, its members (#1136: they decide which teams are computed); without members, what it always was."""
+    text = f"{rows_sha}|{derived_sha or ''}" + (f"|{','.join(sorted(members))}" if members else "")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def load(out_dir: Path) -> Dict[str, Any]:

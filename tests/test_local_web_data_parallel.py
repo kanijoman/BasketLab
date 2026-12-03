@@ -29,11 +29,11 @@ class InProcess:
     def __init__(self, handler):
         self.handler, self.asked = handler, []
 
-    def __call__(self, tasks):
+    def __call__(self, tasks, members=None):
         self.asked.append(sorted(tasks))
         db = self.handler.connection.client["BASKETBALL"]
         for name, section in reversed(list(tasks)):
-            yield (name, section), web_data.section_payload(section, self.handler, db, name), 0.5
+            yield (name, section), web_data.section_payload(section, self.handler, db, name, (members or {}).get(name)), 0.5
 
 
 def _publish(handler, out, runner=None):

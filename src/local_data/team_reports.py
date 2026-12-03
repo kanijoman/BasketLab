@@ -49,8 +49,8 @@ class _Memo:
         return call
 
 
-def build_reports(handler: Any, collection: str) -> Iterator[Tuple[str, str, str, Dict[str, Any]]]:
-    """``(team_id, team name, mode, report)`` for every team of the competition and both modes; the season is read once."""
+def build_reports(handler: Any, collection: str, members: Optional[Sequence[str]] = None) -> Iterator[Tuple[str, str, str, Dict[str, Any]]]:
+    """``(team_id, team name, mode, report)`` for every team of the competition (only ``members`` when given, #1136) and both modes; the season is read once."""
     from src.services.team_report_service import TeamNotFoundError, TeamReportService
     from src.services.team_stats_service import TeamStatsService
 
@@ -58,6 +58,8 @@ def build_reports(handler: Any, collection: str) -> Iterator[Tuple[str, str, str
     pbp = _Memo(TeamReportService(handler, stats=stats))._load_pbp
     service = TeamReportService(handler, stats=stats, pbp=pbp)
     for team in stats.get_teams_with_ids(collection):
+        if members is not None and str(team["id"]) not in members:
+            continue
         for mode in MODES:
             try:
                 yield str(team["id"]), team["name"], mode, service.build(collection, str(team["id"]), mode)
@@ -98,9 +100,11 @@ def seal_file(out_dir: Path, stem: str, plain: str, scopes: Sequence[str], seale
     return {"file": file, "bytes": len(data), "sha256": sha, **extra}
 
 
-def seal_reports(handler: Any, collection: str, out_dir: Path, sealer: Sealer, old: Dict[Any, Dict[str, Any]], subdir: str = "") -> List[Dict[str, Any]]:
-    """The sealed files of every report of one competition (``old``: the previous entries by ``(collection, team_id, mode)``) and their entries."""
-    built = list(build_reports(handler, collection))
+def seal_reports(handler: Any, collection: str, out_dir: Path, sealer: Sealer, old: Dict[Any, Dict[str, Any]], subdir: str = "",
+                 members: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
+    """The sealed files of every report of one competition (``old``: the previous entries by ``(collection, team_id, mode)``) and their entries; of its ``members`` only, when given (#1136):
+    a rival report is then wrapped for the clubs that are members."""
+    built = list(build_reports(handler, collection, members) if members is not None else build_reports(handler, collection))
     team_ids = sorted({tid for tid, _n, _m, _r in built})
     entries = []
     for team_id, name, mode, report in built:
