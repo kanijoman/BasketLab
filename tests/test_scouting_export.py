@@ -181,7 +181,7 @@ def _cli(monkeypatch, handler, out, *args, clubs=frozenset({"101"})):
     monkeypatch.setattr(scouting_export, "interest_clubs", lambda config=None: set(clubs))                 # by default a club of the fixture league
     monkeypatch.setattr(scouting_export, "_default_service", vectors.fixture_scouting_service)          # mongomock cannot sort the real games by date
     assert run_web_data.main(["--out", str(out), "--collection", "L_F_-2_2025_2026_Liga_Regular_B", *args]) == 0
-    from src.local_data.publication import read_logical
+    from src.local_data.split_manifest import read_logical
 
     manifest = read_logical(out)
     index = json.loads((out / manifest["reports"][0]["file"]).read_text(encoding="utf-8"))

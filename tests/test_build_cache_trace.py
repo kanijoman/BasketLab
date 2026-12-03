@@ -100,3 +100,17 @@ def test_the_scouting_that_cannot_be_traced_depends_on_the_whole_database():
     (it can only be computed more often, never kept stale)."""
     database = {p.relative_to(REPO).as_posix() for p in (REPO / "src" / "database").rglob("*.py") if "__pycache__" not in p.parts}
     assert database <= _closure(REPORT_MODULES["scouting"])
+
+
+# ---- #1256: what only WRITES the publication shapes no figure --------------------------------------------------------------------------------------------------------------------------
+WRITES_THE_PUBLICATION = ("contract.py", "split_manifest.py", "web_data.py", "report_index.py", "archive_freshness.py", "parallel_sections.py")
+
+
+@pytest.mark.parametrize("name", sorted({**SECTION_MODULES, **REPORT_MODULES}))
+def test_no_section_depends_on_the_modules_that_only_write_the_publication_1256(name):
+    """The contract, the split of the manifest, the build of the competitions and the freshness of the archive decide how files are written, not what IN/OUT, the reports or any section calculate: with them in
+    the closure of ``inout`` a change of the contract recomputed it in the 429 competitions (1,055 s of 1,250) without a datum changing. ``publication.py`` (three helpers that the exporters import, unchanged
+    since #1165) and ``build_stats.py`` (the live packages' entry point imports it) are small and stable: they stay."""
+    declared = {**SECTION_MODULES, **REPORT_MODULES}[name]
+    files = {p.relative_to(REPO).as_posix() for p in module_files(declared) } if isinstance(declared, str) else _closure(declared)
+    assert not [f for f in files if f.startswith("src/local_data/") and f.rsplit("/", 1)[-1] in WRITES_THE_PUBLICATION], f"{name} depends on a module that only writes the publication"

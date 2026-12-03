@@ -2,7 +2,7 @@
 
 ``index.json`` is the root (the only file that keeps its name, #1140): ``schema`` of the contract, ``v`` and ``open_key`` of the sealing (same index as the live packages), the ``sources`` and, per competition, what the
 lists read of it and the file of its own manifest (``competitions/``: its ``rows`` entry (the contract of ``export``), its sections and the index of its ``reports``, ``team_reports``). ``publish_web_data`` builds and returns the
-WHOLE manifest (what ``index.json`` was until schema 1) and ``publication.read_logical`` rebuilds it from the files. Everything but the root is sealed by scope and named after the hash of its content, so a file never changes in place: a client holding an older
+WHOLE manifest (what ``index.json`` was until schema 1) and ``split_manifest.read_logical`` rebuilds it from the files. Everything but the root is sealed by scope and named after the hash of its content, so a file never changes in place: a client holding an older
 manifest finds either the old file or a 404, never a mix. The previous publication in ``out_dir`` is the base of the next one: what did not change
 keeps its bytes (sealing is random), what is no longer referenced is removed.
 """
@@ -24,7 +24,8 @@ from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.contract import SCHEMA
 from src.local_data.export import export_collection
 from src.local_data.images_export import Source, current_season_collections
-from src.local_data.publication import COMPETITIONS, read_logical, remove_unreferenced, split_manifest, write_if_changed
+from src.local_data.publication import remove_unreferenced, write_if_changed
+from src.local_data.split_manifest import COMPETITIONS, read_logical, split_manifest
 from src.local_data.report_index import IMAGES, REPORT_MODULES, REPORTS, SCOUTING, ReportIndex, previous_reports
 from src.local_data.sections import section_payload
 from src.local_data.team_reports import seal_file

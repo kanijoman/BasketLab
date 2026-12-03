@@ -20,7 +20,7 @@ PUBLICATION = vectors.OUT
 
 
 def _manifest() -> dict:
-    from src.local_data.publication import read_logical
+    from src.local_data.split_manifest import read_logical
 
     return read_logical(PUBLICATION)                      # the whole manifest, from the root and the manifests of the competitions (#1140)
 
