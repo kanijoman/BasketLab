@@ -44,11 +44,12 @@ export function layoutProblems(boxes: Box[], width: number): string[] {
   return problems
 }
 
-/** Runs in the browser (page.evaluate): the boxes of the elements that show text or are buttons. Serialised by Playwright, so it must not use anything outside. */
-export function collectBoxes(): Box[] {
+/** Runs in the browser (page.evaluate): the boxes of the elements that show text or are buttons, inside `root` (a CSS selector; the whole page by default). Serialised by Playwright, so it must
+ *  not use anything outside. */
+export function collectBoxes(root = 'body'): Box[] {
   const boxes: Box[] = []
   const owner = new Map<Element, string>()
-  const all = Array.from(document.querySelectorAll('body *')).filter(el => {
+  const all = Array.from(document.querySelectorAll(`${root} *`)).filter(el => {
     const style = getComputedStyle(el)
     // the bar of tabs is fixed over the page on purpose: what scrolls under it is not an overlap
     const fixed = (e: Element | null): boolean => (e ? getComputedStyle(e).position === 'fixed' || fixed(e.parentElement) : false)

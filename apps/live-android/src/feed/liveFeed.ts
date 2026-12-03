@@ -39,6 +39,8 @@ function lagInfo(receivedAt: number, ages: (number | undefined)[], playByPlay: u
 export class LiveFeed extends FeedLoop {
   private readonly source: LiveFeedOptions
   private readonly onFailure: (endpoint: Endpoint) => void
+  /** The last document handed over: a round that merges the same one brings nothing new (issue #1175). */
+  private lastText: string | null = null
 
   constructor(options: LiveFeedOptions) {
     super(options)
@@ -68,8 +70,11 @@ export class LiveFeed extends FeedLoop {
         SHOTCHART: (shots.json as { SHOTCHART?: unknown }).SHOTCHART ?? {},
       }
       if (this.stopped) return { live: false, notStarted: false } // stopped while FEB was answering
-      await onDocument(JSON.stringify(doc), lagInfo(this.loop.now(), [box.age, shots.age, facts.age], doc.PLAYBYPLAY))
-      return { live: true, final: String(header?.status ?? '') === FINAL_STATUS, notStarted: false }
+      const text = JSON.stringify(doc)
+      const changed = text !== this.lastText
+      await onDocument(text, lagInfo(this.loop.now(), [box.age, shots.age, facts.age], doc.PLAYBYPLAY))
+      this.lastText = text                         // only once the engine took it: one it failed with is still new when it comes back
+      return { live: true, final: String(header?.status ?? '') === FINAL_STATUS, notStarted: false, changed }
     } catch (error) {
       if (seenLive) this.onFailure('boxscore')
       return { live: false, notStarted: false, failure: error instanceof Error ? error.message : String(error) }

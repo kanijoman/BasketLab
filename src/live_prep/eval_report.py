@@ -62,12 +62,6 @@ def _baseline_section(name: str, metrics: Dict[str, Dict[str, Any]]) -> List[str
         out += ["### Lo que cada regla quería mover (5 min antes → 5 min después)", ""]
         out += _table(["Regla", "Medida", "Antes", "Después", "n"],
                       [[f"`{r}`", f"`{m['name']}`", _num(m["before"], 2), _num(m["after"], 2), m["n"]] for r, m in measured]) + [""]
-    judged = [(r, m["verdicts"]) for r, m in metrics.items() if r != "all" and m.get("verdicts")]
-    if judged:
-        out += ["### Respuesta del staff (feedback de la app)", ""]
-        out += _table(["Regla", "Seguida", "Descartada", "Ya hecho", "Sin respuesta", "Obediencia"],
-                      [[f"`{r}`", v["seguida"], v["descartada"], v["ya_hecho"], v["sin_respuesta"], _pct(v["obediencia"])]
-                       for r, v in judged]) + [""]
     return out
 
 

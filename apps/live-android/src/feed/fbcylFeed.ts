@@ -16,8 +16,9 @@ export interface FbcylFeedOptions extends FeedLoopOptions {
   matchId: string
   /** The group of the match in the calendar of the federation. */
   groupId: string
-  /** Receives the body of every reading of the stream (JSON text); an exception is reported as a gap and does not stop the feed. */
-  onStream: (body: string, info: LagInfo) => void | Promise<void>
+  /** Receives the body of every reading of the stream (JSON text); an exception is reported as a gap and does not stop the feed. `false`: the engine discarded it (a reading that goes
+   *  back), so it is not new data (issue #1175). */
+  onStream: (body: string, info: LagInfo) => void | boolean | Promise<void | boolean>
   /** Receives the definitive moves and stats (JSON text) once the match is over. */
   onFinal: (moves: string, stats: string) => void | Promise<void>
   /** An answer of the stream was not good in the middle of the match (the recording keeps the gap). */
@@ -31,6 +32,8 @@ export class FbcylFeed extends FeedLoop {
   private adGameId: string | null = null
   private calendarAt: number | null = null
   private closed = false
+  /** The last body the engine took: the same one again brings nothing new (issue #1175). */
+  private lastText: string | null = null
 
   constructor(options: FbcylFeedOptions) {
     super({ ...options, tailPolls: 0 })              // msstats is the end: nothing more to ask after closing the match
@@ -54,8 +57,10 @@ export class FbcylFeed extends FeedLoop {
         return { live: false, notStarted: false, failure: `FBCYL no responde (directo ${reading.status})` }
       }
       if (this.stopped) return { live: false, notStarted: false }
-      await onStream(reading.text, { receivedAt: this.loop.now(), ageS: null, lines: [] })       // FBCYL says neither the age of its cache nor when each move was logged: no delay is measured
-      return { live: true, notStarted: false }
+      const taken = await onStream(reading.text, { receivedAt: this.loop.now(), ageS: null, lines: [] })       // FBCYL says neither the age of its cache nor when each move was logged: no delay is measured
+      const changed = taken !== false && reading.text !== this.lastText
+      if (taken !== false) this.lastText = reading.text
+      return { live: true, notStarted: false, changed }
     } catch (error) {
       if (seenLive) this.source.onFailure?.('stream')
       return { live: false, notStarted: false, failure: `FBCYL no responde (${error instanceof Error ? error.message : String(error)})` }

@@ -89,13 +89,10 @@ def test_the_measure_the_rule_wants_to_move_is_averaged_before_and_after():
     assert m == {"name": "own_tov", "before": 5.0, "after": 2.5, "n": 2}
 
 
-def test_staff_verdicts_count_only_games_with_feedback():
-    rows = [alert(e=100, feedback=True, verdict="seguida"), alert(e=200, key="b", feedback=True, verdict="descartada"),
-            alert(e=300, key="c", feedback=True, verdict=None), alert(e=400, key="d", feedback=True, verdict="seguida"),
-            alert(e=500, key="e")]
-    m = rule_metrics(rows, [team_game()])["fatigue_high"]["verdicts"]
-    assert m == {"seguida": 2, "descartada": 1, "ya_hecho": 0, "sin_respuesta": 1, "obediencia": pytest.approx(2 / 3)}
-    assert rule_metrics([alert()], [team_game()])["fatigue_high"]["verdicts"] is None
+def test_the_metrics_carry_no_staff_verdicts_nor_obedience():
+    """No feedback measurement (#1178): a row that still says a verdict changes nothing."""
+    m = rule_metrics([alert(feedback=True, verdict="seguida")], [team_game()])["fatigue_high"]
+    assert "verdicts" not in m
 
 
 def test_no_rows_or_no_games_do_not_divide_by_zero():

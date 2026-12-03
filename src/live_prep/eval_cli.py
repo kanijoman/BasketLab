@@ -30,7 +30,6 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--config", action="append", default=[], metavar="FILE",
                    help='JSON with {"name": ..., "rule_config": {...}} (or just the settings) to compare with the stock '
                         "configuration, which is always the baseline; repeatable")
-    p.add_argument("--feedback", action="append", default=[], metavar="FILE", help="export of the app's feedback; repeatable")
     p.add_argument("--roster", action="store_true",
                    help="ask FEB for the roster of every team once (the current one) so the illegal-lineup rule can be measured")
     p.add_argument("--roster-file", metavar="FILE",
@@ -113,13 +112,12 @@ def _write(out: Path, ev: Any, data: Dict[str, Any], text: str) -> None:
 
 def main(argv: Optional[List[str]] = None) -> int:
     from .eval_labels import LabelConfig
-    from .rule_evaluation import attach_feedback, evaluate
+    from .rule_evaluation import evaluate
 
     args = _parser().parse_args(argv)
     try:
         configs = _configs(args.config)
         recordings = {feed.match: feed for feed in (RecordedFeed.load(p) for p in args.recording)}
-        exports = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.feedback]
         roster = _read_roster(args.roster_file) if args.roster_file else None
         games, season = _games(args)
         ev = evaluate(
@@ -130,11 +128,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except (ValueError, OSError, RuntimeError, NotImplementedError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
-    unmatched = attach_feedback(ev.rows, exports, baseline=ev.configs[0]) if exports else 0
-    if unmatched:
-        print(f"{unmatched} entradas de feedback sin alerta en la evaluación (¿otro partido o configuración?)", file=sys.stderr)
     data, text = build_report(ev)
-    data["unmatched_feedback"] = unmatched
     _write(Path(args.out), ev, data, text)
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")

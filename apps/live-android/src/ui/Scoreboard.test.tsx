@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Scoreboard from './Scoreboard'
 
 const OWN = { id: '1008631', name: 'MIPELLETYMAS B.F. LEON' }
@@ -82,6 +83,25 @@ describe('Scoreboard', () => {
         expect(document.querySelectorAll('.has-ball')).toHaveLength(0)
         unmount()
       }
+    })
+  })
+
+  describe('the age of the data next to the score (issue #1175)', () => {
+    const NOW = new Date('2026-11-28T19:30:00Z').getTime()
+    afterEach(() => vi.useRealTimers())
+
+    it('says how long ago the data last changed and keeps counting', () => {
+      vi.useFakeTimers(); vi.setSystemTime(NOW)
+      render(<Scoreboard own={OWN} rival={RIVAL} homeId={null} score={{}} clock="Q2 05:00" changedAt={NOW - 50_000} />)
+      const board = document.querySelector('.scoreboard') as HTMLElement
+      expect(within(board).getByText('Dato de hace 50 s')).toBeTruthy()
+      act(() => { vi.advanceTimersByTime(20_000) })
+      expect(within(board).getByText('Dato de hace 1 min')).toBeTruthy()
+    })
+
+    it('says nothing without a connection (the demo, or nothing received yet)', () => {
+      render(<Scoreboard own={OWN} rival={RIVAL} homeId={null} score={{}} clock="Q1 10:00" changedAt={null} />)
+      expect(screen.queryByText(/Dato de hace/)).toBeNull()
     })
   })
 })

@@ -1,5 +1,5 @@
 """The rule evaluator end to end (issue #238): packages without leakage, "as live" replay from both sides, labels,
-configurations to compare, recordings and the staff's feedback."""
+configurations to compare and recordings."""
 import json
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import pytest
 
 from src.live_core.recorded_feed import RecordedFeed
 from src.live_prep.eval_labels import ACTION_FOR
-from src.live_prep.rule_evaluation import ConfigSpec, attach_feedback, evaluate, validate_config
+from src.live_prep.rule_evaluation import ConfigSpec, evaluate, validate_config
 
 A, B, C = "982047", "981204", "900003"
 RECORDINGS = Path(__file__).parent / "recordings"
@@ -153,23 +153,9 @@ def test_a_recording_is_replayed_as_it_was_served_with_the_clock_of_the_feed():
     assert any(r["id"] == "foul_trouble" for r in leon)
 
 
-# --- the staff's feedback ----------------------------------------------------------------
+# --- no staff feedback (#1178) ---------------------------------------------------------------
 
-def feedback_export(code, entries):
-    return {"v": 1, "kind": "basketlab-live-feedback", "context": f"live:{code}", "package_id": "p", "entries": entries}
-
-
-def test_feedback_is_joined_to_the_alerts_of_the_baseline_by_match_and_key():
-    rows = [{"game": "G1", "config": "base", "key": "a"}, {"game": "G1", "config": "base", "key": "b"},
-            {"game": "G1", "config": "other", "key": "a"}, {"game": "G2", "config": "base", "key": "a"}]
-    export = feedback_export("G1", [{"key": "a", "verdict": "seguida"}, {"key": "b", "verdict": None},
-                                    {"key": "zzz", "verdict": "descartada"}])
-    unmatched = attach_feedback(rows, [export], baseline="base")
-    assert [(r.get("feedback"), r.get("verdict")) for r in rows] == [(True, "seguida"), (True, None), (None, None), (None, None)]
-    assert unmatched == 1
-
-
-def test_feedback_without_a_match_context_is_ignored():
-    rows = [{"game": "G1", "config": "base", "key": "a"}]
-    assert attach_feedback(rows, [{"context": "garbage", "entries": []}, {}], baseline="base") == 0
-    assert "feedback" not in rows[0]
+def test_the_evaluator_no_longer_joins_staff_feedback():
+    """The app does not export verdicts since #933 (decision of 26/11: no measurement of feedback); the evaluator has nothing to join."""
+    import src.live_prep.rule_evaluation as module
+    assert not hasattr(module, "attach_feedback")

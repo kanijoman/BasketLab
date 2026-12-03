@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LiveConnect from './LiveConnect'
 import type { FeedState } from '../feed/liveFeed'
@@ -42,22 +42,21 @@ describe('LiveConnect', () => {
     expect(screen.getByText(/partido finalizado/i)).toBeTruthy()
   })
 
-  it('live: says how long ago the last data arrived and keeps counting', () => {
-    view({ kind: 'live', lastOkAt: NOW - 12_000 }, { running: true })
-    expect(screen.getByText(/en directo.*hace 12 s/i)).toBeTruthy()
-    act(() => { vi.advanceTimersByTime(3000) })
-    expect(screen.getByText(/hace 15 s/i)).toBeTruthy()
+  it('live: says it is live; the age of the data is next to the score, not here at the bottom of the tab (issue #1175)', () => {
+    view({ kind: 'live', lastOkAt: NOW, changedAt: NOW - 12_000 }, { running: true })
+    expect(screen.getByText(/^en directo$/i)).toBeTruthy()
+    expect(screen.queryByText(/hace 12 s/i)).toBeNull()
   })
 
   it('a gap says FEB is not answering and that the last state is kept (real 404 of the middle of the match)', () => {
-    view({ kind: 'gap', lastOkAt: NOW - 70_000, message: 'FEB no responde (BoxScore 404)' }, { running: true })
+    view({ kind: 'gap', lastOkAt: NOW - 5_000, changedAt: NOW - 70_000, message: 'FEB no responde (BoxScore 404)' }, { running: true })
     expect(screen.getByText(/FEB no responde \(BoxScore 404\)/)).toBeTruthy()
     expect(screen.getByText(/se mantiene el último estado/i)).toBeTruthy()
     expect(screen.getByText(/último dato hace 1 min/i)).toBeTruthy()
   })
 
   it('while connected the button disconnects', () => {
-    const { onStop } = view({ kind: 'live', lastOkAt: NOW }, { running: true })
+    const { onStop } = view({ kind: 'live', lastOkAt: NOW, changedAt: NOW }, { running: true })
     expect(screen.queryByRole('button', { name: /conectar con feb/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /desconectar/i }))
     expect(onStop).toHaveBeenCalled()
@@ -79,7 +78,7 @@ describe('LiveConnect with a match of FBCYL', () => {
   it('says FBCYL, not FEB, in every state of the connection', () => {
     const { rerender } = render(<LiveConnect matchCode="fbcyl-149388" state={{ kind: 'connecting' }} running onStart={vi.fn()} onStop={vi.fn()} />)
     expect(screen.getByText(/conectando con fbcyl/i)).toBeTruthy()
-    rerender(<LiveConnect matchCode="fbcyl-149388" state={{ kind: 'gap', lastOkAt: NOW - 5_000 }} running onStart={vi.fn()} onStop={vi.fn()} />)
+    rerender(<LiveConnect matchCode="fbcyl-149388" state={{ kind: 'gap', lastOkAt: NOW - 5_000, changedAt: NOW - 5_000 }} running onStart={vi.fn()} onStop={vi.fn()} />)
     expect(screen.getByText(/FBCYL no responde/)).toBeTruthy()
     rerender(<LiveConnect matchCode="fbcyl-149388" state={{ kind: 'idle' }} running={false} onStart={vi.fn()} onStop={vi.fn()} />)
     expect(screen.getByText(/conecta con fbcyl cuando empiece/i)).toBeTruthy()

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { Dribbble } from 'lucide-react'
 import type { TeamRef } from '../engine/types'
+import { ago, useNow } from './dataAge'
 import TeamLogo from './TeamLogo'
 import { orderTeams } from './teams'
 
@@ -16,6 +17,8 @@ interface Props {
   lastEvent?: { text?: string; period?: number; remaining?: number } | null
   /** Who has the ball now (``snapshot.ball``): the team is highlighted; nobody when it is loose or unknown. */
   ball?: { team_id: string | null } | null
+  /** Live mode: when the content of the feed last changed (issue #1175), shown under the score; null/undefined (the demo, nothing received yet): nothing. */
+  changedAt?: number | null
 }
 
 /** The points of a team; they flash when they change (issue #312), not at the first paint. Keyed by the value so the animation replays. */
@@ -26,7 +29,8 @@ function Points({ value }: { value: number }) {
   return <span key={value} className={changed ? 'pts bump' : 'pts'}>{value}</span>
 }
 
-export default function Scoreboard({ own, rival, homeId, score, clock, lastEvent, ball }: Props) {
+export default function Scoreboard({ own, rival, homeId, score, clock, lastEvent, ball, changedAt = null }: Props) {
+  const now = useNow(changedAt !== null)
   const { home, away } = orderTeams(own, rival, homeId)
   const side = (team: TeamRef) => (
     <div className={ball?.team_id === team.id ? 'team has-ball' : 'team'}>
@@ -46,6 +50,7 @@ export default function Scoreboard({ own, rival, homeId, score, clock, lastEvent
           <span className="last-clock">{clock}</span>{lastEvent.text}
         </p>
       )}
+      {changedAt !== null && <p className="data-age" aria-label="Antigüedad del dato">{`Dato de hace ${ago(now - changedAt)}`}</p>}
     </header>
   )
 }

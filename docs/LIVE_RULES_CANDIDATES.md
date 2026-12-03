@@ -43,13 +43,12 @@ Todas con acción propuesta y horizonte mayor que la latencia del feed (mediana 
 5. Al implementar: TDD (`tests/test_live_core_*`), umbral en `RuleConfig`, regenerar vectores (`python tests/live_vectors/generate.py`) y actualizar LIVE.md y este documento.
 
 ## Cómo repetir la evaluación (evaluador de reglas, #238)
-`python -m src.live_prep.rule_evaluation --collection <colección FEB> [--recording tests/recordings/<código>.rec.json.gz] [--team <id>] [--config f.json ...] [--feedback f.json ...] --out rule-evaluation` (o `--games-dir <carpeta>` con partidos en JSON). Sin credenciales locales: GitHub → *Actions → Rule evaluation → Run workflow* con la colección; el informe sale en el *Summary* y en el artefacto `rule-evaluation` (`report.md`, `evaluation.json`, `alerts.jsonl`). Detalle del método y de las métricas en [LIVE.md](LIVE.md).
+`python -m src.live_prep.rule_evaluation --collection <colección FEB> [--recording tests/recordings/<código>.rec.json.gz] [--team <id>] [--config f.json ...] --out rule-evaluation` (o `--games-dir <carpeta>` con partidos en JSON). Sin credenciales locales: GitHub → *Actions → Rule evaluation → Run workflow* con la colección; el informe sale en el *Summary* y en el artefacto `rule-evaluation` (`report.md`, `evaluation.json`, `alerts.jsonl`). Detalle del método y de las métricas en [LIVE.md](LIVE.md).
 1. Tras cada partido grabado de León: añadir su grabación a `tests/recordings/` (con `recording_pack`, ver LIVE.md) para que sustituya al feed simulado de su partido, y ejecutar el evaluador.
 2. Anotar los resultados en un nuevo fichero `docs/evaluaciones/<fecha>.md` (el informe generado, con las conclusiones) y actualizar la tabla de arriba (evidencia y estado).
 3. Para probar un umbral o apagar una regla sin tocar el código: un fichero `--config` con `{"name": "...", "rule_config": {"rules_off": ["rival_run"], "run_points": 6}}` se compara con la configuración de serie («base», siempre la línea base) sobre los **mismos** partidos.
-4. Con la exportación de feedback de la app (`--feedback`), la tabla «Respuesta del staff» muestra, por regla, cuántas alertas se siguieron, descartaron o ya estaban hechas, y la **obediencia** (seguidas entre seguidas y descartadas).
 
 ## Datos que faltan para decidir mejor
 - Más partidos grabados de León: depende de que el planner cubra la ventana previa (#205).
-- Saber si el staff **vio y usó** las alertas, para pasar de coincidencia a obediencia: la app guarda lo que se descarta (los botones «seguida / ya hecho» y la exportación se quitaron en #933; #235, [LIVE.md](LIVE.md)); el evaluador ya lo lee (`--feedback`); falta usarlo en partidos reales.
+- Saber si el staff **vio y usó** las alertas, para pasar de coincidencia a obediencia: **no se mide** (decisión del 26/11/2026, #1178): la app solo guarda los descartes y no los exporta; el evaluador mide la coincidencia con lo que hizo el entrenador.
 - Paquete con más partidos previos (líneas base de jugador menos ruidosas).

@@ -6,8 +6,8 @@ import { FeedbackStore, type FeedbackRecord, type StorageLike, type Verdict } fr
  * What the staff did with the alerts of one match (``context``): since #933 only dismissing (``descartada``), still saved per match. ``register`` is stable so the engine output
  * handler can call it; the store follows the context, so a change of match starts a separate history.
  */
-export function useFeedback(context: string, packageId: string | null, storage?: StorageLike | null) {
-  const store = useMemo(() => new FeedbackStore(context, packageId, storage), [context, packageId, storage])
+export function useFeedback(context: string, storage?: StorageLike | null) {
+  const store = useMemo(() => new FeedbackStore(context, storage), [context, storage])
   const latest = useRef(store)
   latest.current = store
   const [version, setVersion] = useState(0)
