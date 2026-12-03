@@ -22,9 +22,15 @@ async function gunzip(bytes: ArrayBuffer): Promise<ArrayBuffer> {
   return new Response(stream).arrayBuffer()
 }
 
-function fromBase64(value: string): Uint8Array {
+/** The bytes of a base64 text (#1142): the decoder of the platform where it has one (`Uint8Array.fromBase64`), else `atob` and a plain loop (not an iterator and a callback per character: the sealed files are
+ *  several MB). Anything that is not base64 throws, as `atob` does. */
+export function fromBase64(value: string): Uint8Array {
+  const native = (Uint8Array as unknown as { fromBase64?: (text: string) => Uint8Array }).fromBase64
+  if (native) return native.call(Uint8Array, value)
   const bin = atob(value)
-  return Uint8Array.from(bin, c => c.charCodeAt(0))
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < out.length; i++) out[i] = bin.charCodeAt(i)
+  return out
 }
 
 /** The CEK of a scoped package, wrapped with the key of one scope (authenticated with the scope name). */

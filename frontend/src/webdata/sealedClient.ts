@@ -15,6 +15,31 @@ export interface Sealed<M extends SealedManifest> { manifest: M; wraps: Wrap[]; 
 /** 404: the file of a publication that has been replaced. */
 export class Gone extends Error {}
 
+// The files whose name carries the hash of their content never change (#1142): the browser keeps them between visits (Cache Storage), not the five minutes `raw.githubusercontent.com` allows. The manifest is the
+// only file that keeps its name and is never kept. The oldest are dropped past `MAX_CACHED` (a publication replaces its files all the time and the old ones would stay for ever). Anything that goes wrong with the
+// cache (no `caches` in the browser, a private window, a full disk) is no reason to fail: the file is asked as before.
+const CACHE_NAME = 'basketlab-sealed-v1'
+export const MAX_CACHED = 600
+const MANIFEST = 'index.json'
+
+async function openCache(): Promise<Cache | null> {
+  try {
+    return typeof caches === 'undefined' || !caches ? null : await caches.open(CACHE_NAME)
+  } catch {
+    return null
+  }
+}
+
+async function keep(cache: Cache, url: string, response: Response): Promise<void> {
+  try {
+    await cache.put(url, response)
+    const keys = await cache.keys()
+    for (const old of keys.slice(0, Math.max(0, keys.length - MAX_CACHED))) await cache.delete(old)        // the keys come in the order they were added
+  } catch {
+    /* a cache that cannot be written is a cache that is not there */
+  }
+}
+
 export interface SealedClientOptions {
   /** Where the publication is (a URL ending in `/`). */
   base: string
@@ -43,15 +68,21 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
   }
 
   async function fetchText(file: string): Promise<string> {
+    const url = base + file
+    const cache = file === MANIFEST ? null : await openCache()
+    const kept = await cache?.match(url).catch(() => undefined)
+    if (kept) return kept.text()
     let res: Response
     try {
-      res = await fetch(base + file)
+      res = await fetch(url)
     } catch {
       throw new Unavailable('No se pudo conectar con los datos publicados.')
     }
     if (res.status === 404) throw new Gone(file)
     if (!res.ok) throw new Unavailable(`Los datos publicados no responden (HTTP ${res.status}).`)
-    return res.text()
+    const text = await res.text()
+    if (cache) void keep(cache, url, new Response(text))        // not waited for: the reader has its file now, and writing several MB must not delay it
+    return text
   }
 
   async function fetchJson<T>(file: string): Promise<T> {

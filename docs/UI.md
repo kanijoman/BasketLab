@@ -200,7 +200,7 @@ Accesibilidad mínima de todos: rol y nombre (`radiogroup`/`radio`, `tablist`/`t
 
 ## Simulación de la liga (#850)
 - Página `SimulacionPage` (ruta `simulacion`, grupo «Competición»; como la previa, **solo aparece con el calendario publicado**).
-  - La simulación (10.000 temporadas sobre el calendario real, `forecast/seasonSim`) se hace **después de pintar la página** (`useSeasonSim`: un `Spinner` mientras tanto; ≈ 0,26 s en un PC).
+  - La simulación (10.000 temporadas sobre el calendario real, `forecast/seasonSim`) se hace **en un Web Worker** (`useSeasonSim`, #1143: un `Spinner` mientras tanto y la página sigue respondiendo; sin `Worker`, o si falla, se calcula en la página después de pintarla, ≈ 0,26 s en un PC).
   - Contenido: aviso de que **no se modelan ascensos, descensos ni playoffs** (las reglas cambian con la competición y la temporada)
     - *Clasificación proyectada* (`DataTable` con `teamColumn`: puesto actual, PJ, G-P, diferencia, victorias esperadas, puesto medio, probabilidad de ser 1.º y una columna por cada línea de corte)
     - *Puestos finales* (mapa de calor: `<table>` con `caption`, cabeceras por fila y columna, el porcentaje exacto en `data-p` y en el `title`; relleno del acento al 60 % como máximo para que la tinta de la página mantenga el contraste; envuelto en una región con nombre y foco para que se pueda desplazar con el teclado en el móvil)
