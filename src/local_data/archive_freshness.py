@@ -15,7 +15,8 @@ WORKFLOW = "archive-refresh.yml"
 API = "https://api.github.com"
 SOURCES = ("feb", "fbcyl")                  # the one run refreshes both
 EVENTS = ("schedule", "workflow_dispatch", "workflow_run")          # not a pull request: it only validates the catalogue
-RUNS = 30                                   # the last ten days or so (three a day, more at the weekend): far more than needed to find the last good one
+RUNS = 30                                   # per page
+PAGES = 5                                   # at most: far more than needed to find the last good run (three a day, more at the weekend); a refresh failing for days must not hide it (#1250)
 
 
 def _counts(run: Mapping[str, Any]) -> bool:
@@ -35,17 +36,22 @@ def freshness_from_runs(runs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def fetch_runs(repository: str, token: str, get: Optional[Callable[..., Any]] = None) -> List[Dict[str, Any]]:
-    """The completed runs of the refresh, newest first, from the GitHub API."""
+    """The completed runs of the refresh, newest first, from the GitHub API: page after page until there is a run that counts and one that worked (or the history ends, or ``PAGES``)."""
     if get is None:
         import requests
 
         get = requests.get
-    response = get(f"{API}/repos/{repository}/actions/workflows/{WORKFLOW}/runs", timeout=20, params={"status": "completed", "per_page": RUNS},
-                   headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
-    response.raise_for_status()
-    runs = response.json().get("workflow_runs")
-    if not isinstance(runs, list):
-        raise ValueError("the answer has no list of runs")
+    runs: List[Dict[str, Any]] = []
+    for page in range(1, PAGES + 1):
+        response = get(f"{API}/repos/{repository}/actions/workflows/{WORKFLOW}/runs", timeout=20, params={"status": "completed", "per_page": RUNS, "page": page},
+                       headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+        response.raise_for_status()
+        found = response.json().get("workflow_runs")
+        if not isinstance(found, list):
+            raise ValueError("the answer has no list of runs")
+        runs += found
+        if not found or any(_counts(r) and r["conclusion"] == "success" for r in runs):
+            break
     return runs
 
 

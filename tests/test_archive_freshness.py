@@ -76,15 +76,30 @@ def test_the_runs_are_asked_of_the_archive_workflow_with_the_token_of_the_public
 
     assert fetch_runs("owner/BasketLab", "tok", get=get) == NEWEST_FIRST
     assert asked["url"].endswith("/repos/owner/BasketLab/actions/workflows/archive-refresh.yml/runs") and asked["headers"]["Authorization"] == "Bearer tok"
-    assert asked["params"]["status"] == "completed"
+    assert asked["params"]["status"] == "completed" and asked["params"]["page"] == 1
 
 
 @pytest.mark.parametrize("env", [{}, {"GITHUB_TOKEN": "tok"}, {"GITHUB_REPOSITORY": "o/r"}])
 def test_without_the_token_or_the_repository_nothing_is_asked_and_nothing_is_published(env):
-    def get(*a, **k):
-        raise AssertionError("must not ask")
+    asked = []                                                                  # checked outside of ``archive_freshness``, which absorbs the errors of its own
+    assert archive_freshness(env, get=lambda *a, **k: asked.append(a)) == []
+    assert asked == []
 
-    assert archive_freshness(env, get=get) == []
+
+def test_the_pages_are_read_until_the_last_good_run_is_found_1147():
+    """Review of #1250: thirty runs of one page, all failed, hid the last good one and with it the date of the data."""
+    pages = {1: [run("failure", f"2026-12-03T{h:02d}:00:00Z") for h in range(23, 0, -1)] + [run("failure", "2026-12-02T23:00:00Z")] * 7,
+             2: [run("failure", "2026-12-02T12:00:00Z"), run("success", "2026-12-01T21:39:30Z")], 3: [run("success", "2026-11-30T21:39:30Z")]}
+    asked = []
+
+    def get(url, headers=None, params=None, timeout=None):
+        asked.append(params["page"])
+        return Answer({"workflow_runs": pages.get(params["page"], [])})
+
+    feb, _ = freshness_from_runs(fetch_runs("o/r", "tok", get=get))
+    assert asked == [1, 2] and feb["last_ok"] == "2026-12-01T21:39:30Z" and feb["ok"] is False          # it stops when it has both: no third page
+    asked.clear()
+    assert fetch_runs("o/r", "tok", get=lambda *a, **k: Answer({"workflow_runs": []}) if asked.append(1) is None else None) == [] and len(asked) == 1       # the end of the history ends it
 
 
 def test_a_failure_of_the_api_publishes_no_freshness_and_breaks_nothing():
