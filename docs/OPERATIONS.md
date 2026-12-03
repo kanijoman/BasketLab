@@ -443,6 +443,12 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 2. **las secciones cuyo código cambió se calculan en 4 procesos** (`run_web_data.py --workers 4`, `local_data/parallel_sections`: cada uno con su conexión al Mongo efímero, y se sellan según llegan), y lo que cambia por partidos nuevos sigue en serie; el log dice lo que costó cada una.
 - Sin `--workers` (o con 1) todo va en serie, como antes. Borrar `build-cache.json` también fuerza el recálculo completo.
 
+### Lo que cuesta cada publicación: build-stats.json (#1139)
+
+- Las cuatro publicaciones (`web-data`, `web-data-ext`, `talent-data` y `live-packages`) miden igual (`src/local_data/build_stats`): segundos por sección y competición, secciones calculadas y reutilizadas, las 20 parejas más lentas y el tamaño publicado (ficheros y bytes, en total y por carpeta).
+- Lo escriben en **`build-stats.json`**, junto al manifiesto de su rama, y como tabla en el **resumen del run** (`GITHUB_STEP_SUMMARY`): para saber qué ha costado un run, basta con abrirlo en Actions.
+- El fichero cambia en cada run (los segundos): la comprobación «nada cambió» de `web-data.yml`, `web-data-ext.yml` y `talent-data.yml` lo excluye (`':(exclude)build-stats.json'`), así que un run en el que solo cambian las estadísticas no sube ningún commit y la rama conserva las del último run que publicó algo.
+
 ### Secretos, clave abierta y lectura desde la web (#639)
 
 - Secretos: `ARCHIVE_DEPLOY_KEY` y `PACKAGE_MASTER_KEY` (o `PACKAGE_PASSWORD`, ≥ 8 caracteres; los mismos de los paquetes live).

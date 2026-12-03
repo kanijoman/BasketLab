@@ -186,6 +186,20 @@ class TestEntryPoint:
         assert "fiba: ok" in out and "1 of 13 games published (12 do not reconcile)" in out and "1 competitions, 1 sources" in out
         assert json.loads((tmp_path / "web-ext" / "index.json").read_text(encoding="utf-8"))["rows"][0]["league"] == "fiba"
 
+    def test_it_writes_what_each_section_cost_and_the_size_like_web_data_1139(self, cli, tmp_path, handler, monkeypatch):
+        """``web-data-ext`` did not pass ``on_section``: it said nothing of what each section of each competition cost."""
+        monkeypatch.setenv("PACKAGE_MASTER_KEY", SECRET)
+        summary = tmp_path / "summary.md"
+        monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+        registry.register(FixtureSource("fiba"))
+        cat = _catalogue(tmp_path, "fiba")
+        _refresh(tmp_path, cat)
+        assert cli.main(self._argv(tmp_path, tmp_path / "competitions.json"), handler=handler) == 0
+        stats = json.loads((tmp_path / "web-ext" / "build-stats.json").read_text(encoding="utf-8"))
+        assert stats["publication"] == "web-data-ext" and NAME in stats["competitions"]
+        assert {"rows", "derived", "reports"} <= set(stats["sections"]) and stats["size"]["folders"]["rows"]["files"] == 1
+        assert "## web-data-ext" in summary.read_text(encoding="utf-8")
+
     def test_without_the_master_key_it_refuses_and_writes_nothing(self, cli, tmp_path, handler, monkeypatch):
         monkeypatch.delenv("PACKAGE_MASTER_KEY", raising=False)
         monkeypatch.delenv("PACKAGE_PASSWORD", raising=False)

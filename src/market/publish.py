@@ -13,6 +13,7 @@ What costs here is the export of every collection; the output is deterministic, 
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
 
@@ -147,13 +148,25 @@ def _formation(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_
     return _modelled(out_dir, sealer, FORMATION, build_formation, kept, rows_by_key, entries)
 
 
+OnSection = Optional[Callable[[str, str, float, bool], None]]
+
+
+def _timed(on_section: OnSection, name: str, section: str, work: Callable[[], Any]) -> Any:
+    """``work()``, telling ``on_section`` what it cost (#1139: the same instrumentation as ``web-data``)."""
+    started = time.time()
+    result = work()
+    if on_section:
+        on_section(name, section, time.time() - started, False)
+    return result
+
+
 def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Iterable[str], catalogue: Sequence[Mapping[str, Any]],
                         roster_rows: Iterable[Mapping[str, Any]] = (), external_bio: Optional[Mapping[str, Any]] = None, links: Optional[Mapping[str, str]] = None, on_competition: Optional[Callable[[CompetitionSeason, int, int], None]] = None,
-                        on_unknown: Optional[Callable[[List[str]], None]] = None) -> Dict[str, Any]:
+                        on_unknown: Optional[Callable[[List[str]], None]] = None, on_section: OnSection = None) -> Dict[str, Any]:
     """Write the sealed file of every competition and season of ``names`` and ``index.json`` (returned). Files that are no longer referenced are removed.
 
     ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``links`` the ``linked`` identity links ``{person id: FEB person id}`` of FBCYL (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
-    their competition nor their season (they are left out, never guessed)."""
+    their competition nor their season (they are left out, never guessed); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     roster = list(roster_rows)
@@ -167,20 +180,23 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     entries = []
     rows_by_key: Dict[str, List[Dict[str, Any]]] = {}
     for competition, members in found.items():
-        rows = competition_rows(connection, members, roster, competition.season, external_bio, links)
-        attributes = _attributes(competition, catalogue)
         head = {"key": competition.key, "league": competition.league, "competition": competition.competition, "season": competition.season, "season_label": competition.season_label,
-                "groups": sorted({m.group for m in members}), **attributes}
-        plain = json.dumps({"format": FORMAT, "competition": head, "rows": rows}, ensure_ascii=False, separators=(",", ":"), sort_keys=True, default=str)
-        fields = seal_file(out_dir, competition.key, plain, [SCOPE], sealer, kept.get(competition.key), SUBDIR)
-        zones = _zones_file(out_dir, sealer, connection, competition, members, (kept.get(competition.key) or {}).get("zones"))
+                "groups": sorted({m.group for m in members}), **_attributes(competition, catalogue)}
+
+        def sealed_rows():
+            rows = competition_rows(connection, members, roster, competition.season, external_bio, links)
+            plain = json.dumps({"format": FORMAT, "competition": head, "rows": rows}, ensure_ascii=False, separators=(",", ":"), sort_keys=True, default=str)
+            return rows, seal_file(out_dir, competition.key, plain, [SCOPE], sealer, kept.get(competition.key), SUBDIR)
+
+        rows, fields = _timed(on_section, competition.key, "rows", sealed_rows)
+        zones = _timed(on_section, competition.key, "zones", lambda: _zones_file(out_dir, sealer, connection, competition, members, (kept.get(competition.key) or {}).get("zones")))
         entries.append({**head, "players": len(rows), **fields, **({"zones": zones} if zones else {})})
         rows_by_key[competition.key] = rows
         if on_competition:
             on_competition(competition, len(rows), len(members))
-    identities = _identities(out_dir, sealer, kept_identities, rows_by_key)
-    equivalences = _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries)
-    formation = _formation(out_dir, sealer, kept_formation, rows_by_key, entries)
+    identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, kept_identities, rows_by_key))
+    equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
+    formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
                 **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {})}
     write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)

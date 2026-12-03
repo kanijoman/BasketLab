@@ -53,6 +53,13 @@ class TestPublishAll:
         assert index["packages"][0]["file"] == f"{OWN}/{R1}.bpkg" and len(index["packages"][0]["sha256"]) == 64
         assert entries == index["packages"]
 
+    def test_it_says_what_each_package_cost_1139(self, tmp_path):
+        """``live-packages`` measured nothing: a slow package could not be told from a slow build."""
+        service = _schedule([_match("10", R1, "2026-10-10T17:00"), _match("11", R2, "2026-10-17T17:00", 2, False)])
+        told = []
+        publish_all(object(), tmp_path, PASSWORD, ["COL"], OWN, service=service, build=_builder(), on_section=lambda *call: told.append(call))
+        assert [(c, s, r) for c, s, _, r in told] == [(f"COL · {R1}", "package", False), (f"COL · {R2}", "package", False)] and all(t[2] >= 0 for t in told)
+
     def test_a_rival_with_two_upcoming_matches_gets_one_package_for_the_nearest(self, tmp_path):
         service = _schedule([_match("10", R1, "2026-10-10T17:00"), _match("12", R1, "2026-11-10T17:00", 5)])
         calls = []
@@ -135,6 +142,12 @@ class TestPublishRoundBundles:
         assert len(calls) == 1 and calls[0][1] == ["1", "2", "1"]                    # one build with every match of both rounds
         assert [(e["round"], len(e["matches"]), e["club"]) for e in entries] == [(4, 2, True), (12, 1, True)]
         assert [e["file"] for e in entries] == ["rounds/A__r4.bpkgz", "rounds/A__r12.bpkgz"] and all((tmp_path / e["file"]).exists() for e in entries)
+
+    def test_it_says_what_the_rounds_of_each_competition_cost_even_when_one_fails_1139(self, tmp_path):
+        service = _round_service({"A": _round(4, (OWN, R1)), "B": RuntimeError("calendar down")})
+        told, errors = [], []
+        publish_round_bundles(object(), tmp_path, PASSWORD, ["A", "B"], OWN, service=service, build=_round_builder([]), errors=errors, on_section=lambda *call: told.append(call))
+        assert [(c, s) for c, s, _, _ in told] == [("A", "rounds"), ("B", "rounds")] and len(errors) == 1
 
     def test_the_packages_of_each_bundle_are_only_those_of_its_round(self, tmp_path):
         from src.live_prep.package_crypto import decrypt_package

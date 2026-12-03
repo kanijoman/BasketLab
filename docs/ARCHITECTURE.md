@@ -143,6 +143,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - `parallel_sections` (#945: las secciones cuyo código cambió —`changed_code`— se calculan antes de publicar las competiciones con un `Runner`; `in_processes(n)` las reparte en `n` procesos `spawn`, cada uno con su `shared_handler`, y `publish_web_data(sections_runner=…)` las sella según llegan; sin runner, todo en serie
   - `run_web_data.py --workers N`), `build_cache` (#700, #783): `build-cache.json` en la publicación, con la huella de las filas y cifras derivadas de cada competición y **la versión del código de cada sección** (hash de los módulos que importa su exportador, `module_files`, más `src/database` por el `handler`; `payload_format` aparte de `export` para que decir el formato no arrastre la capa de datos)
 - sin cambios, `web_data` reutiliza los ficheros sellados de cada sección y solo calcula las que cambiaron.
+- `build_stats` (#1139): `BuildStats` es el `on_section(competición, sección, segundos, reutilizada)` de las cuatro publicaciones (`web-data`, `web-data-ext`, `talent-data` y `live-packages`); `finish` escribe `build-stats.json` junto al manifiesto y añade la tabla a `GITHUB_STEP_SUMMARY` (ver OPERATIONS).
 
 #### Temporadas publicadas (#991)
 - **Temporadas publicadas (#991)**: `run_web_data.py` publica solo las dos temporadas más recientes de cada liga (`images_export.recent_season_collections`; el resto, en el archivo y en `talent-data`).

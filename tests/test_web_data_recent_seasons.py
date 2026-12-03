@@ -87,6 +87,8 @@ def test_the_entry_point_publishes_the_two_newest_seasons_and_an_explicit_collec
     assert published == ["FBCYL_1ª_FASE-GRUPO_A-1_2024_", "FBCYL_1ª_FASE-GRUPO_A-1_2026_", "L_F_-2_2024_2025_Liga_Regular_B", "L_F_-2_2025_2026_Liga_Regular_B"]
     assert run_web_data.main(["--out", str(tmp_path / "one"), "--collection", "L_F_-2_2023_2024_Liga_Regular_B", *flags]) == 0
     assert [r["collection"] for r in json.loads((tmp_path / "one" / "index.json").read_text(encoding="utf-8"))["rows"]] == ["L_F_-2_2023_2024_Liga_Regular_B"]
+    stats = json.loads((tmp_path / "one" / "build-stats.json").read_text(encoding="utf-8"))           # #1139: what each section cost, beside the manifest
+    assert stats["publication"] == "web-data" and list(stats["competitions"]) == ["L_F_-2_2023_2024_Liga_Regular_B"] and stats["sections"]["rows"]["computed"] == 1
 
 
 def test_a_season_change_drops_the_season_of_two_years_ago_from_the_published_branch_and_its_files(handler, tmp_path, monkeypatch):
