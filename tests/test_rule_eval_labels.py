@@ -152,3 +152,27 @@ def test_actions_ignore_deleted_lines_and_keep_game_order():
     deleted = Event(num=1, period=1, remaining=0, elapsed=150, kind="timeout", team_id=OWN, deleted=True)
     actions = Actions([ev(200, "timeout"), deleted, ev(100, "timeout")])
     assert actions.timeouts(OWN) == [100, 200]
+
+
+# --- who comes in when the named player leaves (#1177) ------------------------------------------------------------------
+
+from src.live_prep.eval_labels import entered_proposed  # noqa: E402
+
+RELIEF = [{"type": "sub", "out_id": "p1", "in_id": "p8"}, {"type": "sub", "out_id": "p1", "in_id": "p9"}]
+
+
+def test_the_relief_is_proposed_when_a_proposed_player_enters_as_the_named_one_leaves():
+    actions = Actions([ev(160, "sub_out", player="p1"), ev(160, "sub_in", player="p9")])
+    assert entered_proposed(row("foul_trouble", proposal=RELIEF), actions, 160) is True
+
+
+def test_another_player_entering_is_not_the_proposed_relief_and_a_late_entry_does_not_count():
+    other = Actions([ev(160, "sub_out", player="p1"), ev(160, "sub_in", player="p3")])
+    late = Actions([ev(160, "sub_out", player="p1"), ev(400, "sub_in", player="p9")])
+    assert entered_proposed(row("foul_trouble", proposal=RELIEF), other, 160) is False
+    assert entered_proposed(row("foul_trouble", proposal=RELIEF), late, 160) is False
+
+
+@pytest.mark.parametrize("rule, proposal, at", [("fatigue_high", [], 160), ("fatigue_high", RELIEF, None), ("rival_run", RELIEF, 160)])
+def test_there_is_nothing_to_check_without_a_proposal_an_action_or_a_sub_out_rule(rule, proposal, at):
+    assert entered_proposed(row(rule, proposal=proposal), Actions([ev(160, "sub_in", player="p9")]), at) is None

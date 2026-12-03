@@ -570,7 +570,7 @@ Para evitar avisos de permiso en lo habitual se puede añadir `permissions.allow
   - Comprobación manual contra las páginas reales de un equipo propio y otro rival.
 - Evaluador de reglas (#238): `test_live_prep_season_accumulator.py` (cualquier pareja da el mismo paquete que `build_package`, incluidos jugadores que cambian de equipo; el paquete es el de los partidos añadidos hasta entonces)
   - `test_rule_eval_source.py` (orden por fecha, grupos simultáneos, Mongo perezoso con doble de prueba, grabaciones)
-  - `test_rule_eval_feed.py` (visibilidad = registro + latencia, rejilla de sondeo, `shown_elapsed`, reloj de juego de reserva, el motor no modifica los documentos, grabación real), `test_rule_eval_labels.py`, `test_rule_eval_metrics.py`, `test_rule_eval_coach.py`, `test_rule_evaluation.py` (de extremo a extremo con una temporada pequeña del partido de muestra: sin fuga de datos, ambos lados, configuraciones, grabación, feedback)
+  - `test_rule_eval_feed.py` (visibilidad = registro + latencia, rejilla de sondeo, `shown_elapsed`, reloj de juego de reserva, el motor no modifica los documentos, grabación real), `test_rule_eval_labels.py` (también quién entra al salir la jugadora), `test_rule_eval_metrics.py` (también racimos y relevo), `test_rule_eval_coach.py`, `test_rule_evaluation.py` (de extremo a extremo con una temporada pequeña del partido de muestra: sin fuga de datos, ambos lados, configuraciones, grabación, feedback)
   - y `test_rule_eval_report.py` (informe y CLI);
   - el workflow, en `test_workflows_yaml.py`.
 - Paquete live: `test_live_prep_crypto.py` (+ fixture `demo.bpkg`); app `package/*` (WebCrypto sobre el fixture de Python `demo_scoped.json`, IndexedDB), `PackagePanel` y un e2e de descarga sin contraseña en Chrome real.
@@ -601,7 +601,7 @@ Para evitar avisos de permiso en lo habitual se puede añadir `permissions.allow
   - `test_scraper_group_page.py` (la navegación común a temporada y grupo: 13 casos que fijan lo que hacía `get_matches` antes de extraerla —ninguna petición ni postback cambia— y 6 de `group_page`; además se comparó con el `get_matches` anterior sobre 61.440 combinaciones de comportamientos del sitio, sin diferencias)
   - `test_group_calendar_client.py` (el cliente con el facade real: postback, grupo ya mostrado, sin selector, otra temporada, fallos, caché por grupo)
   - `test_data_freshness.py` (calendario del grupo).
-- Grabador FBCYL (#444): `test_fbcyl_recorder.py` (calendario en Base64, planificador, bucle con FBCYL simulado y reloj falso, informe GO/NO-GO) y la forma del workflow en `test_workflows_yaml.py`.
+- Grabador FBCYL (#444): `test_fbcyl_recorder.py` (calendario en Base64, planificador, bucle con FBCYL simulado y reloj falso, informe GO/NO-GO) y la forma del workflow en `test_workflows_yaml.py`; `test_fbcyl_recording_flow.py` (#1176) compara flujo y documento final sobre una grabación REAL recortada (`fixtures/fbcyl_recording_flow`, 28/11: lecturas que retroceden, movimientos solo en el flujo).
 - Grabador FEB: `test_feb_recorder.py` (bucle de sondeo con FEB simulado y reloj falso)
   - `test_feb_recorder_plan.py` (qué grabar ahora, CLI, import limpio)
   - `test_calendar_refs.py` (calendarios por grupo y `g=all` de la lista)

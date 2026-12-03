@@ -101,3 +101,38 @@ def test_staff_verdicts_count_only_games_with_feedback():
 def test_no_rows_or_no_games_do_not_divide_by_zero():
     assert rule_metrics([], [])["all"]["alerts"] == 0 and rule_metrics([], [])["all"]["per_team_game"] == 0
     assert rule_metrics([alert()], [])["fatigue_high"]["per_10min"] == 0
+
+
+# --- clusters (#1177): alerts of DIFFERENT rules of one team that come together are one thing for the staff ----------------
+
+def test_alerts_of_different_rules_within_the_window_form_a_cluster():
+    rows = [alert("rival_run", s=100, e=90), alert("own_drought", s=130, e=120, key="b"), alert("fatigue_high", s=150, e=140, key="c"),
+            alert("rival_zone", s=900, e=890, key="d")]                                      # the last one is alone: no cluster
+    m = rule_metrics(rows, [team_game()])["all"]
+    assert m["clusters"] == {"count": 1, "alerts": 3, "share": 0.75, "largest": 3}
+
+
+def test_the_same_rule_repeated_is_not_a_cluster_and_another_team_or_game_does_not_join_it():
+    rows = [alert("rival_run", s=100), alert("rival_run", s=110, key="b"), alert("own_drought", s=120, game="G2", key="c")]
+    assert rule_metrics(rows, [team_game("G1"), team_game("G2")])["all"]["clusters"]["count"] == 0
+
+
+def test_a_cluster_is_measured_from_its_first_alert_so_it_does_not_chain_through_the_whole_game():
+    rows = [alert("rival_run", s=100), alert("own_drought", s=150, key="b"), alert("fatigue_high", s=200, key="c")]   # 50 s apart each, 100 s end to end
+    assert rule_metrics(rows, [team_game()])["all"]["clusters"] == {"count": 1, "alerts": 2, "share": pytest.approx(2 / 3), "largest": 2}
+
+
+def test_without_alerts_there_are_no_clusters_and_no_share():
+    assert rule_metrics([], [team_game()])["all"]["clusters"] == {"count": 0, "alerts": 0, "share": None, "largest": 0}
+
+
+# --- who comes in (#1177) --------------------------------------------------------------------------------------------------
+
+def test_the_relief_says_how_often_a_proposed_player_came_in_when_the_player_was_taken_out():
+    rows = [alert(label="seguida", delay=10, entered=True), alert(e=300, key="b", label="seguida", delay=10, entered=False),
+            alert(e=500, key="c", label="no", entered=None), alert(e=700, key="d", label="seguida", delay=10, entered=True)]
+    assert rule_metrics(rows, [team_game()])["fatigue_high"]["relief"] == {"taken_out": 3, "proposed_entered": 2, "share": pytest.approx(2 / 3)}
+
+
+def test_a_rule_that_proposes_no_relief_has_none():
+    assert rule_metrics([alert("rival_run", label="seguida", delay=5)], [team_game()])["rival_run"]["relief"] is None
