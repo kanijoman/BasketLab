@@ -5,8 +5,8 @@ The index (plain: the wraps are not secret) is named after its hash and lists on
 
 - the **team reports** read the games of their competition: the fingerprint of the sections (rows and derived figures) and their own version of the code;
 - the **scouting** also reads the cups and the leagues of its season (the cup games of each team, the category of each rival) and the catalogue (the level and the gender of each competition), so
-  its fingerprint has the fingerprints of those collections, the hash of the catalogue and its own version of the code. A collection of the season that is not in the publication (nor in the
-  memory of a partial refresh) says nothing of whether it changed: that scouting is always done again.
+  its fingerprint has the fingerprints of those collections, the hash of the catalogue and its own version of the code. A collection of the season that is not in the publication says nothing
+  of whether it changed (the fingerprint a partial refresh keeps of it is from an older run): that scouting is always done again.
 
 Both also keep the scopes they are sealed for (closing the beta seals everything again) and are done again when a file of theirs is gone. The images are always looked at (#717: a HEAD per image).
 """

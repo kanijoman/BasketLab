@@ -215,12 +215,13 @@ def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], prev
     logo_url = (source.team_logo_url(team_id) if fbcyl else team.get("logo") or source.default_logo(team_id))
     ordered = sorted(team["players"].items())
     due = reread_today(team_id, today or date.today())
+    check = due or set(team["players"]) != set(previous.get("players") or {})        # the sizes of the images: on the day of the team or when its roster changed (#1135)
 
     def one(item: Tuple[str, Dict[str, Any]]) -> Tuple[Any, ...]:
         pid, player = item
         known = (previous.get("players") or {}).get(pid) or {}
         url = source.photo_url(pid) if fbcyl else player["photo"] or source.linked_photo(pid)
-        photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source, due)
+        photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source, check)
         if fbcyl:
             return photo, (None, None), url, (None, None), None                    # no page of the FBCYL to keep
         page = _page(((old_sources.get("players") or {}).get(pid) or {}), known) or source.identity(team_id, pid)
@@ -228,7 +229,7 @@ def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], prev
         seen = "alta" in known                                       # a player the last publication did not have is read now, whatever the day
         return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known), page
 
-    crest = pool.submit(_image, logo_url, "png", reduce_logo, {**(old_sources.get("logo") or {}), "data": previous.get("logo")}, source, due)
+    crest = pool.submit(_image, logo_url, "png", reduce_logo, {**(old_sources.get("logo") or {}), "data": previous.get("logo")}, source, check)
     pending = [pool.submit(one, item) for item in ordered]
 
     def payload() -> Dict[str, Any]:

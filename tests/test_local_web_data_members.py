@@ -94,3 +94,12 @@ def test_the_runner_of_the_sections_gets_the_members_of_each_competition(handler
     assert told == [{FEB: MEMBERS}]
     lineups = next(e for e in manifest["lineups"] if e["collection"] == FEB)
     assert lineups["games"] == len(MEMBERS)                                        # rotations and lineups count their teams
+
+
+def test_an_empty_list_of_members_is_no_filter_like_the_rows_entry_says(handler, tmp_path):
+    """Review of #1246: ``[]`` computed no team while the fingerprint (and the rows entry, which leaves ``members`` out) took it as no filter; a publication with ``[]`` after one without
+    would reuse the files of every team. Both mean the same now: every team."""
+    every = publish_web_data(handler, tmp_path / "every", ScopedSealer(MASTER), [FEB])
+    empty = publish_web_data(handler, tmp_path / "empty", ScopedSealer(MASTER), [FEB], members={FEB: []})
+    assert [(e["file"], e["sha256"]) for e in empty["lineups"]] == [(e["file"], e["sha256"]) for e in every["lineups"]]
+    assert {r["team_id"] for r in _index(tmp_path / "empty", empty, FEB)["reports"]} == {"101", "102", "103", "104"}

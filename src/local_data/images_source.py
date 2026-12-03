@@ -31,7 +31,8 @@ class Source:
         return self._in_a_row, self._lock
 
     def _ask(self, method: str, url: str) -> Any:
-        """The answer of the server, or ``None``: when it fails, and without asking when its last ``BREAK_AFTER`` answers were errors (#1135). A success starts the count again."""
+        """The answer of the server, or ``None``: when it fails, and without asking when its last ``BREAK_AFTER`` answers were errors of the server (5xx, or none at all; #1135). Any
+        answer of the server (a 404 of a missing image too) starts the count again."""
         import requests
         from urllib.parse import urlsplit
 
@@ -42,14 +43,11 @@ class Source:
                 return None
         try:
             response = getattr(requests, method)(url, timeout=10, **({"allow_redirects": True} if method == "head" else {}))
-            response.raise_for_status()
-        except Exception:  # noqa: BLE001 - an image that cannot be had is left out (or kept), not a failure of the publication
-            with lock:
-                errors[host] = errors.get(host, 0) + 1
-            return None
+        except Exception:  # noqa: BLE001 - no answer: an error of the server; the image is left out (or kept), not a failure of the publication
+            response = None
         with lock:
-            errors[host] = 0
-        return response
+            errors[host] = errors.get(host, 0) + 1 if response is None or response.status_code >= 500 else 0
+        return response if response is not None and response.status_code < 400 else None
 
     def candidates(self, player_id: str) -> List[Dict[str, Any]]:
         """What every source says of the FEB person of ``player_id`` (``bio``); a subclass of the tests may not call ``__init__``."""

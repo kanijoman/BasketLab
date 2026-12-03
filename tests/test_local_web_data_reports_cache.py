@@ -147,3 +147,14 @@ def test_the_log_tells_reports_images_and_scouting_apart_and_says_what_was_reuse
     _publish(handler, tmp_path, (FEB,), scouting=[FEB], scouting_service=service, on_section=lambda *call: second.append(call))
     assert {(c, s, r) for c, s, _, r in first if s in ("reports", "scouting")} == {(FEB, "reports", False), (FEB, "scouting", False)}
     assert {(c, s, r) for c, s, _, r in second if s in ("reports", "scouting")} == {(FEB, "reports", True), (FEB, "scouting", True)}
+
+
+def test_a_partial_refresh_does_not_take_the_season_of_a_scouting_as_complete_with_the_fingerprints_it_kept(handler, tmp_path, scouted):
+    """Review of #1246: a refresh of FEB alone (``keep_others``) kept the old fingerprint of the cup and took it as read now, so a cup corrected since was not seen by the scouting."""
+    seen, service = scouted
+    handler.connection.client["BASKETBALL"][CUP].insert_many(games.build_games()[:3])
+    _publish(handler, tmp_path, (FEB, CUP), scouting=[FEB], scouting_service=service)
+    handler.connection.client["BASKETBALL"][CUP].delete_one({})                       # corrected, and not published now
+    seen[:] = []
+    _publish(handler, tmp_path, (FEB,), scouting=[FEB], scouting_service=service, keep_others=True)
+    assert set(seen) == {FEB}

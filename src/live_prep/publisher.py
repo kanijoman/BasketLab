@@ -128,7 +128,7 @@ def publish_all(db: Any, out: Any, passphrase: Any, collections: List[str], team
                 service: Any = None, build: Optional[Callable[..., Any]] = None, upcoming: int = 3,
                 errors: Optional[List[str]] = None, competitions: Optional[Dict[str, Dict[str, Any]]] = None,
                 on_section: Optional[Callable[[str, str, float, bool], None]] = None) -> List[Dict[str, Any]]:
-    """Write the packages and the index; a rival whose package fails is reported in ``errors`` and skipped. ``on_section("<collection> · <rival>", "package", seconds, False)`` says what each cost (#1139).
+    """Write the packages and the index; a rival whose package fails is reported in ``errors`` and skipped. ``on_section(collection, "package", seconds, False)`` says what each cost (#1139).
 
     ``competitions`` (``competition_infos``): per collection, the clubs whose rivals are prepared (``team_id`` when absent) and the
     structured data of the competition written in each entry (#438).
@@ -160,7 +160,7 @@ def publish_all(db: Any, out: Any, passphrase: Any, collections: List[str], team
             continue
         finally:
             if on_section:
-                on_section(f"{collection} · {rival['id']}", "package", time.time() - started, False)
+                on_section(collection, "package", time.time() - started, False)
         (out / club / f"{rival['id']}.bpkg").write_text(content, encoding="utf-8")
         entries.append({
             "team_id": club, "rival_id": rival["id"], "rival": rival["name"], "collection": collection,

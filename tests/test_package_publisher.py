@@ -58,7 +58,7 @@ class TestPublishAll:
         service = _schedule([_match("10", R1, "2026-10-10T17:00"), _match("11", R2, "2026-10-17T17:00", 2, False)])
         told = []
         publish_all(object(), tmp_path, PASSWORD, ["COL"], OWN, service=service, build=_builder(), on_section=lambda *call: told.append(call))
-        assert [(c, s, r) for c, s, _, r in told] == [(f"COL · {R1}", "package", False), (f"COL · {R2}", "package", False)] and all(t[2] >= 0 for t in told)
+        assert [(c, s, r) for c, s, _, r in told] == [("COL", "package", False), ("COL", "package", False)] and all(t[2] >= 0 for t in told)       # by competition (review of #1246)
 
     def test_a_rival_with_two_upcoming_matches_gets_one_package_for_the_nearest(self, tmp_path):
         service = _schedule([_match("10", R1, "2026-10-10T17:00"), _match("12", R1, "2026-11-10T17:00", 5)])

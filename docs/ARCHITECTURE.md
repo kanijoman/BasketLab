@@ -91,7 +91,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - los **informes** usan la huella de las secciones y su propia versión del código (`REPORT_MODULES`);
   - el **scouting** usa además las huellas de las demás colecciones FEB de su temporada (copas: partidos de copa; ligas: categoría de cada rival), el hash del catálogo (`catalogue_digest`) y su versión.
 
-  Una colección de la temporada que no esté en la publicación (ni en la memoria de una publicación parcial) obliga a rehacer ese scouting. Las imágenes se miran siempre. La memoria (`build-cache.json`) guarda de cada uno la clave (un hash) y cuántos ficheros tenía.
+  Una colección de la temporada que no esté en la publicación obliga a rehacer ese scouting: la huella que guarda la memoria de una publicación parcial es de otro run y no dice si cambió. Las imágenes se miran siempre. La memoria (`build-cache.json`) guarda de cada uno la clave (un hash) y cuántos ficheros tenía.
 - La temporada que comparten los informes de una competición (`team_reports._Memo`) se entrega **sin copiar**: los informes la leen y construyen la suya. `TeamReportService` lee las zonas de la competición una vez para todos sus equipos y las de cada equipo una vez para sus dos modos.
 
 #### Filas de jugador de FBCYL (`fbcyl_player_rows`, #644)

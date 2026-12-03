@@ -76,6 +76,8 @@ def test_the_summary_of_the_step_gets_a_table_by_section_and_the_slowest(tmp_pat
     assert text.startswith("previous step\n")                                   # appended, never replaced
     assert "## web-data" in text and "| reports | 1 | 0 | 10.0 |" in text and "| shots | 0 | 1 | 0.0 |" in text
     assert "COMP_B · reports" in text
+    assert "| COMP_B | 13.5 |" in text and "| COMP_A | 2.0 |" in text                    # every competition, the slowest first (review of #1246)
+    assert text.index("| COMP_B | 13.5 |") < text.index("| COMP_A | 2.0 |")
 
 
 def test_an_empty_publication_still_writes_valid_stats(tmp_path, monkeypatch):

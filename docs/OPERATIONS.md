@@ -227,7 +227,7 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 - **Las filas no se tocan**: lo que un miembro hizo contra ellos sigue contando en sus cifras.
 - Un manifiesto sin `members` (FEB, FBCYL, FIBA) o que no se puede leer lista a todos.
 - **Solo se calculan los miembros (#1136)**: los informes, las imágenes, los quintetos, las rotaciones, las asistencias y el IN/OUT de una competición con `members` se calculan solo para sus miembros, y un informe de rival se envuelve solo para los clubes miembros. Antes, el índice de informes de la ACC pesaba 3,6 MB (169 equipos para 18 miembros) y los quintetos del Big Ten 2,7 MB.
-  - `publish_web_data(members=…)` los pasa a `section_payload` y al runner paralelo, y entran en la huella de la competición.
+  - `publish_web_data(members=…)` los pasa a `section_payload` y al runner paralelo, y entran en la huella de la competición. Una lista vacía equivale a no filtrar, como en la entrada de filas.
   - El modelo de envoltorios (solo el ámbito de la competición) sigue pendiente de #591.
 - Sin cambiar: el ajuste por rival, la consistencia y la multifase siguen con los equipos que traen (las páginas parten de la lista filtrada).
 
@@ -425,9 +425,9 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 
 **Imágenes del DOCX (#717)**: la publicación tiene el escudo y las fotos de los equipos de las competiciones de la temporada más reciente y solo baja las nuevas (un jugador o una URL nuevos) o las que cambiaron de tamaño; `--no-images` en `run_web_data.py` las omite.
 
-- **Cuándo pregunta (#1135)**: el tamaño de cada imagen (un HEAD) se pregunta **el día semanal de su equipo** (`reread_today`, el mismo de las páginas de jugadores), no en cada run: ≈ 85 % menos de peticiones a la FEB.
+- **Cuándo pregunta (#1135)**: el tamaño de cada imagen (un HEAD) se pregunta **el día semanal de su equipo** (`reread_today`, el mismo de las páginas de jugadores) **o cuando cambia su plantilla**, no en cada run: ≈ 85 % menos de peticiones a la FEB.
 - Las peticiones de todos los equipos de una competición van a **un único pool** de ocho hilos.
-- Un servidor que da **10 errores seguidos** no se vuelve a preguntar en ese run (`images_source.BREAK_AFTER`).
+- Un servidor que da **10 errores seguidos** (5xx o sin respuesta) no se vuelve a preguntar en ese run (`images_source.BREAK_AFTER`). Un 404 de una imagen que no existe es una respuesta: no cuenta para el corte.
 - Si la FEB no dice el tamaño, se **conserva** la imagen publicada; antes se perdía hasta que la FEB volvía.
 
 ### Alta y baja de jugadores FEB (#1082, #1085)

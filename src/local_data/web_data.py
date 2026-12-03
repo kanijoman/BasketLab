@@ -234,7 +234,7 @@ def _publish_competition(ctx: _Context, name: str, read: _Read, calendar: Option
 def _publish_reports(ctx: _Context, names: List[str], remembered: Dict[str, Dict[str, Any]], reports: Dict[str, Dict[str, Any]]) -> None:
     """The report index of every competition (#1134: the team reports and the scouting reuse their files when nothing they read changed), and what to remember of each."""
     index = ReportIndex(ctx.out_dir, ctx.sealer, ctx.old_reports, ctx.memory["competitions"] if ctx.trusted else {}, ctx.versions,
-                        {n: m["fingerprint"] for n, m in remembered.items() if m.get("fingerprint")}, ctx.on_section, ctx.members)
+                        {n: remembered[n]["fingerprint"] for n in names}, ctx.on_section, ctx.members)      # read NOW: a fingerprint kept from an older run says nothing of today
     for name in names:
         reports[name], memory = index.publish(ctx.handler, name, name in ctx.scouted, ctx.scouting_service, ctx.image_source if name in ctx.imaged else None)
         remembered[name] = {**remembered[name], **memory}
@@ -271,7 +271,8 @@ def publish_web_data(handler: Any, out_dir: Path, sealer: Sealer, collections: I
                    old_reports=previous_reports(out_dir, previous), memory=memory, trusted=trusted, versions=section_versions({**SECTION_MODULES, **REPORT_MODULES}),
                    on_section=on_section, scouted=set(scouting or []), scouting_service=scouting_service, image_source=image_source,
                    imaged=(set(images_for) if images_for is not None else current_season_collections(names)) if image_source is not None else set(),
-                   calendar_source=calendar_source, calendar_names=calendar_collections(names, fbcyl_groups or {}) if calendar_source is not None else set(), groups=fbcyl_groups or {}, genders=genders or {}, categories=categories or {}, members=members or {},
+                   calendar_source=calendar_source, calendar_names=calendar_collections(names, fbcyl_groups or {}) if calendar_source is not None else set(), groups=fbcyl_groups or {}, genders=genders or {}, categories=categories or {},
+                   members={n: list(m) for n, m in (members or {}).items() if m},      # an empty list is no filter, as the rows entry says (review of #1246)
                    precomputed={}, given=given or {})
     read = {name: _read_competition(ctx, name) for name in names}       # the fingerprints first (#1137): every section that will be computed is known before any is
     if sections_runner is not None:
