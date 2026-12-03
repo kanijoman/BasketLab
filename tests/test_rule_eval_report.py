@@ -54,11 +54,9 @@ def test_coach_behaviour_and_the_run_simulation_are_in_the_report():
     assert "5:00" in text   # the voluntary stint, as minutes:seconds
 
 
-def test_the_staff_answers_have_their_own_table_only_when_there_is_feedback():
-    assert "Respuesta del staff" not in build_report(evaluation())[1]
-    fed = evaluation([row(e=2000, key="c", feedback=True, verdict="seguida")])
-    _, text = build_report(fed)
-    assert "Respuesta del staff" in text and "obediencia" in text.lower()
+def test_the_report_has_no_table_of_staff_answers():
+    _, text = build_report(evaluation([row(e=2000, key="c", feedback=True, verdict="seguida")]))
+    assert "Respuesta del staff" not in text and "obediencia" not in text.lower()
 
 
 def test_an_empty_evaluation_still_gives_a_report():
@@ -131,10 +129,7 @@ def test_the_report_is_added_to_the_github_step_summary(games_dir, tmp_path, mon
     assert summary.read_text(encoding="utf-8").startswith("# Evaluación")
 
 
-def test_the_staff_feedback_files_are_joined_and_unmatched_entries_reported(games_dir, tmp_path, capsys):
-    fb = tmp_path / "fb.json"
-    fb.write_text(json.dumps({"context": "live:G1", "entries": [{"key": "no-such-key", "verdict": "seguida"}]}), encoding="utf-8")
-    out = tmp_path / "out"
-    assert main(["--games-dir", str(games_dir), "--out", str(out), "--min-prior-games", "0", "--feedback", str(fb)]) == 0
-    assert "1 entradas de feedback sin alerta" in capsys.readouterr().err
-    assert "Respuesta del staff" in (out / "report.md").read_text(encoding="utf-8")
+def test_the_command_line_has_no_feedback_option(games_dir, tmp_path):
+    with pytest.raises(SystemExit) as exit_:
+        main(["--games-dir", str(games_dir), "--out", str(tmp_path / "out"), "--feedback", "fb.json"])
+    assert exit_.value.code == 2

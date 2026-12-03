@@ -141,7 +141,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
   const elapsedRef = useRef(0)
   const seen = useRef(new Set<string>())
   // the staff's answers belong to the match being followed: the package's match, else the demo being replayed
-  const feedback = useFeedback(liveMode ? `live:${pkg!.match?.code ?? meta?.package_id ?? 'paquete'}` : `demo:${source}`, meta?.package_id ?? null)
+  const feedback = useFeedback(liveMode ? `live:${pkg!.match?.code ?? meta?.package_id ?? 'paquete'}` : `demo:${source}`)
   const { register: registerAlert } = feedback
 
   const liveRef = useRef<{ running: boolean; disconnect: () => void } | null>(null)

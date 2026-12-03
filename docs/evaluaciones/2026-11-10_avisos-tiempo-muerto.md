@@ -25,11 +25,11 @@ La issue (23/10/2026) mantuvo `timeout_review` y `timeout_followup` como estaban
 **Motivos de los 3.922 repasos**: última posesión del cuarto 21,6 %, parcial 21,2 %, sequía 16,9 %, sin motivo claro 15,2 %, marcador en contra 9,4 %, el rival anota casi todo 6,3 %, fatiga 5,7 %, pérdidas 3,7 %.
 
 ## Lo que esta medición no puede decir
-- **Si el volumen molesta al staff**: no hay exportación de feedback de la app (`--feedback`, #235) en el repositorio; ningún dato de uso real. Sin él, 2,5 avisos por 10 minutos, todos informativos, no es una cifra alta, pero que moleste o no es una cuestión del staff.
+- **Si el volumen molesta al staff**: no hay datos de uso real; la medición del feedback de la app se descartó (decisión del 26/11/2026, #1178). Sin él, 2,5 avisos por 10 minutos, todos informativos, no es una cifra alta, pero que moleste o no es una cuestión del staff.
 - **Si los motivos coinciden con lo que el staff cree**: se necesita contrastarlos con el criterio de quien llama el tiempo muerto (una muestra de partidos revisada a mano o su feedback). Los motivos se leen de los 120 s anteriores con umbrales provisionales, y no se ha validado ninguno.
 
 ## Recomendación
-**Mantener las dos reglas como están**: el volumen es estable, pequeño y todo informativo. La única mejora que los datos respaldan sin esperar al staff, **si se decide**, es que el seguimiento solo avise cuando el veredicto sea claro (o el rival haya respondido), lo que quita el 54 % de los seguimientos (−0,41 por 10 min) sin perder información. La issue sigue aplazada con un disparador concreto: que el staff diga que molestan o aporte feedback de la app.
+**Mantener las dos reglas como están**: el volumen es estable, pequeño y todo informativo. La única mejora que los datos respaldan sin esperar al staff, **si se decide**, es que el seguimiento solo avise cuando el veredicto sea claro (o el rival haya respondido), lo que quita el 54 % de los seguimientos (−0,41 por 10 min) sin perder información. La issue sigue aplazada con un disparador concreto: que el staff diga que molestan.
 
 ## Cómo repetirlo
 Descargar del archivo privado el fichero `<colección>.jsonl.gz` de cada competición (una carpeta de partidos por competición), convertirlo a un documento FEB por partido (`unwrap_extended_json` de `live_core.vectors`) y lanzar `PYTHONPATH=".;src" python -m src.live_prep.rule_evaluation --games-dir <carpeta> --config quiet.json --config nofollow.json --out <salida>`, con `quiet.json` = `{"name": "quiet", "rule_config": {"timeout_run_net": 8, "timeout_tov_n": 4}}` y `nofollow.json` = `{"name": "no_followup", "rule_config": {"rules_off": ["timeout_followup"]}}`. Cada competición tarda ≈ 1 minuto.

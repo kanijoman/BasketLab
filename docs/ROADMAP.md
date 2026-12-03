@@ -12,7 +12,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 ## Pendiente (fases abiertas)
 ### 1. Live con datos reales
 - **Live con datos reales** (hecho): el motor se ha validado con grabaciones y partidos reales de LF Challenge, 2.ª y 3.ª FEB, Primera FEB y la Copa de España (el directo se verificó con la Copa del 21/10/2026 y el resto de competiciones senior usan el mismo workflow, #442 y #436 cerrados); los umbrales se calibran con partidos (ver 5).
-- Queda el **feedback individual del staff** (#235).
+- Sin medición del feedback del staff (decisión del 26/11/2026, #1178): la app solo guarda los descartes, que no se exportan.
 
 ### 3. App Android
 - **App Android** (`apps/live-android`): en uso por el staff con **release cada viernes** (0.3.x en octubre; 0.4.0 el 23/10/2026): modo demo y grabados, paquetes automáticos (rama `live-packages`), directo contra FEB, avisos locales de partidos, posesión en el marcador, revisión de partidos finalizados, informes PDF y borrado de grabaciones.
@@ -27,7 +27,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - **Reglas live** (épica #260, **implementada**): el catálogo de [LIVE_RULES_CANDIDATES.md](LIVE_RULES_CANDIDATES.md) está integrado (43 reglas con interruptor por regla;
 - 80 alertas en Zamora–León frente a 31 antes, tras enfriar el 22/10 `four_factors_lever`, `rival_foul_pair` y `comeback_plan` y añadir el 23/10 el análisis de cada tiempo muerto, propio o rival, con su seguimiento a los 2 minutos (`timeout_review`, `timeout_followup`: volumen a vigilar, #524)) con el evaluador (#238) para medirlas.
 - **Calibración hecha** (#426, #427; [evaluación del 20/10](evaluaciones/2026-10-20_calibracion-de-umbrales.md): 753 partidos de LF Challenge de 3 temporadas): fatiga, pérdidas, rachas de tiro y zonas más estrictas y aviso de tiempos muertos al cierre de la 1.ª parte;
-- **pendiente solo el feedback individual del staff (#235)**, que se anota por regla, y dos propuestas aplazadas (sequías 300/270/240 s y `wp_flip_drop` 0,25: sin ganancia de seguimiento medible); las aplazadas (#249 a #253) y la probabilidad de victoria (épica #261).
+- **sin feedback individual del staff** (#235 retirado en #933 y #1178: no se mide); quedan dos propuestas aplazadas (sequías 300/270/240 s y `wp_flip_drop` 0,25: sin ganancia de seguimiento medible); las aplazadas (#249 a #253) y la probabilidad de victoria (épica #261).
 
 ### 5. Modelos live (#122, #261)
 - **Modelos live** (#122, cerrado): la probabilidad de victoria está evaluada y calibrada con replay de histórico (Brier, log loss, MAE, deciles con bootstrap; ver docs/evaluaciones/) y se muestra como experimental; épica #261 cerrada (reevaluada el 20/10 con 24 partidos de 2026/27: mismo desvío en la zona media pero sin muestra ni valor previo suficientes;

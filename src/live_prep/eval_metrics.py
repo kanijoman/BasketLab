@@ -1,7 +1,7 @@
 """Per-rule metrics of the rule evaluator, over the alert rows of ONE configuration.
 
 Rows are what ``rule_evaluation`` produces for every alert (rule id, key, severity, ``elapsed`` / ``shown`` seconds,
-the coach's ``label`` / ``delay``, the ``outcome``, and the staff's ``verdict`` when feedback was supplied);
+the coach's ``label`` / ``delay`` and the ``outcome``; no staff feedback is measured, #1178);
 ``team_games`` has one entry per team-game evaluated (duration and own timeouts). Everything is plain data.
 """
 
@@ -16,7 +16,6 @@ DUPLICATE_WINDOW_S = 600
 CLUSTER_WINDOW_S = 60       # alerts of different rules within this long of the FIRST one of a cluster are one cluster for the staff
 SEVERITIES = ("critical", "warning", "info")
 LABELS = ("seguida", "anticipada", "tarde", "no")
-VERDICTS = ("seguida", "descartada", "ya_hecho")
 _SUBJECT_FIELDS = ("player_id", "metric", "lever", "zone", "pf", "period")
 
 
@@ -131,17 +130,6 @@ def _outcome(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
-def _verdicts(rows: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    judged = [r for r in rows if r.get("feedback")]
-    if not judged:
-        return None
-    count = Counter(r.get("verdict") for r in judged)
-    out: Dict[str, Any] = {v: count.get(v, 0) for v in VERDICTS}
-    out["sin_respuesta"] = count.get(None, 0)
-    out["obediencia"] = _share(out["seguida"], out["seguida"] + out["descartada"])
-    return out
-
-
 def rule_metrics(rows: Sequence[Dict[str, Any]], team_games: Sequence[Dict[str, Any]],
                  follow_s: int = 120, windows: Sequence[int] = (60, 120, 180)) -> Dict[str, Dict[str, Any]]:
     """Metrics per rule id and, under ``"all"``, the volume of the whole configuration."""
@@ -152,6 +140,6 @@ def rule_metrics(rows: Sequence[Dict[str, Any]], team_games: Sequence[Dict[str, 
     for rule_id, group in sorted(by_rule.items()):
         out[rule_id] = {**_volume(group, team_games), **_follow_up(group, windows),
                         "coverage": _coverage(rule_id, group, team_games, follow_s),
-                        **_outcome(group), "verdicts": _verdicts(group), "relief": _relief(group)}
+                        **_outcome(group), "relief": _relief(group)}
     out["all"] = {**_volume(list(rows), team_games), "clusters": clusters(rows)}
     return out

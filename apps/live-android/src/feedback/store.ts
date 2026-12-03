@@ -1,11 +1,10 @@
 /**
- * What the staff did with each alert (issue #235): followed, dismissed or already done. Kept on the device per
- * match and exportable as JSON, so the rule evaluator can measure obedience and not only coincidence.
- * Times are ISO strings (real clock) so they can be joined with the feed's LogTimeUtc.
+ * The alerts the staff dismissed, kept on the device per match (the bin of dismissed alerts: they can be brought back). Since #933 dismissing is the only answer and nothing is exported
+ * (decision of 26/11/2026, #1178: no measurement of the staff's feedback); a verdict of before (`seguida`, `ya_hecho`) left on the device is read as none. Times are ISO strings.
  */
 import type { Alert } from '../engine/types'
 
-export type Verdict = 'seguida' | 'descartada' | 'ya_hecho'
+export type Verdict = 'descartada'
 
 export interface FeedbackRecord {
   key: string
@@ -17,17 +16,6 @@ export interface FeedbackRecord {
   shown_at: string
   verdict: Verdict | null
   decided_at: string | null
-}
-
-export interface FeedbackExport {
-  v: 1
-  kind: 'basketlab-live-feedback'
-  exported_at: string
-  context: string
-  package_id: string | null
-  /** Alert mode the staff had chosen when exporting (issue #130), so the evaluator can compare modes. */
-  alert_mode?: string
-  entries: FeedbackRecord[]
 }
 
 /** The part of the Web Storage API the store needs (injected in tests). */
@@ -47,16 +35,11 @@ export function defaultStorage(): StorageLike | null {
   }
 }
 
-export function feedbackFileName(context: string, exportedAt: string): string {
-  return `feedback-${context.replace(/[^A-Za-z0-9]+/g, '-')}-${exportedAt.slice(0, 10)}.json`
-}
-
 export class FeedbackStore {
   private readonly items = new Map<string, FeedbackRecord>()
 
   constructor(
     readonly context: string,
-    private readonly packageId: string | null = null,
     private readonly storage: StorageLike | null = defaultStorage(),
   ) {
     for (const r of this.read()) this.items.set(r.key, r)
@@ -100,17 +83,12 @@ export class FeedbackStore {
     }
   }
 
-  export(exportedAt: string, alertMode?: string): FeedbackExport {
-    return {
-      v: 1, kind: 'basketlab-live-feedback', exported_at: exportedAt,
-      context: this.context, package_id: this.packageId, ...(alertMode ? { alert_mode: alertMode } : {}), entries: this.records(),
-    }
-  }
-
   private read(): FeedbackRecord[] {
     try {
       const parsed: unknown = JSON.parse(this.storage?.getItem(PREFIX + this.context) ?? '[]')
-      return Array.isArray(parsed) ? (parsed as FeedbackRecord[]).filter(r => r && typeof r.key === 'string') : []
+      if (!Array.isArray(parsed)) return []
+      return (parsed as FeedbackRecord[]).filter(r => r && typeof r.key === 'string')
+        .map(r => (r.verdict === 'descartada' ? r : { ...r, verdict: null, decided_at: null }))       // an answer of before #933 is no answer now
     } catch {
       return []  // missing, corrupt or unreadable: start empty
     }

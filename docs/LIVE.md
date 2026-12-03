@@ -401,17 +401,14 @@ Compatibilidad Python↔WebCrypto: `tests/live_vectors/demo.bpkg` (committed, co
   - Sin paquete no hay conmutador: los grabados ya están a la vista.
   - `App` distingue `liveMode` (paquete y no revisando) de tener paquete.
 
-## Feedback del staff sobre las alertas: FeedbackStore y descartar (#235, #933)
+## Descartar alertas: FeedbackStore (#235, #933, #1178)
 - **Desde #933 (feedback 2536159) los tres botones (Seguida, Descartada, Ya hecho) y el panel de copiar/descargar/borrar ya no están en la app.** Cada alerta lleva un **icono de papelera** («Descartar aviso», 44 px) en su cabecera: la saca del flujo y de los contadores y la deja en «Descartados · N», de donde «Recuperar» la devuelve.
-  - Descartar guarda el veredicto `descartada` en el almacén (la clave de la alerta lo conserva al repetir la reproducción), así que el formato que lee el evaluador (`--feedback`) no cambia; ya no se puede dar `seguida` ni `ya_hecho` desde la app.
-  - Lo de abajo describe el almacén, que sigue igual. Piezas en `apps/live-android/src/feedback/`:
+  - Descartar guarda el veredicto `descartada` en el almacén (la clave de la alerta lo conserva al repetir la reproducción); es el **único** veredicto (`Verdict`), y uno anterior (`seguida`, `ya_hecho`) que quede en el dispositivo se lee como ninguno. **Nada se exporta ni se mide** (decisión del 26/11/2026, #1178): sin `export()`, sin `--feedback` en el evaluador.
+  - Piezas en `apps/live-android/src/feedback/`:
   - `store` (`FeedbackStore`: guarda en `localStorage` un registro por alerta mostrada y por partido, con clave, regla, severidad, categoría, segundo de juego, hora real en que se mostró (`shown_at`, ISO, para cruzarla con `LogTimeUtc`), veredicto y hora en que se decidió;
   - una clave ya conocida conserva su primer registro, así que reiniciar el modo en directo no reescribe la historia;
   - si el almacenamiento falla sigue en memoria) y `useFeedback` (hook que `App` usa para registrar cada alerta al mostrarla).
   - **Contexto** = el partido del paquete (`live:<código>`; sin código, `live:<id del paquete>`) o, sin paquete, la demostración (`demo:<partido>`): cada partido tiene su historial.
-  - `ui/FeedbackPanel` muestra «N de M alertas valoradas» y exporta: **Copiar** (portapapeles) y **Descargar** (`feedback-<contexto>-<fecha>.json`), más **Borrar** con confirmación.
-  - El JSON es `{v: 1, kind: 'basketlab-live-feedback', exported_at, context, package_id, entries[]}`; el evaluador de reglas lo leerá con `--feedback` (#238).
-  - Compartir con el menú nativo (`@capacitor/share`) queda aparte porque toca el build del APK.
 
 ## Registro de eventos y ventanas: LiveGame.log, windows.py (#237)
 - `state.LiveGame.log` guarda, en orden cronológico, una entrada por evento relevante: `[elapsed, team_id, kind, value, player_id]` (`player_id` = `null` si el evento no tiene jugador).
@@ -884,7 +881,7 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
   - La acción esperada depende de la regla (`ACTION_FOR`): `foul_trouble` y `fatigue_high` → sale el jugador nombrado (una salida forzada por la 5.ª falta no cuenta); `rival_run`, `turnover_streak`, `own_drought` y `long_run` → tiempo muerto propio; `four_factors_lever` y `rest_starters` → entra uno de los propuestos; el resto solo se juzga por su efecto.
   - Una acción cuenta desde `E − 40 s` y es **anticipada** (hasta `S`: el entrenador ya lo había decidido), **seguida** (hasta 120 s después de `S`), **tarde** (hasta 300 s) o **no**.
   - Efecto: puntos netos y la medida que la regla quería mover (pérdidas, tiros libres, eFG%, puntos del rival) en los 5 min posteriores a `S` frente a los 5 min previos.
-- **Métricas** (`eval_metrics`) por regla y configuración: alertas por equipo-partido y por 10 min, severidades, emitidas frente a **visibles** (claves distintas), duplicados (misma regla, sujeto y severidad en 10 min), seguimiento a 60/120/180 s, **cobertura** de los tiempos muertos propios, **racimos** (en `all`: alertas de reglas distintas de un equipo mostradas a ≤ 60 s de la primera del racimo, #1177) y, en las reglas que sacan a una jugadora (`fatigue_high`, `foul_trouble`), **quién entra** (`relief`: con la salida, entró una de las propuestas, ±10 s), efecto por etiqueta y, con `--feedback`, respuesta del staff y obediencia.
+- **Métricas** (`eval_metrics`) por regla y configuración: alertas por equipo-partido y por 10 min, severidades, emitidas frente a **visibles** (claves distintas), duplicados (misma regla, sujeto y severidad en 10 min), seguimiento a 60/120/180 s, **cobertura** de los tiempos muertos propios, **racimos** (en `all`: alertas de reglas distintas de un equipo mostradas a ≤ 60 s de la primera del racimo, #1177) y, en las reglas que sacan a una jugadora (`fatigue_high`, `foul_trouble`), **quién entra** (`relief`: con la salida, entró una de las propuestas, ±10 s), y efecto por etiqueta (sin respuesta del staff: no se mide, #1178).
   - **Comportamiento de los entrenadores** (`eval_coach`): tiempos muertos y su contexto, relevos voluntarios (mediana, p75, p90), retirada tras la 2.ª-4.ª falta por cuarto, sequías de 4:00 y la **simulación del parcial rival** con otros umbrales.
 - **Configuraciones**: la de serie («base») es siempre la línea base y cada `--config` se compara con ella sobre los mismos partidos (`rules_off` y cualquier umbral de `RuleConfig`; se rechazan ids de regla y ajustes desconocidos antes de reproducir nada). `--min-prior-games` (3) deja fuera los lados con poca historia, cuyas líneas base son ruido; `--team` evalúa un solo equipo (todos alimentan la temporada).
 - **Plantilla de FEB (#278)**: sin ella la regla de alineación indebida (#272) no actúa en los paquetes del evaluador.

@@ -187,31 +187,6 @@ def evaluate(
     return run.out
 
 
-def attach_feedback(rows: List[Dict[str, Any]], exports: Iterable[Dict[str, Any]], baseline: str) -> int:
-    """Join the staff's exported verdicts to the alerts of the baseline configuration by match code and key.
-
-    Marks the rows of those matches (``feedback`` True, ``verdict`` None when the staff did not answer) and returns
-    how many exported entries matched no alert (the app and the evaluator did not emit the same alerts).
-    """
-    verdicts: Dict[Tuple[str, str], Optional[str]] = {}
-    for export in exports:
-        context = str(export.get("context") or "")
-        if not context.startswith(("live:", "demo:")):
-            continue
-        code = context.split(":", 1)[1]
-        for entry in export.get("entries") or []:
-            verdicts[(code, str(entry.get("key")))] = entry.get("verdict")
-    codes = {code for code, _ in verdicts}
-    seen = set()
-    for row in rows:
-        if row["config"] != baseline or row["game"] not in codes:
-            continue
-        row["feedback"] = True
-        row["verdict"] = verdicts.get((row["game"], row["key"]))
-        seen.add((row["game"], row["key"]))
-    return len(set(verdicts) - seen)
-
-
 def main(argv: Optional[List[str]] = None) -> int:
     """``python -m src.live_prep.rule_evaluation`` (the command line lives in ``eval_cli``)."""
     from .eval_cli import main as cli
