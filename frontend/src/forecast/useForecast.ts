@@ -4,15 +4,18 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getForecastInputs } from '@/api/forecast'
 import type { Calendar } from '@/webdata/calendar'
-import { buildGames, type GameResult } from './gameLog'
-import { buildModel, type ForecastModel } from './pool'
-import { TeamRatings } from './teamRatings'
+import type { ForecastInputs } from './inputs'
+import type { GameResult } from './gameLog'
+import { modelOf } from './modelOf'
+import type { ForecastModel } from './pool'
 
 export interface TeamOption { id: string; name: string }
 
 export interface Forecast {
   model: ForecastModel | null
   calendar: Calendar | null
+  /** What the model was made from: the simulation sends it to its worker (#1143). */
+  inputs: ForecastInputs | null
   teams: TeamOption[]
   isLoading: boolean
   error: unknown
@@ -37,11 +40,7 @@ export function useForecast(collection: string | undefined): Forecast {
     staleTime: 10 * 60_000,
     retry: false,
   })
-  const model = useMemo(() => {
-    if (!data) return null
-    const published = data.ratings ? TeamRatings.fromState(data.ratings.teams, data.ratings.home) : null       // the NCAA: the whole season of its source (#1101)
-    return buildModel(buildGames(data.competition.team_rows, data.calendar), data.gender, published, data.seeds?.teams)
-  }, [data])
+  const model = useMemo(() => (data ? modelOf(data) : null), [data])
   const teams = useMemo(() => teamOptions(model?.games ?? [], data?.calendar ?? null), [model, data])
-  return { model, calendar: data?.calendar ?? null, teams, isLoading, error }
+  return { model, calendar: data?.calendar ?? null, inputs: data ?? null, teams, isLoading, error }
 }

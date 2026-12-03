@@ -478,7 +478,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - `forecast/useForecast.ts` (la consulta y el modelo, una vez)
   - `forecast/fixtures.ts` (los partidos pendientes de un equipo, con el rival y el campo desde su lado, y el próximo)
   - `forecast/storage.ts` (equipo propio y líneas de corte por competición en `localStorage`, con `try/catch` y valores por defecto si está bloqueado o dañado)
-  - `forecast/useSeasonSim.ts` (la simulación, tras pintar la página)
+  - `forecast/useSeasonSim.ts` (la simulación, **en un Web Worker**, #1143: `seasonSim.worker.ts`, que hace `seasonSimWorkerCore.answer`; recibe lo que necesita el modelo (`modelOf.modelInputsOf`: filas de los equipos, calendario, género, ratings publicados y semillas) y hace su propio modelo, porque el `ForecastModel` tiene funciones y no se puede enviar; mismo resultado por semilla. Una respuesta a una petición que ya no es la actual se descarta, y sin `Worker` o si falla se calcula en la página, después de pintarla, como antes)
   - `forecast/study/` (**#851**: la evaluación walk-forward —`metrics`, `walkForward`, `report` y el runner `backtest.study.ts`, que no corre en el CI—), `pages/PreviaPage.tsx` + `pages/previa/` y `pages/SimulacionPage.tsx` + `pages/simulacion/` (**#850**: la tabla proyectada, el mapa de calor de puestos, las líneas de corte del usuario y los partidos decisivos; ver [UI.md](UI.md))
   - `forecast/` (**#846, épica #841**: el motor de la previa del partido y de la simulación de la liga, funciones puras en el navegador sobre lo publicado en `web-data`; de momento los modelos portados de Python con vectores de paridad: `normal.ts` —`erf` de fdlibm, `phi`, `bisect`—, `teamRatings.ts` —el rating Kalman de `live_prep.team_rating`—, `winProb.ts` —`headline`: la probabilidad de victoria al inicio del partido, con `WP_BY_GENDER`— y `factors.ts` —los cuatro factores, `pointsPerUnit` y el nivel de un equipo encogido a la liga a partir de las filas del contrato—; ver [LIVE.md](LIVE.md)
 
@@ -546,7 +546,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - El nombre interno del código sigue siendo `market`.
 
 ### Talent: datos (`market/data.ts`, `createSealedClient`, B2 #878)
-- **Datos (B2 #878)**: `market/data.ts` lee la rama `talent-data` (`loadTalentCompetitions`, `loadCompetitionRows`) con el mismo cliente genérico que Analytics, `webdata/sealedClient.ts` (`createSealedClient`: base, manifiesto, ficheros que nunca cambian en su sitio y desbloqueo con la clave abierta o las invitaciones)
+- **Datos (B2 #878)**: `market/data.ts` lee la rama `talent-data` (`loadTalentCompetitions`, `loadCompetitionRows`) con el mismo cliente genérico que Analytics, `webdata/sealedClient.ts` (`createSealedClient`: base, manifiesto, ficheros que nunca cambian en su sitio y desbloqueo con la clave abierta o las invitaciones; **#1142**: los ficheros con hash en el nombre se guardan en Cache Storage del navegador entre visitas, `MAX_CACHED` = 600 y los más antiguos salen primero, y el manifiesto nunca; sin `caches` o si falla, se piden como antes; el base64 de `@live-package/crypto` usa `Uint8Array.fromBase64` si la plataforma lo tiene y un bucle simple si no)
 - `webdata/client.ts` lo usa con su manifiesto y su rama.
 - La base de Talent va fijada en `data.ts`, sin variable de entorno.
 

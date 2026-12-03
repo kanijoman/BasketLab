@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
 import { DataUnavailable } from '@/datasource/resolve'
-import { createSealedClient, type SealedManifest } from './sealedClient'
+import { createSealedClient, MAX_CACHED, type SealedManifest } from './sealedClient'
 import { LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
 
@@ -77,5 +77,68 @@ describe('the sealed files', () => {
     const entry = await entryOf(c)
     host.override[entry.file] = '{"not":"an envelope"}'
     await expect(c.openSealed(async () => ({ manifest: await c.loadManifest(), wraps: entry.wraps, text: await c.fetchText(entry.file) }), 'El fichero')).rejects.toThrow(/dañado/)
+  })
+})
+
+
+/** A Cache Storage in memory: what the browser keeps between visits. */
+class FakeCache {
+  store = new Map<string, Response>()
+  async match(url: string) { return this.store.get(url)?.clone() }
+  async put(url: string, response: Response) { this.store.set(url, response) }
+  async keys() { return [...this.store.keys()].map(url => ({ url })) }
+  async delete(request: { url: string }) { return this.store.delete(request.url) }
+}
+
+describe('the files whose name carries their hash are kept by the browser (#1142)', () => {
+  let cache: FakeCache
+  beforeEach(() => { cache = new FakeCache(); vi.stubGlobal('caches', { open: async () => cache }) })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('are asked once: the next visit (another client, as after a reload) finds them in the browser', async () => {
+    const first = client()
+    const entry = await entryOf(first)
+    const text = await first.fetchText(entry.file)
+    host.requested.length = 0
+    const second = client()
+    expect(await second.fetchText(entry.file)).toBe(text)
+    expect(host.requested).toEqual([])
+  })
+
+  it('never keep the manifest, which is the only file that changes in place', async () => {
+    await client().loadManifest()
+    host.requested.length = 0
+    await client().loadManifest()
+    expect(host.requested).toEqual(['index.json'])
+    expect([...cache.store.keys()].some(url => url.endsWith('index.json'))).toBe(false)
+  })
+
+  it('do not keep what could not be had: a 404 or an error is asked again the next time', async () => {
+    const c = client()
+    const entry = await entryOf(c)
+    host.override[entry.file] = null
+    await expect(c.fetchText(entry.file)).rejects.toThrow()
+    expect(cache.store.size).toBe(0)
+    delete host.override[entry.file]
+    expect((await c.fetchText(entry.file)).length).toBeGreaterThan(0)
+  })
+
+  it('keep only the most recent ones: the oldest go when there are too many', async () => {
+    for (let i = 0; i < MAX_CACHED + 5; i++) cache.store.set(`${TALENT_BASE}rows/old-${i}.json`, new Response('x'))
+    const c = client()
+    const entry = await entryOf(c)
+    await c.fetchText(entry.file)
+    expect(cache.store.size).toBe(MAX_CACHED)
+    expect(cache.store.has(`${TALENT_BASE}${entry.file}`)).toBe(true)
+    expect(cache.store.has(`${TALENT_BASE}rows/old-0.json`)).toBe(false)
+  })
+
+  it('work without a Cache Storage (an old browser, a private window) and when it fails', async () => {
+    const c = client()
+    const entry = await entryOf(c)
+    vi.stubGlobal('caches', undefined)
+    expect((await c.fetchText(entry.file)).length).toBeGreaterThan(0)
+    vi.stubGlobal('caches', { open: async () => { throw new Error('blocked') } })
+    expect((await c.fetchText(entry.file)).length).toBeGreaterThan(0)
   })
 })

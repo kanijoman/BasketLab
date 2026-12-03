@@ -27,8 +27,8 @@ import ProjectionTable from './simulacion/ProjectionTable'
 export default function SimulacionPage() {
   const { collection } = useCollection()
   const name = collection?.name
-  const { model, calendar, teams, isLoading, error } = useForecast(name)
-  const sim = useSeasonSim(model, calendar)
+  const { model, calendar, inputs, teams, isLoading, error } = useForecast(name)
+  const sim = useSeasonSim(model, calendar, inputs)
   const [prefs, setPrefs] = useState(() => (name ? loadPrefs(name) : { cuts: [] as Cut[] }))
 
   const header = <PageHeader title="Simulación de la liga" subtitle={collection?.label} icon={ListOrdered} />
