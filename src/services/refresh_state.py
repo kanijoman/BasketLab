@@ -5,6 +5,8 @@ that fails on every run. Thresholds (the user's, 13/11/2026):
 
 * a collection is CLOSED when its last game is more than ``CLOSED_AFTER_DAYS`` old and it was up to date at its last check; it is checked again every ``RECHECK_CLOSED_EVERY_DAYS``
   days, not on every run (the current season, and anything with a recent or missing game, is checked every time);
+* a stored game of the last days (``recheck_days``) is downloaded again at most once per half-day slot (``slot_of``, 12 h: decision of 03/12/2026, #1145; before, on every refresh, a weekend game ~20
+  times); the mark is the slot (``2026-10-29p``: a day and ``a``/``p``), so the archive changes twice a day at most;
 * a match that fails is asked again until it has failed ``MAX_ATTEMPTS`` times over at least ``MIN_DAYS_BEFORE_UNAVAILABLE`` days; then it is «unavailable» and asked once every
   ``REVIEW_UNAVAILABLE_EVERY_DAYS`` days; if it ever arrives it is stored and forgotten here.
 
@@ -24,6 +26,7 @@ MIN_DAYS_BEFORE_UNAVAILABLE = 3
 REVIEW_UNAVAILABLE_EVERY_DAYS = 30
 MAX_OUTAGE_RUNS = 6                   # runs in a row in which FEB answered 5xx before the deferral becomes an error (about 3 days, as MIN_DAYS_BEFORE_UNAVAILABLE; #1146)
 _WHY = 120
+RECHECK_MARK_DAYS = 7                 # a mark older than this is of no use: the window of rechecks is of days (#1145)
 
 
 def _day(value: Any) -> Optional[date]:
@@ -51,6 +54,24 @@ def record_check(state: Dict[str, Any], up_to_date: Optional[bool], last_game: A
     else:
         state.pop("checked", None)
         state.pop("last_game", None)
+    return state
+
+
+def slot_of(now: datetime) -> str:
+    """The half-day slot of a moment (``2026-10-29a`` before noon, ``2026-10-29p`` from noon): a game is looked at again once per slot (#1145)."""
+    return f"{now.date().isoformat()}{'a' if now.hour < 12 else 'p'}"
+
+
+def needs_recheck(state: Optional[Dict[str, Any]], code: Any, now: datetime) -> bool:
+    """False when the game was looked at again in the slot of ``now`` already."""
+    return ((state or {}).get("rechecked") or {}).get(str(code)) != slot_of(now)
+
+
+def record_recheck(state: Dict[str, Any], code: Any, now: datetime) -> Dict[str, Any]:
+    """The game was downloaded again in this slot; the marks of more than ``RECHECK_MARK_DAYS`` days ago go."""
+    marks = {c: m for c, m in (state.get("rechecked") or {}).items() if (_day(m) or now.date()) >= date.fromordinal(now.date().toordinal() - RECHECK_MARK_DAYS)}
+    marks[str(code)] = slot_of(now)
+    state["rechecked"] = marks
     return state
 
 
@@ -117,6 +138,9 @@ def _canonical(state: Dict[str, Any]) -> Dict[str, Any]:
     down = state.get("feb_down") or {}
     if down:
         out["feb_down"] = {k: down[k] for k in ("runs", "first", "last") if k in down}
+    marks = state.get("rechecked") or {}
+    if marks:
+        out["rechecked"] = {code: marks[code] for code in sorted(marks)}
     failed = state.get("failed") or {}
     if failed:
         out["failed"] = {code: {k: failed[code][k] for k in ("n", "first", "last", "why", "unavailable") if k in failed[code]} for code in sorted(failed)}

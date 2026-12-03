@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import gc
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, Optional
 
-from src.services.refresh_state import load_state, record_failure, record_success, save_state, should_ask
+from src.services.refresh_state import load_state, needs_recheck, record_failure, record_recheck, record_success, save_state, should_ask
 from src.utils.time_utils import utc_now_naive
 
 FEB_STATUS_FINISHED = "3"
+FETCH_WORKERS = 3             # the matches to download are fetched by a small, polite pool (#1145): each is four requests in a row (token, box score, shots, play-by-play)
 
 
 # A game cannot be live 8 hours after it started. FEB sometimes never marks a played game as finished (match 2537218 of 3a FEB, played on 11-10-2026, still shows
@@ -59,16 +61,25 @@ def _played(doc: Dict[str, Any]) -> Optional[datetime]:
         return None
 
 
-def _recheck(job: Dict[str, Any], db: Any, scraper: Any, session: Any, collection_name: str, code: str, since: datetime) -> None:
-    """A stored game inside the window of rechecks (#646): download it again and replace it if FEB corrected it. What is stored is never lost: a
-    download that fails, comes empty or is unfinished leaves it as it is."""
-    stored = db.get_match_for_recheck(collection_name, int(code))
-    played = _played(stored)
-    if played is None or played < since:
+def _due_for_recheck(db: Any, collection_name: str, code: str, since: datetime, state: Optional[Dict[str, Any]], now: datetime) -> bool:
+    """A stored game inside the window of rechecks (#646) that was not looked at again in this half-day slot (#1145)."""
+    played = _played(db.get_match_for_recheck(collection_name, int(code)))
+    return played is not None and played >= since and needs_recheck(state, code, now)
+
+
+def _recheck(job: Dict[str, Any], db: Any, fetch: Any, collection_name: str, code: str, since: datetime,
+             state: Optional[Dict[str, Any]] = None, now: Optional[datetime] = None) -> None:
+    """A stored game inside the window of rechecks (#646): download it again and replace it if FEB corrected it, at most once per slot (#1145). What is stored is never lost: a
+    download that fails, comes empty or is unfinished leaves it as it is (and is not marked: the next refresh asks again)."""
+    now = now or utc_now_naive()
+    if not _due_for_recheck(db, collection_name, code, since, state, now):
         job["skipped"] += 1
         return
+    stored = db.get_match_for_recheck(collection_name, int(code))
     job["rechecked"] += 1
-    doc = scraper.fetch_boxscore(code, session)
+    doc = fetch(code)
+    if doc and state is not None:
+        record_recheck(state, code, now)
     if not doc or is_in_progress(doc):
         job["skipped"] += 1
     elif any(doc.get(k) != stored.get(k) for k in _CORRECTABLE):
@@ -81,10 +92,20 @@ def _recheck(job: Dict[str, Any], db: Any, scraper: Any, session: Any, collectio
 
 
 def store_feb_match(job: Dict[str, Any], db: Any, scraper: Any, session: Any, collection_name: str, code: str,
-                    recheck_since: Optional[datetime] = None, state: Optional[Dict[str, Any]] = None, today: Optional[date] = None) -> None:
+                    recheck_since: Optional[datetime] = None, state: Optional[Dict[str, Any]] = None, today: Optional[date] = None,
+                    fetched: Optional[Dict[str, Any]] = None, now: Optional[datetime] = None) -> None:
     """Fetch and store a single FEB match; update job counters. With ``recheck_since`` a stored game played since then is downloaded again and
     replaced if it changed (late corrections of FEB, issue #646). With ``state`` (the refresh state of the collection, #924) a match that keeps failing stops being asked: after
-    6 failures over 3 days it is «unavailable» (``job["unavailable"]``, not an error) and asked once a month."""
+    6 failures over 3 days it is «unavailable» (``job["unavailable"]``, not an error) and asked once a month. ``fetched`` are the downloads the pool already made (``_prefetch``): what
+    it has for a code is used instead of asking (an exception it holds is that match's error)."""
+    def fetch(match: str) -> Any:
+        if fetched is not None and match in fetched:
+            answer = fetched[match]
+            if isinstance(answer, BaseException):
+                raise answer
+            return answer
+        return scraper.fetch_boxscore(match, session)
+
     job["current_match"] = code
     today = today or utc_now_naive().date()
     try:
@@ -92,17 +113,18 @@ def store_feb_match(job: Dict[str, Any], db: Any, scraper: Any, session: Any, co
             if recheck_since is None:
                 job["skipped"] += 1
             else:
-                _recheck(job, db, scraper, session, collection_name, code, recheck_since)
+                _recheck(job, db, fetch, collection_name, code, recheck_since, state, now)
             return
         if state is not None and not should_ask(state, code, today):
             job.setdefault("unavailable", []).append(code)
             return
-        doc = scraper.fetch_boxscore(code, session)
+        doc = fetch(code)
         if doc and is_in_progress(doc):
             # Storing a partial game would block the final one (document_exists).
             job["skipped"] += 1
         elif doc:
             db.insert_boxscore(collection_name, code, doc)
+            job["stored"] = job.get("stored", 0) + 1
             if state is not None:
                 record_success(state, code)
         else:
@@ -115,6 +137,27 @@ def store_feb_match(job: Dict[str, Any], db: Any, scraper: Any, session: Any, co
             record_failure(state, code, str(exc), today)
     finally:
         job["done"] += 1
+
+
+def _wants_download(db: Any, collection_name: str, code: str, since: Optional[datetime], state: Dict[str, Any], today: date, now: datetime) -> bool:
+    """Whether ``store_feb_match`` will ask FEB for this match: it is not stored (and not an unavailable one that is not due) or it is stored inside the window of rechecks and due."""
+    if db.document_exists(collection_name, int(code)):
+        return since is not None and _due_for_recheck(db, collection_name, code, since, state, now)
+    return should_ask(state, code, today)
+
+
+def _prefetch(scraper: Any, session: Any, codes: list) -> Dict[str, Any]:
+    """``{code: the game, or the exception it raised}`` of ``codes``, downloaded by ``FETCH_WORKERS`` at a time (#1145); what the pool cannot say is stored, in order, by the caller."""
+    def one(code: str) -> Any:
+        try:
+            return scraper.fetch_boxscore(code, session)
+        except Exception as exc:  # noqa: BLE001 - it is that match's error, told when it is stored
+            return exc
+
+    if not codes:
+        return {}
+    with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as pool:
+        return dict(zip(codes, pool.map(one, codes)))
 
 
 def save_collection_meta(db: Any, collection_name: str, params: Any) -> None:
@@ -143,6 +186,7 @@ def scrape_feb_collection(db: Any, params: Any, scraper: Optional[Any] = None,
     job = job if job is not None else {}
     job.setdefault("done", 0)
     job.setdefault("skipped", 0)
+    job.setdefault("stored", 0)
     job.setdefault("errors", [])
     job.setdefault("rechecked", 0)
     job.setdefault("corrected", 0)
@@ -161,8 +205,11 @@ def scrape_feb_collection(db: Any, params: Any, scraper: Optional[Any] = None,
     since = (now or utc_now_naive()) - timedelta(days=days) if days else None
     state = load_state(db, collection_name)
     today = today or (now or utc_now_naive()).date()
+    moment = now or utc_now_naive()
+    wanted = [c for c in match_codes if _wants_download(db, collection_name, c, since, state, today, moment)]
+    fetched = _prefetch(scraper, session, wanted)
     for code in match_codes:
-        store_feb_match(job, db, scraper, session, collection_name, code, since, state, today)
+        store_feb_match(job, db, scraper, session, collection_name, code, since, state, today, fetched, moment)
         if job["done"] % 10 == 0:
             gc.collect()
     save_state(db, collection_name, state)

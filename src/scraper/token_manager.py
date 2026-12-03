@@ -1,6 +1,7 @@
 """Token management with caching."""
 
 import re
+import threading
 import requests
 from bs4 import BeautifulSoup
 from typing import Optional
@@ -15,6 +16,7 @@ class TokenManager:
     def __init__(self):
         """Initialize token manager with a TTL cache (auto-expires stale tokens)."""
         self.token_cache: TTLCache = TTLCache(maxsize=256, ttl=TOKEN_CACHE_HOURS * 3600)
+        self._lock = threading.Lock()                # the matches are fetched by a small pool (#1145) and a TTLCache is not safe for threads
 
     def get_token(self, match_code: str, session: requests.Session) -> Optional[str]:
         """
@@ -27,14 +29,16 @@ class TokenManager:
         Returns:
             Token string or None if not found
         """
-        cached = self.token_cache.get(match_code)
+        with self._lock:
+            cached = self.token_cache.get(match_code)
         if cached:
             return cached
 
-        # Fetch and cache a new token
+        # Fetch and cache a new token (outside the lock: it is a request)
         token = self._fetch_token_from_page(match_code, session)
         if token:
-            self.token_cache[match_code] = token
+            with self._lock:
+                self.token_cache[match_code] = token
 
         return token
 
@@ -45,7 +49,8 @@ class TokenManager:
         Args:
             match_code: Match identifier
         """
-        self.token_cache.pop(match_code, None)
+        with self._lock:
+            self.token_cache.pop(match_code, None)
 
     def _fetch_token_from_page(self, match_code: str, session: requests.Session) -> Optional[str]:
         """
