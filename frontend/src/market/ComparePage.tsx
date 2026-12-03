@@ -34,7 +34,7 @@ export default function ComparePage() {
   const identities = useQuery({ queryKey: ['talent-identities'], queryFn: loadIdentities })
   const searching = typed.trim().length >= 2
   const wanted = useMemo(() => [...new Set(ids.map(id => identities.data?.links[id] ?? id))], [ids, identities.data])          // a FBCYL player linked to a FEB one is read as him
-  const where = useQueries({ queries: wanted.map(id => ({ queryKey: ['talent-person-competitions', id], queryFn: () => loadPersonCompetitions(id), enabled: identities.isSuccess })) })       // #1141: where each one has rows
+  const where = useQueries({ queries: wanted.map(id => ({ queryKey: ['talent-person-competitions', id], queryFn: () => loadPersonCompetitions(id), enabled: !identities.isPending })) })          // once the identities have answered, or failed: without them nobody is linked       // #1141: where each one has rows
   const pending = where.some(q => q.isPending)
   /** The keys of the competitions to open, as a text so that an unchanged answer is an unchanged value (`useQueries` gives a new array on every render). */
   const readyKeys = useMemo(() => {

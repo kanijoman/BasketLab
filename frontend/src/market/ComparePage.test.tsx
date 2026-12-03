@@ -44,6 +44,13 @@ describe('the comparison page', () => {
     expect(host.requested.filter(f => f.includes('other'))).toEqual([])
   })
 
+  it('still compares when the identities cannot be had: the index does not wait for them for ever (review of #1141)', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    host.override[manifest.identities.file] = null
+    open('?j=feb:10100,feb:10200')
+    expect(await screen.findByRole('table', { name: /Comparación de jugadores/ })).toBeInTheDocument()
+  })
+
   it('looks in every competition of the league only while a player is being searched by name (#1141)', async () => {
     const manifest = JSON.parse(readTalent('index.json'))
     const lf2 = manifest.competitions.find((c: { key: string }) => c.key === LF2_KEY)
