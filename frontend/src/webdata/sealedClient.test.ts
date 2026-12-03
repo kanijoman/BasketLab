@@ -99,6 +99,7 @@ describe('the files whose name carries their hash are kept by the browser (#1142
     const first = client()
     const entry = await entryOf(first)
     const text = await first.fetchText(entry.file)
+    await vi.waitFor(() => expect(cache.store.size).toBe(1))                          // it is written after the reader has the file, not before
     host.requested.length = 0
     const second = client()
     expect(await second.fetchText(entry.file)).toBe(text)
@@ -128,7 +129,8 @@ describe('the files whose name carries their hash are kept by the browser (#1142
     const c = client()
     const entry = await entryOf(c)
     await c.fetchText(entry.file)
-    expect(cache.store.size).toBe(MAX_CACHED)
+    await vi.waitFor(() => expect(cache.store.has(`${TALENT_BASE}${entry.file}`)).toBe(true))
+    await vi.waitFor(() => expect(cache.store.size).toBe(MAX_CACHED))
     expect(cache.store.has(`${TALENT_BASE}${entry.file}`)).toBe(true)
     expect(cache.store.has(`${TALENT_BASE}rows/old-0.json`)).toBe(false)
   })

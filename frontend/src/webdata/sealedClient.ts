@@ -81,7 +81,7 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
     if (res.status === 404) throw new Gone(file)
     if (!res.ok) throw new Unavailable(`Los datos publicados no responden (HTTP ${res.status}).`)
     const text = await res.text()
-    if (cache) await keep(cache, url, new Response(text))
+    if (cache) void keep(cache, url, new Response(text))        // not waited for: the reader has its file now, and writing several MB must not delay it
     return text
   }
 
