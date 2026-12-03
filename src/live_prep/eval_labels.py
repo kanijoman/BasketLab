@@ -28,6 +28,7 @@ ACTION_FOR: Dict[str, str] = {
 }
 
 _FOUL_OUT = 5
+SUB_PAIR_S = 10   # a player coming in this close to the one leaving is his replacement
 _SHOTS = ("fg2", "fg3", "ft")
 
 
@@ -90,6 +91,16 @@ def label_alert(row: Dict[str, Any], actions: Actions, cfg: LabelConfig) -> Dict
     delay = found - shown
     name = "anticipada" if delay <= 0 else "seguida" if delay <= cfg.follow_s else "tarde"
     return {"label": name, "action_at": found, "delay": delay}
+
+
+def entered_proposed(row: Dict[str, Any], actions: Actions, action_at: Optional[int]) -> Optional[bool]:
+    """When the named player left (``action_at``), did one of the PROPOSED players come in as his replacement? ``None`` when there is nothing to check (not a sub-out rule, no proposal, no departure)."""
+    if ACTION_FOR.get(row["id"]) != "sub_out" or action_at is None:
+        return None
+    proposed = [str(p["in_id"]) for p in row.get("proposal") or [] if p.get("in_id") is not None]
+    if not proposed:
+        return None
+    return any(abs(t - action_at) <= SUB_PAIR_S for t in actions.sub_ins(row["team"], proposed))
 
 
 # --- outcome -----------------------------------------------------------------------------

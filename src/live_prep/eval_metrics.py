@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from .eval_labels import ACTION_FOR
 
 DUPLICATE_WINDOW_S = 600
+CLUSTER_WINDOW_S = 60       # alerts of different rules within this long of the FIRST one of a cluster are one cluster for the staff
 SEVERITIES = ("critical", "warning", "info")
 LABELS = ("seguida", "anticipada", "tarde", "no")
 VERDICTS = ("seguida", "descartada", "ya_hecho")
@@ -43,6 +44,35 @@ def count_duplicates(rows: Sequence[Dict[str, Any]]) -> int:
             duplicates += 1
         last[key] = r["elapsed"]
     return duplicates
+
+
+def clusters(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Alerts of DIFFERENT rules of one team in one game, shown within ``CLUSTER_WINDOW_S`` of the first of them (#1177; measured from the first, not chained: with ≈ 19 alerts per 10 min a chain swallows the whole game): what the staff reads as one thing, with the share of all the alerts."""
+    count = in_clusters = largest = 0
+    chain: List[Dict[str, Any]] = []
+
+    def close() -> None:
+        nonlocal count, in_clusters, largest
+        if len({r["id"] for r in chain}) >= 2:
+            count, in_clusters, largest = count + 1, in_clusters + len(chain), max(largest, len(chain))
+
+    for r in sorted(rows, key=lambda r: (r["game"], r["team"], r["shown"])):
+        if chain and (r["game"], r["team"]) == (chain[0]["game"], chain[0]["team"]) and r["shown"] - chain[0]["shown"] <= CLUSTER_WINDOW_S:
+            chain.append(r)
+            continue
+        close()
+        chain = [r]
+    close()
+    return {"count": count, "alerts": in_clusters, "share": _share(in_clusters, len(rows)), "largest": largest}
+
+
+def _relief(rows: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Of the alerts that took the named player out, how often a proposed player came in (``entered``): the check of WHO enters, not only who leaves. ``None`` for a rule that proposes no relief."""
+    checked = [r for r in rows if r.get("entered") is not None]
+    if not checked:
+        return None
+    entered = sum(1 for r in checked if r["entered"])
+    return {"taken_out": len(checked), "proposed_entered": entered, "share": entered / len(checked)}
 
 
 def _volume(rows: List[Dict[str, Any]], team_games: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -122,6 +152,6 @@ def rule_metrics(rows: Sequence[Dict[str, Any]], team_games: Sequence[Dict[str, 
     for rule_id, group in sorted(by_rule.items()):
         out[rule_id] = {**_volume(group, team_games), **_follow_up(group, windows),
                         "coverage": _coverage(rule_id, group, team_games, follow_s),
-                        **_outcome(group), "verdicts": _verdicts(group)}
-    out["all"] = _volume(list(rows), team_games)
+                        **_outcome(group), "verdicts": _verdicts(group), "relief": _relief(group)}
+    out["all"] = {**_volume(list(rows), team_games), "clusters": clusters(rows)}
     return out

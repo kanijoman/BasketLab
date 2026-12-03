@@ -21,7 +21,7 @@ from src.live_core.vectors import to_jsonable
 
 from .eval_coach import game_behaviour, simulate_run_rule
 from .eval_feed import finished_game_polls, recording_polls, timing_mode
-from .eval_labels import Actions, LabelConfig, label_alert, outcome_of
+from .eval_labels import Actions, LabelConfig, entered_proposed, label_alert, outcome_of
 from .eval_source import game_code, merge_recordings, same_start_groups
 from .package_builder import SeasonAccumulator
 
@@ -129,6 +129,7 @@ class _Evaluator:
                 rows += [_alert_row(a, snap, shown, ctx) for a in to_jsonable(advice.evaluate(snap))]
         for row in rows:
             row.update(label_alert(row, actions, self.labels))
+            row["entered"] = entered_proposed(row, actions, row["action_at"])
             row["outcome"] = outcome_of(row, actions, self.labels)
         self.out.rows += rows
         end = max((e.elapsed for e in actions.events), default=0)
