@@ -9,7 +9,8 @@ and the reports' own shape are pinned by the committed publication and the parit
 import typing
 from typing import Any, List, Literal, NotRequired, TypedDict, get_args, get_origin, get_type_hints
 
-SCHEMA = 1
+SCHEMA = 2           # the root ``index.json`` and one manifest per competition (#1140); 1 was the whole manifest in ``index.json`` (a reader keeps understanding it while the branch changes over)
+LEGACY_SCHEMA = 1
 
 
 class Wrap(TypedDict):
@@ -41,6 +42,21 @@ class RowsEntry(FileEntry):
     gender: NotRequired[Literal["F", "M"]]     # the family of the competition (women's / men's), when it is known (#843): the win probability is calibrated per family
 
 
+class CompetitionInfo(TypedDict):
+    """What the root ``index.json`` says of a competition (#1140): what the selector and the lists read (name, source, games, gender, category, labels, members) and where its own manifest is
+    (``competitions/``). The files of its rows, sections and reports, with their wraps, are in that manifest: they were 1.6 of the 3.1 MB that every session downloaded first."""
+    collection: str
+    league: Literal["feb", "fbcyl", "acb", "euroleague", "fiba", "ncaa"]
+    games: int
+    manifest: FileEntry
+    category: NotRequired[Literal["senior", "formacion"]]
+    age_group: NotRequired[Literal["U12", "U14", "U16", "U18"]]
+    competition_label: NotRequired[str]
+    group_label: NotRequired[str]
+    members: NotRequired[List[str]]
+    gender: NotRequired[Literal["F", "M"]]
+
+
 class ReportIndexEntry(FileEntry):
     """The (plain) index of the sealed reports of a competition (``reports/``)."""
     collection: str
@@ -61,7 +77,8 @@ class SourceFreshness(TypedDict):
 
 
 class WebDataManifest(TypedDict):
-    """``index.json``: the only file that keeps its name. ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope)."""
+    """The WHOLE manifest of a publication (#640): what ``index.json`` was in schema 1 and what ``publish_web_data`` builds and returns now (``publication.read_logical`` rebuilds it from the root and the manifests of the
+    competitions). ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope)."""
     schema: int
     v: int
     open_key: NotRequired[str]
@@ -84,6 +101,44 @@ class WebDataManifest(TypedDict):
     reports: List[ReportIndexEntry]
 
 
+class CompetitionSections(TypedDict):
+    """The files of a competition besides its rows (the sections), when it has them."""
+    derived: NotRequired[RowsEntry]
+    shots: NotRequired[RowsEntry]
+    rotations: NotRequired[RowsEntry]
+    matches: NotRequired[RowsEntry]
+    possessions: NotRequired[RowsEntry]
+    possession_csv: NotRequired[RowsEntry]
+    lineups: NotRequired[RowsEntry]
+    inout: NotRequired[RowsEntry]
+    consistency: NotRequired[RowsEntry]
+    rival_adjusted: NotRequired[RowsEntry]
+    assist_connections: NotRequired[RowsEntry]
+    calendar: NotRequired[RowsEntry]
+    ratings: NotRequired[RowsEntry]
+    seeds: NotRequired[RowsEntry]
+
+
+SECTION_NAMES = tuple(CompetitionSections.__annotations__)
+
+
+class CompetitionManifest(TypedDict):
+    """The manifest of ONE competition (#1140, ``competitions/``, plain, named after its hash): its sealed rows, its sections and the index of its reports."""
+    collection: str
+    rows: RowsEntry
+    sections: CompetitionSections
+    reports: NotRequired[ReportIndexEntry]      # every publication has one; the reader says «no reports» for a competition that has none
+
+
+class WebDataRoot(TypedDict):
+    """``index.json`` (schema 2, #1140): the only file that keeps its name. ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope)."""
+    schema: int
+    v: int
+    open_key: NotRequired[str]
+    sources: NotRequired[List[SourceFreshness]]
+    rows: List[CompetitionInfo]
+
+
 class ReportEntry(FileEntry):
     """One sealed report: its team, its mode and the wraps of its key. ``images`` is the crest and the photos of a team for the DOCX of the individual scouting (#717; ``team_id`` is the team it is about); ``scouting`` is the full scouting of the rival (#638) and then ``scope`` says which
     games it counts: ``liga`` (the league), ``copa`` (the cups of the season) or ``todo`` (both)."""
@@ -100,7 +155,7 @@ class ReportIndex(TypedDict):
     reports: List[ReportEntry]
 
 
-MODELS = (Wrap, FileEntry, RowsEntry, ReportIndexEntry, SourceFreshness, WebDataManifest, ReportEntry, ReportIndex)
+MODELS = (Wrap, FileEntry, RowsEntry, CompetitionInfo, ReportIndexEntry, SourceFreshness, WebDataManifest, CompetitionSections, CompetitionManifest, WebDataRoot, ReportEntry, ReportIndex)
 
 
 class ContractError(ValueError):
@@ -145,6 +200,18 @@ def validate_manifest(manifest: Any) -> None:
         raise ContractError(f"manifest.schema: {manifest['schema']} is not the schema {SCHEMA} of this contract")
 
 
+def validate_root(root: Any) -> None:
+    """Raise ``ContractError`` unless ``root`` is a ``WebDataRoot`` (the ``index.json`` of schema 2)."""
+    _check(root, WebDataRoot, "root")
+    if root["schema"] != SCHEMA:
+        raise ContractError(f"root.schema: {root['schema']} is not the schema {SCHEMA} of this contract")
+
+
+def validate_competition(manifest: Any) -> None:
+    """Raise ``ContractError`` unless ``manifest`` is the ``CompetitionManifest`` of a competition."""
+    _check(manifest, CompetitionManifest, "competition manifest")
+
+
 def validate_report_index(index: Any) -> None:
     _check(index, ReportIndex, "report index")
 
@@ -165,7 +232,7 @@ def render_typescript() -> str:
     """The TypeScript types of the contract (every interface flattened: the browser has no use for the inheritance of the Python side)."""
     out = ["// AUTO-GENERATED by run_web_contract.py from src/local_data/contract.py: do not edit (a test fails when it is behind).",
            f"// The shape of what the web reads of `web-data` before it opens a sealed file (issue #328). Schema {SCHEMA}.", "",
-           f"export const WEB_DATA_SCHEMA = {SCHEMA}", ""]
+           f"export const WEB_DATA_SCHEMA = {SCHEMA}", f"export const WEB_DATA_LEGACY_SCHEMA = {LEGACY_SCHEMA}", ""]
     for model in MODELS:
         out.append(f"/** {(model.__doc__ or '').strip()} */")
         out.append(f"export interface {model.__name__} {{")

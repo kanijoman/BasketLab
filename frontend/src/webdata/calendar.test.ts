@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { loadWebCollectionInfos, loadWebRows, publishedSectionsOf, resetWebData, setDataBase, WebDataUnavailable } from './client'
 import { loadWebCalendar } from './calendar'
-import { FBCYL, FEB, readPublished, serveWebData, WEB_BASE, type WebDataHost } from '@/test/webDataHost'
+import { FBCYL, FEB, readPublished, serveWebData, WEB_BASE, wholeManifest, type WebDataHost } from '@/test/webDataHost'
 
 // The calendar and the gender of `web-data` (issues #842, #843, #845), read from the REAL publication of the exporter (`tests/local_vectors/web_data`):
 // the FEB calendar is the 12 games of the fixture league as results plus six still to play, the FBCYL one has the ESB rows with four still to play.
@@ -36,8 +36,8 @@ describe('the calendar of a competition, opened in the browser', () => {
   })
 
   it('a competition with no calendar published is unavailable, not an access problem', async () => {
-    const manifest = JSON.parse(readPublished('index.json'))
-    manifest.calendar = manifest.calendar.filter((e: { collection: string }) => e.collection !== FEB)
+    const manifest = wholeManifest()                       // the whole manifest of schema 1: the one a test changes
+    manifest.calendar = (manifest.calendar as Array<{ collection: string }>).filter((e: { collection: string }) => e.collection !== FEB)
     host.override['index.json'] = JSON.stringify(manifest)
     await expect(loadWebCalendar(FEB)).rejects.toBeInstanceOf(WebDataUnavailable)
     await expect(loadWebCalendar('NO_SUCH_COMPETITION')).rejects.toBeInstanceOf(WebDataUnavailable)

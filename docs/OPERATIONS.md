@@ -467,6 +467,13 @@ Tras cada refresco del archivo (*Archive refresh*, arriba), `web-data.yml` ejecu
 - Lo escriben en **`build-stats.json`**, junto al manifiesto de su rama, y como tabla en el **resumen del run** (`GITHUB_STEP_SUMMARY`): para saber qué ha costado un run, basta con abrirlo en Actions.
 - El fichero cambia en cada run (los segundos): la comprobación «nada cambió» de `web-data.yml`, `web-data-ext.yml` y `talent-data.yml` lo excluye (`':(exclude)build-stats.json'`), así que un run en el que solo cambian las estadísticas no sube ningún commit y la rama conserva las del último run que publicó algo.
 
+### El manifiesto en piezas: raíz y un manifiesto por competición (#1140)
+
+- **Qué se publica**: `index.json` es una **raíz** pequeña (esquema 2: lo que las listas leen de cada competición y el fichero de su manifiesto) y cada competición tiene el suyo en `competitions/` (en claro, con el hash en el nombre; su entrada de filas, sus secciones y el índice de sus informes). Antes, `index.json` pesaba 3,1 MB (1,6 MB de claves envueltas en base64 que no comprimen) y toda sesión lo bajaba primero.
+- **Compatibilidad**: la web entiende el esquema 2 y el 1, así que da igual el orden en que se despliegan la web y los datos. La primera publicación tras integrar parte de la anterior en esquema 1 sin volver a sellar nada (`publication.read_logical`); solo cambian `index.json` y los manifiestos nuevos.
+- **Si algo falla**: un manifiesto de competición que ya no existe (la publicación avanzó con la página abierta) hace releer la raíz una vez; después, «los datos han cambiado: recarga la página».
+- Los scripts que leen una publicación (`scripts/web_data_dump.py`) usan `publication.logical_from`.
+
 ### Frescura del archivo de FEB y FBCYL en el manifiesto (#1147)
 
 - **Qué dice**: `sources` del manifiesto de `web-data` lleva una entrada `feb` y otra `fbcyl` (`{source, state, ok, last_ok?, finished}`), con la misma forma que las de las fuentes externas (`web-data-ext`) pero sin cuentas de partidos: el último intento (`finished`) y cuándo funcionó por última vez (`last_ok`). La web reutiliza su aviso («Datos de FEB del 02/12: la última actualización falló.», o la fecha si el último dato bueno tiene más de 36 h).

@@ -19,13 +19,14 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import web_data_dump as dump  # noqa: E402
 from src.live_prep.package_scopes import SCOPE_OPEN, seal  # noqa: E402
+from src.local_data.publication import read_logical, split_manifest  # noqa: E402
 from src.local_data.possessions_export import export_possession_csv  # noqa: E402
 
 VECTORS = ROOT / "tests" / "local_vectors" / "web_data"
 SECRET = "vector-master-secret-for-the-web-tests"          # the public secret of the vectors (generate_web_data.py)
 SAMPLE = ROOT / "src" / "JSON_samples" / "feb_game.json"
 LF2 = "L_F_-2_2025_2026_Liga_Regular_B"
-MANIFEST = json.loads((VECTORS / "index.json").read_text(encoding="utf-8"))
+MANIFEST = read_logical(VECTORS)                                    # the whole manifest, from the root and the manifests of the competitions (#1140)
 
 
 class WithFiles(dump.DirectorySource):
@@ -36,8 +37,11 @@ class WithFiles(dump.DirectorySource):
         self.manifest, self.extra = manifest, extra
 
     def read(self, path: str) -> bytes:
+        root, competitions = split_manifest(self.manifest)               # the replaced manifest, as a root and the manifests of its competitions
         if path == "index.json":
-            return json.dumps(self.manifest).encode("utf-8")
+            return json.dumps(root).encode("utf-8")
+        if path in competitions:
+            return competitions[path]
         return self.extra[path] if path in self.extra else super().read(path)
 
 

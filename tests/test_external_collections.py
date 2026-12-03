@@ -17,7 +17,7 @@ import games  # noqa: E402
 
 from market_helpers import badged  # noqa: E402
 
-from src.local_data.contract import validate_manifest  # noqa: E402
+from src.local_data.contract import SCHEMA, validate_manifest  # noqa: E402
 from src.local_data.export import export_collection  # noqa: E402
 from src.services.competition_catalogue import EXTERNAL_LEAGUES, external_collections, load_catalogue  # noqa: E402
 from src.utils.collection_utils import is_fbcyl, source_of  # noqa: E402
@@ -96,7 +96,7 @@ def test_feb_and_fbcyl_rows_keep_their_league():
 class TestManifestContract:
     def _manifest(self, league):
         row = {"collection": "X", "league": league, "games": 1, "file": "rows/x.json", "bytes": 1, "sha256": "0" * 64, "wraps": []}
-        return {"schema": 1, "v": 2, **{k: [] for k in ("derived", "shots", "rotations", "matches", "possessions", "possession_csv", "lineups", "inout", "consistency", "rival_adjusted", "assist_connections", "calendar", "reports")},
+        return {"schema": SCHEMA, "v": 2, **{k: [] for k in ("derived", "shots", "rotations", "matches", "possessions", "possession_csv", "lineups", "inout", "consistency", "rival_adjusted", "assist_connections", "calendar", "reports")},
                 "rows": [row]}
 
     @pytest.mark.parametrize("league", ["feb", "fbcyl", "acb", "euroleague", "fiba", "ncaa"])
