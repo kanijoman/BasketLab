@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.live_prep.package_sealing import ScopedSealer  # noqa: E402
 from src.local_data.contract import ContractError, LEGACY_SCHEMA, validate_competition, validate_manifest, validate_root  # noqa: E402
-from src.local_data.publication import read_logical  # noqa: E402
+from src.local_data.split_manifest import read_logical  # noqa: E402
 from src.local_data.web_data import SCHEMA, SECTIONS, publish_web_data  # noqa: E402
 from tests.test_local_web_data import FBCYL, FEB, MASTER, cheap_lineups, handler  # noqa: E402,F401  (fixtures)
 
@@ -160,7 +160,7 @@ def test_the_contract_refuses_a_root_or_a_competition_that_does_not_say_what_it_
 
 def test_a_competition_without_a_report_index_is_split_and_put_together_again(tmp_path):
     """A hand-made publication (the e2e of the preview) may have a competition with no reports: its manifest just does not say them."""
-    from src.local_data.publication import logical_from, split_manifest
+    from src.local_data.split_manifest import logical_from, split_manifest
 
     full = {"schema": SCHEMA, "v": 2, "rows": [{"collection": "A", "league": "feb", "games": 1, "file": "rows/a.json", "bytes": 1, "sha256": "x", "wraps": []}], "reports": [], **{s: [] for s in SECTIONS}}
     root, files = split_manifest(full)

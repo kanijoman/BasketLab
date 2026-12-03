@@ -77,7 +77,7 @@ class SourceFreshness(TypedDict):
 
 
 class WebDataManifest(TypedDict):
-    """The WHOLE manifest of a publication (#640): what ``index.json`` was in schema 1 and what ``publish_web_data`` builds and returns now (``publication.read_logical`` rebuilds it from the root and the manifests of the
+    """The WHOLE manifest of a publication (#640): what ``index.json`` was in schema 1 and what ``publish_web_data`` builds and returns now (``split_manifest.read_logical`` rebuilds it from the root and the manifests of the
     competitions). ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope)."""
     schema: int
     v: int

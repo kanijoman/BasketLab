@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import web_data_dump as dump  # noqa: E402
 from src.live_prep.package_scopes import SCOPE_OPEN, seal  # noqa: E402
-from src.local_data.publication import read_logical, split_manifest  # noqa: E402
+from src.local_data.split_manifest import read_logical, split_manifest  # noqa: E402
 from src.local_data.possessions_export import export_possession_csv  # noqa: E402
 
 VECTORS = ROOT / "tests" / "local_vectors" / "web_data"

@@ -111,7 +111,7 @@ def test_a_season_change_drops_the_season_of_two_years_ago_from_the_published_br
     handler.connection.client["BASKETBALL"]["L_F_-2_2026_2027_Liga_Regular_B"].insert_many(games.build_games())                   # the new season starts
     assert run_web_data.main(["--out", str(out), *flags]) == 0
     assert listed() == ["L_F_-2_2025_2026_Liga_Regular_B", "L_F_-2_2026_2027_Liga_Regular_B"]
-    from src.local_data.publication import read_logical
+    from src.local_data.split_manifest import read_logical
 
     manifest = read_logical(out)
 

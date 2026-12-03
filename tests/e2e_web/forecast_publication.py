@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from src.live_prep.package_sealing import ScopedSealer  # noqa: E402
 from src.local_data.contract import SCHEMA, validate_manifest  # noqa: E402
 from src.local_data.team_reports import seal_file  # noqa: E402
-from src.local_data.publication import split_manifest  # noqa: E402
+from src.local_data.split_manifest import split_manifest  # noqa: E402
 from src.local_data.web_data import INDEX, ROWS, SECTIONS  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures" / "forecast"
