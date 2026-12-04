@@ -317,6 +317,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - el sexo de la entrada debe ser el de la página.
 - `fiba_catalogue` + `run_fiba_catalogue.py --year 2025` añaden al catálogo, **pausadas**, las entradas de los eventos que existen y listan partidos reales (U16, U18 y U20 EuroBasket, U19 Copa del Mundo y EuroBasket absoluto, masculino y femenino; U16 y U18 son formación).
 - Un evento cuya página existe pero lista solo huecos sin equipos (la «cáscara» del Mundial U19 de años pares) no tiene partidos aún.
+- **Calendario (#1233)**: `parse_event_games` dice de cada partido su fase (`phase`: código, nombre, `group_phase` para una ronda de grupos y su orden), su grupo (`group`) y si la hora está fijada (`timed`); `FibaSource.schedule` guarda el listado de los eventos con partidos por jugar (`archive-ext/fiba/schedule.json`) y `fiba_calendar.event_calendar` hace el calendario de la **fase de grupos en curso** en el formato de `calendar_export` (`league: fiba`): cada grupo es una liga con sus partidos y los de la fase de grupos anterior entre dos de sus equipos que no vuelven a cruzarse (los resultados que arrastra FIBA), cada partido con su `group`; sin eliminatorias. `publish.calendars` lo publica junto al de la NCAA. En la web, `forecast/groups.ts` separa los grupos: la Simulación juega uno cada vez (selector «Grupo», que arranca en el de tu equipo) con el modelo de todos los resultados, y `seasonSim.standingGames` cuenta solo los partidos del calendario, como en la NCAA.
 
 ## Sin servidor de API (retirada en #1199)
 - No hay API: se eliminaron `src/api` (15 routers, `deps`, `security`, `db_health`, `memory`, `runtime`), `run_api.py`, el modo `?data=api` de la web y `fastapi`/`uvicorn`. La web lee **solo** los ficheros publicados (`web-data`, `talent-data`, `web-data-ext`); los servicios (`src/services`) corren en la publicación (`src/local_data`) y en los generadores de vectores, no detrás de un endpoint. Los endpoints que se citan más abajo en la descripción de los servicios son históricos.
@@ -352,9 +353,9 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 | Gráficos de tiro (`shots`) | sí | sí | sí | **no** (FIBA no trae coordenadas) |
 | Análisis pbp (`derived`) | sí | sí | sí (#1101; en mitades: «Por parte») | sí (#1101) |
 | Conexiones de asistencia (`assist_connections`) | sí | sí | sí (#1101) | sí (#1101) |
-| Previa y Simulación (`calendar`) | solo la temporada más reciente | sí | sí (#1101: clasificación de la conferencia, ratings de toda la temporada) | **no** |
+| Previa y Simulación (`calendar`) | solo la temporada más reciente | sí | sí (#1101: clasificación de la conferencia, ratings de toda la temporada) | con fase de grupos en juego (#1233: por grupo; hoy la EuroLeague Women 2026/27) |
 
-- Lo que «no» de FIBA se puede cerrar con su calendario (#1101; NCAA ya tiene asistencias, `derived` y calendario)
+- Un torneo FIBA de verano ya jugado no tiene calendario (nada que pronosticar): Previa y Simulación salen solo mientras su fase de grupos está en juego (#1233).
 - los tiros de FIBA y la baja y racha sin jugar (FEB) son por origen.
 - ACB y Euroliga no están en la matriz: no tienen nada publicado (en pausa en el catálogo; `web-data-ext` solo trae NCAA y FIBA) y la matriz se mide sobre manifiestos reales; entran al activarlas. Los huecos por campo (el +/- de todas las externas, RF y VAL de NCAA) no se declaran en el manifiesto: van en el propio dato, `null` en cada fila (DATA_FORMATS, #1132).
 

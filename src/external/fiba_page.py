@@ -140,6 +140,14 @@ def _finished(game: Dict[str, Any]) -> bool:
     return game.get("statusCode") == "VALID" and game.get("currentPeriodStatus") == "E" and not game.get("isLive")
 
 
+def _where(item: Dict[str, Any]) -> Dict[str, Any]:
+    """Where a game is in its event (#1233): its phase (``group_phase`` for a round of groups, ``roundType`` ``G``; a knockout one is ``NG``), its group (``groupPairingCode``: the letter of a group, the number
+    of a tie) and whether the page fixed its kick-off (``timed``: a game to play whose time is not fixed comes at 00:00 of its matchday). The shell of an event may have no phase."""
+    phase = item.get("round") or {}
+    return {"phase": {"code": phase.get("roundCode"), "name": phase.get("roundName"), "group_phase": phase.get("roundType") == "G", "order": phase.get("roundOrder")},
+            "group": item.get("groupPairingCode"), "timed": bool(item.get("hasTimeGameDateTime"))}
+
+
 def parse_event_games(flight: str) -> List[Dict[str, Any]]:
     """The games an event page lists, in the order they are played (by kick-off, ties by id): who plays, when, the score of the finished ones and the ``slug`` of the page of each (``<id>-<code>-<code>``).
     A game that is only a ``gameId`` (the shell the site keeps for an event that has not been played) has no teams, no ``slug`` and is not finished. ``GenericPage`` when the page lists no games (the generic
@@ -159,13 +167,13 @@ def parse_event_games(flight: str) -> List[Dict[str, Any]]:
         for item in raw:
             home, away = item.get("teamA"), item.get("teamB")
             if not home or not away:                                           # the shell of an event: a game that is only a ``gameId`` (no teams, no date, no status), with no page to ask for
-                games.append({"game_id": item["gameId"], "slug": None, "number": None, "start": None, "start_utc": None, "finished": False, "postponed": False, "teams": [], "score": None})
+                games.append({"game_id": item["gameId"], "slug": None, "number": None, "start": None, "start_utc": None, "finished": False, "postponed": False, "teams": [], "score": None, **_where(item)})
                 continue
             finished = _finished(item)
             games.append({"game_id": item["gameId"], "slug": f"{item['gameId']}-{home['code']}-{away['code']}", "number": item.get("gameNumber"), "start": item.get("gameDateTime"),
                           "start_utc": item.get("gameDateTimeUTC"), "finished": finished, "postponed": bool(item.get("isPostponed")),
                           "teams": [{"code": t["code"], "name": t.get("officialName"), "org_id": t.get("organisationId")} for t in (home, away)],
-                          "score": (item["teamAScore"], item["teamBScore"]) if finished else None})
+                          "score": (item["teamAScore"], item["teamBScore"]) if finished else None, **_where(item)})
     except (KeyError, TypeError) as error:
         raise FibaPageError(f"the games of the page have a shape this reader does not know: {error!r}") from error
     return sorted(games, key=lambda g: (g["start_utc"] or "", g["game_id"]))

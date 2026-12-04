@@ -1,19 +1,22 @@
 /**
  * Simulación de la liga (issue #850): the final positions of the league, from the matches still to play of the REAL calendar played 10,000 times. A table of what is expected of every team, a heat
  * map of the final positions, the cut lines the reader draws (promotion, play-off and relegation rules change with the competition and the season: none is modelled, and no configuration lives
- * in the repository) and the decisive games of the reader's own team. The own team is the one chosen in the preview; the lines are remembered in this browser only.
+ * in the repository) and the decisive games of the reader's own team. The own team is the one chosen in the preview; the lines are remembered in this browser only. A competition of groups (FIBA, #1233)
+ * is played one group at a time: a selector, which starts on the group of the reader's team.
  */
 import { useState, type ReactNode } from 'react'
 import { CalendarX2, ListOrdered } from 'lucide-react'
 import { leagueRows } from './simulacion/rows'
 import type { Cut } from '@/forecast/decisive'
 import { confidenceText } from '@/forecast/copy'
+import { calendarGroups, groupOf } from '@/forecast/groups'
 import { leagueConfidence } from '@/forecast/preview'
 import { loadPrefs, savePrefs } from '@/forecast/storage'
 import { useForecast } from '@/forecast/useForecast'
 import { useSeasonSim } from '@/forecast/useSeasonSim'
 import { useCollection } from '@/context/CollectionContext'
 import Badge from '@/components/ui/Badge'
+import SegmentedControl from '@/components/ui/SegmentedControl'
 import EmptyState from '@/components/ui/EmptyState'
 import PageHeader from '@/components/ui/PageHeader'
 import PageTransition from '@/components/ui/PageTransition'
@@ -28,8 +31,11 @@ export default function SimulacionPage() {
   const { collection } = useCollection()
   const name = collection?.name
   const { model, calendar, inputs, teams, isLoading, error } = useForecast(name)
-  const sim = useSeasonSim(model, calendar, inputs)
   const [prefs, setPrefs] = useState(() => (name ? loadPrefs(name) : { cuts: [] as Cut[] }))
+  const [chosenGroup, setGroup] = useState<string | null>(null)
+  const groups = calendar ? calendarGroups(calendar) : []
+  const group = groups.length ? (chosenGroup ?? (prefs.team && calendar ? groupOf(calendar, prefs.team) : null) ?? groups[0]) : null
+  const sim = useSeasonSim(model, calendar, inputs, group)
 
   const header = <PageHeader title="Simulación de la liga" subtitle={collection?.label} icon={ListOrdered} />
   const wrap = (body: ReactNode) => <PageTransition><div className="space-y-5">{header}{body}</div></PageTransition>
@@ -39,6 +45,7 @@ export default function SimulacionPage() {
   if (!sim) return wrap(<Spinner />)
 
   const save = (change: Partial<typeof prefs>) => { if (name) savePrefs(name, change); setPrefs(p => ({ ...p, ...change })) }
+  const chooseTeam = (team: string | undefined) => { save({ team }); setGroup(null) }          // a team takes the page to its group
   const own = prefs.team && sim.teams.includes(prefs.team) ? prefs.team : null
   const rows = leagueRows(sim, prefs.cuts)
   const over = sim.remaining.length === 0
@@ -64,10 +71,19 @@ export default function SimulacionPage() {
           sale de toda la temporada de la División I, no solo de los partidos de la conferencia. Los desempates propios de cada conferencia no se modelan.
         </p>
       )}
+      {group && (
+        <>
+          <SegmentedControl label="Grupo" size="md" value={group} onChange={setGroup} options={groups.map(g => ({ value: g, label: `Grupo ${g}` }))} />
+          <p className="text-sm text-ink-muted">
+            Cada grupo es una liga aparte: cuenta sus partidos y los resultados arrastrados de la fase anterior entre sus equipos, como hace la FIBA. La fuerza de cada equipo sale de todos los partidos
+            de la competición. No se simulan las eliminatorias.
+          </p>
+        </>
+      )}
       {!over && (
         <div className="card flex flex-wrap items-end gap-4 p-4">
           <Field label="Tu equipo">
-            <Select aria-label="Tu equipo" value={own ?? ''} onChange={e => save({ team: e.target.value || undefined })}>
+            <Select aria-label="Tu equipo" value={own ?? (group ? prefs.team ?? '' : '')} onChange={e => chooseTeam(e.target.value || undefined)}>
               <option value="">Ninguno</option>
               {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </Select>
@@ -85,7 +101,7 @@ export default function SimulacionPage() {
         <PositionHeatmap sim={sim} rows={rows} />
       </section>
       {!over && own && <DecisiveGames sim={sim} team={own} cut={prefs.cuts[0]} />}
-      {!over && !own && <p className="text-sm text-ink-muted">Elige tu equipo para ver los partidos que más le pueden mover en la tabla.</p>}
+      {!over && !own && !(group && prefs.team && groupOf(calendar, prefs.team)) && <p className="text-sm text-ink-muted">Elige tu equipo para ver los partidos que más le pueden mover en la tabla.</p>}
       <details className="card p-4 text-sm text-ink-muted">
         <summary className="cursor-pointer font-medium text-ink">Cómo se calcula</summary>
         <div className="mt-2 space-y-2">

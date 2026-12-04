@@ -99,3 +99,25 @@ class TestAPageThatExistsWithoutRealGames:
 
     def test_none_of_them_is_a_game_to_ask_for(self, shell):
         assert [g for g in shell if g["finished"] and g["slug"]] == []
+
+
+# #1233: the calendar of a club competition (the EuroLeague Women 2026/27, captured on 04/12/2026: the first group phase played, the second one to play, its kick-offs not fixed yet) needs the phase
+# of every game, its group and whether the page fixed its time (a game to play whose time is not fixed comes at 00:00 of its matchday).
+@pytest.fixture(scope="module")
+def club():
+    return parse_event_games(flight("euroleague-women-26-27"))
+
+
+@pytest.mark.parametrize("game_id, phase, group, timed", [
+    (135150, {"code": "RS-FR", "name": "Regular Season - First Round", "group_phase": True, "order": 13}, "A", True),
+    (135211, {"code": "RS-SR", "name": "Regular Season - Second Round", "group_phase": True, "order": 14}, "E", False),
+    (135198, {"code": "SF-PI", "name": "Semi-Final Play-In", "group_phase": False, "order": 15}, "11", False),       # the shell of a play-in: no teams yet, but its phase
+])
+def test_a_game_says_its_phase_its_group_and_whether_its_time_is_fixed_regression(club, game_id, phase, group, timed):
+    game = next(g for g in club if g["game_id"] == game_id)
+    assert (game["phase"], game["group"], game["timed"]) == (phase, group, timed)
+
+
+def test_the_second_phase_is_to_play_with_its_teams_known(club):
+    second = [g for g in club if g["phase"]["code"] == "RS-SR"]
+    assert len(second) == 36 and not any(g["finished"] for g in second) and all(len(g["teams"]) == 2 for g in second)

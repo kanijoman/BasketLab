@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from src.external.fiba_calendar import event_calendar
 from src.external.ncaa_calendar import archived_scores, conference_calendar
 from src.external.refresh import SCHEDULE, STATUS
 from src.external.team_images import external_source
@@ -64,18 +65,23 @@ def season_ratings(db: Any, names: List[str], wanted: Dict[str, Dict[str, Any]])
     return out
 
 
+def _schedule(archive_dir: Path, source: str) -> Optional[Dict[str, Any]]:
+    path = Path(archive_dir) / source / SCHEDULE
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
 def calendars(archive_dir: Path, db: Any, names: List[str], wanted: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """``{competition: calendar payload}`` of the NCAA conferences, from the schedule the refresh keeps (#1101); none without it."""
-    path = Path(archive_dir) / "ncaa" / SCHEDULE
-    if not path.is_file():
-        return {}
-    schedule = json.loads(path.read_text(encoding="utf-8"))
+    """``{competition: calendar payload}`` of the NCAA conferences (#1101) and the FIBA events with a group phase being played (#1233), from the schedule the refresh keeps; none without it."""
+    schedules = {source: _schedule(archive_dir, source) for source in ("ncaa", "fiba")}
     out = {}
     for name in names:
-        if wanted[name]["league"] == "ncaa" and (wanted[name].get("ncaa") or {}).get("conference_id"):
-            payload = conference_calendar(schedule, wanted[name], name, archived_scores(db[name]))
-            if payload:
-                out[name] = payload
+        entry, payload = wanted[name], None
+        if entry["league"] == "ncaa" and schedules["ncaa"] and (entry.get("ncaa") or {}).get("conference_id"):
+            payload = conference_calendar(schedules["ncaa"], entry, name, archived_scores(db[name]))
+        elif entry["league"] == "fiba" and schedules["fiba"] and (entry.get("fiba") or {}).get("event"):
+            payload = event_calendar(schedules["fiba"], entry, name, archived_scores(db[name]))
+        if payload:
+            out[name] = payload
     return out
 
 

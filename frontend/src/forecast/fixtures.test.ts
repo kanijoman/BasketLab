@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildGames } from './gameLog'
 import { nextFixture, teamFixtures } from './fixtures'
-import { lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
+import { euroleagueWomenCalendar, lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
 import type { Calendar } from '@/webdata/calendar'
 
 // The matches a team has left, from the real calendar (LF Challenge, 9/11/2026: 16 teams, 193 matches to play, 8 results the archive lacks): what the page lists after choosing a team, with the rival
@@ -60,5 +60,18 @@ describe('the next fixture', () => {
   it('is the last one when all are in the past, and nothing when there are none', () => {
     expect(nextFixture(list, at('2030-01-01T00:00'))!.code).toBe(list[list.length - 1].code)
     expect(nextFixture([], 0)).toBeNull()
+  })
+})
+
+describe('a match whose kick-off is not fixed yet (#1233)', () => {
+  // The second phase of the EuroLeague Women 2026/27 on 4/12/2026: the page gives the day of each matchday, not its hour (`2026-12-16`)
+  const calendar = euroleagueWomenCalendar()
+  const list = teamFixtures(buildGames([], calendar), calendar, 'fiba:72868')
+
+  it('is listed by its day, and the page opens on the first one still to come, the whole of its day', () => {
+    expect(list.map(f => f.start)).toEqual(['2026-12-16', '2027-01-06', '2027-01-13', '2027-01-20', '2027-01-27', '2027-02-02'])
+    expect(nextFixture(list, Date.parse('2026-12-10T10:00:00Z'))!.start).toBe('2026-12-16')
+    expect(nextFixture(list, Date.parse('2026-12-16T21:00:00Z'))!.start).toBe('2026-12-16')
+    expect(nextFixture(list, Date.parse('2026-12-18T10:00:00Z'))!.start).toBe('2027-01-06')
   })
 })

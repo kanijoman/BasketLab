@@ -1,0 +1,1101 @@
+{
+ "format": 1,
+ "collection": "FIBA_EuroLeague_Women_2026_",
+ "league": "fiba",
+ "games": 60,
+ "ties_allowed": false,
+ "matches": [
+  {
+   "code": "135150",
+   "match_id": "fiba:135150",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-10-14T19:00",
+   "home": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "away": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "score": [
+    76,
+    75
+   ],
+   "round": 1
+  },
+  {
+   "code": "135174",
+   "match_id": "fiba:135174",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-10-14T19:00",
+   "home": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "away": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "score": [
+    76,
+    55
+   ],
+   "round": 1
+  },
+  {
+   "code": "135186",
+   "match_id": "fiba:135186",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-10-14T20:00",
+   "home": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "away": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "score": [
+    69,
+    88
+   ],
+   "round": 1
+  },
+  {
+   "code": "135162",
+   "match_id": "fiba:135162",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-10-15T19:00",
+   "home": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "score": [
+    66,
+    84
+   ],
+   "round": 1
+  },
+  {
+   "code": "135153",
+   "match_id": "fiba:135153",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-10-21T19:30",
+   "home": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "away": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "score": [
+    67,
+    73
+   ],
+   "round": 2
+  },
+  {
+   "code": "135177",
+   "match_id": "fiba:135177",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-10-21T20:00",
+   "home": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "away": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "score": [
+    79,
+    74
+   ],
+   "round": 2
+  },
+  {
+   "code": "135189",
+   "match_id": "fiba:135189",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-10-21T20:00",
+   "home": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "away": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "score": [
+    63,
+    77
+   ],
+   "round": 2
+  },
+  {
+   "code": "135165",
+   "match_id": "fiba:135165",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-10-22T20:00",
+   "home": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "away": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "score": [
+    84,
+    72
+   ],
+   "round": 2
+  },
+  {
+   "code": "135190",
+   "match_id": "fiba:135190",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-10-28T18:00",
+   "home": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "score": [
+    81,
+    71
+   ],
+   "round": 3
+  },
+  {
+   "code": "135178",
+   "match_id": "fiba:135178",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-10-28T19:00",
+   "home": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "away": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "score": [
+    80,
+    65
+   ],
+   "round": 3
+  },
+  {
+   "code": "135166",
+   "match_id": "fiba:135166",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-10-29T18:00",
+   "home": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "score": [
+    68,
+    78
+   ],
+   "round": 3
+  },
+  {
+   "code": "135154",
+   "match_id": "fiba:135154",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-10-29T20:00",
+   "home": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "away": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "score": [
+    77,
+    55
+   ],
+   "round": 3
+  },
+  {
+   "code": "135192",
+   "match_id": "fiba:135192",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-11-03T18:00",
+   "home": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "score": [
+    71,
+    73
+   ],
+   "round": 3
+  },
+  {
+   "code": "135157",
+   "match_id": "fiba:135157",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-11-03T19:30",
+   "home": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "away": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "score": [
+    69,
+    70
+   ],
+   "round": 3
+  },
+  {
+   "code": "135181",
+   "match_id": "fiba:135181",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-11-03T20:00",
+   "home": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "away": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "score": [
+    85,
+    81
+   ],
+   "round": 3
+  },
+  {
+   "code": "135169",
+   "match_id": "fiba:135169",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-11-04T20:00",
+   "home": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "away": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "score": [
+    51,
+    68
+   ],
+   "round": 4
+  },
+  {
+   "code": "135183",
+   "match_id": "fiba:135183",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-11-25T17:00",
+   "home": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "score": [
+    98,
+    62
+   ],
+   "round": 5
+  },
+  {
+   "code": "135159",
+   "match_id": "fiba:135159",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-11-25T18:00",
+   "home": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "away": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "score": [
+    85,
+    68
+   ],
+   "round": 5
+  },
+  {
+   "code": "135171",
+   "match_id": "fiba:135171",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-11-25T18:00",
+   "home": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "away": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "score": [
+    75,
+    85
+   ],
+   "round": 5
+  },
+  {
+   "code": "135195",
+   "match_id": "fiba:135195",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-11-25T19:00",
+   "home": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "away": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "score": [
+    57,
+    75
+   ],
+   "round": 5
+  },
+  {
+   "code": "135184",
+   "match_id": "fiba:135184",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-12-02T17:00",
+   "home": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "score": [
+    70,
+    83
+   ],
+   "round": 6
+  },
+  {
+   "code": "135160",
+   "match_id": "fiba:135160",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-12-02T18:00",
+   "home": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "away": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "score": [
+    79,
+    84
+   ],
+   "round": 6
+  },
+  {
+   "code": "135172",
+   "match_id": "fiba:135172",
+   "group": "E",
+   "kind": "result",
+   "start": "2026-12-02T18:00",
+   "home": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "away": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "score": [
+    88,
+    81
+   ],
+   "round": 6
+  },
+  {
+   "code": "135196",
+   "match_id": "fiba:135196",
+   "group": "F",
+   "kind": "result",
+   "start": "2026-12-02T19:00",
+   "home": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "away": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "score": [
+    48,
+    77
+   ],
+   "round": 6
+  },
+  {
+   "code": "135210",
+   "match_id": "fiba:135210",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2026-12-16",
+   "home": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "away": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "score": null,
+   "round": 7
+  },
+  {
+   "code": "135211",
+   "match_id": "fiba:135211",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2026-12-16",
+   "home": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "away": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "score": null,
+   "round": 7
+  },
+  {
+   "code": "135223",
+   "match_id": "fiba:135223",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2026-12-16",
+   "home": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "away": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "score": null,
+   "round": 7
+  },
+  {
+   "code": "135226",
+   "match_id": "fiba:135226",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2026-12-16",
+   "home": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "score": null,
+   "round": 7
+  },
+  {
+   "code": "135227",
+   "match_id": "fiba:135227",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2026-12-16",
+   "home": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "away": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "score": null,
+   "round": 7
+  },
+  {
+   "code": "135228",
+   "match_id": "fiba:135228",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2026-12-16",
+   "home": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "away": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "score": null,
+   "round": 7
+  },
+  {
+   "code": "135208",
+   "match_id": "fiba:135208",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-06",
+   "home": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "score": null,
+   "round": 8
+  },
+  {
+   "code": "135222",
+   "match_id": "fiba:135222",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-06",
+   "home": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "away": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "score": null,
+   "round": 8
+  },
+  {
+   "code": "135224",
+   "match_id": "fiba:135224",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-06",
+   "home": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "away": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "score": null,
+   "round": 8
+  },
+  {
+   "code": "135229",
+   "match_id": "fiba:135229",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-06",
+   "home": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "score": null,
+   "round": 8
+  },
+  {
+   "code": "135230",
+   "match_id": "fiba:135230",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-06",
+   "home": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "away": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "score": null,
+   "round": 8
+  },
+  {
+   "code": "135231",
+   "match_id": "fiba:135231",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-06",
+   "home": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "away": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "score": null,
+   "round": 8
+  },
+  {
+   "code": "135218",
+   "match_id": "fiba:135218",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-13",
+   "home": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "away": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "score": null,
+   "round": 9
+  },
+  {
+   "code": "135221",
+   "match_id": "fiba:135221",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-13",
+   "home": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "away": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "score": null,
+   "round": 9
+  },
+  {
+   "code": "135225",
+   "match_id": "fiba:135225",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-13",
+   "home": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "away": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "score": null,
+   "round": 9
+  },
+  {
+   "code": "135232",
+   "match_id": "fiba:135232",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-13",
+   "home": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "score": null,
+   "round": 9
+  },
+  {
+   "code": "135233",
+   "match_id": "fiba:135233",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-13",
+   "home": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "away": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "score": null,
+   "round": 9
+  },
+  {
+   "code": "135234",
+   "match_id": "fiba:135234",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-13",
+   "home": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "away": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "score": null,
+   "round": 9
+  },
+  {
+   "code": "135214",
+   "match_id": "fiba:135214",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-20",
+   "home": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "score": null,
+   "round": 10
+  },
+  {
+   "code": "135219",
+   "match_id": "fiba:135219",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-20",
+   "home": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "away": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "score": null,
+   "round": 10
+  },
+  {
+   "code": "135220",
+   "match_id": "fiba:135220",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-20",
+   "home": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "away": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "score": null,
+   "round": 10
+  },
+  {
+   "code": "135235",
+   "match_id": "fiba:135235",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-20",
+   "home": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "away": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "score": null,
+   "round": 10
+  },
+  {
+   "code": "135236",
+   "match_id": "fiba:135236",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-20",
+   "home": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "score": null,
+   "round": 10
+  },
+  {
+   "code": "135237",
+   "match_id": "fiba:135237",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-20",
+   "home": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "away": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "score": null,
+   "round": 10
+  },
+  {
+   "code": "135213",
+   "match_id": "fiba:135213",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-27",
+   "home": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "away": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135215",
+   "match_id": "fiba:135215",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-27",
+   "home": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "away": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135217",
+   "match_id": "fiba:135217",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-01-27",
+   "home": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "away": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135238",
+   "match_id": "fiba:135238",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-27",
+   "home": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135239",
+   "match_id": "fiba:135239",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-27",
+   "home": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "away": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135240",
+   "match_id": "fiba:135240",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-01-27",
+   "home": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "away": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135209",
+   "match_id": "fiba:135209",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-02-02",
+   "home": {
+    "id": "fiba:65484",
+    "name": "KKZ Crvena Zvezda"
+   },
+   "away": {
+    "id": "fiba:8996",
+    "name": "Kibirkstis-TOKS Vilnius"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135212",
+   "match_id": "fiba:135212",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-02-02",
+   "home": {
+    "id": "fiba:806",
+    "name": "Beretta Famila Schio"
+   },
+   "away": {
+    "id": "fiba:72868",
+    "name": "Casademont Zaragoza"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135216",
+   "match_id": "fiba:135216",
+   "group": "E",
+   "kind": "scheduled",
+   "start": "2027-02-02",
+   "home": {
+    "id": "fiba:65445",
+    "name": "Galatasaray Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:8916",
+    "name": "Basket Landes"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135241",
+   "match_id": "fiba:135241",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-02-02",
+   "home": {
+    "id": "fiba:65512",
+    "name": "ZVVZ USK Praha"
+   },
+   "away": {
+    "id": "fiba:65448",
+    "name": "Fenerbahçe Spor Kulübü"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135242",
+   "match_id": "fiba:135242",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-02-02",
+   "home": {
+    "id": "fiba:928",
+    "name": "Tango Bourges Basket"
+   },
+   "away": {
+    "id": "fiba:65548",
+    "name": "Valencia Basket Club"
+   },
+   "score": null,
+   "round": 11
+  },
+  {
+   "code": "135243",
+   "match_id": "fiba:135243",
+   "group": "F",
+   "kind": "scheduled",
+   "start": "2027-02-02",
+   "home": {
+    "id": "fiba:60353",
+    "name": "Emlak Konut Spor Kulübü"
+   },
+   "away": {
+    "id": "fiba:9252",
+    "name": "Flammes Carolo Basket Ardennes"
+   },
+   "score": null,
+   "round": 11
+  }
+ ]
+}

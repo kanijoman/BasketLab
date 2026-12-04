@@ -19,6 +19,7 @@ from src.external.fiba_client import FibaClient, FibaFetchError, FibaNotFound
 from src.external.fiba_page import FibaPageError
 from src.market.canonical import source_id
 
+_NOT_KEPT = ("slug", "number", "postponed")           # what the calendar does not read of a listed game
 DEFAULT_BUDGET = 300                           # games per run: ~10 minutes at one request every 2 s
 
 
@@ -29,11 +30,13 @@ class FibaSource:
     def __init__(self, client: FibaClient, budget: int = DEFAULT_BUDGET) -> None:
         self.client, self.remaining = client, budget
         self.notes: List[str] = []
+        self.listed: Dict[str, List[Dict[str, Any]]] = {}                   # the listing of every event asked in this run (#1233): the calendar is made from it, no request more
 
     def fetch(self, entry: Dict[str, Any], since: Optional[str], known: AbstractSet[str]) -> Iterator[Dict[str, Any]]:
         event = entry["fiba"]["event"]
         cap = min(self.remaining, entry["fiba"].get("max_games") or self.remaining)
-        todo = [g for g in self.client.event_games(event) if g["finished"] and source_id("fiba", g["game_id"]) not in known][:cap]
+        self.listed[event] = self.client.event_games(event)
+        todo = [g for g in self.listed[event] if g["finished"] and source_id("fiba", g["game_id"]) not in known][:cap]
         failed_format = read = 0
         last_format: Optional[FibaPageError] = None
         for listed in todo:
@@ -63,3 +66,9 @@ class FibaSource:
             yield to_canonical(game)
         if failed_format and not read and last_format is not None:
             raise last_format                                              # none of the pages that could be asked for could be read: the site changed, it is not a quiet empty run
+
+    def schedule(self, _previous: Optional[Dict[str, Any]], _season: int, _sexes: Any) -> Dict[str, Any]:
+        """What the refresh keeps for the calendars (#1233, ``fiba_calendar``): the listing of every event of this run that still has a game to play between two known teams, all its games (the played
+        ones too: a group carries results over from the phase before). An event already played is not kept; one not asked in this run neither."""
+        return {"events": {event: [{k: v for k, v in g.items() if k not in _NOT_KEPT} for g in games] for event, games in sorted(self.listed.items())
+                           if any(not g["finished"] and len(g["teams"]) == 2 for g in games)}}
