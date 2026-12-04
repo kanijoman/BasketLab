@@ -111,6 +111,7 @@ def fbcyl_infos(collections: Dict[str, str], catalogue: List[Dict[str, Any]], fe
     which says the category, the phase and group and the season (a FBCYL collection has no ``COLLECTION_META``); the gender is the one of the catalogue entry of that group. A calendar that
     cannot be read gives an info labelled with the name of the collection, never an error: the round is still published."""
     from src.scraper.fbcyl_calendar import competition_of
+    from src.services.competition_catalogue import display_season
 
     fbcyl_entries = {str(e["fbcyl"]["competition_id"]): e for e in catalogue if e.get("league") == "fbcyl"}
     gender_of = {group: e["fbcyl"].get("gender") or None for group, e in fbcyl_entries.items()}
@@ -124,7 +125,7 @@ def fbcyl_infos(collections: Dict[str, str], catalogue: List[Dict[str, Any]], fe
         competition = said["competition"] or collection
         out[collection] = {
             "key": collection, "label": f"{competition} · {said['group']}" if said["competition"] and said["group"] else competition, "competition": competition,
-            "group": said["group"], "season": said["season"], "level": None, "gender": gender, "league": "FBCYL",
+            "group": said["group"], "season": display_season(said["season"]), "level": None, "gender": gender, "league": "FBCYL",
             "category": fbcyl_entries.get(str(group), {}).get("category") or "senior", "age_group": fbcyl_entries.get(str(group), {}).get("age_group"),
             "clubs": list(default_clubs), "rule_config": {"gender": gender} if gender else {},
         }

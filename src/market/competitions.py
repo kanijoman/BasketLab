@@ -40,6 +40,7 @@ def _norm(text: str) -> str:
 def _fbcyl_index(catalogue: Iterable[Mapping[str, Any]]) -> Dict[str, Tuple[CompetitionSeason, str]]:
     """``{collection name: (competition, group label)}`` of the FBCYL entries of the catalogue, paused ones too: an older season is still read."""
     from src.database import get_collection_name
+    from src.services.competition_catalogue import display_season
 
     index: Dict[str, Tuple[CompetitionSeason, str]] = {}
     for entry in catalogue:
@@ -47,7 +48,7 @@ def _fbcyl_index(catalogue: Iterable[Mapping[str, Any]]) -> Dict[str, Tuple[Comp
             continue
         fbcyl, season = entry["fbcyl"], str(entry["season_value"])
         label = (entry.get("note") or "").split(",")[0].strip() or entry["competition"]       # "Primera Nacional Femenina, grupo A-1" -> the competition without its group
-        competition = CompetitionSeason(f"fbcyl|{fbcyl['category']}-{fbcyl.get('territory', '0')}|{season}", "fbcyl", label, season, str(entry.get("season_label") or season))
+        competition = CompetitionSeason(f"fbcyl|{fbcyl['category']}-{fbcyl.get('territory', '0')}|{season}", "fbcyl", label, season, display_season(entry.get("season_label") or season))
         index[get_collection_name(f"FBCYL_{entry['competition']}", season, "")] = (competition, entry["competition"])
     return index
 

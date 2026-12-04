@@ -18,6 +18,7 @@ The external sources (ACB, FIBA, NCAA; #884, epic #872) are competitions whose `
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -238,3 +239,9 @@ def package_catalog(catalogue: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 def record_calendars(catalogue: List[Dict[str, Any]]) -> List[str]:
     """The calendars the live recorder scans: those of the active entries, in order, without repeats."""
     return list(dict.fromkeys(url for e in catalogue if e["active"] and e["league"] == "feb" and e["packages"] for url in e["record"]))
+
+
+def display_season(label: Any) -> str:
+    """The season as the user sees it in every app (Live, Talent, Analytics): a single year is the season that STARTS in it («2026» -> «2026/2027»; FBCYL says it that way), anything else stays as it is."""
+    text = str(label or "").strip()
+    return f"{text}/{int(text) + 1}" if re.fullmatch(r"\d{4}", text) else text

@@ -212,7 +212,7 @@ class TestTheCompetitionOfAFbcylRound:
         from src.live_prep.competition_info import fbcyl_infos, public
 
         info = fbcyl_infos({COLLECTION: "7298"}, load_catalogue(DEFAULT_CATALOGUE), lambda group: rows, [CLUB])[COLLECTION]
-        assert (info["competition"], info["group"], info["season"]) == ("1ª DIVISION FEMENINA", "1ª FASE GRUPO A-1", "2026")
+        assert (info["competition"], info["group"], info["season"]) == ("1ª DIVISION FEMENINA", "1ª FASE GRUPO A-1", "2026/2027")
         assert (info["league"], info["gender"], info["level"], info["key"]) == ("FBCYL", "F", None, COLLECTION)
         assert info["rule_config"] == {"gender": "F"} and "clubs" not in public(info) and "rule_config" not in public(info)
 

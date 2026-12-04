@@ -64,6 +64,16 @@ def test_a_fbcyl_group_is_a_group_of_its_competition_not_a_competition():
     assert (c.league, c.competition, c.season) == ("fbcyl", "Primera Nacional Femenina", "2026") and sorted(members) == sorted(FBCYL)
 
 
+@pytest.mark.parametrize("label", ["2026", "2026/2027", ""])
+def test_a_fbcyl_season_is_shown_as_a_season_like_in_analytics_regression(label):
+    """Talent said «2026» where Analytics says «2026/2027» for the same competition of FBCYL: the label of the catalogue is the year the season starts in (a label that already is a season stays, and
+    without a label it is the year)."""
+    catalogue = [{**e, "season_label": label} if e.get("league") == "fbcyl" else e for e in CATALOGUE]
+    found, _ = competitions_of(FBCYL, META, catalogue)
+    c = next(iter(found))
+    assert c.league == "fbcyl" and c.season == "2026" and c.season_label == "2026/2027"
+
+
 def test_feb_and_fbcyl_are_never_mixed_even_with_the_same_season():
     groups, _ = _groups(TERCERA + FBCYL)
     assert sorted(c.league for c, _ in groups.values()) == ["fbcyl", "feb"]
