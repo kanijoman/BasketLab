@@ -73,7 +73,12 @@ class MediaStore:
         return ref
 
     def save_index(self) -> None:
-        """Write the index of this writer: what its run used, nothing else."""
+        """Write the index of this writer (what its run used, nothing else) and the guard that tells Vercel this branch is data, not a project, as the other branches of data (#906, #1277)."""
+        from src.live_prep.publisher import VERCEL_GUARD
+
+        guard = self.root / "frontend" / "vercel.json"
+        guard.parent.mkdir(parents=True, exist_ok=True)
+        guard.write_text(json.dumps(VERCEL_GUARD, indent=1), encoding="utf-8")
         path = self.root / "index" / f"{self.writer}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"format": FORMAT, "writer": self.writer, "images": dict(sorted(self.used.items()))}, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8")

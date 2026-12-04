@@ -169,3 +169,12 @@ def test_an_image_the_last_publication_had_inside_moves_to_the_store_without_dow
     assert open_media((tmp_path / ref["media"]).read_bytes(), ref["key"]) == reduced
     store.save_index()
     assert list(json.loads((tmp_path / "index" / "web-data.json").read_text(encoding="utf-8"))["images"]) == [url]
+
+
+def test_the_store_says_to_vercel_it_is_data_not_a_project_regression_1277(tmp_path):
+    """Vercel builds every branch of the repository: ``web-media`` failed two deployments on every push until it carried the guard of the other branches of data (#906, #1277)."""
+    from src.live_prep.publisher import VERCEL_GUARD
+
+    store = MediaStore(tmp_path, MASTER, "web-data")
+    store.save_index()
+    assert json.loads((tmp_path / "frontend" / "vercel.json").read_text(encoding="utf-8")) == VERCEL_GUARD
