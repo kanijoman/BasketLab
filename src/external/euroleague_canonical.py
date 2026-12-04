@@ -55,7 +55,8 @@ def _number(value: Any) -> str:
 def _player_box(player: Dict[str, Any]) -> Dict[str, Any]:
     box = {feb: _number(player["stats"].get(key)) for key, feb in _BOX.items()}
     return {**box, "id": source_id(SOURCE, player["id"]), "name": player["name"], "no": player["number"], "min": str(player["seconds"]), "sta": "*" if player["started"] else None, "inn": "1" if player["started"] else "0",
-            "birth": player["birth"], "height": str(player["height_cm"]) if player["height_cm"] else None, "nationality": player["nationality"], "position": player["position"], "club": None}
+            "birth": player["birth"], "height": str(player["height_cm"]) if player["height_cm"] else None, "nationality": player["nationality"], "position": player["position"], "club": None,
+            "logo": player.get("photo")}                                    # the URL of his photo, where FEB games keep it (#1232)
 
 
 def _team_box(team: Dict[str, Any], won: bool) -> Dict[str, Any]:

@@ -1,6 +1,7 @@
 """The individual scouting of an external team (#1101, point 4; decisions of 01/12/2026): ``web-data-ext`` publishes the images of its teams as ``web-data`` does for FEB (``mode: images``), with
 the bio of the most recent source: the date of birth and the HIGHEST height of the player's own games and, when he is linked to a FEB person (``identity_link``, in memory), of that person's
-FEB rosters; the photo is the one of the linked FEB person (no external source keeps one yet, #1232). The external sources have no crest URL.
+FEB rosters; the photo is the one of the most recent source (#1232): his own (the CDN of FIBA by his id) for the season of the competition and the linked FEB person's for his last roster, the next
+one when the first cannot be had. The external sources have no crest URL.
 
 The whole chain on a real game of FIBA (``tests/fixtures/fiba``) and a FEB roster of one of its players: refresh -> archive -> publication. The download of the images is the network boundary.
 """
@@ -92,18 +93,21 @@ def test_every_team_of_an_external_competition_has_its_images_with_the_bio_of_ev
     mine = payload["players"][player["id"]]
     assert mine["height"] == f"{max(150, int(player['height']))} cm"                         # the highest of FIBA and the FEB roster (150)
     assert mine["birth_date"] == "/".join(reversed(player["birth"].split("-")))
-    assert payload["sources"]["players"][player["id"]]["url"] == "https://imagenes.feb.es/foto.aspx?c=777"        # the photo of the linked FEB person
-    assert payload["logo"] is None and "https://imagenes.feb.es/foto.aspx?c=777" in fetch.asked
+    fiba_photo = f"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_{player['id'].split(':')[1]}"
+    assert payload["sources"]["players"][player["id"]]["url"] == fiba_photo                  # FIBA (2025) is more recent than the FEB roster (2024)
+    assert payload["sources"]["players"][player["id"]]["missing"] == [fiba_photo, "https://imagenes.feb.es/foto.aspx?c=777"]       # none answers: the FEB one was asked after it
+    assert payload["logo"] is None and fetch.asked.index(fiba_photo) < fetch.asked.index("https://imagenes.feb.es/foto.aspx?c=777")
     assert not any("imagen.aspx" in url for url in fetch.asked)                                # no crest of the FEB is asked for an external team
 
 
-def test_a_player_not_linked_to_feb_has_the_bio_of_his_own_games_and_no_photo(tmp_path):
+def test_a_player_not_linked_to_feb_has_the_bio_and_the_photo_of_his_own_games(tmp_path):
     game, player, manifest, _ = _published(tmp_path)
     [index] = manifest["reports"]
     reports = json.loads((tmp_path / "web-ext" / index["file"]).read_text(encoding="utf-8"))["reports"]
     other = next(p for t in game["BOXSCORE"]["TEAM"] for p in t["PLAYER"] if p["id"] != player["id"] and p.get("height") and float(p.get("min") or 0) > 0)
     payload = next(_open(tmp_path, r) for r in reports if r["mode"] == "images" and other["id"] in _open(tmp_path, r)["players"])
-    assert payload["players"][other["id"]]["height"] == f"{int(other['height'])} cm" and payload["sources"]["players"][other["id"]]["url"] is None
+    assert payload["players"][other["id"]]["height"] == f"{int(other['height'])} cm"
+    assert payload["sources"]["players"][other["id"]]["url"] == f"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_{other['id'].split(':')[1]}"
 
 
 def test_only_the_entry_point_of_the_publication_downloads_the_photos():

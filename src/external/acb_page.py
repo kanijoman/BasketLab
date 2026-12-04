@@ -101,7 +101,8 @@ def _team_box(entry: Dict[str, Any]) -> Dict[str, Any]:
                 person = line["player"]
                 row = players.setdefault(person["id"], {
                     "id": person["id"], "name": person.get("nickname") or f"{person.get('firstName', '')} {person.get('lastName', '')}".strip(), "first_name": person.get("firstName"),
-                    "last_name": person.get("lastName"), "number": person.get("shirtNumber"), "role": person.get("gameRole"), "started": False, "seconds": 0, "totals": {}, "periods": {}})
+                    "last_name": person.get("lastName"), "number": person.get("shirtNumber"), "role": person.get("gameRole"), "photo": person.get("headshotImageUrl") or None,      # #1232
+                    "started": False, "seconds": 0, "totals": {}, "periods": {}})
                 if quarter == 0:
                     row.update(started=bool(line.get("isStarted")), seconds=_seconds(line.get("playTime")), totals=_stats(line))
                 else:

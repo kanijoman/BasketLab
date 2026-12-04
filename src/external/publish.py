@@ -113,4 +113,4 @@ def publish_external(archive_dir: Path, out_dir: Path, catalogue: List[Dict[str,
     members = {n: conference_members(db[n], wanted[n]["ncaa"]["conference_id"]) for n in names if (wanted[n].get("ncaa") or {}).get("conference_id")}
     return publish_web_data(handler, out_dir, sealer, names, genders={n: wanted[n]["gender"] for n in names}, categories={n: _facts(wanted[n]) for n in names}, sources=freshness, members=members,
                             given={"ratings": season_ratings(db, names, wanted), "calendar": calendars(archive_dir, db, names, wanted)},
-                            image_source=external_source(archive_dir, image_fetch), images_for=names, on_section=on_section, sections_runner=sections_runner)
+                            image_source=external_source(archive_dir, image_fetch, wanted), images_for=names, on_section=on_section, sections_runner=sections_runner)

@@ -53,9 +53,10 @@ class Source:
         """What every source says of the FEB person of ``player_id`` (``bio``); a subclass of the tests may not call ``__init__``."""
         return (getattr(self, "bio", None) or {}).get(f"feb:{player_id}", [])
 
-    def linked_photo(self, player_id: str) -> Optional[str]:
-        """The photo of a player whose games have none (the external sources: the one of his linked FEB person, ``ExternalSource``)."""
-        return None
+    def photo_urls(self, collection: str, player_id: str, game_photo: Optional[str]) -> List[str]:
+        """The URLs of the photo of a player, the preferred first: the next one is tried when one cannot be had (#1232). FEB: the one its games say; the external sources, the one of the most
+        recent source (``ExternalSource``)."""
+        return [game_photo] if game_photo else []
 
     def default_logo(self, team_id: str) -> Optional[str]:
         """The crest of a team whose games say none: the FEB's by its id (an external team has none)."""
