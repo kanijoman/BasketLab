@@ -22,6 +22,7 @@ from games import build_games, for_mongomock  # noqa: E402
 
 from src.database.aggregation import AggregationPipelineBuilder as Pipelines  # noqa: E402
 from src.database.aggregation.fbcyl_per_game_pipeline import build_fbcyl_season_rows_pipeline  # noqa: E402
+from src.local_data.export import normalise_team_row  # noqa: E402
 from src.database.aggregation.fbcyl_pipeline import FBCYLPipelineBuilder  # noqa: E402
 from src.database.repository import BasketballRepository  # noqa: E402
 from src.services._team_id import with_team_id  # noqa: E402
@@ -102,7 +103,7 @@ def build_vectors() -> dict:
     games = build_games()
     col = mongomock.MongoClient()["v"]["LEAGUE"]
     col.insert_many(build_games())
-    rows = [{k: v for k, v in r.items() if k != "_id"} for r in col.aggregate(Pipelines.build_season_rows_pipeline())]
+    rows = [normalise_team_row({k: v for k, v in r.items() if k != "_id"}, "feb") for r in col.aggregate(Pipelines.build_season_rows_pipeline())]      # as export.py publishes them (#1164)
     cases = []
     for filt in FILTERS:
         out = _run([g for g in build_games() if _in_range(g, filt)], filt)
@@ -173,7 +174,7 @@ def build_fbcyl_vectors() -> dict:
     """The FBCYL team tables: ``team_stats`` and ``opponent_stats`` (the rivals' figures, since #642; it used to repeat the team's own table)."""
     col = mongomock.MongoClient()["v"]["FBCYL_LEAGUE"]
     col.insert_many(build_fbcyl_games())
-    rows = list(col.aggregate(build_fbcyl_season_rows_pipeline()))
+    rows = [normalise_team_row(r, "fbcyl") for r in col.aggregate(build_fbcyl_season_rows_pipeline())]      # as export.py publishes them (#1164)
     cases = []
     for filt in FILTERS:
         subset = mongomock.MongoClient()["v"]["FBCYL_LEAGUE"]

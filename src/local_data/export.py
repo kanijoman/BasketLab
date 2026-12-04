@@ -83,6 +83,27 @@ def _outside_division_one(collection: Any, name: str) -> set:
     return outside
 
 
+def _scaled(value: Optional[float], factor: float) -> Optional[float]:
+    return None if value is None else value * factor
+
+
+def normalise_team_row(row: Dict[str, Any], league: str) -> Dict[str, Any]:
+    """What a reader of a team row needs to know without telling the leagues apart (#1164): its ``league``, the real possessions and the possessions per 40 minutes of both sides,
+    and the total rebounds of both sides. FEB's ``possessions`` are per 40 minutes (its rows are scaled by ``game_minutes``); FBCYL's are the real count. The products are the
+    readers' own, in their order (``aggregateTeams.ts``: ``stored * (minutes / 40)`` and ``stored * (40 / minutes)``), so no figure changes a digit. ``possessions`` stays as it was."""
+    minutes = row.get("game_minutes") or 40
+    fbcyl = league == "fbcyl"
+    out = {**row, "league": league}
+    for side, prefix in (("possessions", ""), ("opponent_possessions", "opponent_")):
+        stored = row.get(side)
+        out[f"{prefix}real_possessions"] = stored if fbcyl else _scaled(stored, minutes / 40)
+        out[f"{prefix}possessions_per_40"] = _scaled(stored, 40 / minutes) if fbcyl else stored
+    if not fbcyl:                                                     # FBCYL reports its own total (its box counts what the two kinds may not add up to)
+        out["total_rebounds"] = row["def_rebounds"] + row["off_rebounds"]
+        out["opponent_total_rebounds"] = row["opponent_def_rebounds"] + row["opponent_off_rebounds"]
+    return out
+
+
 def export_collection(collection: Any, name: str, played_only: bool = True) -> Dict[str, Any]:
     """The payload of one competition: its team rows, its player rows (FEB; ``None`` for FBCYL) and how many games they come from. ``played_only=False`` keeps the players with no minutes (Talent counts the
     games without minutes, #1182); the web never asks for them."""
@@ -93,8 +114,9 @@ def export_collection(collection: Any, name: str, played_only: bool = True) -> D
     if outside:
         team_rows = [r for r in team_rows if (r["match_id"], r["is_local"]) not in outside]
         player_rows = [r for r in player_rows if (r["match_id"], r["is_local"]) not in outside]
-    return {"format": FORMAT, "collection": name, "league": source_of(name) or ("fbcyl" if fbcyl else "feb"), "games": len({r["match_id"] for r in team_rows}),
-            "team_rows": team_rows, "player_rows": player_rows}
+    league = source_of(name) or ("fbcyl" if fbcyl else "feb")
+    return {"format": FORMAT, "collection": name, "league": league, "games": len({r["match_id"] for r in team_rows}),
+            "team_rows": [normalise_team_row(r, league) for r in team_rows], "player_rows": player_rows}
 
 
 def export_derived(collection: Any, name: str) -> Dict[str, Any]:

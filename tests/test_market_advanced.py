@@ -78,3 +78,13 @@ def test_nothing_in_nothing_out_and_a_second_run_changes_nothing():
     assert add_advanced([], {}) == []
     payload, rows = _rows("LEAGUE", build_games())
     assert add_advanced(season_player_rows([("g", payload)]), team_context(payload["team_rows"])) == rows
+
+
+def test_a_fbcyl_team_is_told_by_the_league_of_its_rows_not_by_their_fouls():
+    """#1164: the context of a FBCYL team (its own total of rebounds) comes from ``league``; a row is not FBCYL because it carries ``fouls``, nor FEB because it does not."""
+    payload, _ = _rows("FBCYL_LEAGUE", fbcyl_games.build_games())
+    without_fouls = [{k: v for k, v in r.items() if k not in ("fouls", "opponent_fouls")} for r in payload["team_rows"]]
+    assert team_context(without_fouls) == team_context(payload["team_rows"])
+    feb, _ = _rows("LEAGUE", build_games())
+    with_fouls = [{**r, "fouls": 0, "opponent_fouls": 0} for r in feb["team_rows"]]
+    assert team_context(with_fouls) == team_context(feb["team_rows"])

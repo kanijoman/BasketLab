@@ -5,7 +5,7 @@
 // against `team_evolution_*.json`.
 import { evaluateAll, FT_POSSESSION_COST } from '@/lib/formulas'
 import type { CompetitionEvolutionPoint, EvolutionPoint } from '@/api/client'
-import { parsePlayed, type GameRow } from './aggregateTeams'
+import { isFbcylRow, parsePlayed, type GameRow } from './aggregateTeams'
 import { pyRound } from './pyMath'
 
 /** Every stat the evolution can draw (`EVOLUTION_STAT_KEYS`). */
@@ -29,7 +29,7 @@ const estimate = (box: { fga: number; fta: number; tov: number; orb: number }) =
  * scaled to 40 minutes, so a game with overtime is brought back to its own length. FBCYL rows hold the real count (`DERIVED` or the estimate of its box), as its season tables read it (#1155).
  */
 function possessionsOf(row: GameRow, own: Parameters<typeof estimate>[0], rival: Parameters<typeof estimate>[0]): { poss: number; oppPoss: number } {
-  const unscale = row.fouls !== undefined ? 1 : (row.game_minutes ?? 40) / 40           // only FBCYL rows carry fouls: they hold the real count (#1155)
+  const unscale = isFbcylRow(row) ? 1 : (row.game_minutes ?? 40) / 40           // FBCYL rows hold the real count (#1155); the row says its league (#1164)
   // undoing the 40-minute scaling leaves noise in the last digits (68.72888888888887 × 1.125 = 77.31999999999998, the game had 77.32), enough to flip a rounding at .xx5 in the averages
   const rescale = (value: number) => (unscale === 1 ? value : Math.round(value * unscale * 1e9) / 1e9)
   return { poss: rescale(row.possessions) || estimate(own), oppPoss: rescale(row.opponent_possessions) || estimate(rival) }
