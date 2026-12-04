@@ -1,0 +1,966 @@
+{
+"format": 1,
+"images": {
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_147244": {
+"media": "m/a2275c40f39a65129b0d955455e285ec.bin",
+"sha": "017c837a8006fdab0e8c64e46183545379bcaf29cc7fea7e715083af6b257c1a",
+"size": 16808,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_151355": {
+"media": "m/131372cc385256e3f285da3aad64bdde.bin",
+"sha": "dc69729f6e7b069429fcee973c9d77d4726aa56b9759341990ca0ea81676b713",
+"size": 20344,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_152257": {
+"media": "m/8d77487d7a0e4695d3c98fddb5fdb022.bin",
+"sha": "27b99b04ff1999b0e4296eabd9e82ffef5913940a53831502d1d7db067d0222e",
+"size": 17258,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_155931": {
+"media": "m/b794bff391c535624c0ff21b5162f9e9.bin",
+"sha": "66b569d0fa1f747754b8e65ce4e17b6159594fba29176832106c9d9bc08b9368",
+"size": 16853,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_156364": {
+"media": "m/393656f4d27ce8e53ac298b924abb8ee.bin",
+"sha": "609b4a6ec68d50ddb4424714d93cc1db73fdeca7857554a54a093f0abfe7fe26",
+"size": 19156,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_159422": {
+"media": "m/3ff27a1388ffceec483b521b0600a1a9.bin",
+"sha": "1657204e0668c9ca020ee821c4e94496b39e98827b66b76e74e3e0d4aefdaeb8",
+"size": 18857,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_159521": {
+"media": "m/9d7f7d2e815a0c5642e8164b4959b9ce.bin",
+"sha": "8b521208f01fa755f0d8471a1bdb43c83032141552b783b79685098fe815b977",
+"size": 20243,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_168020": {
+"media": "m/4b71852f2032b5e9188bab4e273acb77.bin",
+"sha": "d8b9cd801e61ddb38706bfed444b8e7be8732138dfaf3c625789503bc693adae",
+"size": 16214,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_168994": {
+"media": "m/dfb95adedc70a27730b6a668da25ddc6.bin",
+"sha": "b96377cfc1fc641f285fd34c27030c52f47f98e8d8d285af61bacfc689a200be",
+"size": 17233,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_173348": {
+"media": "m/4396f15f28bc8fb2a1cb7a5822e76ad8.bin",
+"sha": "6007d64c97739ab9e767a775d9dd332de819e7161f813dd05955a3938b91fc98",
+"size": 13778,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_182357": {
+"media": "m/cc29579b9ebeb0a388fab8bf4d57e552.bin",
+"sha": "45e59d3be4b83ee967484eeb0438f57938fd62730e07e3591f3ed3ed5520871b",
+"size": 17588,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_182447": {
+"media": "m/34eb0dd9c90ec0e8caf4e7ec5ad35ad6.bin",
+"sha": "0e11a0a17d49ff14611ef0a135981f29b120a7c91640c18d85d8feb92df15fbc",
+"size": 17043,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_183669": {
+"media": "m/aba7cdde110dd5d528578e4806d66751.bin",
+"sha": "6eeab5ef2d907047e2548182d4845ec6e1adc4122c0cba37a00aa40e7c779652",
+"size": 14127,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_188998": {
+"media": "m/117b7f3df183f1518cde58a318b7e9bb.bin",
+"sha": "92d3eff22abd4c4867a5f8b9cc8948bac78dd14ee4e46c790109eec898304ba1",
+"size": 16292,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_191661": {
+"media": "m/9af0b6124ad6afbb4d1e634eb0238813.bin",
+"sha": "7df135a02bbf6953c5699aa9d1983c0e5c4739d06362582c7d10ea21bbd34baa",
+"size": 16876,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_196034": {
+"media": "m/b93b1199d7d72e6c884f2b86991bc093.bin",
+"sha": "99a909062d8432cc9fca3e77d2dc5da418c63110cb402b0c58ec38f0fa0a297e",
+"size": 21726,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_196190": {
+"media": "m/24c76208b5646b107d96df84f04905e3.bin",
+"sha": "e56617f5f5c06e371293d6676656517209f3aa9ed676f02ac7b74857fd027c7d",
+"size": 15540,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_196381": {
+"media": "m/3258162978d06b7f40f91e94de5c2e2b.bin",
+"sha": "77fe3073f4655cddc51a2a12221d9cd859a124cc194312f4e06f4312ce58a0df",
+"size": 19155,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_197334": {
+"media": "m/d034f3a485ab4aa6160dd38f86337d41.bin",
+"sha": "ced201a63facca5a637ca3415bf398c8ef571ea8bcd5187b0081ec188e4429fb",
+"size": 14406,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_197616": {
+"media": "m/b65d93b36177c1a5c523c8f377d59a43.bin",
+"sha": "7ac6d25a3de3bc07ffc13b9b873c5579368599b71f2273fac50950d90cab5666",
+"size": 16188,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_197745": {
+"media": "m/b68a88ee20f6e1e04ef6d6743bfa0c3b.bin",
+"sha": "bd2e9fdda84444cb40a977f4aaceeec24490e4ce85fbecf572f3c1f572838e0b",
+"size": 12359,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_204002": {
+"media": "m/4263516b558150ecc1c71f20f528ac1e.bin",
+"sha": "b343d47f1c03b92edf6fe1188d4accd7e0d93d5f665e52c480ba93f322de65eb",
+"size": 17021,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_204192": {
+"media": "m/6d1414efda2f748f59c2b686e4d26ef0.bin",
+"sha": "a1d7841249bfb8bec9f959bfe4393c31433aec08fa426707bd3eb6b3c7036462",
+"size": 20419,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_209905": {
+"media": "m/b7c55a08231651d9b0e91bf9e1a5cc68.bin",
+"sha": "1b4809138dba0547256a8bbde4fa2f6b2a7e63824039e14df7a909bf054672c2",
+"size": 20086,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_210101": {
+"media": "m/7b99403c6b2377b4fa3dea4ba74cb8df.bin",
+"sha": "53b9434e5c7c9894ac6992495856330e145c404ccf0d99540c43d6073eafb995",
+"size": 15483,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_210751": {
+"media": "m/4b7d69fc79382389f081a78b99325598.bin",
+"sha": "a3a6d534cbfe74d33ca3b7b5f14394f6da3988f90a347130eb9da8c4bd7d2158",
+"size": 17916,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_211056": {
+"media": "m/2233a039591961719fa83c3cdd785fcb.bin",
+"sha": "4f0e67f5155e244e4ebc171618b9d6e2f622398fe951de3deea4db72fa9d5b32",
+"size": 18355,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_211198": {
+"media": "m/f6b71d294f6e7cdf6c87fe12ff1974d2.bin",
+"sha": "b4cc4b458ff8fc09e9e1514079a7b3e4fe84585f205bdc014e9b2b792efa0c41",
+"size": 18775,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_211267": {
+"media": "m/1d418d6c8e7bb2b03933922102990085.bin",
+"sha": "91f062c8477202309ddef0d6e05cef2860a75b69a969d02e327ce9a42c7b74a4",
+"size": 16074,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_211544": {
+"media": "m/f41fb2ee5e72e700bd494d3f5f4233b4.bin",
+"sha": "b7f26c1cb2bfc861b357490fbfdae3332f7ccd868cf2dc2911e27baa9ddf8387",
+"size": 18913,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_219226": {
+"media": "m/b0a3746532ee7d78f3f0d9a1d746e0dc.bin",
+"sha": "ea77b53af34c39616b6f031a0f6c204da5c15b81f9871d40e056a67acb0cfe8d",
+"size": 16697,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_226131": {
+"media": "m/4205f032c0564d3528dbdf26b489460b.bin",
+"sha": "1a7ff8203ae6f3ffef13d93157d892b8d253c1dd5ace4f8497d86a133c69814b",
+"size": 13144,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_238373": {
+"media": "m/9a68da322f30d7bf84065f93be4bbdbc.bin",
+"sha": "0444093579bc20acfbfa54cb000b64c1b2a75efaa3aa7bd8fbd2761daf3e3847",
+"size": 16907,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_239130": {
+"media": "m/b992ea446d06b8b3da5960e068d039e6.bin",
+"sha": "906d14d0fbbf650ecc4c5d374eab514629d4e5112e35c0815b4b6994c3d86553",
+"size": 20332,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_239479": {
+"media": "m/df95e4899b14eebb855d7da506ed52f3.bin",
+"sha": "f422564e7a6d6c8546be9737cde1c6d760d0dc38c1112faa3e0af14fb43b4d73",
+"size": 18615,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_254117": {
+"media": "m/61f21356035e9d12132020e1eea4b892.bin",
+"sha": "641e49286c522569d3e7fe9cb83846f9e99dcdd9fd212b2f008f6f179084cd35",
+"size": 12938,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_255509": {
+"media": "m/848579c8a23119b4a487ddfd07f04ab2.bin",
+"sha": "3d0e5bc2e0f9a493227eeaed8fccd704118dbf391e211111ab885123d161b3df",
+"size": 15803,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_256070": {
+"media": "m/0b2fbc744f8e2740ea9bda31db0ed310.bin",
+"sha": "31fbc7816eda8bf865b4cef29d2760554601c5c7d039ccfecedff5c7c45ff808",
+"size": 18744,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_257129": {
+"media": "m/1f29008e1be3123f5b12f048be893827.bin",
+"sha": "fd21d1e8e10938550c6f5c20cea1ec538707914df34062a0f19b4986c9f75ab9",
+"size": 17240,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_258494": {
+"media": "m/125f1c1cf97a8bd0aeef61d4bad1ec9d.bin",
+"sha": "518c246012c480821f93cd6177d51e5f8ef6e7efcb87868b671c36c213897a26",
+"size": 14103,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_259586": {
+"media": "m/8be092ae7c1ac8781dde89f1dfb41655.bin",
+"sha": "71aeb115dbd9bd6297f9961bf5c12c7c1f6f3c99dab58ec5353db88024199884",
+"size": 17225,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_267101": {
+"media": "m/1dc24ad5713cbc6cd55a9aa1b948055f.bin",
+"sha": "5b33613a3e4eebaef4cae1ab80098850a7c9b6ffb70b7afe9b471a41363be38a",
+"size": 12133,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_272776": {
+"media": "m/30a504426dcfccbde6283f592c9e93d6.bin",
+"sha": "c199f97c247b36c1fb8c1041df657e1392869a44f53b68ee20ce1d58195c6e7e",
+"size": 20669,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_276804": {
+"media": "m/7d0b9e4f15d922d83c3cdeda9a4d05b1.bin",
+"sha": "0ae4687e4554b105d26503160bd37924a2c7402f9540080ad488a49f223f84e7",
+"size": 17713,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_276812": {
+"media": "m/56cdd8b8e1376121f49e8c67eb885017.bin",
+"sha": "5a894d751d1697290b6d8820a707f1a5e2af39865264e0f3d9209d228754d881",
+"size": 10814,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_277864": {
+"media": "m/999ebc140a562c7383ea5458beb8dfb2.bin",
+"sha": "7b95e8346d4f22139f7511521c2b1618ca2e82fafd74c77a0f52ae512ce1c7c5",
+"size": 15249,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_280331": {
+"media": "m/755a89d67c4464d1f98ae7dffe470c1f.bin",
+"sha": "922c5b3feb41230da649955fd4b9a0a39d8a90ca63dfd88abe16121ff363678e",
+"size": 18709,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_288777": {
+"media": "m/fc2c88006948cdc88e190c2fc1e6d6c9.bin",
+"sha": "624707b1ee6329b0469fd459006236d2ac2f9541e8512d0e80703f3b2b4870e8",
+"size": 13296,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_288924": {
+"media": "m/e0574f1f15363eec9772f5d287b8a9da.bin",
+"sha": "bf55760cee00b672b993a0cbd38884c9a39fbdae8750787aab927ae4f96fd960",
+"size": 19966,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_292714": {
+"media": "m/c50bc164efe91c125cc07f9028927ceb.bin",
+"sha": "492a1843bcd0d55f3d9225389fd778132a0d56939cea58706161fcc0ce51deb7",
+"size": 13849,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_293495": {
+"media": "m/677528729842e7e80c3517077dd3ff27.bin",
+"sha": "0ebe4c2c8578fc4d7d1867b1e4509285a00b09179d04d4d8908768d831a5ff1e",
+"size": 13203,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_294865": {
+"media": "m/e27d24151e67af5fff1fa2ced010dfb0.bin",
+"sha": "971dcdefb3c4707557c5594a8d14ef1aadf5b5ece3a65656b7657c289c8a6f6a",
+"size": 13795,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295081": {
+"media": "m/228acfadad430cab41b670039e08f350.bin",
+"sha": "5aad67ea23c5a68e52f6518779793ee59ce28b49126487a1a6d9929e2467c49c",
+"size": 20460,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295096": {
+"media": "m/abf8f9ac902b0eea77a87677b592939a.bin",
+"sha": "f77a337bc8e416ccb8725a97dad12a262eca13568657ee9558d9a4cf074d7101",
+"size": 18372,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295126": {
+"media": "m/4360d701ab4bc159f3f513f7299a11b5.bin",
+"sha": "eadbcc9e771aa6d642e65491a77e57fe718fb51a929e233de2405301a243c1a6",
+"size": 16332,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295238": {
+"media": "m/5ad99fd1b329f4e0aaf8b1f2a7b5df34.bin",
+"sha": "ce8f3c0b7560b1d4981a76f87b5fa3b48092ba4fe6d08b6f2c0a479adf62a67e",
+"size": 18242,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295241": {
+"media": "m/9b195110ced15d828600befbe3a42ef4.bin",
+"sha": "51ca8f529d8355887895c7bc255175e79b52845f7cae6a76420def562e88a721",
+"size": 15498,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295249": {
+"media": "m/81d6e09e6eccbaad77a0ef1605cba847.bin",
+"sha": "28c9fd7c7b3d6291fe9e1ba8d7f159981a67f0f5fe9301a17fe9eb814a4c2861",
+"size": 16596,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295268": {
+"media": "m/5b779fe3654962a05c46b302a7b6b3ef.bin",
+"sha": "19251453cf0622b347a78780bcc9293a8cbad87208fac84e3edff13a7a32bc4e",
+"size": 15498,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_295667": {
+"media": "m/abff01886be781f2f8f3ced6181d0c50.bin",
+"sha": "d6c172d77e9c6944a05947158c9f2e50f1e8a160e48337d45710959692c90b63",
+"size": 18372,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_296629": {
+"media": "m/878ba5e4bc0c33e079637e4c53fba5df.bin",
+"sha": "01f6e12ec9d276c55fc8a358eac8cf338ce461f5765f05546c505362d1120157",
+"size": 17192,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_297981": {
+"media": "m/e8f6ec8359feefb6f532d42cec8d4dc1.bin",
+"sha": "4b995b1bb610f7b32a3accd91811a1081d5771f2f68f5ecaa53415c7ed699d8e",
+"size": 16244,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_298029": {
+"media": "m/3c020af7a2b36a264f4d53e30a20e859.bin",
+"sha": "32f98c5028b88b521ff36c3671c420c572ee94535165f2dd67b431c1d76b5869",
+"size": 15776,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_298328": {
+"media": "m/73678fae9c772fa28434c04cbb54441c.bin",
+"sha": "e35ee40c30e48a84549ed3dd7659c14e30214255c699e4f0330381a44288356e",
+"size": 14215,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300441": {
+"media": "m/a667dcf223ca24b01aa59b8001a7adde.bin",
+"sha": "898a087b5c24464ad82fab4fa881c4b08cd5c97f9c9a01a58dbca4595a87449e",
+"size": 14727,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300442": {
+"media": "m/a201f7c6bf62bbc15d13d65fc216d1a8.bin",
+"sha": "88a137f57dbafdf228da4c11f21d21f1988f9ef76f571db34ac495cc3ec3d687",
+"size": 20747,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300454": {
+"media": "m/4773ee6e78f1b0ece364b2364f7f9f96.bin",
+"sha": "f5202bfb70c15abb70a827dde9f8159ae828d3e402e19898d1bb08742eafbc60",
+"size": 21724,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300487": {
+"media": "m/79f5e85f8b12304711289dc7772f27a3.bin",
+"sha": "f3a72940471290f6811020d32fc945d5198493681881c84efc52849db1b8e1a8",
+"size": 18169,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300646": {
+"media": "m/d8863039f622c025b043078a08253733.bin",
+"sha": "29cc82be53e821c02e185ae2cd6f2ed538ddc52fdbed30bd84627b91705e0a53",
+"size": 16516,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300732": {
+"media": "m/48b2eff5e7cd0756209acc50677aa7e2.bin",
+"sha": "609dc1b2127682cda51c8282275a3730887bae48f3a85cbc86099ff3dae9e559",
+"size": 14783,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_300764": {
+"media": "m/97d056a5810ade4ce688b3ef18bff9f9.bin",
+"sha": "8fd7274b37c4f921c25a23cc3a41bc31b8fbc2c5ab8c6593d725c99cf9869172",
+"size": 19492,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_301046": {
+"media": "m/335f5ee6bb83ff5cbcffe61953c9e15a.bin",
+"sha": "984d42afca929e20761c43cd9f5c994a07699f8c7534d4e0df92ff916d7b3836",
+"size": 19255,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_301049": {
+"media": "m/5ba3393c68ca8645278a313f127f274d.bin",
+"sha": "67f7f8e1e678203570f3cc7f6ac0b8118dfa828d1cdda6a4d837f8bd0527e2a6",
+"size": 19074,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_301055": {
+"media": "m/5cd5a2f172cd47844de30f5f9270d61f.bin",
+"sha": "4e87fa3899e6a73460b6bdff54c5ab258e8219190b1cec5d64af3f72f40b8190",
+"size": 19199,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_302074": {
+"media": "m/8623a081ea555f64c07e603af17a769b.bin",
+"sha": "8c6135d04fdd7f27c9ef76203e5f1891405cb5f7efbecbf0549a8a5871a0bafe",
+"size": 18515,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_302908": {
+"media": "m/0d69e51019994b75230f8e672b0ba029.bin",
+"sha": "a8e29ab222141b9e771b69805442c2453fadd3d7090cb6fbca92083915742af8",
+"size": 16983,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_305337": {
+"media": "m/e45a98f38994349987c30a84c0013dd0.bin",
+"sha": "79af257958c6e7524bbb0ead8f2e3f8a19903122d8f29819a70c8b3b43ae9bc6",
+"size": 15036,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_305367": {
+"media": "m/ed1e004dc01e39e95abfce085384be51.bin",
+"sha": "e81fb90b8b9efa48f446d0e9ad7a0cb794902693bcc6499e11be27a667b85876",
+"size": 11335,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_305481": {
+"media": "m/dfa0559afdd9bae50d8c3fc705ecbbad.bin",
+"sha": "1f7c0c3e89c76581ba00b854d6cdb9a52949ae6ca059c2c85c41a732ea1e7cc6",
+"size": 15092,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_305487": {
+"media": "m/e05553f003a8452b9bebf09d2465ce95.bin",
+"sha": "2366cf52abbdc50ba748e34f1153cf5ee73a15ec0f21e5c30793f20c5731f448",
+"size": 14864,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_306209": {
+"media": "m/d1d3777be63039a2d886f5406d23363a.bin",
+"sha": "61bab2599b084e76e80e7cf9e5d4bcb2dd790dfa65c6e2e5337f6f5a594e3423",
+"size": 14510,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_306997": {
+"media": "m/68c2551c69a828760859b3ef17bc454b.bin",
+"sha": "6f095176471ff248cbab4398668634426d12e602a82efa9c09c50348e12218c9",
+"size": 14960,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_309685": {
+"media": "m/0364feb5d714303acfc3dd78b69da738.bin",
+"sha": "4491be0a2de4cd195fc8c12a2d25b3f9420ff67992b315d211849b90dc7a7fdb",
+"size": 13203,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_311650": {
+"media": "m/06356c4dade040e05209c694f14d8412.bin",
+"sha": "51876c4b8c6ea94060310d473221e9c6a139a744d280b6b5bd57232f833e8e90",
+"size": 17540,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_318171": {
+"media": "m/b60ab541f02730bb090330166c03b388.bin",
+"sha": "8058027727e7950c83add686289d06d18ad090bbf1f113df1528505f78089775",
+"size": 10222,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321019": {
+"media": "m/73367dc0ecca7dfe06760bb42119114c.bin",
+"sha": "d3ccf5a92d592f64ee48fba07a7fe90957a46e8e28c32eaa23434f8b73ad9e07",
+"size": 21622,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321020": {
+"media": "m/b60a0a01ba6ce238168153ca00faa970.bin",
+"sha": "4ef95a20c4f198aaf3426d68ac3bc3f832193224711e7200aca1fb474c1dd049",
+"size": 14718,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321166": {
+"media": "m/9713a6e42393b6a24aa7eb8ffaed2ffd.bin",
+"sha": "fa1f8004ed2f96a82483a7cabf4247b16c5fb8b96f7be3f4c8f98e65587452aa",
+"size": 16702,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321167": {
+"media": "m/5159b949a5a76863f0ca6996c1d6bab0.bin",
+"sha": "c177a78c6be9893a851d11af696f7618899355b6228f0b402966a74f744f84c6",
+"size": 16460,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321172": {
+"media": "m/c70863af8af734454d649e4f80951f03.bin",
+"sha": "779267e21ff9ec53ebc777fa2be8cdc68c9d9185ae965b84c6cb252366cb0640",
+"size": 20382,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321197": {
+"media": "m/551fbf9103cdcea22534d27ba5957d90.bin",
+"sha": "14b598837d69d804f6b721be757e7c9a3f541805b46b2bf42469e7245a6e29c2",
+"size": 15186,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321482": {
+"media": "m/91b42cc83ab916be81f447138b754bb2.bin",
+"sha": "21958de185df2b00e8ca5c4be59e5af8927f8aee15408232b8bdef7d4e24145b",
+"size": 15465,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_321483": {
+"media": "m/66f3d6bf55e65e5eae6f47ea3dff5a41.bin",
+"sha": "4c87b78fd3e72a54d169f2b2f5ef56a4c5c624b90c5bafad6c4b14b31ba03ea8",
+"size": 14690,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_322056": {
+"media": "m/86f5d39e79f8be895dc42af4412cccc2.bin",
+"sha": "ea5c483e80a28e124507451837c78c6c55c3a5a3af4979555ffb81dd134ad61b",
+"size": 14628,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_322668": {
+"media": "m/e36f57428c0573715dc0e158e4ded44f.bin",
+"sha": "5e159ae3f3592424623afd1bcb1bcce16ae3fb218696c1b416a42adf7cdcdf45",
+"size": 17451,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_323033": {
+"media": "m/feeaf7791b3267919da0d557a6f922eb.bin",
+"sha": "aa17f67208c658b8e8907d7bf549b127fb6f719c280ff0575b0ea4f351733ac2",
+"size": 18728,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_325122": {
+"media": "m/494e72487123d903609223912728e183.bin",
+"sha": "a9db746a0e07b6423e104c37f938a755da24ea8e4f1b0d09c90464ae90203f2f",
+"size": 14505,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_330301": {
+"media": "m/6cb2177decaa8d5504241706c59a5721.bin",
+"sha": "436b7e3bdede042d1b41b337a6179ab8e9019713cecf5ec7087ebecc5baffbf9",
+"size": 11400,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_331235": {
+"media": "m/327e50bed384f403211717a5ae0927f0.bin",
+"sha": "e967b85db8882ea94c9d4951f149384f7389541f5284a64d03f1707af8191c00",
+"size": 12698,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_336393": {
+"media": "m/b3a13becf49815063d2bcc8a728eb297.bin",
+"sha": "03ade439aa1f71233f77e8e4dda61f588e17352cf5acade717b5f946b45269ea",
+"size": 15932,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_337729": {
+"media": "m/14662526a9ad3a8d9951ded15b141620.bin",
+"sha": "4645be6c694abb16adb7b6eb4bfb9c09eac8e1adb6ea031da606caf71594efcb",
+"size": 14479,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_338687": {
+"media": "m/bd2f95faef9c49d79be0c8979d425677.bin",
+"sha": "b4e688ff3c4ca9ef8bac6ecaf7f244c93163f6769926ed44909fc11066b04d80",
+"size": 15190,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_338694": {
+"media": "m/65ffc78e7070ef0b625b9768faf846ff.bin",
+"sha": "4f5711bee3bd0882fc0600573c4b93e7b5b77dd528e6dd906fe4c8aecab4f793",
+"size": 16231,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_340597": {
+"media": "m/8644a3f93c315ea431c37a537f93e1c8.bin",
+"sha": "2cf7a839f29af36fb5332c17910781f08f343d870c903a9f4ab16f4a2a27576c",
+"size": 9944,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_343200": {
+"media": "m/d480f44d325f73f40f75dd939aebade7.bin",
+"sha": "9bad05e93c2dd58c0fb76f53e72f516355da02ca69e7212b899a82823ec67416",
+"size": 17751,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_344579": {
+"media": "m/50e6f14d73df4d00d579298c3421fadf.bin",
+"sha": "5268e5f3df3452a92c98e4d5054ae0bd6afd724b05797194f372722c7009dee7",
+"size": 17327,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_344583": {
+"media": "m/04b80ad36b484819be69e6f2958f3211.bin",
+"sha": "879dfb1434638aa6170274e0a0a6818fd8bcb9f287a26c137c06fd7e287a333d",
+"size": 15456,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_344587": {
+"media": "m/ae2d4d8d465b4508bf3b544de8379aa8.bin",
+"sha": "d8bb430f1188a7d4d5398d1a4bf959cb3032870e588631dedca4e219f56ca8d5",
+"size": 18642,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_344676": {
+"media": "m/afa7be85b24564abdd8bb5c98eb5e580.bin",
+"sha": "6ff2a3d727f2d03b8acd6ccae3b38d6ba59615649f9689bf6521518246e9aeb1",
+"size": 20147,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345000": {
+"media": "m/06219b528debfc37a245c7d61d165275.bin",
+"sha": "98ecc0353cfa0fc69e2d4e6f8f4430a037099f1466a3a75ae0366bfa4db0b301",
+"size": 13939,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345101": {
+"media": "m/6ed5ee0be3cdce3ac00637fd880c2693.bin",
+"sha": "dc2e16e1a07ff364cbf1fb1ba4553dcb58df2e84245c3a1471372a4c3111cd57",
+"size": 16236,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345107": {
+"media": "m/da6d8edc925be4d3c2429fc2ac7782cc.bin",
+"sha": "dfc5da60a3eb9018d30772a9e4063c4686c817100f1ee98837b8a5bb90f32e2c",
+"size": 17481,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345115": {
+"media": "m/38131fac8d3223a7134e620f8654c168.bin",
+"sha": "37b6e6af8cc595f85273bdd1fa43070c16bca4943c65ddb1d8cbe06b31c81eb7",
+"size": 18556,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345116": {
+"media": "m/ae703bd9f5e43a17544e228abefffd5b.bin",
+"sha": "dad6c9421ff529ade8dc4f8dac05da285b54999dba789ed568b4c63290840dee",
+"size": 17641,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345119": {
+"media": "m/f384d0ea0279315951b9951ea7a80d90.bin",
+"sha": "767c4ffe5ad079c5c0accff7d92200e7ad3b66a41ed8946ab712fd07fc980478",
+"size": 17393,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345123": {
+"media": "m/01ab5c5f280ea95c138b6476a2eb2cb2.bin",
+"sha": "ba3bde41e39b387863983e123c50b43fee5d48691db457f609793491a8aa8869",
+"size": 15580,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345133": {
+"media": "m/22c8b52432475b702430dd01a972d950.bin",
+"sha": "ad6975d207943a066593a2bd98917cc4e602b52fe151423d6b65a976061a4616",
+"size": 19357,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_345834": {
+"media": "m/cf2b7351456d78cb05cc928d2eade921.bin",
+"sha": "959bfea81ef6ec066e1f3c0d185f684f5318f5e499b03df93b0577baa092baaa",
+"size": 19081,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_346695": {
+"media": "m/23102ff739bfc5441597067172796a60.bin",
+"sha": "3ee49c766497fc0483df056c6dad42920f9712f922c52df435ef2714605ad19c",
+"size": 16503,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_346841": {
+"media": "m/697fb66569ea9fc8e97ebee17630c59f.bin",
+"sha": "70cfd51870f0c018d2e1dc559ee1ade90f9676f34779a7dca7cb85bac3922890",
+"size": 18342,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_346898": {
+"media": "m/fe47f4e9ae16b4bf5e97cc7e989811d9.bin",
+"sha": "d5fac4537784c769acf45d7184597645853d701292b646847f9b9359cb5c6ceb",
+"size": 15751,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_349181": {
+"media": "m/7339e433bc6882f3133f05f73e7f383f.bin",
+"sha": "f3cdbf58f6874f8f9917afcf161b369910889656e59f80377d5dfaffb15ae0d1",
+"size": 19815,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_349870": {
+"media": "m/17f5ff364567d9b31d044cf9ea563bb6.bin",
+"sha": "a50ade34e86b5cc95740719ce05bf09e5718e482d1a5dba82f1713184cc25cee",
+"size": 12033,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_350723": {
+"media": "m/941b4cfcaa9ce6469b24223990ef86fd.bin",
+"sha": "149a55ebd34d292de6016b51f4fbbed8c83ac8d884dd33043611ab856bec83d7",
+"size": 14456,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_355198": {
+"media": "m/57beda15e2bb58109302d89b5a452e80.bin",
+"sha": "da7178b189d4f0a5faf29de6c286cb3f82b0ce5a6352a0f746f4d8e72fb2491f",
+"size": 24106,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_355439": {
+"media": "m/0538da63c4c1113e43b94888e07ca0cc.bin",
+"sha": "0f0a937c5316179cd5a9518fff50b3a21ebd70a09e9de005e104516314ab36c1",
+"size": 16295,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_364340": {
+"media": "m/fc4ce9ebbcf3c13f6236430500428aa5.bin",
+"sha": "de6df3c0fc6c089003aed675ac82164d35543ea9b4e026ccf7534e4311c86b67",
+"size": 11791,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_369465": {
+"media": "m/aa7b254ec9b36765cb8a7ae35f55fca4.bin",
+"sha": "e34e2a55e7feb8771ebc6ecada3bf32f76f16537a89ac3bedeafd3244a9c3aa1",
+"size": 13928,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_370376": {
+"media": "m/b85a97372c50385ec6865265c840e4f7.bin",
+"sha": "d6dfdf207b9d3cf7121a9368f541a0db72a61e9dac39e315147745d8331de048",
+"size": 16114,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_370783": {
+"media": "m/eac87e062305043610bea47c6258b2c7.bin",
+"sha": "e8cdf48909c2796a0bd52c96f45c014f9e188856d4965873b0c7e813280e1d10",
+"size": 17697,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_370792": {
+"media": "m/9b4982d8e859679c5e9312d6a5a39cd0.bin",
+"sha": "2458bfe5ce1e17d093e74c661089097148707ede3362abf9734a78d5bd0a87de",
+"size": 14544,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_370793": {
+"media": "m/df9bcaaa49ab81a9d5674e8555ce5d2b.bin",
+"sha": "357c863d91e6a53b020e8bf11fa04ad9e90752aeb9f2ae60ee59d4d9c5000779",
+"size": 15671,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_370798": {
+"media": "m/beb7c58effc36ed51ada302feff3017e.bin",
+"sha": "55ff9114e70961370d3920242b686058a4861d12882150aadcd3e254c2b44ea9",
+"size": 18762,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_370816": {
+"media": "m/8f3851d46395c9a968914307ff002c67.bin",
+"sha": "09f65cf42169ba7a6b935b3fcb02ff4136d03a0b2e45b1aaded7ffc73be35c23",
+"size": 14727,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_371704": {
+"media": "m/0cf041f69552de27731bab28e149f9b2.bin",
+"sha": "6c7a646689ad24d7fc2195ee6f47a8e809db26b508004d5eef2305510d97e64c",
+"size": 16044,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_372496": {
+"media": "m/36544a482ff735d8f73b7f75d0bfdef9.bin",
+"sha": "701ff43e7c322b74976f3c66105d370274acbc761fdf78e8d5993438e1f16eb4",
+"size": 16581,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_373792": {
+"media": "m/4ecb20d6793ecff5c7e3ed6aa07df476.bin",
+"sha": "c18b32d2495f4dc178603c08bc2aac600a701bfc124dcb65a5c42f75a3a29086",
+"size": 13156,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_375855": {
+"media": "m/eba20d3b21c1fb19cf0ac833b3a93f62.bin",
+"sha": "5ff5724c897eb39fb2ccfd2e5ea95aa411922641f543fe9a50bf5f75ba0fcc05",
+"size": 14798,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_377169": {
+"media": "m/87710dc395f3e7e9711f6099e8058808.bin",
+"sha": "e3ca544e68679b2989c8ea1d95153dd4bd98cd138da6e833a623cc73fcc358ca",
+"size": 14050,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_377802": {
+"media": "m/a903bc82c52fde0740f533d33b9eeeab.bin",
+"sha": "391cfb80d95b50b87ee5743c5be4c020995b08b23e6bd50b2743a5e83c300097",
+"size": 16055,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_389410": {
+"media": "m/5c92b387ff6fa6a80ceac282178a70ce.bin",
+"sha": "e5078b4de3d5b981a3fb77289d88813ebc7b64349fa9a012350161fa35aa285b",
+"size": 12907,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_393257": {
+"media": "m/b7dbad11de015c11f808d61402184a4a.bin",
+"sha": "a87baf2684f245f54462ce32deaf586b260230508128afd4f7c47160109627a5",
+"size": 15956,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_395144": {
+"media": "m/83a9ea2563d154955531cf33c9cf9bb5.bin",
+"sha": "9d7cfa35251ec9cf2ff685eb46e1006acd749f94c813fdf63157cd09679c33db",
+"size": 13297,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_395401": {
+"media": "m/5b7b8cd137b3824de081f9362c4ea687.bin",
+"sha": "7845c8d7b1974b2ed32b80c11a28824188c07f5302e0da986bfd0a30ffa17638",
+"size": 14920,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_395799": {
+"media": "m/bbab6c49f983dad29ecb8c9db55ea1a8.bin",
+"sha": "d73640fc7283e9ee933e4754f7b39ad07ae92b28cf8717ea9b98f7b0c01989ca",
+"size": 15942,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_395808": {
+"media": "m/1e7f2e03f94a3ad8a2af026584135efa.bin",
+"sha": "ead58e6cddb5f8ec5812f37b4f9d396366b7b3d5e9a3636f15d0c94e38c838a9",
+"size": 16899,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_399098": {
+"media": "m/d28abba6cbf5a9f9ca16642d5b1d0114.bin",
+"sha": "5222cdc3978d48bcba3ddb53affb0cfc617b2a9bed229e67ea87c18dd1c2e169",
+"size": 16822,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_399424": {
+"media": "m/271a8646fdadc573b34dba9f3481d949.bin",
+"sha": "0b4830953b5b9096a178e1c94256abe45cdbdff2edb3a10aeb142795caa99fc2",
+"size": 13357,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_416943": {
+"media": "m/26af4dd398c61790bd4549ee684b87fa.bin",
+"sha": "d1d3aff6222a26fa0c30021967345acd53d92ac230579c0b8018640a6898b12b",
+"size": 15662,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_417402": {
+"media": "m/d33abf0c49894e32bd0f2ef8a7909ea8.bin",
+"sha": "cd22d38c19edf5ccf64330f0682ea3cd867a47f7599341d7bc56720428bade41",
+"size": 16719,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_417830": {
+"media": "m/d4991fba9000478ce6ffef1c3c1b4474.bin",
+"sha": "301d02cc49bff703704d6c1133f7589e57c38aaab3c806f67c7500baf0cffb0a",
+"size": 15420,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_418225": {
+"media": "m/b6cbb1add6cf19f6fff4f032bca23dd2.bin",
+"sha": "ea603fee89a3dd607e81c7ffb09f267ad8eaea9163c0e22653fe901ccc6dbc22",
+"size": 22612,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419062": {
+"media": "m/26039c9a232ec8497144fcc5802744d7.bin",
+"sha": "58d3b13a2979a2b06a9f28f6cd092df72e74468107a6315385837716dd6e0ffe",
+"size": 18250,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419065": {
+"media": "m/9870f3f003bf9cca4bcc1845fc25eb40.bin",
+"sha": "b04e7cc8506435127f0e3c8c026241ee86818d49351b04f5f70aafb91f224254",
+"size": 18148,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419066": {
+"media": "m/73369cf1634277539b13929ba8b12e87.bin",
+"sha": "876459763915190d2ca325673705d640ddbc335b6a09cf88f44f24c88e1dcd6c",
+"size": 19289,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419068": {
+"media": "m/0d42b6896ad70d52190a7c0b299ebc72.bin",
+"sha": "7afc946591cb9d4337cd7920cdca4b5f8dd4c414e070eaddda89016fab1b0739",
+"size": 17259,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419071": {
+"media": "m/b7b62a3e4a139da04c2b6a1136fe9acf.bin",
+"sha": "e08446f963719161898764ff15ec2be4aa93c13c6fb670307319436b03d7b543",
+"size": 17669,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419093": {
+"media": "m/1ad0972a03d61f4a5050a1805f57ed25.bin",
+"sha": "94f0eaca5aa70e3eb1a7f491d40f6b786821cf980e14f6fe1fe0f5fd4911a205",
+"size": 18605,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419316": {
+"media": "m/8e0b0b40a2d943cac5500f31f9121e8a.bin",
+"sha": "2b9eb8c1b961a547d38c7abd924159da41830462779c9c42ef0c51bc613029a0",
+"size": 19557,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_419319": {
+"media": "m/5212322d1ac185194aefe4b1497bdc32.bin",
+"sha": "0d997a13b3f5b641ad7abdaeee70a8881e6d12af7cd670b69070a6479978cbef",
+"size": 16183,
+"type": "jpeg"
+}
+},
+"writer": "talent-data"
+}
