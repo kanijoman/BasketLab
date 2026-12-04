@@ -7,6 +7,14 @@ import vectors from '../../../tests/local_vectors/team_stats_feb.json'
 type Row = Record<string, unknown>
 const rows = vectors.rows as unknown as GameRow[]
 
+/** A FEB row with other possessions or minutes, as `export.normalise_team_row` would publish it (#1164: the row carries its real and per-40 possessions, so they change with them). */
+const febRow = (r: GameRow, over: Partial<GameRow>): GameRow => {
+  const row = { ...r, ...over }
+  const minutes = row.game_minutes ?? 40
+  return { ...row, real_possessions: row.possessions * (minutes / 40), opponent_real_possessions: row.opponent_possessions * (minutes / 40),
+    possessions_per_40: row.possessions, opponent_possessions_per_40: row.opponent_possessions }
+}
+
 function expectSameTable(actual: Row[], expected: Row[]) {
   expect(actual.map(r => r.team_name)).toEqual(expected.map(r => r.team_name))      // same teams in the same order (points per game, descending)
   for (const want of expected) {
@@ -33,14 +41,14 @@ describe('aggregateTeams: the team tables from the rows of the contract (issue #
   })
 
   it('a team with no possessions has zero ratings rather than NaN (the pipeline divides safely)', () => {
-    const lone = rows.filter(r => r.team_id === rows[0].team_id).slice(0, 1).map(r => ({ ...r, possessions: 0, opponent_possessions: 0 }))
+    const lone = rows.filter(r => r.team_id === rows[0].team_id).slice(0, 1).map(r => febRow(r, { possessions: 0, opponent_possessions: 0 }))
     const [team] = aggregateTeams(lone, {}).team_stats
     expect([team.offensive_rating, team.defensive_rating, team.net_rating, team.assist_rate, team.steal_rate]).toEqual([0, 0, 0, 0, 0])          // the rates over possessions; TOV% is over FGA + 0.44 FTA + TOV (#1153)
   })
 
   it('the ratings divide by the real possessions of a game with overtime and only the pace stays per 40 minutes (#1154)', () => {
     const [base] = rows.filter(r => r.team_id === rows[0].team_id).slice(0, 1)
-    const overtime = { ...base, possessions: 80, opponent_possessions: 72, game_minutes: 45, points: 90, opponent_points: 81 }
+    const overtime = febRow(base, { possessions: 80, opponent_possessions: 72, game_minutes: 45, points: 90, opponent_points: 81 })
     const [team] = aggregateTeams([overtime], {}).team_stats
     expect(team.total_possessions).toBeCloseTo(90, 9)                    // 80 per 40 minutes x 45 / 40
     expect(team.offensive_rating).toBeCloseTo(100, 9)                    // 90 points / 90 possessions, not 90 / 80

@@ -49,7 +49,7 @@ def team_context(team_rows: Iterable[Mapping[str, Any]]) -> Dict[str, Context]:
         by_team[str(row["team_id"])].append(row)
     out: Dict[str, Context] = {}
     for team, rows in sorted(by_team.items()):
-        fbcyl = rows[0].get("fouls") is not None                              # FBCYL reports its own total of rebounds and fouls
+        fbcyl = rows[0].get("league") == "fbcyl"                             # FBCYL reports its own total of rebounds (#1164: the row says its league)
         tables = []
         for side in (_own, _rival):
             sums = {k: 0.0 for k in _SUMMED}

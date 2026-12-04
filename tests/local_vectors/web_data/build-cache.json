@@ -2,7 +2,7 @@
  "epoch": 1,
  "competitions": {
   "FBCYL_1\u00aa_FASE-GRUPO_A-1_2026_": {
-   "fingerprint": "6d65f1878a338213c425e58699b3521c9c2c574069535ff3b5d2949ca2734da8",
+   "fingerprint": "e23c1999a4e3f0dc5ef3eaca53037f0219d4907730422bbaba7eb2b081918280",
    "sections": [
     "derived",
     "shots",
@@ -19,18 +19,18 @@
     "possessions": "856be6d6dbaa8e6c",
     "possession_csv": "856be6d6dbaa8e6c",
     "lineups": "8b51eec3272b8e76",
-    "inout": "9a616dd644b24e2a",
+    "inout": "4ae36d5556228223",
     "consistency": "a3c0c1d10c37ee40",
     "rival_adjusted": "f1909e2adbf64fa3",
     "assist_connections": "b0b54abc5bcf001d"
    },
    "reports": {
-    "key": "f9fbc0b079163b8f6f90b18ddcc5f6c2eac93ac198ea53fcfc02ffc0fa6e6541",
+    "key": "1789283c7ae26d5a3554c3684db15a115345137f2d85563c82fe355711f64d85",
     "files": 8
    }
   },
   "L_F_-2_2025_2026_Liga_Regular_B": {
-   "fingerprint": "88864c02182b5a7ed2d892fdef0c9e40b8cde97f264fb7733196b416e51a6d5e",
+   "fingerprint": "81ce9f8d3b0ea818d3e13912f2faf83abd482c9d65d018d82a021b6112aff447",
    "sections": [
     "derived",
     "shots",
@@ -49,17 +49,17 @@
     "possessions": "856be6d6dbaa8e6c",
     "possession_csv": "856be6d6dbaa8e6c",
     "lineups": "8b51eec3272b8e76",
-    "inout": "9a616dd644b24e2a",
+    "inout": "4ae36d5556228223",
     "consistency": "a3c0c1d10c37ee40",
     "rival_adjusted": "f1909e2adbf64fa3",
     "assist_connections": "b0b54abc5bcf001d"
    },
    "reports": {
-    "key": "cf4b4b130ebc918b1b5bb4250a321d04a4e7cabb0cd15ed0000c2b2d6e9a807d",
+    "key": "9c62a5e8610dc99738f4583228011565e0d5a8e39e4adb0c1abe2f83c3b41b6c",
     "files": 8
    },
    "scouting": {
-    "key": "5b93121c8fbf16d55f7bc6c57f273273c7e7baba1bdbd66baf142ce0c07b4255",
+    "key": "3aa2b0ca1137838c45fe3e70c273caa0dd9a09a4937a5392149c577a9c39926a",
     "files": 6
    }
   }

@@ -25,9 +25,15 @@ export interface GameRow {
   opponent_def_rebounds: number; opponent_off_rebounds: number
   opponent_assists: number; opponent_steals: number; opponent_turnovers: number; opponent_blocks: number
   opponent_possessions: number
-  // FBCYL only: it reports total rebounds and fouls, and a game can end tied (neither won nor lost)
+  // FBCYL only: it reports fouls, and a game can end tied (neither won nor lost)
   tied?: boolean
-  total_rebounds?: number; fouls?: number; opponent_total_rebounds?: number; opponent_fouls?: number
+  fouls?: number; opponent_fouls?: number
+  /** What the row says of itself since #1164 (`export.normalise_team_row`): its league, the real possessions and the possessions per 40 minutes of both sides, and the total rebounds
+   *  (FEB: defensive plus offensive; FBCYL: the total of its box). Rows published before have only FBCYL's rebounds and are read by `isFbcylRow`'s old rule. */
+  league?: string
+  real_possessions?: number | null; opponent_real_possessions?: number | null
+  possessions_per_40?: number | null; opponent_possessions_per_40?: number | null
+  total_rebounds?: number; opponent_total_rebounds?: number
 }
 
 /** The filters of `GET /teams/{collection}`; `from` / `to` are `YYYY-MM-DD`: from the start of the first day to the END of the last one (a game of the `to` day is in, #643). */
@@ -60,21 +66,23 @@ interface Side {
   reb: number; fouls: number
 }
 
-/** FBCYL rows (only they carry fouls) hold the REAL possessions and the minutes played; FEB rows hold them per 40 minutes (#1155, #1174). */
-const isFbcyl = (r: GameRow) => r.fouls !== undefined
+/** Whether a row is FBCYL's: its `league` (#1164). A row published before says none: then, as it was told, by carrying `fouls` (only FBCYL's did), until web-data is published again. */
+export const isFbcylRow = (r: GameRow): boolean => (r.league !== undefined ? r.league === 'fbcyl' : r.fouls !== undefined)
 
-/** The real possessions of a game from the figure of its row (FEB: per 40 minutes, so 40 plus 5 per overtime brings them back; FBCYL: already real). Python multiplies in this order. */
-const real = (r: GameRow, stored: number) => (isFbcyl(r) ? stored : stored * ((r.game_minutes ?? 40) / 40))
+/** The real possessions of a game: the row's own figure (#1164) or, in a row published before, its stored one (FEB: per 40 minutes, so 40 plus 5 per overtime brings them back;
+ *  FBCYL: already real). Python multiplies in this order. */
+const real = (r: GameRow, explicit: number | null | undefined, stored: number) => explicit ?? (isFbcylRow(r) ? stored : stored * ((r.game_minutes ?? 40) / 40))
 
-/** The pace figure of a game: its possessions per 40 minutes (FEB rows are; FBCYL's real count is scaled by the minutes played, overtime included). */
-const perFortyOf = (r: GameRow, stored: number) => (isFbcyl(r) ? stored * (40 / (r.game_minutes ?? 40)) : stored)
+/** The pace figure of a game: its possessions per 40 minutes (the row's own figure, #1164; before: FEB's stored figure is, FBCYL's real count is scaled by the minutes played). */
+const perFortyOf = (r: GameRow, explicit: number | null | undefined, stored: number) => explicit ?? (isFbcylRow(r) ? stored * (40 / (r.game_minutes ?? 40)) : stored)
 
 const own = (r: GameRow): Side => ({
   points: r.points, received: r.opponent_points,
   fg2m: r.fg2_made, fg2a: r.fg2_attempts, fg3m: r.fg3_made, fg3a: r.fg3_attempts, ftm: r.ft_made, fta: r.ft_attempts,
   def: r.def_rebounds, off: r.off_rebounds, oppDef: r.opponent_def_rebounds, oppOff: r.opponent_off_rebounds,
   assists: r.assists, steals: r.steals, turnovers: r.turnovers, blocks: r.blocks,
-  possessions: real(r, r.possessions), oppPossessions: real(r, r.opponent_possessions), pace: perFortyOf(r, r.possessions),
+  possessions: real(r, r.real_possessions, r.possessions), oppPossessions: real(r, r.opponent_real_possessions, r.opponent_possessions),
+  pace: perFortyOf(r, r.possessions_per_40, r.possessions),
   reb: r.total_rebounds ?? 0, fouls: r.fouls ?? 0,
 })
 
@@ -85,7 +93,8 @@ const rival = (r: GameRow): Side => ({
   ftm: r.opponent_ft_made, fta: r.opponent_ft_attempts,
   def: r.opponent_def_rebounds, off: r.opponent_off_rebounds, oppDef: r.def_rebounds, oppOff: r.off_rebounds,
   assists: r.opponent_assists, steals: r.opponent_steals, turnovers: r.opponent_turnovers, blocks: r.opponent_blocks,
-  possessions: real(r, r.opponent_possessions), oppPossessions: real(r, r.possessions), pace: perFortyOf(r, r.opponent_possessions),
+  possessions: real(r, r.opponent_real_possessions, r.opponent_possessions), oppPossessions: real(r, r.real_possessions, r.possessions),
+  pace: perFortyOf(r, r.opponent_possessions_per_40, r.opponent_possessions),
   reb: r.opponent_total_rebounds ?? 0, fouls: r.opponent_fouls ?? 0,
 })
 
@@ -191,7 +200,7 @@ function table(rows: GameRow[], side: (r: GameRow) => Side): LocalTeamStat[] {
   const out = [...groups.entries()].map(([id, games]) => {
     const sums = Object.fromEntries(SUMMED.map(k => [k, 0])) as Sums
     for (const g of games) for (const k of SUMMED) sums[k] += side(g)[k]
-    const fbcyl = games[0].fouls !== undefined
+    const fbcyl = isFbcylRow(games[0])
     const stat = derive(id, games[0].team_name, games.length, games.filter(g => g.is_local).length, games.map(g => g.match_id), sums, fbcyl)
     if (!fbcyl) return stat
     // FBCYL's table names the rebounds per game its own way (`def_rebounds_per_game`): the two of FEB's table are not in it
@@ -203,7 +212,7 @@ function table(rows: GameRow[], side: (r: GameRow) => Side): LocalTeamStat[] {
 
 /**
  * `{team_stats, opponent_stats}` of the rows that pass the filter: the answer of `GET /teams/{collection}` without a server. FBCYL rows (they
- * carry `fouls`) get FBCYL's table; its `opponent_stats` is the REAL rival, not the copy of the team's own table the API gives today (#642).
+ * say so, `isFbcylRow`) get FBCYL's table; its `opponent_stats` is the REAL rival, not the copy of the team's own table the API gives today (#642).
  */
 export function aggregateTeams(rows: GameRow[], filter: TeamTableFilter): TeamTables {
   const kept = rows.filter(r => matchesFilters(r, filter))

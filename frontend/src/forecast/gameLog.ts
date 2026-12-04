@@ -1,7 +1,7 @@
 // The games of a competition as the forecast reads them (#847): the two rows of each match paired into ONE game (home, away, margin, pace) in the order they were played, plus the results the
 // calendar has and the archive does not yet. Everything the models need hangs from here: the Kalman ratings (home, away, margin, in order), the pace of a matchup and, for the scenarios, the
 // box score of each side. Ids are texts (FBCYL has numbers in its rows).
-import { parsePlayed, type GameRow } from '@/localdata/aggregateTeams'
+import { isFbcylRow, parsePlayed, type GameRow } from '@/localdata/aggregateTeams'
 import type { Calendar } from '@/webdata/calendar'
 import { boxOf, possessions } from './factors'
 import { pyRound } from '@/localdata/pyMath'
@@ -33,9 +33,9 @@ export interface GameResult {
 
 /** The pace of a game from the row of one side: the mean possessions of both sides (FEB rows carry them per 40 minutes), or the estimate FGA - ORB + TOV + 0.44 FTA when the row has none. */
 export function gamePace(row: GameRow): number | null {
-  // FBCYL rows (they carry fouls) hold the REAL count: per 40 minutes played (its regulation, 4 x 8 in minibasket, and 5 per overtime, #1174) it is scaled here, as FEB's rows already are.
+  // FBCYL rows (`isFbcylRow`, #1164) hold the REAL count: per 40 minutes played (its regulation, 4 x 8 in minibasket, and 5 per overtime, #1174) it is scaled here, as FEB's rows already are.
   // The same definition as ``pbp.game_possessions.game_pace`` in Python (the package of the live app): tested on a real game (tests/test_game_pace.py)
-  const scale = row.fouls !== undefined ? 40 / (row.game_minutes ?? 40) : 1
+  const scale = isFbcylRow(row) ? 40 / (row.game_minutes ?? 40) : 1
   if (row.possessions > 0 && row.opponent_possessions > 0) return ((row.possessions + row.opponent_possessions) / 2) * scale
   const estimate = (possessions(boxOf(row, 'own')) + possessions(boxOf(row, 'opp'))) / 2
   return estimate > 0 ? estimate * scale : null
