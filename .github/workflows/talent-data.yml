@@ -113,6 +113,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           git clone -q --depth 1 --branch talent-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" talent-out || mkdir talent-out
+      - name: Download the store of images
+        # #1274: the photo of the persons whose most recent source is an external one is kept in web-media, shared with Analytics (#1273)
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/clone-web-media
       - name: Build the artifacts
         id: build
         if: github.event_name != 'pull_request'
@@ -120,7 +124,13 @@ jobs:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: python run_talent_data.py --out talent-out --rosters archive-ext/rosters --ext archive-ext --archive-freshness
+        run: python run_talent_data.py --out talent-out --rosters archive-ext/rosters --ext archive-ext --archive-freshness --media web-media
+      - name: Push the store of images
+        # before the data (#1273): a published reference to an image that is not there yet would be a missing photo; a red build pushes nothing
+        if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('talent-out/index.json') != '' }}
+        uses: ./.github/actions/push-web-media
+        with:
+          writer: talent-data
       - name: Publish to the talent-data branch
         # only when the build succeeded: after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('talent-out/index.json') != '' }}

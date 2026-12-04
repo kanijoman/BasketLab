@@ -198,3 +198,48 @@ def test_a_competition_the_catalogue_does_not_know_has_no_category_it_is_not_gue
     without = [e for e in CATALOGUE if e["competition"] != "LF CHALLENGE"]
     manifest = publish_talent_data(connection, tmp_path, ScopedSealer(MASTER, open_access=False), [LF2, CHALLENGE, FBCYL], without)
     assert "category" not in _by(manifest, "LF CHALLENGE") and _by(manifest, "L.F.-2")["category"] == "senior"
+
+
+def test_a_person_whose_most_recent_source_is_an_external_one_has_its_photo_published_from_the_store_1274(connection, tmp_path):
+    """#1274: a player of the LF2 whose last FEB roster is of 2023 and who is linked to a player of FIBA of 2025 has the photo of FIBA, kept in the store of images and referenced in ``photos``;
+    without a source of images (the tests, the vectors) nothing is published and the manifest says nothing."""
+    import io
+
+    from PIL import Image
+
+    from src.local_data.images_source import Source
+    from src.local_data.media_store import MediaStore, open_media
+    from src.market.persons_publish import shard_of
+
+    out = io.BytesIO()
+    Image.new("RGB", (300, 400), "white").save(out, "JPEG")
+
+    class _Net(Source):
+        def get(self, url):
+            return out.getvalue() if "headshot--person_197334" in url else None
+
+        def length(self, url):
+            return None
+
+    net = _Net()
+    net.media = MediaStore(tmp_path / "media", MASTER, "talent-data")
+    roster = [{"person_id": "feb:10100", "season": "2023", "team_id": "1", "name": "J0. ALPHA", "birth": None, "height": None}]
+    external = {"feb:10100": [{"source": "fiba", "season": "2025", "photo": "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_197334"}]}
+    manifest = _publish(connection, tmp_path / "out", roster_rows=roster, external_bio=external, images=net)
+    validate_talent_manifest(manifest)                                                     # raises when it does not satisfy the contract
+    assert manifest["photos"]["shards"] == 32
+    photo = _open(tmp_path / "out", manifest["photos"]["files"][shard_of("feb:10100")])["photos"]["feb:10100"]
+    assert photo["source"] == "fiba" and open_media((tmp_path / "media" / photo["media"]).read_bytes(), photo["key"])[:2] == b"\xff\xd8"
+    assert "photos" not in _publish(connection, tmp_path / "plain", roster_rows=roster, external_bio=external)
+
+
+def test_the_entry_point_with_the_store_of_images_writes_its_index_there_1274(connection, tmp_path, monkeypatch):
+    """``run_talent_data.py --media <web-media>``: the store of images shared with Analytics gets the index of ``talent-data`` (empty here: no external bio, so no external photo wins)."""
+    import run_talent_data
+
+    monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert run_talent_data.main(["--out", str(tmp_path / "out"), "--collection", LF2, "--media", str(tmp_path / "media")]) == 0
+    index = json.loads((tmp_path / "media" / "index" / "talent-data.json").read_text(encoding="utf-8"))
+    assert (index["writer"], index["images"]) == ("talent-data", {})
+    assert "photos" not in _manifest(tmp_path / "out")

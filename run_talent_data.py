@@ -35,6 +35,7 @@ def main(argv=None) -> int:
     parser.add_argument("--collection", action="append", help="only this collection (repeatable); only for tests: the competitions of the others are not published")
     parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1251)")
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
+    parser.add_argument("--media", help="the store of images shared with Analytics (#1273: a clone of the web-media branch): the photo of the persons whose most recent source is an external one is kept there and published (#1274)")
     args = parser.parse_args(argv)
 
     from src.database.shared_handler import shared_handler
@@ -57,13 +58,22 @@ def main(argv=None) -> int:
         return 2
     external = read_external_bio(args.ext) if args.ext else {}
     links = read_links(args.ext) if args.ext else {}
+    from src.local_data.images_source import Source
+    from src.local_data.media_store import MediaStore
+
+    images = None
+    if args.media:
+        images = Source()
+        images.media = MediaStore(args.media, sealer.master, "talent-data")
     started = time.time()
     unknown = []
     stats = BuildStats("talent-data")
     manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
                                    on_unknown=unknown.extend, on_section=stats,
-                                   sources=archive_freshness.archive_freshness() if args.archive_freshness else None)
+                                   sources=archive_freshness.archive_freshness() if args.archive_freshness else None, images=images)
+    if images is not None:
+        images.media.save_index()
     stats.finish(args.out)
     if unknown:
         print(f"{len(unknown)} collections say neither their competition nor their season and are left out: {', '.join(unknown)}")

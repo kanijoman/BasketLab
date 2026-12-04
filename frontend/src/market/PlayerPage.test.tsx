@@ -169,6 +169,13 @@ describe('the profile page', () => {
     expect(photo).toHaveAttribute('src', 'https://imagenes.feb.es/foto.aspx?c=10100')
   })
 
+  it('shows the photo of the most recent source when it is not the one of FEB: Bea plays for a team of FIBA after her last FEB roster, and her photo comes from the store of images (#1274)', async () => {
+    open('feb:10200')
+    const photo = await screen.findByRole('img', { name: 'BEA PRUEBA DOS' })
+    await waitFor(() => expect(photo.getAttribute('src')).toMatch(/^data:image\/jpeg;base64,/))
+    expect(host.requested.some(f => f.includes('imagenes.feb.es'))).toBe(false)
+  })
+
   it('shows initials, not a broken image, for a FBCYL player nobody links (#1010)', async () => {
     const fbcyl = (await loadCompetitionRows(FBCYL_KEY)).rows.find(r => !r.linked_to)!
     resetTalentData()
