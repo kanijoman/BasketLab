@@ -1,0 +1,308 @@
+{
+ "publication": "talent-data",
+ "seconds": 61.0,
+ "sections": {
+  "equivalences": {
+   "seconds": 1.3,
+   "computed": 1,
+   "reused": 0
+  },
+  "formation": {
+   "seconds": 1.8,
+   "computed": 1,
+   "reused": 0
+  },
+  "identities": {
+   "seconds": 0.0,
+   "computed": 1,
+   "reused": 0
+  },
+  "persons": {
+   "seconds": 0.1,
+   "computed": 1,
+   "reused": 0
+  },
+  "photos": {
+   "seconds": 1.3,
+   "computed": 1,
+   "reused": 0
+  },
+  "rows": {
+   "seconds": 40.5,
+   "computed": 144,
+   "reused": 0
+  },
+  "zones": {
+   "seconds": 14.5,
+   "computed": 144,
+   "reused": 0
+  }
+ },
+ "competitions": {
+  "fbcyl|1126-1|2026": 0.4,
+  "fbcyl|1127-1|2026": 0.3,
+  "fbcyl|1129-1|2026": 0.6,
+  "fbcyl|1130-1|2026": 0.3,
+  "fbcyl|1131-1|2026": 0.3,
+  "fbcyl|1132-1|2026": 0.3,
+  "fbcyl|1133-1|2026": 0.3,
+  "fbcyl|1134-1|2026": 0.4,
+  "fbcyl|1135-1|2026": 0.4,
+  "fbcyl|1137-1|2026": 0.2,
+  "fbcyl|1138-1|2026": 0.3,
+  "fbcyl|1139-1|2026": 0.3,
+  "fbcyl|1140-1|2026": 0.3,
+  "fbcyl|1141-1|2026": 0.7,
+  "fbcyl|1143-1|2026": 0.1,
+  "feb|cespclubescadfem|2020": 0.2,
+  "feb|cespclubescadfem|2021": 0.2,
+  "feb|cespclubescadfem|2022": 0.2,
+  "feb|cespclubescadfem|2023": 0.2,
+  "feb|cespclubescadfem|2024": 0.3,
+  "feb|cespclubescadfem|2025": 0.2,
+  "feb|cespclubescadmasc|2020": 0.2,
+  "feb|cespclubescadmasc|2021": 0.3,
+  "feb|cespclubescadmasc|2022": 0.2,
+  "feb|cespclubescadmasc|2023": 0.2,
+  "feb|cespclubescadmasc|2024": 0.3,
+  "feb|cespclubescadmasc|2025": 0.2,
+  "feb|cespclubesinffem|2020": 0.2,
+  "feb|cespclubesinffem|2021": 0.2,
+  "feb|cespclubesinffem|2022": 0.2,
+  "feb|cespclubesinffem|2023": 0.2,
+  "feb|cespclubesinffem|2024": 0.3,
+  "feb|cespclubesinffem|2025": 0.2,
+  "feb|cespclubesinfmasc|2020": 0.2,
+  "feb|cespclubesinfmasc|2021": 0.3,
+  "feb|cespclubesinfmasc|2022": 0.2,
+  "feb|cespclubesinfmasc|2023": 0.2,
+  "feb|cespclubesinfmasc|2024": 0.3,
+  "feb|cespclubesinfmasc|2025": 0.2,
+  "feb|cespclubesjrfem|2020": 0.2,
+  "feb|cespclubesjrfem|2021": 0.2,
+  "feb|cespclubesjrfem|2022": 0.3,
+  "feb|cespclubesjrfem|2023": 0.2,
+  "feb|cespclubesjrfem|2024": 0.3,
+  "feb|cespclubesjrfem|2025": 0.2,
+  "feb|cespclubesjrmasc|2020": 0.2,
+  "feb|cespclubesjrmasc|2021": 0.3,
+  "feb|cespclubesjrmasc|2022": 0.2,
+  "feb|cespclubesjrmasc|2023": 0.2,
+  "feb|cespclubesjrmasc|2024": 0.2,
+  "feb|cespclubesjrmasc|2025": 0.3,
+  "feb|cespclubesminifem|2022": 0.2,
+  "feb|cespclubesminifem|2023": 0.2,
+  "feb|cespclubesminifem|2024": 0.2,
+  "feb|cespclubesminifem|2025": 0.2,
+  "feb|cespclubesminimasc|2022": 0.1,
+  "feb|cespclubesminimasc|2023": 0.2,
+  "feb|cespclubesminimasc|2024": 0.2,
+  "feb|cespclubesminimasc|2025": 0.2,
+  "feb|cessaacadetefem|2020": 0.1,
+  "feb|cessaacadetefem|2021": 0.2,
+  "feb|cessaacadetefem|2022": 0.2,
+  "feb|cessaacadetefem|2023": 0.2,
+  "feb|cessaacadetefem|2024": 0.2,
+  "feb|cessaacadetefem|2025": 0.2,
+  "feb|cessaacadetemas|2020": 0.1,
+  "feb|cessaacadetemas|2021": 0.1,
+  "feb|cessaacadetemas|2022": 0.1,
+  "feb|cessaacadetemas|2023": 0.2,
+  "feb|cessaacadetemas|2024": 0.2,
+  "feb|cessaacadetemas|2025": 0.2,
+  "feb|cessaainfantilfem|2020": 0.1,
+  "feb|cessaainfantilfem|2021": 0.2,
+  "feb|cessaainfantilfem|2022": 0.2,
+  "feb|cessaainfantilfem|2023": 0.2,
+  "feb|cessaainfantilfem|2024": 0.2,
+  "feb|cessaainfantilfem|2025": 0.2,
+  "feb|cessaainfantilmas|2020": 0.1,
+  "feb|cessaainfantilmas|2021": 0.1,
+  "feb|cessaainfantilmas|2022": 0.2,
+  "feb|cessaainfantilmas|2023": 0.2,
+  "feb|cessaainfantilmas|2024": 0.2,
+  "feb|cessaainfantilmas|2025": 0.2,
+  "feb|cessaaminifem|2020": 0.0,
+  "feb|cessaaminifem|2021": 0.0,
+  "feb|cessaaminifem|2022": 0.2,
+  "feb|cessaaminifem|2023": 0.1,
+  "feb|cessaaminifem|2024": 0.1,
+  "feb|cessaaminifem|2025": 0.1,
+  "feb|cessaaminimas|2020": 0.1,
+  "feb|cessaaminimas|2021": 0.0,
+  "feb|cessaaminimas|2022": 0.1,
+  "feb|cessaaminimas|2023": 0.1,
+  "feb|cessaaminimas|2024": 0.2,
+  "feb|cessaaminimas|2025": 0.1,
+  "feb|copaespana|2024": 0.3,
+  "feb|copaespana|2025": 0.3,
+  "feb|copaespana|2026": 0.3,
+  "feb|lf2|2020": 0.7,
+  "feb|lf2|2021": 0.7,
+  "feb|lf2|2022": 0.5,
+  "feb|lf2|2023": 0.5,
+  "feb|lf2|2024": 0.6,
+  "feb|lf2|2025": 0.5,
+  "feb|lf2|2026": 0.2,
+  "feb|lfchallenge|2021": 0.4,
+  "feb|lfchallenge|2022": 0.4,
+  "feb|lfchallenge|2023": 0.4,
+  "feb|lfchallenge|2024": 0.3,
+  "feb|lfchallenge|2025": 0.3,
+  "feb|lfchallenge|2026": 0.1,
+  "feb|lfendesa|2020": 0.4,
+  "feb|lfendesa|2021": 0.4,
+  "feb|lfendesa|2022": 0.3,
+  "feb|lfendesa|2023": 0.3,
+  "feb|lfendesa|2024": 0.4,
+  "feb|lfendesa|2025": 0.3,
+  "feb|lfendesa|2026": 0.1,
+  "feb|ligau|2025": 0.3,
+  "feb|ligau|2026": 0.2,
+  "feb|minicopalfendesa|2021": 0.1,
+  "feb|minicopalfendesa|2022": 0.1,
+  "feb|minicopalfendesa|2023": 0.1,
+  "feb|minicopalfendesa|2024": 0.1,
+  "feb|minicopalfendesa|2025": 0.2,
+  "feb|primerafeb|2020": 0.4,
+  "feb|primerafeb|2021": 0.5,
+  "feb|primerafeb|2022": 0.4,
+  "feb|primerafeb|2023": 0.5,
+  "feb|primerafeb|2024": 0.4,
+  "feb|primerafeb|2025": 0.4,
+  "feb|primerafeb|2026": 0.1,
+  "feb|segundafeb|2020": 0.5,
+  "feb|segundafeb|2021": 0.8,
+  "feb|segundafeb|2022": 0.5,
+  "feb|segundafeb|2023": 0.6,
+  "feb|segundafeb|2024": 0.7,
+  "feb|segundafeb|2025": 0.6,
+  "feb|segundafeb|2026": 0.2,
+  "feb|tercerafeb|2022": 3.9,
+  "feb|tercerafeb|2023": 3.9,
+  "feb|tercerafeb|2024": 4.1,
+  "feb|tercerafeb|2025": 4.2,
+  "feb|tercerafeb|2026": 2.5,
+  "talent": 4.4
+ },
+ "slowest": [
+  {
+   "competition": "feb|tercerafeb|2025",
+   "section": "rows",
+   "seconds": 3.3
+  },
+  {
+   "competition": "feb|tercerafeb|2024",
+   "section": "rows",
+   "seconds": 3.2
+  },
+  {
+   "competition": "feb|tercerafeb|2022",
+   "section": "rows",
+   "seconds": 3.1
+  },
+  {
+   "competition": "feb|tercerafeb|2023",
+   "section": "rows",
+   "seconds": 3.1
+  },
+  {
+   "competition": "feb|tercerafeb|2026",
+   "section": "rows",
+   "seconds": 2.1
+  },
+  {
+   "competition": "talent",
+   "section": "formation",
+   "seconds": 1.8
+  },
+  {
+   "competition": "talent",
+   "section": "photos",
+   "seconds": 1.3
+  },
+  {
+   "competition": "talent",
+   "section": "equivalences",
+   "seconds": 1.3
+  },
+  {
+   "competition": "feb|tercerafeb|2025",
+   "section": "zones",
+   "seconds": 0.9
+  },
+  {
+   "competition": "feb|tercerafeb|2024",
+   "section": "zones",
+   "seconds": 0.9
+  },
+  {
+   "competition": "feb|tercerafeb|2023",
+   "section": "zones",
+   "seconds": 0.8
+  },
+  {
+   "competition": "feb|tercerafeb|2022",
+   "section": "zones",
+   "seconds": 0.8
+  },
+  {
+   "competition": "feb|segundafeb|2021",
+   "section": "rows",
+   "seconds": 0.6
+  },
+  {
+   "competition": "feb|lf2|2020",
+   "section": "rows",
+   "seconds": 0.5
+  },
+  {
+   "competition": "feb|lf2|2021",
+   "section": "rows",
+   "seconds": 0.5
+  },
+  {
+   "competition": "feb|segundafeb|2024",
+   "section": "rows",
+   "seconds": 0.5
+  },
+  {
+   "competition": "fbcyl|1141-1|2026",
+   "section": "zones",
+   "seconds": 0.4
+  },
+  {
+   "competition": "feb|primerafeb|2023",
+   "section": "rows",
+   "seconds": 0.4
+  },
+  {
+   "competition": "feb|segundafeb|2025",
+   "section": "rows",
+   "seconds": 0.4
+  },
+  {
+   "competition": "feb|segundafeb|2023",
+   "section": "rows",
+   "seconds": 0.4
+  }
+ ],
+ "size": {
+  "files": 343,
+  "bytes": 18871855,
+  "folders": {
+   ".": {
+    "files": 1,
+    "bytes": 211292
+   },
+   "frontend": {
+    "files": 1,
+    "bytes": 45
+   },
+   "players": {
+    "files": 341,
+    "bytes": 18660518
+   }
+  }
+ }
+}
