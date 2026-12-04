@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-WRITERS = {"web-data.yml": "run_web_data.py", "web-data-ext.yml": "run_web_data_ext.py"}
+WRITERS = {"web-data.yml": "run_web_data.py", "web-data-ext.yml": "run_web_data_ext.py", "talent-data.yml": "run_talent_data.py"}
 
 
 def _steps(workflow):

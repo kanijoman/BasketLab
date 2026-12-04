@@ -74,6 +74,7 @@ class TalentManifest(TypedDict):
     equivalences: NotRequired[TalentEquivalencesEntry]
     formation: NotRequired[TalentFormationEntry]
     persons: NotRequired[TalentPersonsEntry]
+    photos: NotRequired[TalentPersonsEntry]          # #1274: the photo of the persons whose most recent source is an external one, in shards as ``persons``: ``{format, shard, photos: {person_id: {media, key, type, sha, source, season, url, size}}, missing}``
     sources: NotRequired[List[SourceFreshness]]      # #1251: when the refresh of the archive that Talent publishes from last tried and last worked (FEB and FBCYL, as in ``web-data``, #1147)
 
 

@@ -4,6 +4,7 @@
 import type { EquivalenceDocument } from './equivalence'
 import type { FormationDocument } from './formation'
 import { DataUnavailable } from '@/datasource/resolve'
+import type { MediaRef } from '@/webdata/media'
 import { createSealedClient } from '@/webdata/sealedClient'
 import { TALENT_SCHEMA, type TalentCompetitionEntry, type TalentManifest } from './contract.generated'
 import type { SourceFreshness } from '@/webdata/contract.generated'
@@ -114,28 +115,43 @@ export const shardOf = (personId: string, shards: number): number => crc32(perso
 
 /** One shard of the index of persons (#1141): the competitions (keys) where each person of the shard has rows. */
 interface PersonShard { format: number; shard: number; persons: Record<string, string[]> }
-const shards = new Map<string, Promise<PersonShard>>()
+/** The photo of a person whose most recent source is not FEB (#1274): a reference to the store of images (`web-media`), with the source and the season it comes from. */
+export interface PersonPhoto extends MediaRef { source: string; season: string }
+interface PhotoShard { format: number; shard: number; photos: Record<string, PersonPhoto> }
+const shards = new Map<string, Promise<unknown>>()
 talent.onReset(() => shards.clear())
 
-/** The keys of the competitions where a person has rows, from the shard of the index that holds him (a few KB: a profile opens only those competitions, not every one of his league, #1141), or `null` when the
- *  publication has no index (one from before it): the caller opens what it always opened. A person nobody has rows of is `[]`. */
-export async function loadPersonCompetitions(personId: string): Promise<string[] | null> {
-  const persons = (await talent.loadManifest()).persons
-  if (!persons) return null
-  const n = shardOf(personId, persons.shards)
-  const entry = persons.files[n]
-  let load = shards.get(entry.file)
+/** The shard of `section` (`persons`, `photos`) that holds a person, or `null` when the publication has none. */
+async function shardOfPerson<T>(section: 'persons' | 'photos', personId: string): Promise<T | null> {
+  const index = (await talent.loadManifest())[section]
+  if (!index) return null
+  const n = shardOf(personId, index.shards)
+  const entry = index.files[n]
+  let load = shards.get(entry.file) as Promise<T> | undefined
   if (!load) {
-    load = talent.openSealed<PersonShard>(async () => {
+    load = talent.openSealed<T>(async () => {
       const manifest = await talent.loadManifest()
-      const current = manifest.persons?.files[n]
+      const current = manifest[section]?.files[n]
       if (!current) throw new TalentDataUnavailable('Esta publicación no tiene el índice de jugadores.')
       return { manifest, wraps: current.wraps, text: await talent.fetchText(current.file) }
     }, 'El fichero')
     shards.set(entry.file, load)
     load.catch(() => shards.delete(entry.file))
   }
-  return (await load).persons[personId] ?? []
+  return load
+}
+
+/** The keys of the competitions where a person has rows, from the shard of the index that holds him (a few KB: a profile opens only those competitions, not every one of his league, #1141), or `null` when the
+ *  publication has no index (one from before it): the caller opens what it always opened. A person nobody has rows of is `[]`. */
+export async function loadPersonCompetitions(personId: string): Promise<string[] | null> {
+  const shard = await shardOfPerson<PersonShard>('persons', personId)
+  return shard ? shard.persons[personId] ?? [] : null
+}
+
+/** The photo of a person when his most recent source is not FEB (#1274), or `null`: then the one of FEB, as always (`playerPhoto.ts`). */
+export async function loadPersonPhoto(personId: string): Promise<PersonPhoto | null> {
+  const shard = await shardOfPerson<PhotoShard>('photos', personId)
+  return shard?.photos[personId] ?? null
 }
 
 /** The shots by zone of a competition and season (#994): `players` are `<person_id>|<team_id>`; every count is `[made, attempted]` per zone of `zones`, flattened. */

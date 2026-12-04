@@ -45,7 +45,8 @@ class TestWhoIsLinked:
 class TestCandidates:
     def test_a_linked_player_gives_its_bio_to_the_feb_person(self):
         found = external_bio([_game({"id": "fiba:1", "name": "ANA"})], {"fiba:1": "feb:1"})
-        assert found == {"feb:1": [{"source": "fiba", "season": None, "birth": "2008-05-05", "height": "190", "nationality": "ESP"}]}
+        assert found == {"feb:1": [{"source": "fiba", "season": None, "birth": "2008-05-05", "height": "190", "nationality": "ESP",
+                                    "photo": "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_1"}]}      # #1274: the photo of FIBA, by his id
 
     def test_a_player_that_is_not_linked_gives_nothing(self):
         assert external_bio([_game({"id": "fiba:2", "name": "BEA"})], {"fiba:1": "feb:1"}) == {}

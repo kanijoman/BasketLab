@@ -14,10 +14,11 @@ import EmptyState from '@/components/ui/EmptyState'
 import { Field, Select } from '@/components/ui/Field'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
-import { loadCompetitionRows, loadIdentities, loadPersonCompetitions, loadTalentCompetitions } from './data'
+import { loadCompetitionRows, loadIdentities, loadPersonCompetitions, loadPersonPhoto, loadTalentCompetitions } from './data'
 import { bioOf, personRows, radarAxes, trajectory, type BioField } from './player'
 import PlayerPhoto from '@/components/ui/PlayerPhoto'
 import { playerPhotoUrl } from '@/lib/playerPhoto'
+import { imageDataUrl } from '@/webdata/media'
 import { sourceOfPerson } from '@/lib/sources'
 import { ENOUGH_MINUTES } from './enoughMinutes'
 import PlayerEquivalence from './PlayerEquivalence'
@@ -77,6 +78,8 @@ export default function PlayerPage() {
   const manifest = useQuery({ queryKey: ['talent-competitions'], queryFn: loadTalentCompetitions })
   const identities = useQuery({ queryKey: ['talent-identities'], queryFn: loadIdentities })
   const where = useQuery({ queryKey: ['talent-person-competitions', personId], queryFn: () => loadPersonCompetitions(personId), enabled: league !== null })        // #1141: where he has rows
+  // #1274: the photo of the most recent source when it is not the one of FEB, opened from the store of images; none (or one that cannot be had) leaves the one of FEB
+  const { data: photo = null } = useQuery({ queryKey: ['talent-person-photo', personId], queryFn: async () => imageDataUrl(await loadPersonPhoto(personId).catch(() => null)), enabled: league !== null })
   // the competitions where he has rows (the index of persons) and the FBCYL ones that hold rows linked to him (`identities`); a publication without the index opens every competition of his league, as before it
   // (a FBCYL person who is linked is redirected below)
   const entries = useMemo(() => {
@@ -121,7 +124,7 @@ export default function PlayerPage() {
       </div>
       <div ref={captureRef} className="space-y-4">
       <div className="flex items-center gap-4">
-        <PlayerPhoto name={bio.name} src={playerPhotoUrl(personId)} size={72} />
+        <PlayerPhoto name={bio.name} src={photo ?? playerPhotoUrl(personId)} size={72} />
         <PageHeader className="min-w-0 flex-1" title={bio.name} subtitle={`${main.team_name} · ${main.competition} · ${main.season_label}`} />
       </div>
       {failed.map(name => <p key={name} role="alert" className="text-sm text-bad">No se ha podido abrir {name}: la ficha puede estar incompleta.</p>)}

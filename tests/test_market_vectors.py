@@ -14,9 +14,11 @@ import generate_equivalence  # noqa: E402
 import generate_formation  # noqa: E402
 import generate_talent_data as vectors  # noqa: E402
 from src.live_prep.package_scopes import open_sealed, scope_key  # noqa: E402
-from src.live_prep.package_sealing import ScopedSealer  # noqa: E402
 from src.market.contract import validate_talent_manifest  # noqa: E402
-from src.market.publish import publish_talent_data  # noqa: E402
+
+
+def _manifest(directory):
+    return json.loads((Path(directory) / "index.json").read_text(encoding="utf-8"))
 
 
 def _rows(directory, entry):
@@ -27,7 +29,7 @@ def _rows(directory, entry):
 @pytest.fixture(scope="module")
 def today(tmp_path_factory):
     out = tmp_path_factory.mktemp("talent")
-    publish_talent_data(vectors.fixture_connection(), out, ScopedSealer(vectors.SECRET, open_access=True), [vectors.FEB, vectors.FBCYL], vectors.CATALOGUE, roster_rows=vectors.ROSTER, links=vectors.LINKS)
+    vectors.publish(out, out.parent / "media")
     return out
 
 
@@ -77,3 +79,15 @@ def test_the_committed_equivalence_vectors_are_what_the_estimator_gives_today():
 def test_the_committed_formation_vectors_are_what_the_index_gives_today():
     committed = json.loads(generate_formation.OUT.read_text(encoding="utf-8"))
     _same(committed, json.loads(json.dumps(generate_formation.build())))
+
+
+def test_the_committed_photo_is_the_one_of_the_most_recent_source_and_its_image_is_in_the_store_1274(today):
+    """Bea's last FEB roster is of 2025 and she is linked to a player of FIBA of 2026: the vectors publish her photo of FIBA, kept in their store of images (``talent_media``)."""
+    from src.local_data.media_store import open_media
+    from src.market.persons_publish import shard_of
+
+    committed, fresh = _manifest(vectors.OUT)["photos"], _manifest(today)["photos"]
+    n = shard_of("feb:10200")
+    photo = _rows(vectors.OUT, committed["files"][n])["photos"]["feb:10200"]
+    assert photo == _rows(today, fresh["files"][n])["photos"]["feb:10200"] and (photo["source"], photo["season"]) == ("fiba", "2026")
+    assert open_media((vectors.MEDIA / photo["media"]).read_bytes(), photo["key"])[:2] == b"\xff\xd8"

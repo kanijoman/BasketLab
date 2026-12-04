@@ -27,6 +27,7 @@ from src.market.contract import TALENT_SCHEMA
 from src.market.equivalence_publish import build_document
 from src.market.formation_publish import build_document as build_formation
 from src.market.persons_publish import seal_persons
+from src.market.photos_publish import seal_photos
 from src.market.profile import add_profiles
 from src.market.season_rows import attach_bio, season_player_rows
 from src.market.zones import ZONE_ORDER, competition_zones
@@ -37,6 +38,7 @@ IDENTITIES = "identities"
 EQUIVALENCES = "equivalences"
 FORMATION = "formation"
 PERSONS = "persons"
+PHOTOS = "photos"
 SUBDIR = "players/"
 SCOPE = "talent"
 FORMAT = 1
@@ -165,11 +167,11 @@ def _timed(on_section: OnSection, name: str, section: str, work: Callable[[], An
 def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Iterable[str], catalogue: Sequence[Mapping[str, Any]],
                         roster_rows: Iterable[Mapping[str, Any]] = (), external_bio: Optional[Mapping[str, Any]] = None, links: Optional[Mapping[str, str]] = None, on_competition: Optional[Callable[[CompetitionSeason, int, int], None]] = None,
                         on_unknown: Optional[Callable[[List[str]], None]] = None, on_section: OnSection = None,
-                        sources: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+                        sources: Optional[List[Dict[str, Any]]] = None, images: Optional[Any] = None) -> Dict[str, Any]:
     """Write the sealed file of every competition and season of ``names`` and ``index.json`` (returned). Files that are no longer referenced are removed.
 
     ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``links`` the ``linked`` identity links ``{person id: FEB person id}`` of FBCYL (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
-    their competition nor their season (they are left out, never guessed); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known)."""
+    their competition nor their season (they are left out, never guessed); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     roster = list(roster_rows)
@@ -201,11 +203,14 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
     persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PERSONS), rows_by_key))     # #1141
+    feb_persons = {str(r.get("linked_to") or r["person_id"]) for rows in rows_by_key.values() for r in rows} if images is not None else set()
+    photos = _timed(on_section, "talent", PHOTOS, lambda: seal_photos(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PHOTOS), {p for p in feb_persons if p.startswith("feb:")},
+                                                                      roster, external_bio or {}, images)) if images is not None else None
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
                 **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {}),
-                **({"persons": persons} if persons else {}), **({"sources": sources} if sources else {})}
+                **({"persons": persons} if persons else {}), **({"photos": photos} if photos else {}), **({"sources": sources} if sources else {})}
     write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)
     write_if_changed(out_dir / INDEX, (json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8"))
-    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set()) | ({f["file"] for f in persons["files"]} if persons else set())
+    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set()) | ({f["file"] for f in persons["files"]} if persons else set()) | ({f["file"] for f in photos["files"]} if photos else set())
     remove_unreferenced(out_dir, SUBDIR, referenced)
     return manifest

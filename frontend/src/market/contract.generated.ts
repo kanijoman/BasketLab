@@ -67,5 +67,6 @@ export interface TalentManifest {
   equivalences?: TalentEquivalencesEntry
   formation?: TalentFormationEntry
   persons?: TalentPersonsEntry
+  photos?: TalentPersonsEntry
   sources?: SourceFreshness[]
 }

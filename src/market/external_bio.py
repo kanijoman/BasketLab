@@ -33,9 +33,13 @@ def _value(field: str, counts: Counter) -> str:
 
 
 def external_bio(games: Iterable[Mapping[str, Any]], persons: Mapping[str, str], source: str = SOURCE) -> Dict[str, List[Dict[str, Any]]]:
-    """``{FEB person id: [{source, season, birth, height, nationality}]}``, ONE candidate per season, from the players of ``games`` (canonical documents, season in ``_season``) that ``persons`` links;
-    a field no game of the season says is left out. Height and nationality change with the years, so each season keeps its own (#996)."""
+    """``{FEB person id: [{source, season, birth, height, nationality, photo}]}``, ONE candidate per season, from the players of ``games`` (canonical documents, season in ``_season``) that ``persons`` links;
+    a field no game of the season says is left out. Height and nationality change with the years, so each season keeps its own (#996). ``photo`` is the URL of the photo of the player in that source
+    (#1232: FIBA by his id, ACB the one its games keep in ``logo``), for the photo of the most recent source (#1274)."""
+    from src.external.player_photos import own_photo
+
     seen: Dict[Tuple[str, Optional[str]], Dict[str, Counter]] = {}
+    photos: Dict[Tuple[str, Optional[str]], Counter] = {}
     for game in games:
         season = str(game["_season"]) if game.get("_season") else None
         for team in (game.get("BOXSCORE") or {}).get("TEAM") or []:
@@ -46,9 +50,14 @@ def external_bio(games: Iterable[Mapping[str, Any]], persons: Mapping[str, str],
                     for field in FIELDS:
                         if player.get(field):
                             counts[field][str(player[field])] += 1
+                    url = own_photo(source, "", pid, player.get("logo") or None)
+                    if url:
+                        photos.setdefault((pid, season), Counter())[url] += 1
     out: Dict[str, List[Dict[str, Any]]] = {}
     for (pid, season) in sorted(seen, key=lambda k: (k[0], k[1] or "")):
         values = {f: _value(f, c) for f, c in seen[(pid, season)].items() if c}
+        if photos.get((pid, season)):
+            values["photo"] = min(photos[(pid, season)].items(), key=lambda kv: (-kv[1], kv[0]))[0]
         if values:
             out.setdefault(persons[pid], []).append({"source": source, "season": season, **values})
     return out

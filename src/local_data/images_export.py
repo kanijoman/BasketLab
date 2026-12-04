@@ -189,7 +189,7 @@ def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[byt
     return (media.put(reduced, kind, url, len(raw)) if media is not None else _data_url(kind, reduced)), len(raw)
 
 
-def _first_photo(urls: List[Optional[str]], kept: Dict[str, Any], source: Source, check: bool) -> Tuple[Tuple[Optional[str], Optional[int]], Optional[str], List[str]]:
+def first_photo(urls: List[Optional[str]], kept: Dict[str, Any], source: Source, check: bool) -> Tuple[Tuple[Optional[str], Optional[int]], Optional[str], List[str]]:
     """The photo of the first of ``urls`` that can be had (#1232: the preferred source first, the next when one has none), its URL (the preferred one when none can) and the URLs before it that could
     not: they are not asked again until the day of the team (``check``), when a photo that appeared takes its place."""
     urls = [u for u in urls if u]
@@ -252,7 +252,7 @@ def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], prev
         known = (previous.get("players") or {}).get(pid) or {}
         kept = {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}
         urls = [source.photo_url(pid)] if fbcyl else source.photo_urls(collection, pid, player["photo"])
-        photo, url, missing = _first_photo(urls, kept, source, check)
+        photo, url, missing = first_photo(urls, kept, source, check)
         if fbcyl:
             return photo, (None, None), url, (None, None), None, missing               # no page of the FBCYL to keep
         page = _page(((old_sources.get("players") or {}).get(pid) or {}), known) or source.identity(team_id, pid)
