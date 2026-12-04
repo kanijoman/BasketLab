@@ -53,6 +53,7 @@ def test_the_rows_open_with_the_open_key_of_the_manifest_and_are_written_as_a_lo
         competition = json.loads((tmp_path / entry["file"]).read_text(encoding="utf-8"))
         assert competition["collection"] == entry["name"] and competition["team_rows"]
         assert entry["games"] == published[entry["name"]]["games"] and entry["gender"] == published[entry["name"]]["gender"]
+        assert entry["category"] == published[entry["name"]].get("category") and entry.get("age_group") == published[entry["name"]].get("age_group")      # #1243: the study of FBCYL reads the category apart
         assert entry["league"] == competition["league"]
     assert json.loads((tmp_path / "index.json").read_text(encoding="utf-8")) == index
 

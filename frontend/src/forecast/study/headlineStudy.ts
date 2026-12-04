@@ -36,24 +36,24 @@ export function reservedSeason(rows: StudyRow[]): number {
   return Math.max(...[...counts].filter(([, n]) => n >= 0.9 * fullest).map(([season]) => season))
 }
 
-const decided = (rows: StudyRow[]): StudyRow[] => rows.filter(r => r.y !== 0.5)
-const decimal = (x: number, digits = 4): string => x.toFixed(digits).replace('.', ',')
-const signed = (x: number): string => `${x >= 0 ? '+' : '−'}${decimal(Math.abs(x))}`
-const pc = (x: number): string => `${(x * 100).toFixed(1).replace('.', ',')} %`
-const interval = (d: Difference): string => `${signed(d.mean)} [${signed(d.low)}; ${signed(d.high)}]`
+export const decided = <T extends HeadlineRow>(rows: T[]): T[] => rows.filter(r => r.y !== 0.5)
+export const decimal = (x: number, digits = 4): string => x.toFixed(digits).replace('.', ',')
+export const signed = (x: number): string => `${x >= 0 ? '+' : '−'}${decimal(Math.abs(x))}`
+export const pc = (x: number): string => `${(x * 100).toFixed(1).replace('.', ',')} %`
+export const interval = (d: Difference): string => `${signed(d.mean)} [${signed(d.low)}; ${signed(d.high)}]`
 const season = (s: number): string => `${s}/${s + 1}`
 
-interface Scored { n: number; hit: number; model: number; base: number; gain: Difference }
+export interface Scored { n: number; hit: number; model: number; base: number; gain: Difference }
 
 /** What a set of games says: how often the favourite won, the log loss of the model and of «the home team wins», and the gain (positive: the model is better) with its interval. */
-function score(rows: StudyRow[]): Scored {
+export function score(rows: HeadlineRow[]): Scored {
   const mine = decided(rows)
   const [model, base] = [mine.map(r => logLoss(r.p, r.y)), mine.map(r => logLoss(r.baseline, r.y))]
   return { n: mine.length, hit: mean(mine.map(r => (r.p > 0.5 === (r.y === 1) ? 1 : 0))), model: mean(model), base: mean(base), gain: differenceOfLosses(base, model) }
 }
 
-const HEAD = ['Partidos', 'Acierto', 'Log loss', 'Log loss «gana el local»', 'Ganancia [IC 95 %]']
-const cells = (s: Scored): (string | number)[] => (s.n ? [s.n, pc(s.hit), decimal(s.model), decimal(s.base), interval(s.gain)] : [0, '—', '—', '—', '—'])
+export const HEAD = ['Partidos', 'Acierto', 'Log loss', 'Log loss «gana el local»', 'Ganancia [IC 95 %]']
+export const cells = (s: Scored): (string | number)[] => (s.n ? [s.n, pc(s.hit), decimal(s.model), decimal(s.base), interval(s.gain)] : [0, '—', '—', '—', '—'])
 const SEXES: [string, 'M' | 'F'][] = [['Masculina', 'M'], ['Femenina', 'F']]
 
 function bySex(rows: StudyRow[]): string {
@@ -115,7 +115,7 @@ function homeCourt(competitions: ArchiveCompetition[]): string {
 const LIMITS = [
   'Sin ritmo: el archivo da el marcador y no las posesiones, así que el ritmo del emparejamiento es el de por defecto (70). Medido sobre los partidos publicados de 2025/26 con y sin ritmo, el ritmo no mejora el pronóstico (−0,0017 [−0,0028; −0,0007] en la masculina y −0,0001 [−0,0007; +0,0005] en la femenina: con ritmo es igual o algo peor), así que no sesga estas cifras.',
   'Sin semillas: cada equipo empieza la temporada desde 0, como hacía la web antes de la siembra (issue 1168). La siembra (`docs/evaluaciones/2026-12-02_siembra-de-ratings.md`) mejora estas cifras sobre todo en los primeros partidos.',
-  'Solo las categorías con escalera de FEB (LF Endesa, LF Challenge, L.F.-2, Primera, Segunda y Tercera FEB): FBCYL no trae `teamCode` ni este formato de cabecera y sus competiciones están en `web-data` (`backtest.study.ts`).',
+  'Solo las categorías con escalera de FEB (LF Endesa, LF Challenge, L.F.-2, Primera, Segunda y Tercera FEB): FBCYL no trae `teamCode` ni este formato de cabecera y se evalúa aparte, sobre las filas de `web-data` (`fbcyl.study.ts`, [evaluación](2026-12-04_pronostico-fbcyl.md)).',
   'Los casos de un mismo equipo no son independientes: el intervalo de la ganancia los trata como si lo fueran y es algo estrecho.',
   'Un partido empatado (FBCYL) no cuenta en el log loss ni en el acierto.',
 ]
