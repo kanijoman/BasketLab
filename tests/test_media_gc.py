@@ -103,6 +103,23 @@ class TestTheGuards:
         assert (root / "index" / "gc.json").read_bytes() == first
 
 
+class TestAStateThatCannotBeRead:
+    """Review of #1288: a ``gc.json`` with an entry that is not a date must not stop the cleaning for ever (it stopped with a traceback and code 1): that entry starts its wait again."""
+
+    @pytest.mark.parametrize("state", [{"old.bin": "ayer"}, {"old.bin": None}, {"old.bin": 20261204}, "not a dict", ["old.bin"]])
+    def test_an_entry_that_is_not_a_date_starts_its_wait_again_and_the_rest_goes_on(self, tmp_path, state):
+        root = _store(tmp_path, {"a.bin": b"1", "old.bin": b"2"}, {"web-data": ["a.bin"]})
+        (root / "index" / "gc.json").write_text(json.dumps({"format": 1, "first_unreferenced": state}), encoding="utf-8")
+        report = collect(root, TODAY + timedelta(days=100))
+        assert report["deleted"] == 0 and _state(root) == {"old.bin": (TODAY + timedelta(days=100)).isoformat()} and _present(root) == ["a.bin", "old.bin"]
+
+    def test_a_valid_entry_next_to_a_bad_one_keeps_its_count(self, tmp_path):
+        root = _store(tmp_path, {"a.bin": b"1", "old.bin": b"22", "bad.bin": b"3"}, {"web-data": ["a.bin"]})
+        (root / "index" / "gc.json").write_text(json.dumps({"format": 1, "first_unreferenced": {"old.bin": TODAY.isoformat(), "bad.bin": "ayer"}}), encoding="utf-8")
+        report = collect(root, TODAY + timedelta(days=GRACE_DAYS))
+        assert _present(root) == ["a.bin", "bad.bin"] and report["deleted"] == 1
+
+
 class TestTheEntryPoint:
     """``run_media_gc.py``: what the workflow runs. Exit code 2 when it is not safe (nothing deleted)."""
 

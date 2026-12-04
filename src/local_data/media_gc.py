@@ -44,7 +44,14 @@ def _read_state(root: Path) -> Dict[str, str]:
     if not path.is_file():
         return {}
     try:
-        return dict(json.loads(path.read_text(encoding="utf-8")).get("first_unreferenced") or {})
+        raw = json.loads(path.read_text(encoding="utf-8")).get("first_unreferenced") or {}
+        valid: Dict[str, str] = {}
+        for name, day in dict(raw).items():
+            try:
+                valid[name] = date.fromisoformat(day).isoformat()
+            except (ValueError, TypeError):
+                continue                                            # an entry that is not a day starts its wait again (review of #1288)
+        return valid
     except (ValueError, TypeError, AttributeError):
         return {}                                                   # a count that cannot be read starts again: it only makes the wait longer
 

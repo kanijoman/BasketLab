@@ -61,12 +61,12 @@ class TestTheCleaning:
         assert data["concurrency"] == {"group": "web-media-gc", "cancel-in-progress": False} and data["permissions"] == {"contents": "write"}
 
     def test_it_does_not_run_while_a_publication_is_running(self):
-        text = self._text()
-        for workflow in ("web-data.yml", "web-data-ext.yml", "talent-data.yml"):
-            assert workflow in text
-        assert "in_progress" in text and "queued" in text
+        script = (ROOT / "scripts" / "publications_busy.sh").read_text(encoding="utf-8")
+        for workflow in ("web-data.yml", "web-data-ext.yml", "talent-data.yml"):            # the three that write to the store
+            assert workflow in script
+        assert "in_progress" in script and "queued" in script
         steps = _steps("web-media-gc.yml")
-        guard = _index(steps, lambda s: "in_progress" in (s.get("run") or ""))
+        guard = _index(steps, lambda s: "publications_busy" in (s.get("run") or "") and "attempt" in (s.get("run") or ""))
         clean = _index(steps, lambda s: "run_media_gc.py" in (s.get("run") or ""))
         assert guard < clean
 
@@ -75,6 +75,23 @@ class TestTheCleaning:
         assert "--orphan" in text and "--force-with-lease=web-media:" in text
         assert not [line for line in text.splitlines() if "git push" in line and ("-f " in line or "--force " in line)]       # plain force would drop what a publication pushed meanwhile
         assert "run_media_gc.py --media web-media" in text
+
+    def test_the_wait_has_time_to_finish_and_does_not_sleep_after_the_last_check_review_of_1288(self):
+        data = yaml.safe_load(self._text())
+        wait = next(s for s in _steps("web-media-gc.yml") if "publications_busy" in (s.get("run") or ""))
+        assert data["jobs"]["clean"]["timeout-minutes"] >= 45                             # 6 checks and 5 pauses of 5 minutes are 25 of waiting, with room for the rest
+        assert '[ "$attempt" -lt 6 ] && sleep 300' in wait["run"] or 'if [ "$attempt" -lt 6 ]' in wait["run"]
+
+    def test_the_publications_are_asked_again_in_the_same_step_just_before_the_push_review_of_1288(self):
+        """A publication that clones the branch before the cleaning pushes and pushes after would bring back an index that names a deleted image: the check is repeated in the step of the push, seconds
+        before it (a publication that starts later takes minutes to clone the branch, and finds it cleaned). A group of concurrency shared with the publications is not used: GitHub drops the pending runs
+        of a group, which would lose a publication."""
+        push = next(s for s in _steps("web-media-gc.yml") if "--force-with-lease" in (s.get("run") or ""))
+        assert push["run"].index("publications_busy") < push["run"].index("git push")
+
+    def test_the_count_of_the_size_does_not_stop_the_step_when_there_is_no_folder_yet_review_of_1288(self):
+        clean = next(s for s in _steps("web-media-gc.yml") if "run_media_gc.py" in (s.get("run") or ""))
+        assert "du -sm web-media/m 2>/dev/null | cut -f1 || true" in clean["run"]            # ``pipefail``: a missing ``m/`` is zero MB, not a red step before the cleaning
 
     def test_a_guard_of_the_script_stops_the_step_instead_of_being_hidden_by_the_pipe(self):
         clean = next(s for s in _steps("web-media-gc.yml") if "run_media_gc.py" in (s.get("run") or ""))
