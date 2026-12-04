@@ -59,14 +59,35 @@ def _order(event: Event) -> Tuple[int, int]:
     return event.elapsed, event.num
 
 
-def _events(doc: Dict[str, Any]) -> List[Event]:
+_MAX_READ = 20_000     # lines kept read: a match has ≈ 600 plus its corrections; an engine that follows many matches starts again past this
+
+
+def _line_key(line: Dict[str, Any]) -> Optional[Tuple[Any, ...]]:
+    """The content of a line, as a key (None when a value cannot be one: that line is read every time)."""
+    try:
+        key = tuple(line.items())
+        hash(key)
+        return key
+    except TypeError:
+        return None
+
+
+def _events(doc: Dict[str, Any], read: Optional[Dict[Tuple[Any, ...], Optional[Event]]] = None) -> List[Event]:
     """The lines of the document in game order, one per number: by clock, then by number, as ``possessions.track`` (what DERIVED stores) reads them, so a line FEB logged late
     (a higher number with an earlier clock) takes its place in the game (#1119). When a number shows up twice the last one of the document wins (#1121), so the result is the same
-    at every poll."""
+    at every poll. ``read`` keeps the lines already read by their content (#1179: every poll brings the whole play-by-play; a corrected line is new content and is read again)."""
     lines = ((doc.get("PLAYBYPLAY") or {}).get("LINES")) or []
+    if read is not None and len(read) > _MAX_READ:
+        read.clear()
     by_num: Dict[int, Event] = {}
     for line in lines:
-        event = parse_line(line)
+        key = _line_key(line) if read is not None else None
+        if key is not None and key in read:
+            event = read[key]
+        else:
+            event = parse_line(line)
+            if key is not None:
+                read[key] = event
         if event is not None:
             by_num[event.num] = event
     return sorted(by_num.values(), key=_order)
@@ -74,7 +95,12 @@ def _events(doc: Dict[str, Any]) -> List[Event]:
 
 class LiveEngine:
     def __init__(self) -> None:
+        self._read: Dict[Tuple[Any, ...], Optional[Event]] = {}   # line content -> its event, across rebuilds (#1179)
         self._reset()
+
+    def forget_read_lines(self) -> None:
+        """Read every line again at the next update (what the engine says does not change: ``test_live_core_engine_incremental``)."""
+        self._read.clear()
 
     def _reset(self) -> None:
         self._game: Optional[LiveGame] = None
@@ -95,7 +121,7 @@ class LiveEngine:
         return not (deleted_now - self._deleted) & self._applied.keys() and all(self._applied.get(e.num) == hash(e) for e in events if not e.deleted)
 
     def update(self, doc: Dict[str, Any]) -> Dict[str, Any]:
-        events = _events(doc)
+        events = _events(doc, self._read)
         if self._is_stale(events):
             return self._output()
         deleted_now = {e.num for e in events if e.deleted}
