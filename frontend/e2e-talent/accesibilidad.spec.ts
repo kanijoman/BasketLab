@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { axeViolations } from '../e2e/axe'
 import { open, PAGES, serveTalent } from './support'
 
 // Accessibility of every page of Talent in both themes, on a phone and on a desktop (WCAG 2.0/2.1 A and AA: contrast, names of the controls, keyboard access to what scrolls), as the rest of the web (#197).
@@ -13,8 +13,8 @@ for (const theme of ['light', 'dark'] as const) {
       const found: string[] = []
       for (const [name, path] of PAGES) {
         await open(page, path)
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-        for (const v of result.violations) {
+        const violations = await axeViolations(page)
+        for (const v of violations) {
           for (const n of v.nodes.slice(0, 2)) found.push(`${name} · ${v.id} (${v.impact}): ${n.target.join(' ')} — ${(n.any[0]?.message ?? '').slice(0, 120)}`)
         }
       }
@@ -31,7 +31,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 390, height: 800 })
     await open(page, '/')
     await expect(page.getByRole('status').filter({ hasText: /Datos de FEB y FBCYL/ })).toBeVisible()
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-    expect(result.violations.map(v => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
+    const violations = await axeViolations(page)
+    expect(violations.map(v => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
   })
 }
