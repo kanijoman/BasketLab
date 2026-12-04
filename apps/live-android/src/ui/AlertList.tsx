@@ -25,6 +25,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 const RANK: Record<Alert['severity'], number> = { critical: 0, warning: 1, info: 2 }
 
+/** Seconds of game clock remaining in the period of a clock label ("Q2 05:30" -> 330); a label that cannot be read is the end of it. */
+const remainingOf = (at: string): number => {
+  const m = /(\d+):(\d{2})\s*$/.exec(at)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 0
+}
+
+/** The time of the first alert of a cluster by the game clock (the most time remaining: a cluster is in one period), not by the order they reached the list: a critical alert does not wait
+ *  for the one pending before it (review of #1282). */
+export const firstAt = (items: AlertEntry[]): string => items.reduce((a, b) => (remainingOf(b.at) > remainingOf(a.at) ? b : a)).at
+
 /** The entries of a period as they are shown (#1262): one unit per cluster, where its latest alert is (a cluster that grows goes up), the alerts of no cluster each on their own. */
 export function clusterUnits(entries: AlertEntry[]): AlertEntry[][] {
   const units: AlertEntry[][] = []
@@ -102,10 +112,11 @@ export default function AlertList({ entries: all, verdicts = {}, onVerdict, cloc
     const members = [...items].sort((a, b) => RANK[a.alert.severity] - RANK[b.alert.severity])
     const top = members[0].alert.severity
     const isFresh = items.some(e => fresh.has(e.alert.key))
+    const at = firstAt(items)
     return (
-      <li key={items[0].cluster} className={`alert-cluster alert-cluster-${top}${isFresh ? ' alert-new' : ''}`} aria-label={`${items.length} avisos a la vez, ${items[items.length - 1].at}`}>
-        <p className="alert-cluster-head"><span>{items.length} avisos a la vez</span><span className="alert-time">{items[items.length - 1].at}</span></p>
-        <ul className="alerts">{members.map(e => card(e, true, items[items.length - 1].at))}</ul>
+      <li key={items[0].cluster} className={`alert-cluster alert-cluster-${top}${isFresh ? ' alert-new' : ''}`} aria-label={`${items.length} avisos a la vez, ${at}`}>
+        <p className="alert-cluster-head"><span>{items.length} avisos a la vez</span><span className="alert-time">{at}</span></p>
+        <ul className="alerts">{members.map(e => card(e, true, at))}</ul>
       </li>
     )
   }

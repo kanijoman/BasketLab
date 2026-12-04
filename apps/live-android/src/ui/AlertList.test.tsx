@@ -234,6 +234,15 @@ describe('the card of a cluster', () => {
     expect(times).toEqual(['Q2 05:20'])                                                          // the other one is the time of the head
   })
 
+  it('says the time of its first alert by the game clock, not by the order they reached the list: a critical one does not wait for the one pending before it (review of #1282)', () => {
+    // the warning was said first (Q2 05:00) and waited its turn; the critical one, 10 s later (Q2 04:50), did not wait: the list has the warning on top
+    render(<AlertList entries={inCluster('k', entry('w1', 'warning', 'faltas', 'w1', 'Q2 05:00'), entry('c1', 'critical', 'faltas', 'c1', 'Q2 04:50'))} />)
+    const [card] = clusters()
+    expect(card.querySelector('.alert-cluster-head .alert-time')?.textContent).toBe('Q2 05:00')
+    expect(card.getAttribute('aria-label')).toBe('2 avisos a la vez, Q2 05:00')
+    expect([...card.querySelectorAll(':scope > .alerts .alert-time')].map(t => t.textContent)).toEqual(['Q2 04:50'])
+  })
+
   it('is highlighted when an alert joins it', () => {
     const { rerender } = render(<AlertList entries={inCluster('k', entry('w1', 'warning'))} />)
     rerender(<AlertList entries={inCluster('k', entry('w2', 'warning'), entry('w1', 'warning'))} />)
