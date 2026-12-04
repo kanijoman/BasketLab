@@ -1,0 +1,78 @@
+name: Web media cleaning
+
+# The cleaning of the store of images shared by Analytics and Talent (#1275). The store (`web-media`, #1273) only grows: each publication adds what is new and never deletes. Once a week this deletes
+# the images that no index names and have gone a week unreferenced (src/local_data/media_gc.py, run_media_gc.py) and, when it deleted something, replaces the branch with ONE commit: the deleted files
+# would stay in the history of git otherwise and the branch would not shrink. The push of that commit has a lease on the head this run cloned, so if a publication pushed meanwhile nothing of it is
+# dropped: the run goes red and the next one tries again. It never runs while a publication is running: they add to the same branch.
+on:
+  schedule:
+    - cron: "0 4 * * 0"        # Sunday 04:00 UTC (05:00 or 06:00 in Madrid): the quietest hour of the week for the refreshes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-media-gc
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    name: Clean the store of images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Wait for no publication to be running
+        # the three that write to the store: a publication pushes its images before its data, and replacing the branch under it would drop them. The check is repeated in the step of the push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            busy=$(bash scripts/publications_busy.sh)
+            [ "$busy" -eq 0 ] && exit 0
+            echo "::notice::$busy publication(s) running: waiting 5 minutes (attempt $attempt of 6)"
+            if [ "$attempt" -lt 6 ]; then sleep 300; fi
+          done
+          echo "::error::a publication is still running after 25 minutes: the cleaning is left for the next run"
+          exit 1
+      - name: Download the store of images
+        uses: ./.github/actions/clone-web-media
+      - name: Clean it
+        id: clean
+        shell: bash                # with pipefail: a guard of the script (exit 2) must stop the step, not be hidden by `tee`
+        run: |
+          cd web-media && echo "head=$(git rev-parse HEAD 2>/dev/null || echo none)" >> "$GITHUB_OUTPUT" && cd ..
+          before=$(du -sm web-media/m 2>/dev/null | cut -f1 || true)
+          python run_media_gc.py --media web-media | tee gc.log
+          deleted=$(sed -n 's/.*deleted=\([0-9]*\).*/\1/p' gc.log)
+          echo "deleted=$deleted" >> "$GITHUB_OUTPUT"
+          echo "### Web media: $(cat gc.log) (m/ was ${before:-0} MB, now $(du -sm web-media/m 2>/dev/null | cut -f1 || true) MB)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Replace the branch with one commit (something was deleted)
+        if: ${{ steps.clean.outputs.deleted != '0' && steps.clean.outputs.head != 'none' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # asked again HERE, seconds before the push (review of #1288): a publication that cloned the branch before this push and pushed after would bring back an index that names a deleted
+          # image. One that starts after this check takes minutes to clone the branch and finds it cleaned. (A group of concurrency shared with the publications is not used: GitHub drops the
+          # pending runs of a group, and a publication would be lost.)
+          busy=$(bash scripts/publications_busy.sh)
+          if [ "$busy" -ne 0 ]; then
+            echo "::error::$busy publication(s) started while cleaning: nothing is pushed, the next run cleans again"
+            exit 1
+          fi
+          cd web-media
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan clean
+          git add -A
+          git commit -q -m "Media cleaning $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force-with-lease=web-media:${{ steps.clean.outputs.head }} "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" clean:web-media
+      - name: Push the count of the cleaning (nothing was deleted)
+        if: ${{ steps.clean.outputs.deleted == '0' }}
+        uses: ./.github/actions/push-web-media
+        with:
+          writer: media-gc
