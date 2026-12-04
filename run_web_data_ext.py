@@ -20,6 +20,7 @@ def main(argv=None, handler=None) -> int:
     parser.add_argument("--catalogue", default=None)
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
     parser.add_argument("--workers", type=int, default=1, help="compute the sections to compute in this many processes, each with its own connection (#1137; default 1: in series)")
+    parser.add_argument("--media", help="the store of images shared with Talent (#1273: a clone of the web-media branch): the images go there and the scouting references them")
     args = parser.parse_args(argv)
 
     from src.external.publish import publish_external
@@ -40,8 +41,13 @@ def main(argv=None, handler=None) -> int:
     from src.local_data.images_export import Source
 
     stats = BuildStats("web-data-ext")
+    from src.local_data.media_store import MediaStore
+
+    media = MediaStore(args.media, sealer.master, "web-data-ext") if args.media else None
     manifest = publish_external(Path(args.archive), Path(args.out), load_catalogue(args.catalogue or DEFAULT_CATALOGUE), handler, sealer, image_fetch=Source(), on_section=stats,
-                                sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)
+                                sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None, media=media)
+    if media is not None:
+        media.save_index()
     stats.finish(args.out)
     for source in manifest["sources"]:
         print(f"{source['source']}: {source['state']}, last good run {source.get('last_ok', 'never')}, {source['published']} of {source['games']} games published ({source['unreliable']} do not reconcile)")

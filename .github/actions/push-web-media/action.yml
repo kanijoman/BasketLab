@@ -1,0 +1,43 @@
+name: Push the store of images
+description: >-
+  Push what a publication added to the web-media branch (#1273): new image files and its own index. Never forced (three publications add to it: a forced push would drop what another
+  added); when another one pushed first, it starts again on top of it (the files never change and each writer has its own index, so nothing has to be merged). It runs before the publication
+  pushes its own data, so no published reference points to an image that is not there yet.
+inputs:
+  path:
+    description: The folder of the store
+    default: web-media
+  writer:
+    description: Who writes (the name of the publication), for the message of the commit
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Push web-media
+      shell: bash
+      env:
+        DEST: ${{ inputs.path }}
+        WRITER: ${{ inputs.writer }}
+        REPO: ${{ github.repository }}
+        TOKEN: ${{ github.token }}
+      run: |
+        cd "$DEST"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        if git diff --cached --quiet; then
+          echo "No new image: the store stays as it is"
+          exit 0
+        fi
+        git commit -q -m "Media ${WRITER} $(date -u +%Y-%m-%dT%H:%MZ)"
+        remote="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+        for attempt in 1 2 3 4 5; do
+          if git push -q "$remote" HEAD:web-media; then
+            exit 0
+          fi
+          echo "::notice::web-media moved (attempt ${attempt}): starting again on top of it"
+          sleep $((attempt * 5))
+          git pull -q --rebase "$remote" web-media || { echo "::error::web-media cannot be rebased"; exit 1; }
+        done
+        echo "::error::web-media could not be pushed after 5 attempts"
+        exit 1

@@ -84,9 +84,9 @@ class ExternalSource(Source):
         return None
 
 
-def external_source(root: Any, fetch: Optional[Any] = None, entries: Optional[Dict[str, Dict[str, Any]]] = None) -> ExternalSource:
+def external_source(root: Any, fetch: Optional[Any] = None, entries: Optional[Dict[str, Dict[str, Any]]] = None, media: Optional[Any] = None) -> ExternalSource:
     """The ``ExternalSource`` of the external archive at ``root`` (its games, ``rosters/``): the links of FIBA and ACB to FEB persons and the bio of every source; ``entries`` are the competitions
-    (``{competition: catalogue entry}``) whose players it gives the photo of."""
+    (``{competition: catalogue entry}``) whose players it gives the photo of; ``media`` the store of images (#1273) where they are kept."""
     root = Path(root)
     rosters = read_rosters(root / "rosters") if (root / "rosters").is_dir() else []
     own: Dict[str, List[Dict[str, Any]]] = {}
@@ -99,4 +99,6 @@ def external_source(root: Any, fetch: Optional[Any] = None, entries: Optional[Di
         own.update(external_bio(games, everyone, source))
         if source in LINKED_SOURCES and rosters:
             persons.update({str(l["external"]): str(l["feb"]) for l in link_players(rosters, external_players(games)) if l.get("status") == "linked" and l.get("feb")})
-    return ExternalSource(own, persons, person_candidates(root), fetch, entries)
+    source = ExternalSource(own, persons, person_candidates(root), fetch, entries)
+    source.media = media
+    return source

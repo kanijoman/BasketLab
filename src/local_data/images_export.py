@@ -162,16 +162,27 @@ def _previous(out_dir: Path, sealer: Sealer, collection: str, entry: Optional[Di
         return {}
 
 
-def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[bytes]], kept: Dict[str, Any], source: Source, check: bool = True) -> Tuple[Optional[str], Optional[int]]:
-    """``(data URL, size the FEB announced)`` of an image: the previous copy (``kept``: its URL, size and data) when the URL is the same and, on the day it is checked (``check``, #1135), the
-    size too, or the FEB cannot say it (a server down keeps what was published); else downloaded and reduced; ``(None, None)`` when it cannot be had."""
+def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[bytes]], kept: Dict[str, Any], source: Source, check: bool = True) -> Tuple[Any, Optional[int]]:
+    """``(the image, size the server announced)``: the previous copy (``kept``: its URL, size and data) when the URL is the same and, on the day it is checked (``check``, #1135), the
+    size too, or the server cannot say it (a server down keeps what was published); else the one the store of images already has for that URL and size (another publication downloaded it,
+    #1273); else downloaded and reduced; ``(None, None)`` when it cannot be had. The image is the reference to the store of images (``source.media``, #1273) or, without a store, a data URL."""
     if not url:
         return None, None
-    if kept.get("data") and kept.get("url") == url and (not check or source.length(url) in (kept.get("size"), None)):
+    media = getattr(source, "media", None)
+    same = bool(kept.get("data")) and kept.get("url") == url
+    known = not same and media is not None and url in media.known                  # only then its size is asked to reuse it: a new image costs one request, as before
+    size = source.length(url) if (same and check) or known else None
+    if same and (not check or size in (kept.get("size"), None)):
+        if media is not None and isinstance(kept["data"], dict):
+            media.mark(url, kept["size"], kept["data"])
         return kept["data"], kept["size"]
+    if media is not None and (found := media.reuse(url, size)) is not None:
+        return found, size
     raw = source.get(url)
     reduced = reduce(raw) if raw else None
-    return (_data_url(kind, reduced), len(raw)) if reduced else (None, None)
+    if not reduced:
+        return None, None
+    return (media.put(reduced, kind, url, len(raw)) if media is not None else _data_url(kind, reduced)), len(raw)
 
 
 def _first_photo(urls: List[Optional[str]], kept: Dict[str, Any], source: Source, check: bool) -> Tuple[Tuple[Optional[str], Optional[int]], Optional[str], List[str]]:

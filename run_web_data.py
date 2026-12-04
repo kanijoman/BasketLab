@@ -35,6 +35,7 @@ def main(argv=None) -> int:
     parser.add_argument("--no-scouting", action="store_true", help="do not publish the full scouting of the rival (it takes about ten seconds per team)")
     parser.add_argument("--ext", help="the external archive (rosters/, fiba/, acb/): the individual scouting takes the highest height of every source (#1101); a missing folder is no bio of other sources")
     parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked (FEB and FBCYL) in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1147)")
+    parser.add_argument("--media", help="the store of images shared with Talent (#1273: a clone of the web-media branch): the crests and photos go there and the scouting references them")
     parser.add_argument("--workers", type=int, default=1, help="compute the sections whose code changed in this many processes, each with its own connection (#945; default 1: in series)")
     args = parser.parse_args(argv)
 
@@ -71,13 +72,21 @@ def main(argv=None) -> int:
         stats(name, section, seconds, reused)
         print(f"  {name} · {section}: {'reused' if reused else f'{seconds:.1f} s'}", flush=True)
 
+    from src.local_data.media_store import MediaStore
+
+    images = None if args.no_images else Source(bio=_other_sources(args.ext))
+    media = MediaStore(args.media, sealer.master, "web-data") if args.media and images is not None else None
+    if images is not None:
+        images.media = media
     manifest = publish_web_data(handler, args.out, sealer, names, keep_others=bool(args.collection), scouting=scouting,
                                 on_collection=lambda name: print(f"{name}: {time.time() - started:.0f} s"), on_section=on_section,
-                                image_source=None if args.no_images else Source(bio=_other_sources(args.ext)),
+                                image_source=images,
                                 calendar_source=None if args.no_calendar else CalendarSource(), fbcyl_groups=fbcyl_groups(catalogue), genders=competition_genders(handler, names, catalogue),
                                 categories=competition_categories(names, catalogue), given={"seeds": season_seeds(handler, names)},
                                 sources=archive_freshness.archive_freshness() if args.archive_freshness else None,
                                 sections_runner=parallel_sections.in_processes(args.workers) if args.workers > 1 else None)
+    if media is not None:
+        media.save_index()
     stats.finish(args.out)
     size = sum(e["bytes"] for e in manifest["rows"] + manifest["reports"])
     print(f"{len(manifest['rows'])} competitions, {size / 1024:.0f} KB (manifests), {time.time() - started:.0f} s")

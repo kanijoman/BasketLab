@@ -82,13 +82,23 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           git clone -q --depth 1 --branch web-data-ext "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" web-ext-out || mkdir web-ext-out
+      - name: Download the store of images
+        # #1273: the crests and photos of the scouting are kept in web-media, shared with Talent; an image another publication downloaded is not downloaded again
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/clone-web-media
       - name: Build the artifacts
         id: build
         if: github.event_name != 'pull_request'
         env:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
-        run: python run_web_data_ext.py --archive archive-ext --out web-ext-out --workers 4
+        run: python run_web_data_ext.py --archive archive-ext --out web-ext-out --workers 4 --media web-media
+      - name: Push the store of images
+        # before the data (#1273): a published reference to an image that is not there yet would be a missing photo; a red build pushes nothing
+        if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-ext-out/index.json') != '' }}
+        uses: ./.github/actions/push-web-media
+        with:
+          writer: web-data-ext
       - name: Publish to the web-data-ext branch
         # only when the build succeeded: after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-ext-out/index.json') != '' }}

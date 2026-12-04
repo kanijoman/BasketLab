@@ -5,7 +5,12 @@ Solo hechos **verificados** contra `src/JSON_samples/feb_game.json` y `fbcyl_gam
 - `## FEB` (`###` Identidad/HEADER, BOXSCORE, DERIVED, PLAYBYPLAY, histórico, asistencias, SHOTCHART) -> campos y claves del documento FEB de un partido
 - `## PDF oficial de FEB` -> qué valida el PDF y qué cuadra (banquillo, pintura, contraataque)
 - `## Calendario público de FEB` -> HTML del calendario y API en directo
-- `## Calendario publicado y metadatos de competición` -> `calendar/`, `gender`, `category`/`age_group` del manifiesto
+- `## Imágenes del scouting y almacén de imágenes (`mode: images`, `web-media`)
+- **Fichero `mode: images` de un equipo** (#717): `{format, collection, team_id, team, logo, players: {id: {name, no, photo, birth_date, height, alta, baja}}, sources}`. `logo` y `photo` son una **referencia al almacén** (#1273: `{media: "m/<nombre>.bin", key: <base64>, type: "jpeg"|"png", sha}`) o, en lo publicado sin almacén, la imagen dentro (`data:image/…;base64,…`); `null` si no se pudo tener. `sources.players[id]` dice la URL de origen y su tamaño y, si una fuente preferida no tenía foto, `missing` (las URL que no respondieron, #1232).
+- **Fichero del almacén** (`web-media`, `m/<nombre>.bin`): los 12 bytes del IV y la imagen reducida cifrada con AES-GCM (sin envoltorios: la clave va en la referencia). `index/<flujo>.json`: `{format, writer, images: {URL de origen: {media, size, sha, type}}}`.
+- **Foto en los partidos canónicos externos** (#1232): ACB (`headshotImageUrl` de la página del partido) y Euroliga (`images.headshot` de la caja) guardan la URL en el `logo` del jugador, como FEB; NCAA y FIBA no la guardan: sale del id del jugador (`external.player_photos`).
+
+## Calendario publicado y metadatos de competición` -> `calendar/`, `gender`, `category`/`age_group` del manifiesto
 - `## Plantilla de un equipo en FEB` -> `Formación`, `idPlayer`, club (#271, #862)
 - `## FBCYL` -> `stats`, `moves`, minutos, tiros, adaptador a FEB (#445); web: `team_id`, zonas de tiro, trayectoria FEB
 - `## FIBA` -> fuente externa `fiba`, campos, convenciones, documento canónico
