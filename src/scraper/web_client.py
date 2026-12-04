@@ -112,13 +112,24 @@ def _retry_after(response: Optional[requests.Response], attempt: int) -> float:
 
 def _wait_for(host: str) -> None:
     """Sleeps what is left of the wait FEB asked for and the distance to the last request, if some request of the process was told to slow down; the moment it takes is reserved, so the threads that
-    ask together are spaced too."""
+    ask together are spaced too. After sleeping the cooldown is looked at again (review of #1292): another thread may have been told to slow down meanwhile, and then this one takes a new turn
+    instead of going out in the middle of that wait. The seconds slept are counted where they are slept."""
     with _COOLDOWN_LOCK:
         now = _now()
         slot = max(now, _COOLDOWNS.get(host, 0.0), _NEXT_SLOT.get(host, 0.0))
         _NEXT_SLOT[host] = slot + _INTERVALS.get(host, 0.0)
-    if slot > now:
-        _sleep(slot - now)
+    while True:
+        now = _now()
+        if slot > now:
+            with _COOLDOWN_LOCK:
+                _STATS.setdefault(host, {"waits": 0, "waited_s": 0.0})["waited_s"] += slot - now
+            _sleep(slot - now)
+        with _COOLDOWN_LOCK:
+            now = _now()
+            if _COOLDOWNS.get(host, 0.0) <= now:
+                return                                                       # nobody asked the process to wait longer while it slept: its turn stands
+            slot = max(now, _COOLDOWNS[host], _NEXT_SLOT.get(host, 0.0))
+            _NEXT_SLOT[host] = slot + _INTERVALS.get(host, 0.0)
 
 
 def _slow_down(host: str, seconds: float, wait: bool = True) -> None:
@@ -127,9 +138,7 @@ def _slow_down(host: str, seconds: float, wait: bool = True) -> None:
         _INTERVALS[host] = min(max(_INTERVALS.get(host, 0.0) * 2, FIRST_INTERVAL_S), MAX_INTERVAL_S)
         if wait:
             _COOLDOWNS[host] = max(_COOLDOWNS.get(host, 0.0), _now() + seconds)
-            stats = _STATS.setdefault(host, {"waits": 0, "waited_s": 0.0})
-            stats["waits"] += 1
-            stats["waited_s"] += seconds
+            _STATS.setdefault(host, {"waits": 0, "waited_s": 0.0})["waits"] += 1                 # the seconds are counted where they are slept (``_wait_for``)
         interval = _INTERVALS[host]
     print(f"[WebClient] {host} asks to slow down (429): {'waiting ' + format(seconds, '.0f') + ' s, then ' if wait else ''}at least {interval:.1f} s between requests")
 

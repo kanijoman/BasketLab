@@ -199,3 +199,40 @@ class TestWhatTheRefreshSaysOfIt:
 
         text = to_markdown([], limits="## La FEB pidió frenar\n- baloncestoenvivo.feb.es: 3 veces\n")
         assert "pidió frenar" in text and "3 veces" in text
+
+
+class TestReviewOf1292:
+    def test_a_thread_that_slept_for_its_turn_asks_again_whether_it_is_still_allowed_to_go_out(self, clock, monkeypatch):
+        """While a thread sleeps for its reserved turn another one gets a 429 that makes the host ask for more: the first must not go out in the middle of that wait."""
+        host = "baloncestoenvivo.feb.es"
+        state = {"calls": 0}
+        original = clock.sleep
+
+        def sleeping(seconds):
+            state["calls"] += 1
+            original(seconds)
+            if state["calls"] == 1:
+                web_client._slow_down(host, 6.0)                               # another thread was told to slow down while this one slept
+
+        monkeypatch.setattr(web_client, "_sleep", sleeping)
+        client = _client((429, "2"), 200)
+        assert client.get(FEB).status_code == 200
+        assert clock.slept == [2, 6.0]                                        # the wait it slept for and, after it, the longer one that appeared meanwhile
+
+    def test_the_turns_of_the_threads_that_waited_are_spaced_again_after_a_longer_wait(self, clock):
+        """After the cooldown is extended every waiting thread takes a new turn: they do not go out together at the end of it."""
+        host = "baloncestoenvivo.feb.es"
+        web_client._slow_down(host, 5.0)                                       # a 429: 5 s and 1 s of distance
+        first = clock.now
+        web_client._wait_for(host)
+        web_client._slow_down(host, 20.0)                                      # another 429 meanwhile
+        clock.now = first + 5
+        web_client._wait_for(host)
+        assert clock.now >= first + 20                                         # the cooldown that appeared is respected
+
+    def test_the_seconds_waited_include_the_distance_between_requests(self, clock):
+        client = _client((429, "2"), 200, 200)
+        client.get(FEB)
+        client.get(FEB)                                                        # waits 2 s for the 429 and 1 s for the distance of the next request
+        report = web_client.rate_limit_report()["baloncestoenvivo.feb.es"]
+        assert report["waits"] == 1 and report["waited_s"] == 3.0
