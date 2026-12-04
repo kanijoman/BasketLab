@@ -338,8 +338,9 @@ def needs_attention(report: List[Dict[str, Any]]) -> bool:
     return any(r["fatal"] or (r["freshness"] or {}).get("up_to_date") is False for r in report)
 
 
-def to_markdown(report: List[Dict[str, Any]]) -> str:
-    out = ["# Refresco de Atlas", ""]
+def to_markdown(report: List[Dict[str, Any]], limits: str = "") -> str:
+    """The summary of the refresh; ``limits`` is the section that says how often the server asked to slow down (``web_client.rate_limit_markdown``, #1291)."""
+    out = ["# Refresco de Atlas", "", *([limits] if limits else [])]
     closed = [r["collection"] for r in report if r.get("closed")]
     if closed:
         shown = ", ".join(closed[:10]) + (f" y {len(closed) - 10} más" if len(closed) > 10 else "")
@@ -429,7 +430,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         from src.services.derived_backfill import write_touched
 
         write_touched(args.touched, touched_collections(report))
-    text = to_markdown(report)
+    from src.scraper.web_client import rate_limit_markdown
+
+    text = to_markdown(report, limits=rate_limit_markdown())
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:

@@ -45,9 +45,9 @@ def clock(monkeypatch):
     monkeypatch.setattr(web_client, "_now", lambda: fake.now)
     monkeypatch.setattr(web_client, "_sleep", fake.sleep)
     monkeypatch.setattr("tenacity.nap.time.sleep", lambda seconds: None)
-    web_client._COOLDOWNS.clear()
+    web_client.reset_rate_limits()
     yield fake
-    web_client._COOLDOWNS.clear()
+    web_client.reset_rate_limits()
 
 
 def _client(*answers):
@@ -90,7 +90,7 @@ class TestTheWaitIsOfTheHost:
         client.get(FEB)                                    # 429, waits 10 s, 200
         clock.now -= 6                                     # the process was 6 s earlier than the end of the wait (another thread asking at the same moment)
         client.get(FEB)
-        assert clock.slept == [10, 6]
+        assert clock.slept == [10, 7]                      # what is left of the wait, and the second of distance the host has been given since it complained (#1291)
 
     def test_another_host_is_not_slowed_down(self, clock):
         client = _client((429, "10"), 200)
@@ -101,9 +101,10 @@ class TestTheWaitIsOfTheHost:
         other.get(OTHER)
         assert clock.slept == [10]
 
-    def test_a_request_after_the_wait_goes_out_at_once(self, clock):
+    def test_a_request_after_the_wait_and_the_distance_goes_out_at_once(self, clock):
         client = _client((429, "10"), 200, 200)
         client.get(FEB)
+        clock.now += 5                                     # the time passes: nothing is left to wait for
         client.get(FEB)
         assert clock.slept == [10]
 
@@ -126,3 +127,75 @@ class TestWhenItDoesNotGoAway:
     def test_listing_the_groups_under_a_429_is_also_a_deferral_not_an_empty_list(self, clock):
         with pytest.raises(FebServerError):
             self._real_scraper().web_scraper.get_groups_for_season(FEB, "2026")
+
+
+class TestThePaceTheHostAllows:
+    """#1291: after a 429 the host gets a minimum interval between requests (1 s, doubled by every 429 up to ``MAX_INTERVAL_S``) that goes away with good requests. Without a 429 nothing changes: the
+    refresh of 04/12/2026 took 74 minutes because after every wait the process asked at full speed and found another 429."""
+
+    def test_without_a_429_there_is_no_pause_at_all(self, clock):
+        client = _client(200, 200, 200)
+        for _ in range(3):
+            client.get(FEB)
+        assert clock.slept == [] and web_client.current_interval("baloncestoenvivo.feb.es") == 0
+
+    def test_after_a_429_the_requests_are_spaced_and_the_distance_goes_down_with_the_good_ones(self, clock):
+        client = _client((429, "2"), 200, 200, 200)                                    # three requests: the first needs two answers
+        for _ in range(3):
+            client.get(FEB)
+        assert clock.slept[0] == 2 and clock.slept[1] == 1.0                              # the wait FEB asked for, then the minimum distance
+        assert clock.slept[1:] == sorted(clock.slept[1:], reverse=True) and clock.slept[-1] < clock.slept[1]          # each good answer shortens it
+
+    def test_every_429_doubles_the_distance_up_to_the_limit(self, clock):
+        client = _client(429, 429, 429, 429)
+        client.get(FEB)                                                                # four 429: the three of the waits and the last one
+        assert web_client.current_interval("baloncestoenvivo.feb.es") == 8.0
+        more = _client(429, 429, 429, 429)
+        more.get(FEB)
+        assert web_client.current_interval("baloncestoenvivo.feb.es") == web_client.MAX_INTERVAL_S
+
+    def test_enough_good_requests_bring_it_back_to_no_pause(self, clock):
+        client = _client((429, "1"), *([200] * 25))                                    # 25 requests: the first needs two answers
+        for _ in range(25):
+            client.get(FEB)
+        assert web_client.current_interval("baloncestoenvivo.feb.es") == 0
+        before = len(clock.slept)
+        client.session.get.side_effect = [_response(200)]
+        client.get(FEB)
+        assert len(clock.slept) == before                                              # and the next one goes out at once
+
+    def test_another_host_is_not_paced_by_it(self, clock):
+        client = _client((429, "1"), 200)
+        client.get(FEB)
+        other = WebClient()
+        other.session = MagicMock()
+        other.session.get.return_value = _response(200)
+        before = len(clock.slept)
+        other.get(OTHER)
+        assert len(clock.slept) == before
+
+
+class TestWhatTheRefreshSaysOfIt:
+    """#1291: the 74 minutes of 04/12/2026 could not be explained because the waits were not counted. Each wait is logged and the summary of the refresh says how many there were and how long they took."""
+
+    def test_the_waits_are_counted_by_host(self, clock):
+        client = _client((429, "7"), (429, "3"), 200)
+        client.get(FEB)
+        report = web_client.rate_limit_report()
+        assert report["baloncestoenvivo.feb.es"]["waits"] == 2 and report["baloncestoenvivo.feb.es"]["waited_s"] == 10.0
+
+    def test_each_wait_is_in_the_log(self, clock, capsys):
+        _client((429, "7"), 200).get(FEB)
+        assert "baloncestoenvivo.feb.es" in capsys.readouterr().out
+
+    def test_the_summary_says_nothing_without_waits_and_says_how_many_and_how_long_with_them(self, clock):
+        assert web_client.rate_limit_markdown() == ""
+        _client((429, "7"), 200).get(FEB)
+        text = web_client.rate_limit_markdown()
+        assert "baloncestoenvivo.feb.es" in text and "1 vez" in text and "7 s" in text
+
+    def test_the_report_of_the_refresh_carries_it(self):
+        from src.services.competition_refresh import to_markdown
+
+        text = to_markdown([], limits="## La FEB pidió frenar\n- baloncestoenvivo.feb.es: 3 veces\n")
+        assert "pidió frenar" in text and "3 veces" in text
