@@ -12,24 +12,26 @@ import { NAV_ITEMS } from './nav'
 const ALL_BUT_THE_NEW_ONES = ['rows', 'derived', 'shots', 'rotations', 'matches', 'possessions', 'lineups', 'inout', 'reports']
 const subPaths = (groups: ReturnType<typeof useVisibleNavGroups>) => groups.flatMap(g => g.items.map(i => i.subPath))
 
+// #1271: the publication answers a moment later, as the network does; a test that only waited for the CALL saw the menu before the answer (empty) about once in many runs
+const later = <T,>(value: T): Promise<T> => new Promise(resolve => setTimeout(() => resolve(value), 20))
+
 beforeEach(() => {
   localStorage.clear()
-  published.publishedSectionsOf.mockReset().mockResolvedValue(new Set(ALL_BUT_THE_NEW_ONES))
+  published.publishedSectionsOf.mockReset().mockImplementation(() => later(new Set(ALL_BUT_THE_NEW_ONES)))
 })
 
 describe('useVisibleNavGroups', () => {
   it('hides Conexiones, the preview of the match and the simulation of the league while the competition has not their sections published, and keeps every other page', async () => {
     const { result } = renderHook(() => useVisibleNavGroups('LF2'))
-    await waitFor(() => expect(published.publishedSectionsOf).toHaveBeenCalledWith('LF2'))
+    await waitFor(() => expect(subPaths(result.current)).toHaveLength(NAV_ITEMS.length - 4))    // - Conexiones - the preview - the simulation - the summary, which is not in a group (#1271: the answer, not the call)
     expect(subPaths(result.current)).not.toContain('conexiones')
     expect(subPaths(result.current)).not.toContain('previa')
     expect(subPaths(result.current)).not.toContain('simulacion')
-    expect(subPaths(result.current)).toHaveLength(NAV_ITEMS.length - 4)                      // - Conexiones - the preview - the simulation - the summary, which is not in a group
   })
 
   it('has no group without pages: «Competición» only has the simulation, so without the calendar the menu and the summary do not show its heading alone (#850)', async () => {
     const { result } = renderHook(() => useVisibleNavGroups('LF2'))
-    await waitFor(() => expect(published.publishedSectionsOf).toHaveBeenCalledWith('LF2'))
+    await waitFor(() => expect(subPaths(result.current)).toHaveLength(NAV_ITEMS.length - 4))    // the menu of the answer (#1271): an empty one would pass the checks below
     expect(result.current.map(g => g.label)).not.toContain('Competición')
     expect(result.current.every(g => g.items.length > 0)).toBe(true)
   })
