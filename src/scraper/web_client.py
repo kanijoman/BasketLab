@@ -1,9 +1,12 @@
 """Base HTTP client with retry logic."""
 
-import requests
-from typing import Optional, Dict, Callable
 import re
+import threading
+import time
+from typing import Callable, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
+
+import requests
 
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception
 
@@ -43,6 +46,44 @@ def secure_url(url: str) -> str:
     return _feb_canonical(url) or secure_scheme(url)
 
 
+# FEB answers 429 Too Many Requests when the refresh asks too fast (#1280: 205 of them in one run of 04/12/2026, with no wait nor second attempt, and the scheduled refresh went red three days in a row).
+# A 429 is asked again after a wait, and the wait is the host's: while FEB asks to slow down no request of the process goes to it (the refresh asks from several threads).
+RATE_LIMIT_ATTEMPTS = 4                           # the first request and three more
+RATE_WAITS_S = (5, 10, 20)                        # without a ``Retry-After`` of its own
+MAX_RATE_WAIT_S = 60                              # a longer ``Retry-After`` is cut: the refresh has 70 minutes
+_COOLDOWNS: Dict[str, float] = {}                 # host -> when it may be asked again (``_now`` seconds)
+_COOLDOWN_LOCK = threading.Lock()
+
+
+def _now() -> float:
+    return time.monotonic()
+
+
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _retry_after(response: Optional[requests.Response], attempt: int) -> float:
+    """The seconds to wait after the ``attempt``-th 429: the ``Retry-After`` of FEB when it is a number of seconds (up to ``MAX_RATE_WAIT_S``), else 5, 10, 20 (a date is not believed)."""
+    raw = (response.headers.get("Retry-After") if response is not None else None) or ""
+    if raw.strip().isdigit():
+        return float(min(int(raw.strip()), MAX_RATE_WAIT_S))
+    return float(RATE_WAITS_S[min(attempt, len(RATE_WAITS_S) - 1)])
+
+
+def _wait_for(host: str) -> None:
+    """Sleeps what is left of the wait FEB asked for, if some request of the process was told to slow down."""
+    with _COOLDOWN_LOCK:
+        left = _COOLDOWNS.get(host, 0.0) - _now()
+    if left > 0:
+        _sleep(left)
+
+
+def _slow_down(host: str, seconds: float) -> None:
+    with _COOLDOWN_LOCK:
+        _COOLDOWNS[host] = max(_COOLDOWNS.get(host, 0.0), _now() + seconds)
+
+
 class FebServerError(Exception):
     """FEB's server answered 5xx (it is down, not that the page changed): the refresh defers the competition instead of failing the run (#1146)."""
 
@@ -52,6 +93,11 @@ def _is_server_failure(exc: BaseException) -> bool:
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return True
     return isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code >= 500
+
+
+def answered_by_the_server(status: object) -> bool:
+    """FEB's own answer, not a change of the page: a 5xx (it is down) or a 429 that did not go away (it asks us to slow down). The refresh defers the competition (#1146, #1280)."""
+    return isinstance(status, int) and (status >= 500 or status == 429)
 
 
 # Retry decorator for transient failures (network and server 5xx): 3 attempts with 1s/2s/4s back-off
@@ -134,19 +180,39 @@ class WebClient:
             print(f"[WebClient] POST request failed for {url}: {e}")
             return None
 
-    @_retry_on_connection_error
     def _execute_get(self, url: str, headers: Dict, timeout: int) -> requests.Response:
-        """Execute a GET request; retried on ConnectionError/Timeout."""
+        """Execute a GET request; retried on ConnectionError/Timeout and, after a wait, on a 429."""
+        return self._paced(url, lambda: self._send_get(url, headers, timeout))
+
+    def _execute_post(self, url: str, data: Dict, headers: Dict, timeout: int) -> requests.Response:
+        """Execute a POST request; retried on ConnectionError/Timeout and, after a wait, on a 429."""
+        return self._paced(url, lambda: self._send_post(url, data, headers, timeout))
+
+    @_retry_on_connection_error
+    def _send_get(self, url: str, headers: Dict, timeout: int) -> requests.Response:
         response = self.session.get(secure_url(url), headers=headers, timeout=timeout)
         response.raise_for_status()
         return response
 
     @_retry_on_connection_error
-    def _execute_post(self, url: str, data: Dict, headers: Dict, timeout: int) -> requests.Response:
-        """Execute a POST request; retried on ConnectionError/Timeout."""
+    def _send_post(self, url: str, data: Dict, headers: Dict, timeout: int) -> requests.Response:
         response = self.session.post(secure_scheme(url), data=data, headers=headers, timeout=timeout)
         response.raise_for_status()
         return response
+
+    @staticmethod
+    def _paced(url: str, send: Callable[[], requests.Response]) -> requests.Response:
+        """``send()`` after the wait the host asked for, again after a 429 (``RATE_LIMIT_ATTEMPTS`` in all); any other error goes up as it is (#1280)."""
+        host = (urlsplit(url).hostname or "").lower()
+        for attempt in range(RATE_LIMIT_ATTEMPTS):
+            _wait_for(host)
+            try:
+                return send()
+            except requests.HTTPError as error:
+                if error.response is None or error.response.status_code != 429 or attempt == RATE_LIMIT_ATTEMPTS - 1:
+                    raise
+                _slow_down(host, _retry_after(error.response, attempt))
+        raise AssertionError("unreachable")
 
     def get_with_retry(self, url: str, headers: Optional[Dict[str, str]] = None,
                        on_401: Optional[Callable[[], Optional[str]]] = None,

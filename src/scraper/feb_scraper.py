@@ -11,7 +11,7 @@ from .constants import (
     BASE_URL, SEASON_DROPDOWN_ID, GROUP_DROPDOWN_ID,
     HIDDEN_FIELDS, EXTENDED_TIMEOUT
 )
-from .web_client import FebServerError, WebClient
+from .web_client import FebServerError, WebClient, answered_by_the_server
 
 
 class GroupPage(NamedTuple):
@@ -192,7 +192,7 @@ class FEBWebScraper:
     def _no_groups(self) -> List[Tuple[str, str]]:
         """No group could be read: ``[]``, unless the last request was answered with a 5xx (FEB is down), which is ``FebServerError``."""
         status = getattr(self.web_client, "last_status", None)
-        if isinstance(status, int) and status >= 500:
+        if answered_by_the_server(status):
             raise FebServerError(f"FEB answered {status} listing the groups")
         return []
 
@@ -551,7 +551,7 @@ class FEBWebScraper:
     def _failure(self, message: str) -> Exception:
         """The exception of a discovery request that gave no response: ``FebServerError`` when FEB answered 5xx (it is down; the refresh defers, #1146), a plain one otherwise."""
         status = getattr(self.web_client, "last_status", None)
-        if isinstance(status, int) and status >= 500:
+        if answered_by_the_server(status):
             return FebServerError(f"{message} (FEB answered {status})")
         return Exception(message)
 
