@@ -64,3 +64,13 @@ def test_the_entry_point_imports_and_has_a_default_budget():
 
     module = importlib.import_module("run_roster_sweep")
     assert callable(module.main) and module.DEFAULT_BUDGET > 0
+
+
+def test_the_ncaa_rosters_are_swept_after_the_feb_ones_even_if_those_failed_and_saved_with_them_in_the_same_commit():
+    """#1293: the same job and the same writer (``ncaa-rosters/`` is another folder of the same repository, so nothing races); a red FEB sweep must not stop the NCAA one."""
+    sweep = STEPS["Sweep the NCAA rosters"]
+    assert "run_ncaa_roster_sweep.py --out archive-ext/ncaa-rosters" in sweep["run"] and "!cancelled()" in sweep["if"] and "pull_request" in sweep["if"]
+    assert ORDER.index("Sweep the rosters") < ORDER.index("Sweep the NCAA rosters") < ORDER.index("Save the rosters")
+    save = STEPS["Save the rosters"]
+    assert "git add rosters ncaa-rosters" in save["run"] and "ncaa-rosters/*.json" in save["if"]
+    assert "run_ncaa_roster_sweep.py" in _triggers()["pull_request"]["paths"] and "src/external/ncaa_roster_sweep.py" in _triggers()["pull_request"]["paths"]

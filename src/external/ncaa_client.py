@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, TypeVar
 
-from src.external.ncaa_page import NcaaPageError, parse_conferences, parse_scoreboard, parse_standings, parse_summary
+from src.external.ncaa_page import NcaaPageError, parse_conferences, parse_roster, parse_scoreboard, parse_standings, parse_summary
 
 SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/{sex}-college-basketball"
 SITE_V2 = "https://site.api.espn.com/apis/v2/sports/basketball/{sex}-college-basketball"
@@ -113,3 +113,7 @@ class NcaaClient:
     def game(self, sex: str, game_id: str) -> Dict[str, Any]:
         """A game as ESPN's ``summary`` gives it (``ncaa_page.parse_summary``)."""
         return self._ask(f"{SITE.format(sex=SEXES[sex])}/summary?event={game_id}", parse_summary)
+
+    def roster(self, sex: str, team_id: str, start_year: int) -> List[Dict[str, Any]]:
+        """The players of a team in a season (``ncaa_page.parse_roster``, #1293); ``start_year`` is the year the season starts in."""
+        return self._ask(f"{SITE.format(sex=SEXES[sex])}/teams/{team_id}/roster?season={self._season(start_year)}", parse_roster)
