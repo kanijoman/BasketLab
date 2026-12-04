@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { axeViolations } from './axe'
 import { COLLECTION as C, servePublication } from './publication'
 
 // Issue #197 (U7): accessibility of the key pages, in both themes and on a phone and a desktop (WCAG 2.0/2.1 A and AA: contrast, names of the controls, keyboard
@@ -17,8 +17,8 @@ for (const theme of ['light', 'dark'] as const) {
       for (const path of PAGES) {
         await page.goto(path)
         await page.waitForLoadState('networkidle')
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-        for (const v of result.violations) {
+        const violations = await axeViolations(page)
+        for (const v of violations) {
           for (const n of v.nodes.slice(0, 2)) found.push(`${path} · ${v.id} (${v.impact}): ${n.target.join(' ')} — ${(n.any[0]?.message ?? '').slice(0, 120)}`)
         }
       }

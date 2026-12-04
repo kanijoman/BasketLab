@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { axeViolations } from './axe'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -71,7 +71,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto(`/${C}/previa`)
     await page.getByRole('combobox', { name: 'Equipo' }).selectOption({ label: 'ALPHA' })
     await expect(page.getByRole('heading', { name: 'Pronóstico' })).toBeVisible()
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-    expect(result.violations.map(v => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
+    const violations = await axeViolations(page)
+    expect(violations.map(v => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
   })
 }
