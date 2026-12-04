@@ -152,3 +152,20 @@ def test_the_vector_the_web_reads_is_what_the_code_makes():
     import generate_media_vector
 
     assert json.loads((Path(__file__).resolve().parent / "local_vectors" / "media_vector.json").read_text(encoding="utf-8")) == generate_media_vector.build()
+
+
+@pytest.mark.parametrize("check", [False, True])
+def test_an_image_the_last_publication_had_inside_moves_to_the_store_without_downloading_it_regression(tmp_path, check):
+    """The first publication with the store finds the images of the previous one inside its files (``data:``): kept as they were, they would never move to the store. They move from that
+    copy, with no download, whether it is the day of the team (its size is asked and did not change) or not."""
+    url = "https://imagenes.feb.es/foto.aspx?c=1"
+    photo = jpeg()
+    reduced = reduce_photo(photo)
+    kept = {"url": url, "size": len(photo), "data": "data:image/jpeg;base64," + base64.b64encode(reduced).decode("ascii")}
+    store = MediaStore(tmp_path, MASTER, "web-data")
+    net = _Net({url: photo})
+    ref, size = _image(url, "jpeg", reduce_photo, kept, _with(store, net), check=check)
+    assert isinstance(ref, dict) and size == len(photo) and ("get", url) not in net.asked
+    assert open_media((tmp_path / ref["media"]).read_bytes(), ref["key"]) == reduced
+    store.save_index()
+    assert list(json.loads((tmp_path / "index" / "web-data.json").read_text(encoding="utf-8"))["images"]) == [url]

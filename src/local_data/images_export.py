@@ -173,9 +173,13 @@ def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[byt
     known = not same and media is not None and url in media.known                  # only then its size is asked to reuse it: a new image costs one request, as before
     size = source.length(url) if (same and check) or known else None
     if same and (not check or size in (kept.get("size"), None)):
-        if media is not None and isinstance(kept["data"], dict):
+        if media is None:
+            return kept["data"], kept["size"]
+        if isinstance(kept["data"], dict):
             media.mark(url, kept["size"], kept["data"])
-        return kept["data"], kept["size"]
+            return kept["data"], kept["size"]
+        inside = base64.b64decode(kept["data"].split(",", 1)[1])               # a publication before the store had it inside: it moves to the store from that copy
+        return media.put(inside, kind, url, kept["size"]), kept["size"]
     if media is not None and (found := media.reuse(url, size)) is not None:
         return found, size
     raw = source.get(url)
