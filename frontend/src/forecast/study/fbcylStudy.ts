@@ -160,7 +160,7 @@ function sectionTies(groups: FbcylGroup[]): string {
 const LIMITS = [
   'Solo la temporada en curso: `web-data` publica las dos últimas y FBCYL solo tiene la 2026; el archivo privado no se ha leído. Las cifras se repetirán con más temporadas.',
   'Grupos pequeños (de 3 a 53 partidos) y de equipos que se cruzan poco: los equipos empiezan desde 0 y se conocen poco, así que el pronóstico de un grupo es sobre todo la pista local y el primer rating. Cada grupo se camina por su cuenta, como su página, y no se comparten ratings entre grupos.',
-  'Sin ritmo: el pronóstico usa el ritmo por defecto (70 posesiones), como el estudio de FEB. Los periodos de FBCYL duran distinto según la categoría (#1185) y no se ha medido si cambia algo.',
+  'Sin ritmo: el pronóstico usa el ritmo por defecto (70 posesiones), como el estudio de FEB. Los periodos de FBCYL duran distinto según la categoría (issue 1185) y no se ha medido si cambia algo.',
   'Los casos de un mismo equipo no son independientes: el intervalo de la ganancia los trata como si lo fueran y es algo estrecho.',
   'La mejor σ y la mejor pista se buscan sobre los mismos partidos que se juzgan (como en el estudio de FEB): sirven para ver si las constantes de la familia están lejos, no para medir cuánto se ganaría con las nuevas.',
 ]
