@@ -77,8 +77,11 @@ def test_a_failed_build_publishes_nothing_regression():
 
 
 def test_the_step_that_publishes_is_after_the_build_and_nothing_between_can_swallow_its_failure():
+    """Only the push of the store of images is between (#1273: its images go before the data that references them); it is guarded by the build too and cannot hide a failure."""
     between = ORDER[ORDER.index("Build the artifacts") + 1:ORDER.index("Publish to the web-data branch")]
-    assert between == [] and "continue-on-error" not in STEPS["Build the artifacts"]
+    assert between == ["Push the store of images"] and "continue-on-error" not in STEPS["Build the artifacts"]
+    push = STEPS["Push the store of images"]
+    assert "continue-on-error" not in push and "steps.build.conclusion == 'success'" in push["if"]
 
 
 def test_the_build_computes_the_sections_whose_code_changed_in_the_cores_of_the_runner():
