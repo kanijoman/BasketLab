@@ -4,7 +4,8 @@ import type { Alert } from '../engine/types'
 import type { Verdict } from '../feedback/store'
 import { useAlertFilter } from './useAlertFilter'
 
-export interface AlertEntry { alert: Alert; at: string }
+/** ``cluster``: the cluster the alert belongs to (``ClusterClock``, #1262): the alerts of one are a single card on screen; none, a card of its own. */
+export interface AlertEntry { alert: Alert; at: string; cluster?: string }
 
 export { CATEGORY_LABEL }
 
@@ -21,6 +22,25 @@ const periodSeconds = (period: number) => (period > 4 ? 300 : 600)
 const periodTitle = (period: number) => (period > 4 ? `Prórroga ${period - 4}` : `Cuarto ${period}`)
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+const RANK: Record<Alert['severity'], number> = { critical: 0, warning: 1, info: 2 }
+
+/** The entries of a period as they are shown (#1262): one unit per cluster, where its latest alert is (a cluster that grows goes up), the alerts of no cluster each on their own. */
+export function clusterUnits(entries: AlertEntry[]): AlertEntry[][] {
+  const units: AlertEntry[][] = []
+  const byCluster = new Map<string, AlertEntry[]>()
+  for (const e of entries) {
+    const unit = e.cluster ? byCluster.get(e.cluster) : undefined
+    if (unit) {
+      unit.push(e)
+      continue
+    }
+    const created = [e]
+    units.push(created)
+    if (e.cluster) byCluster.set(e.cluster, created)
+  }
+  return units
+}
 
 /** Counts per severity, for the header. */
 export function countBySeverity(entries: AlertEntry[]) {
@@ -72,10 +92,23 @@ export default function AlertList({ entries: all, verdicts = {}, onVerdict, cloc
     </button>
   )
   const shown = entries.filter(e => !hidden.has(e.alert.severity))
-  const card = (e: AlertEntry) => (
-    <AlertCard key={e.alert.key} alert={e.alert} at={e.at} fresh={fresh.has(e.alert.key)}
+  const card = (e: AlertEntry, inCluster = false, headAt?: string) => (
+    <AlertCard key={e.alert.key} alert={e.alert} at={e.at} fresh={!inCluster && fresh.has(e.alert.key)} hideTime={e.at === headAt}
       onDismiss={onVerdict && (() => onVerdict(e.alert.key, 'descartada'))} />
   )
+  // #1262: the alerts of a cluster, one card that grows: how many and the highest severity on top, the most severe alert first, each with its own way to dismiss it
+  const unit = (items: AlertEntry[]) => {
+    if (items.length === 1) return card(items[0])
+    const members = [...items].sort((a, b) => RANK[a.alert.severity] - RANK[b.alert.severity])
+    const top = members[0].alert.severity
+    const isFresh = items.some(e => fresh.has(e.alert.key))
+    return (
+      <li key={items[0].cluster} className={`alert-cluster alert-cluster-${top}${isFresh ? ' alert-new' : ''}`} aria-label={`${items.length} avisos a la vez, ${items[items.length - 1].at}`}>
+        <p className="alert-cluster-head"><span>{items.length} avisos a la vez</span><span className="alert-time">{items[items.length - 1].at}</span></p>
+        <ul className="alerts">{members.map(e => card(e, true, items[items.length - 1].at))}</ul>
+      </li>
+    )
+  }
   const current = clock?.period ?? (entries.length > 0 ? periodOfLabel(entries[0].at) : 1)
   const into = clock ? periodSeconds(clock.period) - clock.remaining : 0
   const isOpen = (period: number) => manual[period] ?? (period >= current || (period === current - 1 && into < AUTO_FOLD_S))
@@ -101,7 +134,7 @@ export default function AlertList({ entries: all, verdicts = {}, onVerdict, cloc
           <summary onClick={e => { e.preventDefault(); setManual(m => ({ ...m, [period]: !isOpen(period) })) }}>
             {periodTitle(period)} · {plural(items.length, 'alerta', 'alertas')}
           </summary>
-          <ul className="alerts">{items.map(card)}</ul>
+          <ul className="alerts">{clusterUnits(items).map(unit)}</ul>
         </details>
       ))}
       {dismissed.length > 0 && (
