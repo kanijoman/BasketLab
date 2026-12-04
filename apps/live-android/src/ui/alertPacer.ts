@@ -39,21 +39,22 @@ export class AlertPacer {
     this.isHidden = options.isHidden ?? (() => typeof document !== 'undefined' && document.visibilityState === 'hidden')
   }
 
-  push(alerts: Alert[], at: string, paced: boolean): void {
+  /** ``cluster`` (``ClusterClock``, #1262) goes with every entry: the screen shows the alerts of a cluster in one card. */
+  push(alerts: Alert[], at: string, paced: boolean, cluster?: string): void {
     if (alerts.length === 0) return
     if (!paced || this.isHidden()) {
-      this.show(alerts.map(alert => ({ alert, at })))
+      this.show(alerts.map(alert => ({ alert, at, cluster })))
       return
     }
     const critical = alerts.filter(a => a.severity === 'critical')
     if (critical.length) {
       this.stop()                                    // the clock restarts: the pending timer was set for the old one
-      this.show(critical.map(alert => ({ alert, at })))
+      this.show(critical.map(alert => ({ alert, at, cluster })))
     }
     const rest = alerts.filter(a => a.severity !== 'critical')
       .map((alert, order) => ({ alert, order }))
       .sort((x, y) => RANK[x.alert.severity] - RANK[y.alert.severity] || x.order - y.order)
-    this.pending.push(...rest.map(({ alert }) => ({ alert, at })))
+    this.pending.push(...rest.map(({ alert }) => ({ alert, at, cluster })))
     this.group(at)
     this.schedule()
   }

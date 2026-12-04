@@ -62,15 +62,17 @@ interface CardProps {
   onDismiss?: () => void
   /** Arrived with the latest change of the list: enters with a highlight (issue #312). */
   fresh?: boolean
+  /** Its time is said by the head of its cluster (#1262): not repeated, so the head of the card keeps its button on its line on a narrow phone. */
+  hideTime?: boolean
 }
 
-export default function AlertCard({ alert, at, onDismiss, fresh = false }: CardProps) {
+export default function AlertCard({ alert, at, onDismiss, fresh = false, hideTime = false }: CardProps) {
   return (
     <li className={`alert alert-${alert.severity}${fresh ? ' alert-new' : ''}`}>
       <div className="alert-head">
         <span className="badge">{SEVERITY_LABEL[alert.severity]}</span>
         <CategoryTag category={alert.category} />
-        <span className="alert-time">{at}</span>
+        {!hideTime && <span className="alert-time">{at}</span>}
         {onDismiss && (
           <button type="button" className="secondary icon-button alert-dismiss" aria-label="Descartar aviso" onClick={onDismiss}>
             <Trash2 size={18} aria-hidden="true" />

@@ -93,6 +93,13 @@ h2 { font-size: 1rem; color: var(--muted); font-weight: 600; margin: 8px 0; }
 .alert-critical { border-left-color: var(--sev-critical); background: rgb(var(--sev-critical-rgb) / 0.12); border-color: rgb(var(--sev-critical-rgb) / 0.45); }
 .alert-warning { border-left-color: var(--sev-warning); background: rgb(var(--sev-warning-rgb) / 0.08); }
 .alert-info { border-left-color: var(--sev-info); padding: 8px 12px; }
+/* #1262: the alerts of a cluster in one card that grows; its left edge is the colour of its most severe alert */
+.alert-cluster { background: var(--card); border: 1px solid var(--line); border-left-width: 5px; border-radius: 12px; padding: 8px; display: grid; gap: 8px; min-width: 0; }
+.alert-cluster-critical { border-left-color: var(--sev-critical); }
+.alert-cluster-warning { border-left-color: var(--sev-warning); }
+.alert-cluster-info { border-left-color: var(--sev-info); }
+.alert-cluster-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.alert-cluster > .alerts { gap: 6px; }
 .alert-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
 .alert-time { margin-left: auto; font-variant-numeric: tabular-nums; }
 .badge { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }

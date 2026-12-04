@@ -185,3 +185,67 @@ describe('AlertList dismissal (issue #933)', () => {
     expect(screen.queryByText(/Descartados/)).toBeNull()
   })
 })
+
+// #1262 (decision of 4/12/2026): the alerts of a cluster (said within 30 s of game clock of the first one) are one card that grows: a head with how many and the highest severity, and each alert
+// inside, the most severe first, each with its own way to dismiss it. A cluster of one is the card of always.
+describe('the card of a cluster', () => {
+  const inCluster = (cluster: string, ...entries: AlertEntry[]) => entries.map(e => ({ ...e, cluster }))
+  const clusters = () => [...document.querySelectorAll('li.alert-cluster')] as HTMLElement[]
+  const messages = (root: ParentNode) => [...root.querySelectorAll('.alert-message')].map(m => m.textContent)
+
+  it('holds the alerts of the cluster, the most severe first, under a head that says how many and how severe', () => {
+    render(<AlertList entries={inCluster('k', entry('w1', 'warning', 'faltas', 'w1', 'Q2 05:10'), entry('c1', 'critical', 'faltas', 'c1', 'Q2 05:20'), entry('i1', 'info', 'rival', 'i1', 'Q2 05:31'))} />)
+    const [card] = clusters()
+    expect(card.classList.contains('alert-cluster-critical')).toBe(true)
+    expect(card.querySelector('.alert-cluster-head')?.textContent).toBe('3 avisos a la vez' + 'Q2 05:31')     // the time of its first alert (the list has the latest first)
+    expect(messages(card)).toEqual(['c1', 'w1', 'i1'])
+  })
+
+  it('a cluster of one is a card as always, and alerts of no cluster are each their own', () => {
+    render(<AlertList entries={[...inCluster('a', entry('w1', 'warning')), entry('w2', 'warning'), entry('w3', 'warning')]} />)
+    expect(clusters()).toHaveLength(0)
+    expect(messages(document)).toEqual(['w1', 'w2', 'w3'])
+  })
+
+  it('goes up with its latest alert: a cluster that grows is on top', () => {
+    const older = { ...entry('o1', 'warning'), cluster: 'old' }
+    render(<AlertList entries={[...inCluster('new', entry('n2', 'info'), entry('n1', 'warning')), older, { ...entry('o2', 'info'), cluster: 'old' }]} />)
+    expect(clusters().map(c => messages(c))).toEqual([['n1', 'n2'], ['o1', 'o2']])
+  })
+
+  it('counts what the filter leaves: hiding the informative ones leaves one alert, a card as always', () => {
+    render(<AlertList entries={inCluster('k', entry('w1', 'warning'), entry('i1', 'info'))} />)
+    fireEvent.click(screen.getByRole('button', { name: '1 informativa' }))
+    expect(clusters()).toHaveLength(0)
+    expect(messages(document)).toEqual(['w1'])
+  })
+
+  it('each alert of the cluster is dismissed on its own', () => {
+    const onVerdict = vi.fn()
+    render(<AlertList entries={inCluster('k', entry('w1', 'warning'), entry('w2', 'warning'))} onVerdict={onVerdict} />)
+    fireEvent.click(within(screen.getByText('w2').closest('li') as HTMLElement).getByRole('button', { name: 'Descartar aviso' }))
+    expect(onVerdict).toHaveBeenCalledWith('w2', 'descartada')
+  })
+
+  it('an alert said at the time of the head does not repeat it: at 320 px the head of each card keeps its button on its line', () => {
+    render(<AlertList entries={inCluster('k', entry('w1', 'warning', 'faltas', 'w1', 'Q2 05:20'), entry('w2', 'warning', 'faltas', 'w2', 'Q2 05:31'))} />)
+    const [card] = clusters()
+    const times = [...card.querySelectorAll(':scope > .alerts .alert-time')].map(t => t.textContent)
+    expect(times).toEqual(['Q2 05:20'])                                                          // the other one is the time of the head
+  })
+
+  it('says the time of its first alert by the game clock, not by the order they reached the list: a critical one does not wait for the one pending before it (review of #1282)', () => {
+    // the warning was said first (Q2 05:00) and waited its turn; the critical one, 10 s later (Q2 04:50), did not wait: the list has the warning on top
+    render(<AlertList entries={inCluster('k', entry('w1', 'warning', 'faltas', 'w1', 'Q2 05:00'), entry('c1', 'critical', 'faltas', 'c1', 'Q2 04:50'))} />)
+    const [card] = clusters()
+    expect(card.querySelector('.alert-cluster-head .alert-time')?.textContent).toBe('Q2 05:00')
+    expect(card.getAttribute('aria-label')).toBe('2 avisos a la vez, Q2 05:00')
+    expect([...card.querySelectorAll(':scope > .alerts .alert-time')].map(t => t.textContent)).toEqual(['Q2 04:50'])
+  })
+
+  it('is highlighted when an alert joins it', () => {
+    const { rerender } = render(<AlertList entries={inCluster('k', entry('w1', 'warning'))} />)
+    rerender(<AlertList entries={inCluster('k', entry('w2', 'warning'), entry('w1', 'warning'))} />)
+    expect(clusters()[0].classList.contains('alert-new')).toBe(true)
+  })
+})

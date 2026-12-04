@@ -140,3 +140,14 @@ describe('AlertPacer (issue #375): a burst of alerts is read one by one', () => 
     expect(keys()).toEqual(['a', 'x'])             // the cooldown is not carried over either
   })
 })
+
+describe('the cluster of each alert (#1262)', () => {
+  it('stays with every alert it paces and with those it shows at once', () => {
+    const shown: AlertEntry[] = []
+    const pacer = new AlertPacer(items => shown.push(...items), { cooldownMs: 0, isHidden: () => false })
+    pacer.push([alert('c1', 'critical'), alert('w1', 'warning')], 'Q2 05:31', true, 'racimo:c1')
+    pacer.push([alert('w2', 'warning')], 'Q2 05:20', false, 'racimo:c1')
+    pacer.flush()
+    expect(shown.map(e => [e.alert.key, e.cluster])).toEqual([['c1', 'racimo:c1'], ['w1', 'racimo:c1'], ['w2', 'racimo:c1']])
+  })
+})

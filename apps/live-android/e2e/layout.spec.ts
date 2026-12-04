@@ -30,8 +30,8 @@ async function open(page: Page, width: number) {
   await page.getByRole('tab', { name: 'Partido', exact: true }).click({ timeout: 90_000 })
 }
 
-async function problems(page: Page, width: number): Promise<string[]> {
-  const boxes = await page.evaluate(collectBoxes, 'body')
+async function problems(page: Page, width: number, root = 'body'): Promise<string[]> {
+  const boxes = await page.evaluate(collectBoxes, root)
   return layoutProblems(boxes, width)
 }
 
@@ -39,7 +39,7 @@ for (const width of [412, 320]) {
   test(`every tab fits a phone of ${width} px: nothing sticks out and nothing overlaps (issue #508)`, async ({ page }) => {
     await open(page, width)
     const found: string[] = []
-    const check = async (where: string) => found.push(...(await problems(page, width)).map(p => `${where}: ${p}`))
+    const check = async (where: string, root = 'body') => found.push(...(await problems(page, width, root)).map(p => `${where}: ${p}`))
     // the page must not be wider than the screen (a scrolled table must not stretch it) and the fixed bar of tabs, which the geometry check leaves out, must fit
     const fits = async (where: string) => {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth)
@@ -73,6 +73,17 @@ for (const width of [412, 320]) {
     const [area, name] = [await scroll.boundingBox(), await page.locator('.bx-table tbody .bx-name').first().boundingBox()]
     if (!area || !name || Math.abs(name.x - area.x) > 2) found.push(`Boxscore: el nombre del jugador no se queda fijo al mover la tabla (${JSON.stringify({ area, name })})`)
     await page.getByRole('tab', { name: 'Partido', exact: true }).click()
+    // #1262: the alerts said together are one card that grows (the replay at 300× has had time to say a few)
+    await expect(page.locator('li.alert-cluster').first()).toBeVisible({ timeout: 60_000 })
+    const pause = page.getByRole('button', { name: 'Pausa' })
+    if (await pause.isVisible()) await pause.click()                                   // measured still: at 300× every panel of the tab moves between two measures
+    await page.evaluate(() => new Promise<void>(resolve => {
+      let still = 0
+      const tick = () => { still = document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity) ? 0 : still + 1; if (still >= 3) resolve(); else requestAnimationFrame(tick) }
+      requestAnimationFrame(tick)
+    }))
+    await check('Partido / avisos en racimo', '.alert-list')                       // the list alone: the panels above it are #1281
+    await fits('Partido / avisos en racimo')
 
     await page.getByRole('tab', { name: 'Partidos' }).click()
     await expect(page.getByRole('combobox', { name: 'Tipo de partido' })).toBeVisible()

@@ -18,6 +18,7 @@ import { summarizePackage, type PackageSummary } from '../package/summary'
 import { clockLabel } from './AlertCard'
 import AlertList, { type AlertEntry } from './AlertList'
 import { useAlertPacer } from './useAlertPacer'
+import { ClusterClock } from './alertClusters'
 import DemoControls, { SAMPLE, mmss, type DemoSource } from './DemoControls'
 import MatchLibrary from './MatchLibrary'
 import Scoreboard from './Scoreboard'
@@ -140,6 +141,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
   const busy = useRef(false)
   const elapsedRef = useRef(0)
   const seen = useRef(new Set<string>())
+  const clusters = useRef(new ClusterClock())                    // #1262: the cluster of each alert, one clock per match
   // the staff's answers belong to the match being followed: the package's match, else the demo being replayed
   const feedback = useFeedback(liveMode ? `live:${pkg!.match?.code ?? meta?.package_id ?? 'paquete'}` : `demo:${source}`)
   const { register: registerAlert } = feedback
@@ -153,6 +155,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
     seen.current.clear()
     alertLog.current = []
     pacer.clear()
+    clusters.current.reset()
     elapsedRef.current = 0
     setEntries([]); setOut(null); setElapsed(0); setPlaying(false); setInfo(null); setFeed('ok'); setNotice(null)
   }, [pacer])
@@ -259,8 +262,9 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
     setOut(result)
     const at = clockLabel(result.snapshot.period, result.snapshot.remaining)
     const fresh = result.alerts.filter(a => !seen.current.has(a.key))
+    const cluster = fresh.length ? clusters.current.of(result.snapshot.elapsed, result.snapshot.period, fresh[0].key) : undefined      // #1262: one card per cluster
     fresh.forEach(a => { seen.current.add(a.key); registerAlert(a, result.snapshot.elapsed); alertLog.current.push({ alert: a, at }) })
-    pacer.push(fresh, at, paced)
+    pacer.push(fresh, at, paced, cluster)
   }, [registerAlert, pacer])
   const handleLiveOutput = useCallback((result: EngineOutput) => handleOutput(result, true), [handleOutput])
 
@@ -268,6 +272,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
     seen.current.clear()
     alertLog.current = []
     pacer.clear()
+    clusters.current.reset()
     setEntries([]); setOut(null)
     const saved = await store.load()
     if (saved) {
