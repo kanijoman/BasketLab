@@ -5,6 +5,7 @@ the calendars of ``feb_watchlist.json``). The refresh, the packages and the reco
 recorded; its data stays), and removing an entry never deletes data (that is the purge, a separate and confirmed order).
 """
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -237,3 +238,19 @@ class TestTheRealCatalogue:
         assert "competitions" not in json.loads((ROOT / "config" / "package_publish.json").read_text(encoding="utf-8"))
         assert "calendars" not in json.loads((ROOT / "config" / "feb_watchlist.json").read_text(encoding="utf-8"))
         assert not (ROOT / "config" / "local_refresh.json").exists()
+
+
+class TestTheSeasonAsTheUserSeesIt:
+    """One rule for every app (Live, Talent, Analytics): a season that is a single year is shown as the season that starts in it («2026» -> «2026/2027»); anything else is left as it is."""
+
+    @pytest.mark.parametrize("label,expected", [("2026", "2026/2027"), (" 2026 ", "2026/2027"), ("2026/2027", "2026/2027"), ("2025/26", "2025/26"), ("", ""), (None, "")])
+    def test_a_single_year_is_the_season_that_starts_in_it_regression(self, label, expected):
+        from src.services.competition_catalogue import display_season
+
+        assert display_season(label) == expected
+
+    def test_every_fbcyl_season_of_the_catalogue_is_shown_as_a_season(self):
+        from src.services.competition_catalogue import display_season
+
+        seasons = {e["season_label"] for e in load_catalogue(DEFAULT_CATALOGUE) if e.get("league") == "fbcyl"}
+        assert seasons and all(re.fullmatch(r"\d{4}/\d{4}", display_season(s)) for s in seasons)
