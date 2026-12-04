@@ -22,7 +22,7 @@ const CACHE_NAME = 'basketlab-sealed-v1'
 export const MAX_CACHED = 600
 const MANIFEST = 'index.json'
 
-async function openCache(): Promise<Cache | null> {
+export async function openCache(): Promise<Cache | null> {
   try {
     return typeof caches === 'undefined' || !caches ? null : await caches.open(CACHE_NAME)
   } catch {
@@ -30,7 +30,7 @@ async function openCache(): Promise<Cache | null> {
   }
 }
 
-async function keep(cache: Cache, url: string, response: Response): Promise<void> {
+export async function keep(cache: Cache, url: string, response: Response): Promise<void> {
   try {
     await cache.put(url, response)
     const keys = await cache.keys()

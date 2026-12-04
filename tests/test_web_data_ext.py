@@ -235,3 +235,44 @@ class TestEntryPoint:
         _catalogue(tmp_path, "fiba")
         assert cli.main(self._argv(tmp_path, tmp_path / "competitions.json"), handler=handler) == 2
         assert not (tmp_path / "web-ext").exists()
+
+
+def _jpeg() -> bytes:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (300, 400), "white").save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_with_the_store_of_images_the_photos_go_to_it_and_the_scouting_references_them_1273(tmp_path, handler, monkeypatch):
+    """``run_web_data_ext.py --media <web-media>`` (#1273): every image of the scouting is a file of the store, its index says the URL it came from, and the sealed images of each team carry the
+    reference (file and key), never the image itself. The network is the boundary: every photo answers the same JPEG."""
+    import sys
+    from pathlib import Path
+
+    from src.local_data import images_source
+    from src.local_data.media_store import open_media
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import run_web_data_ext
+
+    monkeypatch.setenv("PACKAGE_MASTER_KEY", SECRET)
+    monkeypatch.setattr(images_source.Source, "get", lambda self, url: _jpeg())
+    monkeypatch.setattr(images_source.Source, "length", lambda self, url: None)
+    registry.register(FixtureSource("fiba"))
+    cat = _catalogue(tmp_path, "fiba")
+    _refresh(tmp_path, cat)
+    media = tmp_path / "web-media"
+    assert run_web_data_ext.main(["--archive", str(tmp_path / "archive-ext"), "--out", str(tmp_path / "web-ext"), "--catalogue", str(tmp_path / "competitions.json"), "--media", str(media)],
+                                 handler=handler) == 0
+    index = json.loads((media / "index" / "web-data-ext.json").read_text(encoding="utf-8"))["images"]
+    assert index and all((media / entry["media"]).is_file() for entry in index.values())
+    read = lambda file: json.loads((tmp_path / "web-ext" / file).read_text(encoding="utf-8"))  # noqa: E731
+    [row] = read("index.json")["rows"]
+    images = [r for r in read(read(row["manifest"]["file"])["reports"]["file"])["reports"] if r["mode"] == "images"]
+    photos = [p["photo"] for r in images for p in _open(tmp_path, r)["players"].values() if p["photo"]]
+    assert photos and all(isinstance(p, dict) and p["media"] in {e["media"] for e in index.values()} for p in photos)
+    assert open_media((media / photos[0]["media"]).read_bytes(), photos[0]["key"])[:2] == b"\xff\xd8"          # a JPEG

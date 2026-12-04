@@ -121,3 +121,33 @@ def test_a_season_change_drops_the_season_of_two_years_ago_from_the_published_br
     on_disk = {str(p.relative_to(out)).replace("\\", "/") for p in out.rglob("*.json") if p.parent != out and p.name not in ("vercel.json", "index.json")}
     assert on_disk == referenced - {"index.json", "frontend/vercel.json"} and on_disk                              # nothing of the season that left stays in the branch, orphan, after the change
     assert "2024_2025" not in json.dumps(manifest)
+
+
+def test_with_the_store_of_images_the_crests_and_photos_of_feb_go_to_it_1273(handler, tmp_path, monkeypatch):
+    """``run_web_data.py --media <web-media>`` (#1273): the crests and photos of the scouting of FEB and FBCYL are files of the store shared with Talent, named in the index of ``web-data``; a second
+    run reuses them without downloading. The federations are the boundary: every image answers the same JPEG; the pages of the players say nothing."""
+    import io
+
+    import run_web_data
+    from PIL import Image
+
+    from src.local_data import images_source
+
+    out = io.BytesIO()
+    Image.new("RGB", (300, 400), "white").save(out, "JPEG")
+    asked = []
+    monkeypatch.setenv("PACKAGE_MASTER_KEY", "a-master-secret-for-the-tests")
+    monkeypatch.setattr(images_source.Source, "get", lambda self, url: asked.append(url) or out.getvalue())
+    monkeypatch.setattr(images_source.Source, "length", lambda self, url: len(out.getvalue()))
+    monkeypatch.setattr(images_source.Source, "identity", lambda self, team, player: (None, None))
+    monkeypatch.setattr(images_source.Source, "trajectory", lambda self, team, player: None)
+    monkeypatch.setattr(images_source.Source, "photo_url", lambda self, uuid: f"https://esb/photo/{uuid}")
+    monkeypatch.setattr(images_source.Source, "team_logo_url", lambda self, team: f"https://esb/logo/{team}")
+    media = tmp_path / "web-media"
+    flags = ["--no-calendar", "--no-scouting", "--collection", "L_F_-2_2025_2026_Liga_Regular_B", "--media", str(media)]
+    assert run_web_data.main(["--out", str(tmp_path / "one"), *flags]) == 0
+    index = json.loads((media / "index" / "web-data.json").read_text(encoding="utf-8"))["images"]
+    assert index and all((media / e["media"]).is_file() for e in index.values()) and set(index) == set(asked)
+    downloads = len(asked)
+    assert run_web_data.main(["--out", str(tmp_path / "two"), *flags]) == 0                     # another publication (a fresh folder): the store has them all
+    assert len(asked) == downloads

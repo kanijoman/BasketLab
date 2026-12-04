@@ -162,16 +162,46 @@ def _previous(out_dir: Path, sealer: Sealer, collection: str, entry: Optional[Di
         return {}
 
 
-def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[bytes]], kept: Dict[str, Any], source: Source, check: bool = True) -> Tuple[Optional[str], Optional[int]]:
-    """``(data URL, size the FEB announced)`` of an image: the previous copy (``kept``: its URL, size and data) when the URL is the same and, on the day it is checked (``check``, #1135), the
-    size too, or the FEB cannot say it (a server down keeps what was published); else downloaded and reduced; ``(None, None)`` when it cannot be had."""
+def _image(url: Optional[str], kind: str, reduce: Callable[[bytes], Optional[bytes]], kept: Dict[str, Any], source: Source, check: bool = True) -> Tuple[Any, Optional[int]]:
+    """``(the image, size the server announced)``: the previous copy (``kept``: its URL, size and data) when the URL is the same and, on the day it is checked (``check``, #1135), the
+    size too, or the server cannot say it (a server down keeps what was published); else the one the store of images already has for that URL and size (another publication downloaded it,
+    #1273); else downloaded and reduced; ``(None, None)`` when it cannot be had. The image is the reference to the store of images (``source.media``, #1273) or, without a store, a data URL."""
     if not url:
         return None, None
-    if kept.get("data") and kept.get("url") == url and (not check or source.length(url) in (kept.get("size"), None)):
-        return kept["data"], kept["size"]
+    media = getattr(source, "media", None)
+    same = bool(kept.get("data")) and kept.get("url") == url
+    known = not same and media is not None and url in media.known                  # only then its size is asked to reuse it: a new image costs one request, as before
+    size = source.length(url) if (same and check) or known else None
+    if same and (not check or size in (kept.get("size"), None)):
+        if media is None:
+            return kept["data"], kept["size"]
+        if isinstance(kept["data"], dict):
+            media.mark(url, kept["size"], kept["data"])
+            return kept["data"], kept["size"]
+        inside = base64.b64decode(kept["data"].split(",", 1)[1])               # a publication before the store had it inside: it moves to the store from that copy
+        return media.put(inside, kind, url, kept["size"]), kept["size"]
+    if media is not None and (found := media.reuse(url, size)) is not None:
+        return found, size
     raw = source.get(url)
     reduced = reduce(raw) if raw else None
-    return (_data_url(kind, reduced), len(raw)) if reduced else (None, None)
+    if not reduced:
+        return None, None
+    return (media.put(reduced, kind, url, len(raw)) if media is not None else _data_url(kind, reduced)), len(raw)
+
+
+def _first_photo(urls: List[Optional[str]], kept: Dict[str, Any], source: Source, check: bool) -> Tuple[Tuple[Optional[str], Optional[int]], Optional[str], List[str]]:
+    """The photo of the first of ``urls`` that can be had (#1232: the preferred source first, the next when one has none), its URL (the preferred one when none can) and the URLs before it that could
+    not: they are not asked again until the day of the team (``check``), when a photo that appeared takes its place."""
+    urls = [u for u in urls if u]
+    skip = set() if check else set(kept.get("missing") or [])
+    missing: List[str] = []
+    for url in urls:
+        if url not in skip:
+            image = _image(url, "jpeg", reduce_photo, kept, source, check)
+            if image[0]:
+                return image, url, missing
+        missing.append(url)
+    return (None, None), (urls[0] if urls else None), missing
 
 
 REREAD_DAYS = 7              # the «Trayectoria» of a team is read again once in this many days (#1085); the day is spread by team so the files do not all change on the same one
@@ -220,14 +250,15 @@ def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], prev
     def one(item: Tuple[str, Dict[str, Any]]) -> Tuple[Any, ...]:
         pid, player = item
         known = (previous.get("players") or {}).get(pid) or {}
-        url = source.photo_url(pid) if fbcyl else player["photo"] or source.linked_photo(pid)
-        photo = _image(url, "jpeg", reduce_photo, {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}, source, check)
+        kept = {**((old_sources.get("players") or {}).get(pid) or {}), "data": known.get("photo")}
+        urls = [source.photo_url(pid)] if fbcyl else source.photo_urls(collection, pid, player["photo"])
+        photo, url, missing = _first_photo(urls, kept, source, check)
         if fbcyl:
-            return photo, (None, None), url, (None, None), None                    # no page of the FBCYL to keep
+            return photo, (None, None), url, (None, None), None, missing               # no page of the FBCYL to keep
         page = _page(((old_sources.get("players") or {}).get(pid) or {}), known) or source.identity(team_id, pid)
         identity = scouting_identity(page, source.candidates(pid))                    # the highest height of every source (#1101), worked out again on every publication
         seen = "alta" in known                                       # a player the last publication did not have is read now, whatever the day
-        return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known), page
+        return photo, identity, url, _stay(team_id, source.trajectory(team_id, pid) if due or not seen else None, known), page, missing
 
     crest = pool.submit(_image, logo_url, "png", reduce_logo, {**(old_sources.get("logo") or {}), "data": previous.get("logo")}, source, check)
     pending = [pool.submit(one, item) for item in ordered]
@@ -237,8 +268,8 @@ def team_payload_later(collection: str, team_id: str, team: Dict[str, Any], prev
         players: Dict[str, Any] = {}
         sources: Dict[str, Any] = {"logo": {"url": logo_url, "size": logo_size}, "players": {}}
         for (pid, player), future in zip(ordered, pending):
-            (photo, size), (birth, height), url, (alta, baja), page = future.result()
-            sources["players"][pid] = {"url": url, "size": size, **({"page": list(page)} if page is not None else {})}
+            (photo, size), (birth, height), url, (alta, baja), page, missing = future.result()
+            sources["players"][pid] = {"url": url, "size": size, **({"page": list(page)} if page is not None else {}), **({"missing": missing} if missing else {})}
             players[pid] = {"name": player["name"], "no": player["no"], "photo": photo, "birth_date": birth, "height": height, "alta": alta, "baja": baja}
         return {"format": FORMAT, "collection": collection, "team_id": team_id, "team": team["name"], "logo": logo, "players": players, "sources": sources}
 

@@ -74,7 +74,8 @@ def _player_box(player: Dict[str, Any], bio: Optional[Dict[str, Any]] = None) ->
     box["fgm"] = str(stats.get("twoPointersMade", 0) + stats.get("threePointersMade", 0))
     box["fga"] = str(stats.get("twoPointersAttempted", 0) + stats.get("threePointersAttempted", 0))
     return {**box, "id": source_id(SOURCE, player["id"]), "name": player["name"], "full_name": f"{player.get('first_name') or ''} {player.get('last_name') or ''}".strip() or None, "no": player["number"], "min": str(player["seconds"]), "sta": "*" if player["started"] else None, "inn": "1" if player["started"] else "0",
-            "birth": bio.get("birth"), "height": str(bio["height_cm"]) if bio.get("height_cm") else None, "nationality": bio.get("nationality"), "position": player.get("role") or bio.get("position"), "club": None}
+            "birth": bio.get("birth"), "height": str(bio["height_cm"]) if bio.get("height_cm") else None, "nationality": bio.get("nationality"), "position": player.get("role") or bio.get("position"), "club": None,
+            "logo": player.get("photo")}                                    # the URL of his photo, where FEB games keep it (#1232)
 
 
 def _team_box(team: Dict[str, Any], won: bool, bios: Optional[Dict[int, Dict[str, Any]]] = None) -> Dict[str, Any]:

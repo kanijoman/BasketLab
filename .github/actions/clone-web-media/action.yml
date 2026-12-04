@@ -1,0 +1,22 @@
+name: Clone the store of images
+description: >-
+  Clone the web-media branch, the sealed store of images shared by Analytics and Talent (#1273), into a folder; the first time, when the branch does not exist yet, the folder starts empty
+  and the first push creates it.
+inputs:
+  path:
+    description: Where to clone it
+    default: web-media
+runs:
+  using: composite
+  steps:
+    - name: Clone web-media
+      shell: bash
+      env:
+        DEST: ${{ inputs.path }}
+        REPO: ${{ github.repository }}
+        TOKEN: ${{ github.token }}
+      run: |
+        if ! git clone -q --depth 1 --branch web-media "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "$DEST"; then
+          echo "::notice::web-media does not exist yet: the store starts empty"
+          rm -rf "$DEST" && mkdir -p "$DEST" && cd "$DEST" && git init -q && git checkout -q -b web-media
+        fi

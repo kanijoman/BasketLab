@@ -75,7 +75,8 @@ def _player(item: Dict[str, Any]) -> Dict[str, Any]:
         raise EuroleaguePageError("a player of the box lacks his person or his statistics")
     return {"id": str(person["code"]), "name": str(person["name"]), "number": str(item["player"].get("dorsal") or stats.get("dorsal") or ""), "started": bool(stats.get("startFive")),
             "seconds": int(stats.get("timePlayed") or 0), "birth": _date(person.get("birthDate")), "height_cm": person.get("height") or None,
-            "nationality": (person.get("country") or {}).get("name"), "position": item["player"].get("positionName"), "stats": {k: v for k, v in stats.items() if isinstance(v, (int, float))}}
+            "nationality": (person.get("country") or {}).get("name"), "position": item["player"].get("positionName"), "photo": (item["player"].get("images") or {}).get("headshot") or None,      # #1232
+            "stats": {k: v for k, v in stats.items() if isinstance(v, (int, float))}}
 
 
 def _team_box(side: Any) -> Dict[str, Any]:

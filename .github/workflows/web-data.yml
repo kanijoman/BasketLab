@@ -85,6 +85,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           git clone -q --depth 1 --branch web-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" web-out || mkdir web-out
+      - name: Download the store of images
+        # #1273: the crests and photos of the scouting are kept in web-media, shared with Talent; an image another publication downloaded is not downloaded again
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/clone-web-media
       - name: Build the artifacts
         id: build
         if: github.event_name != 'pull_request'
@@ -93,7 +97,13 @@ jobs:
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
         # #945: the sections whose code changed (a change of shared code: all of them in every competition) are computed in the 4 cores of the runner
-        run: python run_web_data.py --out web-out --workers 4 --ext archive-ext --archive-freshness
+        run: python run_web_data.py --out web-out --workers 4 --ext archive-ext --archive-freshness --media web-media
+      - name: Push the store of images
+        # before the data (#1273): a published reference to an image that is not there yet would be a missing photo; a red build pushes nothing
+        if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-out/index.json') != '' }}
+        uses: ./.github/actions/push-web-media
+        with:
+          writer: web-data
       - name: Publish to the web-data branch
         # only when the build succeeded (#789): after a red build the folder holds the files of the competitions it had finished and a push would leave them orphan in the branch
         if: ${{ steps.build.conclusion == 'success' && github.event_name != 'pull_request' && hashFiles('web-out/index.json') != '' }}

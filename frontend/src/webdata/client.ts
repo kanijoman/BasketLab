@@ -15,6 +15,7 @@ import type { Competition } from '@/localdata/competition'
 import type { Lineups } from '@/localdata/lineups'
 import type { Derived } from '@/localdata/pbp'
 import type { Shots } from '@/localdata/shots'
+import { resolveTeamImages, type PublishedImage } from './media'
 import type { AssistConnections } from '@/api/assistConnections'
 import type { InOutResult, MatchAnalysis, MatchSummary, PossessionStat, RotationResult, TeamConsistencyResponse } from '@/api/client'
 
@@ -173,8 +174,12 @@ export interface TeamImages {
     /** `yyyy-mm-dd`: the alta and the baja of his line for this team in the «Trayectoria» of the FEB (#1082); absent in what was published before. */
     alta?: string | null; baja?: string | null }>
 }
-export const loadWebImages = (collection: string, teamId: string): Promise<TeamImages> =>
-  publication(collection).openSealed<TeamImages>(() => sealedFile(collection, r => r.team_id === teamId && r.mode === 'images'), 'El fichero')
+/** What the sealed file says (#1273): each image is a reference to the store of images (`web-media`), or the image itself in a publication before the store. */
+type PublishedTeamImages = Omit<TeamImages, 'logo' | 'players'> & { logo: PublishedImage; players: Record<string, Omit<TeamImages['players'][string], 'photo'> & { photo: PublishedImage }> }
+
+/** The images of a team with every reference to the store opened: the crest and the photos as images (`data:…`), as the DOCX reads them. */
+export const loadWebImages = async (collection: string, teamId: string): Promise<TeamImages> =>
+  resolveTeamImages(await publication(collection).openSealed<PublishedTeamImages>(() => sealedFile(collection, r => r.team_id === teamId && r.mode === 'images'), 'El fichero'))
 
 /** The full scouting of a rival for a scope: `liga`, `copa` (the cups of the season) or `todo` (both), issue #638. */
 export const loadWebScouting = (collection: string, teamId: string, scope: ScoutingScope): Promise<ScoutingReport> =>
