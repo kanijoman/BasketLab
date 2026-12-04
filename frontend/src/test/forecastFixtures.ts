@@ -19,3 +19,6 @@ export const lfChallenge = (): Fixture => read<Fixture>('lf_challenge_2026_2027'
 export const lfChallengeCalendar = (): Calendar => read<Calendar>('lf_challenge_2026_2027.calendar')
 /** An early FBCYL group (1ª División Femenina, group A-1): 17 games (none tied yet). */
 export const fbcyl = (): Fixture => read<Fixture>('fbcyl_a1_2026')
+/** The calendar of the EuroLeague Women 2026/27 (#1233), as `fiba_calendar` makes it from the real page of its event on 4/12/2026: groups E and F of the second phase, six teams each, 30 matches each
+ * (12 results carried over or played, 18 to play, their kick-offs not fixed yet). `tests/local_vectors/calendar_fiba.json`, checked against the code by `test_external_fiba_calendar.py`. */
+export const euroleagueWomenCalendar = (): Calendar => JSON.parse(readFileSync(join(__dirname, '../../../tests/local_vectors/calendar_fiba.json'), 'utf-8')) as Calendar

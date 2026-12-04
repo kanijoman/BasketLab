@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ForecastInputs } from '@/api/forecast'
 import { modelOf } from './modelOf'
 import { simulateSeason, type SeasonSim } from './seasonSim'
-import { simulateFromInputs } from './seasonSimWorkerCore'
+import { answer, simulateFromInputs } from './seasonSimWorkerCore'
+import { groupCalendar } from './groups'
 import { useSeasonSim } from './useSeasonSim'
-import { lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
+import { euroleagueWomenCalendar, lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
 
 // The simulation of the league in a Web Worker (#1143): 10,000 seasons took several hundred milliseconds in the main thread, and several times that on a phone, with the page frozen. The worker
 // gets the INPUTS of the model (plain data: the model itself has functions and cannot be sent) and makes the same model and the same simulation, seeded with the name of the competition, so the
@@ -125,5 +126,32 @@ describe('useSeasonSim without a worker', () => {
   it('says nothing without a model or a calendar', () => {
     const { result } = renderHook(() => useSeasonSim(null, null, null))
     expect(result.current).toBeNull()
+  })
+})
+
+// #1233: a FIBA competition is simulated one group at a time. The model is that of every result (the ratings learn from both groups), only the matches played and counted are those of the group: in the
+// page and in the worker alike. The EuroLeague Women 2026/27 on 4/12/2026, its rows not in the archive yet (the results are those of its calendar).
+describe('the simulation of one group of a FIBA competition', () => {
+  const fiba = euroleagueWomenCalendar()
+  const fibaInputs = { collection: fiba.collection, competition: { ...f, collection: fiba.collection, games: 0, team_rows: [] }, calendar: fiba, gender: 'F', ratings: null, seeds: null } satisfies ForecastInputs
+  const fibaModel = modelOf(fibaInputs)
+  const expected = simulateSeason(fibaModel, groupCalendar(fiba, 'E'))
+
+  it('the worker plays the group it is asked for, with the model of every result', () => {
+    const got = answer({ id: 1, inputs: fibaInputs, group: 'E' })
+    if (!('sim' in got)) throw new Error(got.error)
+    equal(got.sim, expected)
+    expect(got.sim.teams).toHaveLength(6)
+  })
+
+  it('the page asks the worker for that group, and computes the same itself when there is none', async () => {
+    vi.stubGlobal('Worker', FakeWorker)
+    renderHook(() => useSeasonSim(fibaModel, fiba, fibaInputs, 'E'))
+    await waitFor(() => expect(FakeWorker.all).toHaveLength(1))
+    expect((FakeWorker.all[0].posted[0] as { group: string }).group).toBe('E')
+    vi.unstubAllGlobals()
+    const { result } = renderHook(() => useSeasonSim(fibaModel, fiba, null, 'E'))
+    await waitFor(() => expect(result.current).not.toBeNull())
+    equal(result.current!, expected)
   })
 })

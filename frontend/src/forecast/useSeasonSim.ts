@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import type { ForecastInputs } from './inputs'
 import type { Calendar } from '@/webdata/calendar'
+import { groupCalendar } from './groups'
 import { modelInputsOf } from './modelOf'
 import type { ForecastModel } from './pool'
 import { simulateSeason, type SeasonSim } from './seasonSim'
@@ -11,8 +12,9 @@ import type { SimAnswer } from './seasonSimWorkerCore'
 
 let requests = 0
 
-export function useSeasonSim(model: ForecastModel | null, calendar: Calendar | null, inputs: ForecastInputs | null = null): SeasonSim | null {
-  const [done, setDone] = useState<{ model: ForecastModel; calendar: Calendar; sim: SeasonSim } | null>(null)
+/** `group`: the group of a FIBA competition to play (#1233), with the model of every result; `null` for a league. */
+export function useSeasonSim(model: ForecastModel | null, calendar: Calendar | null, inputs: ForecastInputs | null = null, group: string | null = null): SeasonSim | null {
+  const [done, setDone] = useState<{ model: ForecastModel; calendar: Calendar; group: string | null; sim: SeasonSim } | null>(null)
   useEffect(() => {
     if (!model || !calendar) return
     let live = true
@@ -21,7 +23,7 @@ export function useSeasonSim(model: ForecastModel | null, calendar: Calendar | n
     const inPage = () => {
       worker?.terminate()
       worker = null
-      timer = setTimeout(() => { if (live) setDone({ model, calendar, sim: simulateSeason(model, calendar) }) }, 0)
+      timer = setTimeout(() => { if (live) setDone({ model, calendar, group, sim: simulateSeason(model, groupCalendar(calendar, group)) }) }, 0)
     }
     if (!inputs || typeof Worker === 'undefined') {
       inPage()
@@ -32,17 +34,17 @@ export function useSeasonSim(model: ForecastModel | null, calendar: Calendar | n
         worker.onmessage = (event: MessageEvent<SimAnswer>) => {
           if (!live || event.data.id !== id) return
           if ('error' in event.data) { inPage(); return }
-          setDone({ model, calendar, sim: event.data.sim })
+          setDone({ model, calendar, group, sim: event.data.sim })
           worker?.terminate()
           worker = null
         }
         worker.onerror = () => { if (live) inPage() }
-        worker.postMessage({ id, inputs: modelInputsOf(inputs) })
+        worker.postMessage({ id, inputs: modelInputsOf(inputs), group })
       } catch {
         inPage()
       }
     }
     return () => { live = false; clearTimeout(timer); worker?.terminate() }
-  }, [model, calendar, inputs])
-  return done && done.model === model && done.calendar === calendar ? done.sim : null
+  }, [model, calendar, inputs, group])
+  return done && done.model === model && done.calendar === calendar && done.group === group ? done.sim : null
 }

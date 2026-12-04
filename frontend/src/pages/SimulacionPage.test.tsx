@@ -8,7 +8,7 @@ import { leagueConfidence } from '@/forecast/preview'
 import { buildGames } from '@/forecast/gameLog'
 import { buildModel } from '@/forecast/pool'
 import { simulateSeason } from '@/forecast/seasonSim'
-import { lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
+import { euroleagueWomenCalendar, lfChallenge, lfChallengeCalendar } from '@/test/forecastFixtures'
 
 const COLLECTION = 'LF_CHALLENGE_2026_2027_Liga_Regular_Único'
 const api = vi.hoisted(() => ({ getForecastInputs: vi.fn() }))
@@ -262,5 +262,54 @@ describe('what cannot be shown', () => {
     localStorage.setItem(`basketlab.forecast.${COLLECTION}`, '{not json')
     renderPage()
     expect(await table()).toBeInTheDocument()
+  })
+})
+
+// #1233 (decision of 4/12/2026): a FIBA competition has two groups in one calendar, each a league of six. The page simulates one at a time, with a selector that starts on the group of the reader's
+// team. The EuroLeague Women 2026/27 on 4/12/2026, its rows not in the archive yet (its results are those of the calendar).
+describe('a competition of groups', () => {
+  const fiba = euroleagueWomenCalendar()
+  const fibaInputs: ForecastInputs = { ...inputs, competition: { ...f, team_rows: [] }, calendar: fiba }
+  const namesOf = (group: string) => [...new Set(fiba.matches.filter(m => m.group === group).flatMap(m => [m.home.name, m.away.name]))]
+  const shown = async () => within(await table()).getAllByRole('row').slice(1).map(row => namesOf('E').concat(namesOf('F')).find(n => within(row).queryByText(n)))
+  const team = (name: string) => String(fiba.matches.find(m => m.home.name === name)!.home.id)
+
+  beforeEach(() => { api.getForecastInputs.mockResolvedValue(fibaInputs) })
+
+  it('shows the six teams of one group, the first one when the reader has no team', async () => {
+    renderPage()
+    expect((await shown()).sort()).toEqual(namesOf('E').sort())
+    const groups = screen.getByRole('radiogroup', { name: 'Grupo' })
+    expect(within(groups).getAllByRole('radio').map(r => r.textContent)).toEqual(['Grupo E', 'Grupo F'])
+    expect(within(groups).getByRole('radio', { name: 'Grupo E' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it("starts on the group of the reader's team, and the reader can look at the other one", async () => {
+    const fenerbahce = namesOf('F').find(n => /Fenerbah/.test(n))!
+    localStorage.setItem(`basketlab.forecast.${COLLECTION}`, JSON.stringify({ team: team(fenerbahce), cuts: [] }))
+    renderPage()
+    expect((await shown()).sort()).toEqual(namesOf('F').sort())
+    fireEvent.click(screen.getByRole('radio', { name: 'Grupo E' }))
+    await waitFor(async () => expect((await shown()).sort()).toEqual(namesOf('E').sort()))
+  })
+
+  it('choosing a team goes to its group', async () => {
+    renderPage()
+    await shown()
+    fireEvent.change(screen.getByLabelText('Tu equipo'), { target: { value: team(namesOf('F')[0]) } })
+    await waitFor(async () => expect((await shown()).sort()).toEqual(namesOf('F').sort()))
+  })
+
+  it('says what the table of a group counts', async () => {
+    renderPage()
+    await shown()
+    expect(screen.getByText(/arrastrados de la fase anterior/)).toBeInTheDocument()
+  })
+
+  it('a league has no selector of groups', async () => {
+    api.getForecastInputs.mockResolvedValue(inputs)
+    renderPage()
+    await table()
+    expect(screen.queryByRole('radiogroup', { name: 'Grupo' })).toBeNull()
   })
 })

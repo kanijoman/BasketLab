@@ -60,11 +60,13 @@ export const pTop = (sim: SeasonSim, team: number, k: number): number => sim.pos
 export const pBottom = (sim: SeasonSim, team: number, k: number): number => (k <= 0 ? 0 : sim.positionCounts[team].slice(-k).reduce((a, b) => a + b, 0) / sim.n)
 
 /**
- * The games the standings count: all those of the competition or, for the calendar of a conference of the NCAA (#1101: its rows have the games of its home teams against anybody, other
- * conferences too), only its league games, the ones its calendar lists.
+ * The games the standings count: all those of the competition or only those its calendar lists: the league games of a conference of the NCAA (#1101: its rows have the games of its home teams
+ * against anybody, other conferences too) and those of a group of a FIBA competition (#1233: the rows have the whole event, qualifiers, the other groups and the knockouts too).
  */
+const LISTED = new Set<Calendar['league']>(['ncaa', 'fiba'])
+
 export function standingGames(games: GameResult[], calendar: Calendar): GameResult[] {
-  if (calendar.league !== 'ncaa') return games
+  if (!LISTED.has(calendar.league)) return games
   const league = new Set(calendar.matches.map(m => m.match_id))
   return games.filter(g => league.has(g.id))
 }

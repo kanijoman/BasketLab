@@ -8597,12 +8597,12 @@
       "league": "fiba",
       "division": "Senior",
       "gender": "F",
-      "active": false,
+      "active": true,
       "fiba": {
         "event": "euroleague-women-26-27"
       },
       "label": "FIBA EuroLeague Women",
-      "note": "FIBA EuroLeague Women 2026/2027: 56 games listed on 23/11/2026; paused until it is turned on"
+      "note": "FIBA EuroLeague Women 2026/2027: turned on on 04/12/2026 (#1233): its calendar (the group phase being played) feeds the preview and the simulation"
     },
     {
       "competition": "EuroCup Women",
