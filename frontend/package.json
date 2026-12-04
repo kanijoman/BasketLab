@@ -20,6 +20,7 @@
     "study:forecast": "vitest run --config vitest.study.config.ts backtest",
     "study:projection": "vitest run --config vitest.study.config.ts projection",
     "study:headline": "vitest run --config vitest.study.config.ts headline",
+    "study:fbcyl": "vitest run --config vitest.study.config.ts fbcyl",
     "brand": "node scripts/make-brand.mjs"
   },
   "dependencies": {

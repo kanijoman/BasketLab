@@ -72,7 +72,7 @@ def dump(source: Any, out: Path, min_games: int = 100, pattern: str = "Liga_Regu
         competition = _open(source, entry, keys)
         file = f"{_safe(name)}.json"
         (out / file).write_text(json.dumps(competition, ensure_ascii=False), encoding="utf-8")
-        item = {"name": name, "file": file, "league": competition.get("league", entry.get("league")), "games": entry["games"], "gender": entry.get("gender")}
+        item = {"name": name, "file": file, "league": competition.get("league", entry.get("league")), "games": entry["games"], "gender": entry.get("gender"), "category": entry.get("category"), "age_group": entry.get("age_group")}
         if name in csv_of:
             (out / "possession_csv").mkdir(exist_ok=True)
             item["possession_csv"] = f"possession_csv/{_safe(name)}.csv"
