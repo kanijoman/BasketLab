@@ -53,7 +53,14 @@ export function collectBoxes(root = 'body'): Box[] {
     const style = getComputedStyle(el)
     // the bar of tabs is fixed over the page on purpose: what scrolls under it is not an overlap
     const fixed = (e: Element | null): boolean => (e ? getComputedStyle(e).position === 'fixed' || fixed(e.parentElement) : false)
-    return style.display !== 'none' && style.visibility !== 'hidden' && !fixed(el) && !['SCRIPT', 'STYLE', 'SVG', 'PATH', 'OPTION'].includes(el.tagName.toUpperCase())
+    // what a closed <details> hides (all but its summary) is not shown, but the browser still gives it a box that lands on the next panel (#1281)
+    const folded = (e: Element): boolean => {
+      for (let p = e.parentElement; p; p = p.parentElement) {
+        if (p.tagName === 'DETAILS' && !(p as HTMLDetailsElement).open && !Array.from(p.children).some(c => c.tagName === 'SUMMARY' && c.contains(e))) return true
+      }
+      return false
+    }
+    return style.display !== 'none' && style.visibility !== 'hidden' && !fixed(el) && !folded(el) && !['SCRIPT', 'STYLE', 'SVG', 'PATH', 'OPTION'].includes(el.tagName.toUpperCase())
   })
   all.forEach((el, i) => owner.set(el, `${el.tagName.toLowerCase()}#${i}`))
   for (const el of all) {

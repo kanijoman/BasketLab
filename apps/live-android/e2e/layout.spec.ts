@@ -82,8 +82,13 @@ for (const width of [412, 320]) {
       const tick = () => { still = document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity) ? 0 : still + 1; if (still >= 3) resolve(); else requestAnimationFrame(tick) }
       requestAnimationFrame(tick)
     }))
-    await check('Partido / avisos en racimo', '.alert-list')                       // the list alone: the panels above it are #1281
+    await check('Partido / avisos en racimo')                                      // the whole tab, panels folded (#1281: what a closed panel hides is not measured)
     await fits('Partido / avisos en racimo')
+    // and with every panel open: what a panel shows when it is open must not sit on the next one either (#1281)
+    for (const arrow of await page.locator('details.card-details > summary').all()) await arrow.click()
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    await check('Partido / paneles desplegados')
+    await fits('Partido / paneles desplegados')
 
     await page.getByRole('tab', { name: 'Partidos' }).click()
     await expect(page.getByRole('combobox', { name: 'Tipo de partido' })).toBeVisible()

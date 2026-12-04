@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutProblems, type Box } from './layoutCheck'
+import { collectBoxes, layoutProblems, type Box } from './layoutCheck'
 
 const box = (id: string, left: number, top: number, right: number, bottom: number, over: Partial<Box> = {}): Box =>
   ({ id, left, top, right, bottom, text: id, parent: null, ...over })
@@ -33,5 +33,27 @@ describe('layoutProblems: what the e2e checks on every screen (issue #508)', () 
 
   it('boxes without size (hidden) are ignored', () => {
     expect(layoutProblems([box('hidden', 600, 0, 600, 0), box('x', 0, 0, 10, 10)], 412)).toEqual([])
+  })
+})
+
+// #1281: the content of a closed <details> is not shown, but the browser still gives it a box that lands on the next panel: it was reported as an overlap in every panel of «Partido». jsdom has no layout
+// (every rectangle is empty), so this checks WHAT is collected, not where.
+describe('what collectBoxes measures', () => {
+  const ids = () => collectBoxes('#root').map(b => b.id.replace(/ \[.*\]$/, ''))
+
+  it('does not measure what a closed panel hides, but does measure its summary and what an open one shows (#1281)', () => {
+    document.body.innerHTML = `<div id="root">
+      <details><summary aria-label="Ver detalle"><span>flecha</span></summary><p>oculto</p><span>más oculto</span></details>
+      <details open><summary aria-label="Ocultar detalle"><span>flecha abierta</span></summary><p>visible</p></details>
+      <p>fuera</p></div>`
+    expect(ids()).toEqual(expect.arrayContaining(['Ver detalle', 'flecha', 'visible', 'fuera', 'flecha abierta']))
+    expect(ids()).not.toContain('oculto')
+    expect(ids()).not.toContain('más oculto')
+  })
+
+  it('a panel inside another closed one is hidden too', () => {
+    document.body.innerHTML = '<div id="root"><details open><summary>a</summary><details><summary>b</summary><p>muy oculto</p></details></details></div>'
+    expect(ids()).not.toContain('muy oculto')
+    expect(ids()).toContain('b')
   })
 })
