@@ -11,6 +11,8 @@ export interface Box {
   bottom: number
   /** The `id` of the closest ancestor that is also in the list (an element inside another is not an overlap). */
   parent: string | null
+  /** The lines of ONE element that wraps share it (#1281): they are not an overlap among them and what is inside the element belongs to all of them. */
+  group?: string
   button?: boolean
 }
 
@@ -23,9 +25,13 @@ function overlaps(a: Box, b: Box): boolean {
   return Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOLERANCE && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOLERANCE
 }
 
+/** What identifies an element: the lines of one that wraps share their group (#1281). */
+const keyOf = (b: Box) => b.group ?? b.id
+
 function related(a: Box, b: Box, byId: Map<string, Box>): boolean {
-  const chain = (box: Box) => { const ids = new Set<string>(); for (let p = box.parent; p; p = byId.get(p)?.parent ?? null) ids.add(p); return ids }
-  return chain(a).has(b.id) || chain(b).has(a.id)
+  if (a.group !== undefined && a.group === b.group) return true                      // the lines of one element are not an overlap among them
+  const chain = (box: Box) => { const keys = new Set<string>(); for (let p = box.parent; p; p = byId.get(p)?.parent ?? null) keys.add(byId.has(p) ? keyOf(byId.get(p)!) : p); return keys }
+  return chain(a).has(keyOf(b)) || chain(b).has(keyOf(a))
 }
 
 /** What is wrong with the layout, one sentence per problem (empty = fine). `width` is the width of the viewport. */
@@ -64,18 +70,23 @@ export function collectBoxes(root = 'body'): Box[] {
   })
   all.forEach((el, i) => owner.set(el, `${el.tagName.toLowerCase()}#${i}`))
   for (const el of all) {
-    const rect = el.getBoundingClientRect()
-    // what a box that scrolls sideways hides is not outside the screen: the box is clipped to its scroll containers (the box score table, #593)
-    let left = rect.left, right = rect.right
-    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-      if (getComputedStyle(p).overflowX !== 'visible') { const area = p.getBoundingClientRect(); left = Math.max(left, area.left); right = Math.min(right, area.right) }
-    }
     const own = Array.from(el.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => (n.textContent ?? '').trim()).join(' ').trim()
+    // an inline element that wraps has one bounding box that covers the lines in between (#1281): with text, each line is measured on its own
+    const lines = Array.from(el.getClientRects()).filter(r => r.width > 0 && r.height > 0)
+    const rects = own !== '' && lines.length > 1 ? lines : [el.getBoundingClientRect()]
     let parent: string | null = null
     for (let p = el.parentElement; p; p = p.parentElement) if (owner.has(p)) { parent = owner.get(p)!; break }
     const label = (own || el.getAttribute('aria-label') || el.tagName.toLowerCase()).slice(0, 40)
-    boxes.push({ id: `${label} [${owner.get(el)}]`, text: own, left, top: rect.top, right, bottom: rect.bottom, parent: parent ? boxes.find(b => b.id.endsWith(`[${parent}]`))?.id ?? null : null,
-      button: el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' })
+    const id = `${label} [${owner.get(el)}]`
+    rects.forEach((rect, line) => {
+      // what a box that scrolls sideways hides is not outside the screen: the box is clipped to its scroll containers (the box score table, #593)
+      let left = rect.left, right = rect.right
+      for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        if (getComputedStyle(p).overflowX !== 'visible') { const area = p.getBoundingClientRect(); left = Math.max(left, area.left); right = Math.min(right, area.right) }
+      }
+      boxes.push({ id: line === 0 ? id : `${id}~${line + 1}`, text: own, left, top: rect.top, right, bottom: rect.bottom, parent: parent ? boxes.find(b => b.id.endsWith(`[${parent}]`))?.id ?? null : null,
+        ...(rects.length > 1 ? { group: id } : {}), button: el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' })
+    })
   }
   return boxes
 }

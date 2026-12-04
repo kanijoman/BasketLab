@@ -57,3 +57,27 @@ describe('what collectBoxes measures', () => {
     expect(ids()).toContain('b')
   })
 })
+
+// #1281: an inline element that wraps (a long team name next to a number, on a narrow phone with the fonts of Linux) has ONE bounding box that covers the lines in between: it landed on the number that
+// shares its first line, and the check said they overlapped. Each line is measured on its own; the lines of one element are not an overlap with each other.
+describe('an element that wraps over several lines', () => {
+  const line = (id: string, group: string, left: number, top: number, right: number, bottom: number, over: Partial<Box> = {}): Box => box(id, left, top, right, bottom, { group, ...over })
+
+  it('does not overlap what sits on its first line, the lines being measured apart', () => {
+    const number = box('26 %', 0, 0, 60, 30)
+    const name = [line('equipo', 'name', 70, 0, 300, 30), line('equipo~2', 'name', 0, 30, 90, 50)]
+    expect(layoutProblems([number, ...name], 320)).toEqual([])
+  })
+
+  it('still reports a line that lands on something else, and the lines of one element are not an overlap among them', () => {
+    const name = [line('equipo', 'name', 70, 0, 300, 30), line('equipo~2', 'name', 60, 20, 200, 50)]
+    expect(layoutProblems(name, 320)).toEqual([])
+    expect(layoutProblems([box('nota', 80, 40, 150, 60), ...name], 320)).toEqual(['«nota» se superpone con «equipo~2»'])
+  })
+
+  it('what is inside a wrapped element belongs to all its lines', () => {
+    const name = [line('equipo', 'name', 70, 0, 300, 30), line('equipo~2', 'name', 0, 30, 90, 50)]
+    const inner = box('mayúscula', 10, 32, 50, 48, { parent: 'equipo' })
+    expect(layoutProblems([...name, inner], 320)).toEqual([])
+  })
+})
