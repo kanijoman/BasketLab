@@ -23,7 +23,7 @@
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/filesystem": "^8.1.6",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/network": "^8.0.1",
     "@capacitor/share": "^8.0.3",
@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
@@ -46,7 +46,7 @@
     "@vitejs/plugin-react": "^4.3.0",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^29.0.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "^5.4.5",
     "vite": "^5.2.0",
     "vitest": "^4.1.12"
