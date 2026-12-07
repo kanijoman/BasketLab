@@ -12134,9 +12134,9 @@
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5174617.png": {
-"media": "m/03119222d895428cb93a6963818c4128.bin",
-"sha": "e4a5cf4e3ec6292fea0cccfde3a46e9355f7675b84c54ca96c9ee4550902e981",
-"size": 222907,
+"media": "m/bf780ef24009df3ae0f4f2d504b2eef1.bin",
+"sha": "4a990c30393af5c18d72082eef803c54582b16a6b4b4c041e4cfae3ebc0b9dd4",
+"size": 175920,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5174618.png": {
@@ -69733,12 +69733,6 @@
 "size": 24001,
 "type": "jpeg"
 },
-"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_416141": {
-"media": "m/170d474cd6ba7b1f3f6a1fbfb7b71dc9.bin",
-"sha": "bcfbc053a5078ca1ec1434662499ba5069c7267e786d133d40cba3080142d2ee",
-"size": 14854,
-"type": "jpeg"
-},
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_416148": {
 "media": "m/952ef18b8855d4a3961cadb02e1b764c.bin",
 "sha": "6ec03a20e27a1778b017c3ee759c72ca11a453b72d383cbe1cba399d2c66a02e",
@@ -72953,6 +72947,12 @@
 "media": "m/c468baf21427de1386d2985e3c8ae101.bin",
 "sha": "28e51158a56d31fb05b0a6a8f85a76e3a433ab1306c45e0e4e2fd4998cdf9f8b",
 "size": 21600,
+"type": "jpeg"
+},
+"https://imagenes.feb.es/foto.aspx?c=2814581": {
+"media": "m/f2a8ecf4ffb885aa46f92da8602fcb6d.bin",
+"sha": "5a57ca481995392a3d54972e198c72eb05125aa752303a2554426b4ceafe9e91",
+"size": 277443,
 "type": "jpeg"
 },
 "https://imagenes.feb.es/foto.aspx?c=2814602": {
