@@ -312,7 +312,7 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 | 2 | 2021 y 2020, sénior y formación, sin Tercera | **activada (18/11/2026, #876)**: el primer refresco la carga (cuenta con ≈ 80 min como la tanda 1: mira el tiempo, `web-data` y `talent-data` antes de la tanda 3) |
 | 3 | **Tercera FEB 2025 y 2024** (una entrada por temporada, con todos los grupos) | **activada (19/11/2026, #876)**: el primer refresco la carga; mira el tiempo del run (tope 90 min; si lo roza, se parte) y que `talent-data` publique sus filas (`web-data` ya no la lleva, #991) |
 | 4 | **Tercera FEB 2023 y 2022** | **activada (23/11/2026, #876)**: el primer refresco la carga (la 3 tardó ≈ 70 min; tope 90: si lo roza, se parte); mira el tiempo del run y que `talent-data` publique sus filas |
-| 5 | Tercera FEB 2021 y 2020 | pendiente |
+| 5 | Tercera FEB 2021 y 2020 | **activada (09/12/2026, #876)**, la última: el primer refresco la carga; mira el tiempo del run (tope 90 min) y que `talent-data` publique sus filas |
 
 ### Requisito de las tandas: colecciones cerradas (#924)
 
