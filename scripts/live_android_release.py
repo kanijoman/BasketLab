@@ -1,10 +1,10 @@
 """Decisions of the weekly Android release (issue #279): which version, and is there anything to publish?
 
 Every Friday morning ``live-android-release.yml`` publishes the app with everything integrated since the last release;
-the staff updates from the app (#227). This script holds the decisions in plain Python so they are tested::
+the bundle goes to Google Play by hand (#1283). This script holds the decisions in plain Python so they are tested::
 
     python scripts/live_android_release.py decide [--version X.Y.Z] [--force]   # writes release/version/... outputs
-    python scripts/live_android_release.py notes < generated-notes.md           # short notes for the app's notice
+    python scripts/live_android_release.py app-notes --since live-android-vX.Y.Z   # the pull requests that touched the app, as bullets
     python scripts/live_android_release.py play-summary --version X --code N --repo R --tag T < notes.md   # for the manual upload to Play
 
 Standard library only: it runs in CI without installing anything.
