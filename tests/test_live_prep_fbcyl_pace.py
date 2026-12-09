@@ -96,3 +96,28 @@ def test_a_live_session_shows_the_usual_five_when_the_feed_writes_no_entries_reg
         on = [p for p in snapshot["players"].values() if str(p["team_id"]) == team and p["on_court"]]
         assert len(on) == 5, team
         assert sum(1 for p in on if p.get("forecast")) >= 1
+
+
+def test_the_official_starters_of_a_feb_box_survive_the_projection_regression():
+    """Review of #1303: ``FEB_PROJECTION`` dropped ``inn``, so the official flags were lost and the five was guessed from the moves."""
+    from src.live_core.recorded_feed import RecordedFeed
+    from src.live_prep.game_sources import FEB_PROJECTION
+    from src.pbp.game_possessions import game_events
+    from src.pbp.onoff_stats import tip_off_starters
+
+    feed = RecordedFeed.load(Path(__file__).parent / "recordings" / "2536133.rec.json.gz")
+    final = feed.document_at(feed.duration)
+    events = game_events(final, False)
+    natural = tip_off_starters(final, events, False)             # who the moves say (the box has no flag in a live recording)
+    played = {str(e.player_id) for e in events if e.player_id}
+    flagged = set()
+    for team in final["BOXSCORE"]["TEAM"]:
+        mine = {str(p["id"]) for p in team["PLAYER"]}
+        kept = sorted(pid for pid in natural if pid in mine)[:4]
+        other = sorted(pid for pid in played & mine if pid not in natural)[0]      # a bench player the official box calls a starter
+        flagged |= set(kept) | {other}
+        for p in team["PLAYER"]:
+            p["inn"] = "1" if str(p["id"]) in set(kept) | {other} else "0"
+    acc = SeasonAccumulator()
+    acc.add_game(_project(final, list(FEB_PROJECTION)))
+    assert {pid for table in acc.players.values() for pid, p in table.items() if p.starts} == flagged

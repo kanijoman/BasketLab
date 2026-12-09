@@ -72,3 +72,11 @@ def test_a_player_who_never_started_is_not_forecast():
     snap = _match().snapshot()
     forecast_starters(snap, _tables(A, [10, 10, 9, 0, 0, 0, 0, 0]))     # only three players with starts: three is all the package can say
     assert _on(snap, OWN) == {"a1", "a2", "a3"}
+
+
+def test_nothing_is_forecast_once_a_player_has_come_on_after_the_tip_off_even_if_the_feed_lost_the_exit_regression():
+    """Review of #1303: ``stints_done`` only counts exits; an entry at 120 s with no exit line is a substitution just the same."""
+    m = _match().score(OWN, 2, at=30, player="a1").lineup(OWN, ["a7"], at=120)
+    snap = m.snapshot()
+    forecast_starters(snap, USUAL)
+    assert not any(p.get("forecast") for p in snap["players"].values() if p["team_id"] == OWN)
