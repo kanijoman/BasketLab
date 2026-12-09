@@ -26,7 +26,7 @@ cd apps/live-android && npm ci
 npm run dev                  # la app en el navegador
 npm run test:run             # tests, con el motor real en Pyodide
 ```
-El APK y el bundle de Google Play se compilan en GitHub Actions (`live-android.yml`); en local no hace falta Android Studio.
+El bundle de Google Play (la única vía de distribución de la app) se compila en GitHub Actions (`live-android.yml`); en local no hace falta Android Studio.
 
 ## Tests
 ```bash

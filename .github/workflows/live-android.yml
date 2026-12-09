@@ -2,7 +2,7 @@ name: Live Android app
 
 # apps/live-android: React + Vite app (src/live_core running in Pyodide inside a Web Worker)
 # packaged with Capacitor. Everything is built and tested in the cloud: nothing needs to be
-# installed locally. Tag `live-android-vX.Y.Z` to publish the APK as a GitHub Release. The weekly workflow
+# installed locally. Tag `live-android-vX.Y.Z` to publish the Play bundle (.aab) as a GitHub Release. The app is distributed only through Google Play (#1283). The weekly workflow
 # (live-android-release.yml, issue #279) publishes by starting this one by hand with a version: a tag created with
 # GITHUB_TOKEN would not start any workflow.
 
@@ -10,14 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish (X.Y.Z): builds main, creates the tag live-android-vX.Y.Z and both releases"
+        description: "Version to publish (X.Y.Z): builds main, creates the tag live-android-vX.Y.Z and its release with the bundle"
         required: true
         type: string
-      notes:
-        description: "Short notes for the app's update notice (latest.json)"
-        required: false
-        type: string
-        default: ""
       release_body:
         description: "Notes (Markdown) of the version release"
         required: false
@@ -45,7 +40,7 @@ defaults:
     working-directory: apps/live-android
 
 jobs:
-  # Whether the native part of the app changed in the pull request (#1151): the APK and the Play bundle are only built then or for a release (they waited for the web job for 5 minutes on every pull request).
+  # Whether the native part of the app changed in the pull request (#1151): the Play bundle is only built then or for a release (it waited for the web job for 4 minutes on every pull request).
   scope:
     name: Did the native part change?
     runs-on: ubuntu-latest
@@ -119,81 +114,8 @@ jobs:
           path: apps/live-android/test-results
           if-no-files-found: ignore
 
-  apk:
-    name: Android APK
-    needs: [web, scope]
-    if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch' || needs.scope.outputs.android == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write  # create the GitHub Release on tags
-    steps:
-      - uses: actions/checkout@v7
-
-      # what the APK and the Play bundle share lives in one action (issue #831)
-      - name: Build the release APK
-        id: build
-        uses: ./.github/actions/android-build
-        with:
-          gradle-task: assembleRelease
-          dispatch-version: ${{ inputs.version }}
-          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
-
-      - name: Name the APK
-        env:
-          NOTES: ${{ inputs.notes }}
-        run: |
-          mkdir -p dist-apk
-          cp android/app/build/outputs/apk/release/*.apk "dist-apk/basketlab-live-${APP_VERSION_NAME}.apk"
-          # fixed name for the moving "live-android-latest" release (stable download link)
-          cp android/app/build/outputs/apk/release/*.apk dist-apk/basketlab-live.apk
-          # what the app reads to know whether a newer version is published (issue #227)
-          jq -n --arg version "$APP_VERSION_NAME" --argjson code "$APP_VERSION_CODE" --arg built "$VITE_BUILT_AT" \
-            --arg apk "https://github.com/${GITHUB_REPOSITORY}/releases/download/live-android-latest/basketlab-live.apk" \
-            --arg notes "$NOTES" \
-            '{version: $version, versionCode: $code, apk: $apk, notes: (if $notes == "" then null else $notes end), built_at: $built}' > dist-apk/latest.json
-          cat dist-apk/latest.json
-          ls -la dist-apk
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: basketlab-live-apk
-          path: apps/live-android/dist-apk/basketlab-live-*.apk
-
-      - name: Publish a GitHub Release (tags and manual releases)
-        if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v3
-        with:
-          files: apps/live-android/dist-apk/basketlab-live-*.apk
-          # a manual release creates its tag here, at the commit that was built
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('live-android-v{0}', inputs.version) || github.ref_name }}
-          target_commitish: ${{ github.sha }}
-          name: BasketLab Live ${{ env.APP_VERSION_NAME }}
-          # Prereleases are never the repo's "latest release" (make_latest:false alone is not enough:
-          # GitHub would still pick the newest one); see docs/OPERATIONS.md
-          prerelease: true
-          body: |
-            BasketLab Live ${{ env.APP_VERSION_NAME }} (${{ steps.build.outputs.signing-mode }}).
-            Instalar: descargar el APK en el dispositivo y permitir "Instalar apps desconocidas" para el navegador/gestor de archivos.
-            Si ya tienes la app con el botón de actualizar (desde la 0.3.0), basta con pulsarlo.
-
-            ${{ inputs.release_body }}
-
-      - name: Update the stable "live-android-latest" release (tags and manual releases)
-        if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete live-android-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
-          gh release create live-android-latest dist-apk/basketlab-live.apk dist-apk/latest.json \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "BasketLab Live (última versión)" \
-            --notes "Enlace fijo al APK más reciente: versión ${APP_VERSION_NAME} (${{ steps.build.outputs.signing-mode }}). Releases por versión: etiquetas live-android-v*."
-
-  # The bundle that Google Play asks for (issue #832), built with the same key as the APK (Play App Signing with the existing key, docs/OPERATIONS.md). It compiles and validates on
-  # pull requests; it is attached to the release of the version (attach-aab), never to the fixed APK link `live-android-latest`, whose users update by the app itself.
+  # The bundle that Google Play asks for (issue #832), signed with the upload key (Play App Signing, docs/OPERATIONS.md). It compiles and validates on
+  # pull requests; it is attached to the release of the version (attach-aab), which is the only artefact of a release: the app is distributed through Google Play only (#1283).
   aab:
     name: Android bundle (Google Play)
     needs: [web, scope]
@@ -202,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Play cannot take a bundle signed with the throw-away debug key (the APK tolerates it): a run that publishes without the real key stops BEFORE building
+      # Play cannot take a bundle signed with the throw-away debug key: a run that publishes without the real key stops BEFORE building
       - name: Require the release key to publish
         if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch'
         env:
@@ -239,7 +161,7 @@ jobs:
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle "dist-aab/basketlab-live-${APP_VERSION_NAME}.aab"
 
-      # the certificate of the bundle must be the one of the APK (a different key would break the update of whoever has the APK). ANDROID_KEY_SHA256 (a repository variable) is optional
+      # the certificate of the bundle must be the upload key that Play Console knows. ANDROID_KEY_SHA256 (a repository variable) is optional
       - name: Certificate of the bundle
         env:
           EXPECTED_SHA256: ${{ vars.ANDROID_KEY_SHA256 }}
@@ -258,10 +180,10 @@ jobs:
           name: basketlab-live-aab
           path: apps/live-android/dist-aab/basketlab-live-*.aab
 
-  # The release of the version is created by the job apk: the bundle is attached once it exists (two jobs creating the same release would race)
+  # The release of the version is created here, with the bundle attached (#1283: it used to be created by the APK job)
   attach-aab:
     name: Attach the bundle to the release of the version
-    needs: [apk, aab]
+    needs: [aab]
     if: startsWith(github.ref, 'refs/tags/live-android-v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
@@ -277,12 +199,21 @@ jobs:
           name: basketlab-live-aab
           path: bundle
 
-      - name: Attach to the release of the version
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event_name == 'workflow_dispatch' && format('live-android-v{0}', inputs.version) || github.ref_name }}
-        run: gh release upload "$TAG" bundle/*.aab --clobber --repo "$GITHUB_REPOSITORY"
+      # a manual release creates its tag here, at the commit that was built
+      - name: Create the release of the version with the bundle
+        uses: softprops/action-gh-release@v3
+        with:
+          files: bundle/*.aab
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('live-android-v{0}', inputs.version) || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: BasketLab Live ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          # Prereleases are never the repo's "latest release" (make_latest:false alone is not enough:
+          # GitHub would still pick the newest one); see docs/OPERATIONS.md
+          prerelease: true
+          body: |
+            BasketLab Live (bundle para Google Play, firmado con la clave de subida). Se sube a mano a Play Console (pruebas internas): el resumen de la ejecución trae lo que hace falta.
+
+            ${{ inputs.release_body }}
 
       # The bundle is uploaded to Play Console by hand (decided 20/11/2026: Google Cloud is not an option): the summary of the run has what that takes (link, versionCode, notes to paste;
       # the decisions are in scripts/live_android_release.py, tested). The versionCode is also written in the body of the release, so the next release can say whether it is higher than this one.

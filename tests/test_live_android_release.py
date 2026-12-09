@@ -59,7 +59,7 @@ def test_a_forced_version_that_is_not_newer_or_not_a_version_is_rejected(bad):
     "apps/live-android/android/app/build.gradle", "src/live_core/advice.py", "design/tokens.css",
     "tests/live_vectors/vectors.json", "tests/recordings/2524470.rec.json.gz", "src/JSON_samples/feb_game.json",
 ])
-def test_what_goes_into_the_apk_is_a_change_of_the_app(path):
+def test_what_goes_into_the_app_is_a_change_of_the_app(path):
     assert release.changed_app_files([path]) == [path]
 
 
@@ -69,7 +69,7 @@ def test_what_goes_into_the_apk_is_a_change_of_the_app(path):
     "apps/live-android/scripts/lib/manifest.test.mjs", "apps/live-android/e2e/live.spec.ts", ".github/workflows/ci.yml",
     "tests/test_live_core_advice.py", "frontend/src/App.tsx",
 ])
-def test_what_does_not_change_the_apk_is_not_a_reason_to_publish(path):
+def test_what_does_not_change_the_app_is_not_a_reason_to_publish(path):
     assert release.changed_app_files([path]) == []
 
 
@@ -121,26 +121,12 @@ GENERATED = """## What's Changed
 """
 
 
-def test_the_notes_are_the_titles_of_the_merged_pull_requests_without_the_noise():
-    assert release.summarize_notes(GENERATED) == (
-        "• feat(live): alerta de alineación indebida (#272)\n"
-        "• fix(ci): el check post-despliegue ya no falla (#269)\n"
-        "• feat(live-app): versión instalada y botón de actualizar (#227)")
 
 
-def test_long_notes_are_cut_with_a_count_of_what_is_left():
-    body = "\n".join(f"* cambio número {i} by @u in https://x/pull/{i}" for i in range(1, 15))
-    notes = release.summarize_notes(body, max_items=5)
-    assert notes.count("•") == 5 and notes.endswith("… y 9 cambios más")
 
 
-def test_notes_have_a_maximum_length_for_the_apps_notice():
-    body = "\n".join(f"* {'palabra ' * 30}{i} by @u in https://x/pull/{i}" for i in range(1, 6))
-    assert len(release.summarize_notes(body, max_chars=200)) <= 200
 
 
-def test_no_changes_listed_gives_no_notes():
-    assert release.summarize_notes("") == "" and release.summarize_notes("## What's Changed\n\n**Full Changelog**: x") == ""
 
 
 # --- the command line ---------------------------------------------------------------------
@@ -194,12 +180,6 @@ def test_without_a_github_output_file_the_outputs_go_to_the_console(capsys):
     assert "release=true" in capsys.readouterr().out
 
 
-def test_the_notes_subcommand_reads_the_generated_body_from_stdin(capsys, monkeypatch):
-    import io
-
-    monkeypatch.setattr(sys, "stdin", io.StringIO(GENERATED))
-    assert release.main(["notes"], run_git=None, env={}) == 0
-    assert capsys.readouterr().out.startswith("• feat(live): alerta de alineación indebida (#272)")
 
 
 # --- the manual upload to Google Play (the .aab is uploaded by hand to Play Console) -----------------------------------
@@ -340,7 +320,6 @@ def test_the_app_notes_subcommand_prints_them_as_bullets_the_other_subcommands_r
     out = capsys.readouterr().out
     assert out.splitlines() == ["* feat(live-app): botón de actualizar (#227)", "* Live: feedback del partido 2536159 (faltas, fatiga)"]
     assert release.play_notes(out).splitlines() == ["• Botón de actualizar", "• Feedback del partido 2536159 (faltas, fatiga)"]
-    assert release.summarize_notes(out).count("•") == 2
 
 
 def test_the_first_release_has_no_since_and_looks_at_the_whole_history(capsys):

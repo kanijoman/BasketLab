@@ -1,14 +1,12 @@
 /**
  * The update notice of the build for Google Play (issue #1043). Play installs the app, but it never told the staff a newer version was there. This asks Play
- * through its in-app update API (a FLEXIBLE update: it downloads in the background and the app says «restart to install») and, when Play does not offer
- * what the release channel already published (`latest.json`), says so with a way to reach it.
+ * through its in-app update API (a FLEXIBLE update: it downloads in the background and the app says «restart to install»).
  *
- * Nothing here runs in the APK build or in a browser: `resolvePlayUpdate` answers «unsupported» before it even creates the updater, and the plugin is
+ * Nothing here runs in a browser: `resolvePlayUpdate` answers «unsupported» before it even creates the updater, and the plugin is
  * loaded on demand (and compiled out of every build but the Play one).
  */
 import type { AppUpdatePlugin } from '@capawesome/capacitor-app-update'
 import type { AppVersion } from './appInfo'
-import { isNewer, type LatestInfo } from './update'
 
 export type PlayAvailability = 'unknown' | 'none' | 'available' | 'in_progress'
 export type PlayInstall = 'unknown' | 'pending' | 'downloading' | 'downloaded' | 'installing' | 'installed' | 'failed' | 'canceled'
@@ -42,15 +40,12 @@ export type PlayUpdateState =
   | { status: 'available'; versionCode: number | null }
   | { status: 'downloading'; percent: number | null }
   | { status: 'downloaded' }
-  | { status: 'not_offered'; latest: LatestInfo }                   // published, but Play does not offer it to this tablet
   | { status: 'error'; reason: 'failed' | 'not_allowed' }
 
 export interface ResolveDeps {
   installed: AppVersion | null
   /** Created only for the Play build. */
   updater: () => PlayUpdater
-  /** The published release description (`latest.json`), or null when it cannot be had. */
-  latest: () => Promise<LatestInfo | null>
 }
 
 export async function resolvePlayUpdate(d: ResolveDeps): Promise<PlayUpdateState> {
@@ -65,13 +60,6 @@ export async function resolvePlayUpdate(d: ResolveDeps): Promise<PlayUpdateState
   if (info.availability === 'unknown') return { status: 'unknown' }
   if (info.availability === 'in_progress') return { status: 'downloading', percent: null }
   if (info.availability === 'available') return { status: 'available', versionCode: info.availableCode }
-  // Play sees nothing newer: is something published that Play does not give to this tablet?
-  try {
-    const latest = await d.latest()
-    if (latest && isNewer(latest, d.installed)) return { status: 'not_offered', latest }
-  } catch {
-    /* the release channel is only a hint: without it Play's answer stands */
-  }
   return { status: 'up_to_date' }
 }
 
@@ -81,7 +69,7 @@ export interface PlayText {
   action: 'Descargar' | 'Reiniciar e instalar' | 'Reintentar' | null
 }
 
-/** The sentence for each state, in Spanish. The «not offered» one says how to reach the update while the store listing is not reviewed (#1043: temporary name, testers link). */
+/** The sentence for each state, in Spanish. */
 export function playUpdateText(state: PlayUpdateState): PlayText {
   switch (state.status) {
     case 'unsupported': return { text: null, action: null }
@@ -94,11 +82,6 @@ export function playUpdateText(state: PlayUpdateState): PlayText {
       return state.reason === 'not_allowed'
         ? { text: 'Google Play no permite actualizar sin salir de la app: actualiza desde la ficha de la tienda.', action: null }
         : { text: 'Google Play no ha podido descargar la versión nueva.', action: 'Reintentar' }
-    case 'not_offered':
-      return {
-        text: `La versión ${state.latest.version} ya está publicada, pero Google Play no se la ofrece a esta tablet todavía. Ábrela desde el enlace de pruebas internas o búscala en Google Play como «es.basketlab.live (unreviewed)»; si no aparece, avisa a quien administra Play.`,
-        action: null,
-      }
   }
 }
 

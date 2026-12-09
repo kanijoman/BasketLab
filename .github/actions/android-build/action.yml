@@ -1,19 +1,19 @@
 name: Android build
 description: >
-  What the APK and the Play bundle of apps/live-android share (issue #831): Node, Java and Gradle, `npm ci`, the version (fixed BEFORE the web build: the app shows it and
+  How the Play bundle of apps/live-android is built (issue #831; the APK is gone, #1283): Node, Java and Gradle, `npm ci`, the version (fixed BEFORE the web build: the app shows it and
   compares it with the published one), the web build synced into the Android project, the signing key from the secrets and the Gradle task. The caller checks the repository out
   and receives the files in apps/live-android/android/app/build/outputs. A composite action cannot read secrets itself, so the caller passes them.
 
 inputs:
   gradle-task:
-    description: "assembleRelease (APK) or bundleRelease (Play bundle)"
+    description: "The Gradle task: bundleRelease (the Play bundle)"
     required: true
   dispatch-version:
     description: "X.Y.Z of a manual release (workflow_dispatch); empty otherwise"
     required: false
     default: ""
   distribution:
-    description: "VITE_DISTRIBUTION of the web build: 'play' for the Play bundle (the app does not update itself, #830); empty for the APK"
+    description: "VITE_DISTRIBUTION of the web build: 'play' for the Play bundle (the update is Play's, #830); empty for any other build"
     required: false
     default: ""
   keystore-base64:

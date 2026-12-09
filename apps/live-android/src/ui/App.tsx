@@ -44,8 +44,8 @@ import { IndexedDbFinishedStore, safeFinishedStore, type FinishedStore } from '.
 import { useStoredMatches } from './useStoredMatches'
 import { defaultPdf, useMatchReports, type PdfDeps } from './useMatchReports'
 import { useEntryPoints } from './useEntryPoints'
-import AboutPanel, { PlayUpdateBanner, UpdateBanner, VersionFooter, buildDiagnostics } from './AboutPanel'
-import { DEFAULT_UPDATE_DEPS, useAppUpdate, type AppUpdateDeps } from '../about/useAppUpdate'
+import AboutPanel, { PlayUpdateBanner, VersionFooter, buildDiagnostics } from './AboutPanel'
+import { DEFAULT_UPDATE_DEPS, useInstalledVersion, type AppUpdateDeps } from '../about/useInstalledVersion'
 import { DEFAULT_PLAY_DEPS, usePlayUpdate } from '../about/usePlayUpdate'
 import PackagesTab, { type MatchKind } from './PackagesTab'
 import TabBar from './TabBar'
@@ -291,8 +291,8 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
   const live = useLiveFeed({ engine, http: febHttp, device, onNote: session.record, timing: feedTiming, onOutput: handleLiveOutput, restart: restartLive,
     onFinished: keepFinished, onRecording: keepRecording })
   liveRef.current = live
-  const update = useAppUpdate(appUpdate)
-  const play = usePlayUpdate(update.installed, (appUpdate ?? DEFAULT_UPDATE_DEPS).fetchJson, appUpdate?.play ?? DEFAULT_PLAY_DEPS)
+  const installed = useInstalledVersion(appUpdate ?? DEFAULT_UPDATE_DEPS)
+  const play = usePlayUpdate(installed, appUpdate?.play ?? DEFAULT_PLAY_DEPS)
 
   const step = useCallback(async (to: number) => {
     if (busy.current) return
@@ -462,13 +462,13 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
           onStart={code => void live.connect(code, { fbcylGroup: pkg.match?.fbcyl_group })} onStop={live.disconnect} />
       )}
 
-      <VersionFooter version={update.installed} engineVersion={meta?.engine_version ?? null} />
+      <VersionFooter version={installed} engineVersion={meta?.engine_version ?? null} />
     </>
   )
   const aboutTab = (
-    <AboutPanel version={update.installed} update={update.result} checking={update.checking || play.checking} onCheck={play.state ? play.checkNow : update.checkNow}
+    <AboutPanel version={installed} checking={play.checking} onCheck={play.checkNow}
       play={{ state: play.state, locked: live.running, onAction: () => { void (play.state?.status === 'downloaded' ? play.restart() : play.start()) } }}
-      onOpen={update.open} diagnostics={buildDiagnostics({ version: update.installed, userAgent: navigator.userAgent,
+      diagnostics={buildDiagnostics({ version: installed, userAgent: navigator.userAgent,
         packageId: meta?.package_id ?? null, schemaVersion: meta?.schema_version ?? null, feed: live.state.kind,
         engineVersion: meta?.engine_version ?? null, sessionLog: session.lines })} sessionLog={session.lines} engineVersion={meta?.engine_version ?? null} schemaVersion={meta?.schema_version ?? null}
       experimental={{ winProb: winProbOn, onWinProb: setWinProbOn }} alertMode={{ mode: alertMode, onMode: chooseAlertMode }} />
@@ -476,7 +476,6 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
   return (
     <main className="screen with-tabs">
       <BrandHeader />
-      {update.result?.status === 'available' && !live.running && <UpdateBanner latest={update.result.latest} onOpen={update.open} />}
       {play.state && !live.running && <PlayUpdateBanner state={play.state} onAction={() => { void (play.state?.status === 'downloaded' ? play.restart() : play.start()) }} />}
       <div role="tabpanel" key={tab} className="tab-fade" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'partido' ? matchTab : tab === 'boxscore' ? <BoxscoreTab snapshot={snap} entries={out?.analysis?.boxscore} teams={out?.analysis?.boxscore_teams} own={own} rival={rival} homeId={snap?.home_id ?? meta?.home_id} /> : tab === 'paquetes' ? panelOf(library) : aboutTab}

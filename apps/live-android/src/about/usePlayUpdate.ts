@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { capacitorDevice } from '../feed/device'
 import type { AppVersion } from './appInfo'
 import { createNativeUpdater, resolvePlayUpdate, type PlayUpdater, type PlayUpdateState } from './playUpdate'
-import { LATEST_URL, parseLatest } from './update'
 
 /** What the check of Play touches from the outside (injected in tests). */
 export interface PlayUpdateDeps {
@@ -23,11 +22,10 @@ const MIN_INTERVAL_MS = 10 * 60 * 1000
 
 /**
  * The update of the build for Google Play (issue #1043): what Play says about the installed build, and the ways to download the new one in the background and
- * to restart into it. Everything is inert in the APK build and in a browser (the state is «unsupported»: Play is never asked and the plugin is never loaded).
+ * to restart into it. Everything is inert in a browser (the state is «unsupported»: Play is never asked and the plugin is never loaded).
  */
-export function usePlayUpdate(installed: AppVersion | null, fetchJson: (url: string) => Promise<unknown>, deps: PlayUpdateDeps = DEFAULT_PLAY_DEPS) {
+export function usePlayUpdate(installed: AppVersion | null, deps: PlayUpdateDeps = DEFAULT_PLAY_DEPS) {
   const depsRef = useRef(deps)
-  const fetchRef = useRef(fetchJson)
   const updater = useRef<PlayUpdater | null>(null)
   const stopListening = useRef<(() => void) | null>(null)
   const lastCheck = useRef<number | null>(null)
@@ -41,10 +39,7 @@ export function usePlayUpdate(installed: AppVersion | null, fetchJson: (url: str
     setChecking(true)
     lastCheck.current = now()
     try {
-      setState(await resolvePlayUpdate({
-        installed: version, updater: getUpdater,
-        latest: async () => parseLatest(await fetchRef.current(LATEST_URL)),
-      }))
+      setState(await resolvePlayUpdate({ installed: version, updater: getUpdater }))
     } finally {
       setChecking(false)
     }
