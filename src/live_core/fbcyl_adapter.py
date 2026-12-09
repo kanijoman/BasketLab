@@ -129,19 +129,31 @@ def _header(game: Dict[str, Any], teams: List[Dict[str, Any]], live: bool = Fals
 
 
 def _player_id(player: Dict[str, Any]) -> Any:
-    """The id the moves call a player by: ``actorId`` in msstats, ``id`` in the streaming service (the same number)."""
+    """The id the moves call a player by in ONE match: ``actorId`` in msstats, ``id`` in the streaming service (the same number). FBCYL gives every actor of a match a new one."""
     return player.get("actorId") or player.get("id")
 
 
-def _boxscore(teams: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _licences(moves: List[Dict[str, Any]], teams: List[Dict[str, Any]]) -> Dict[str, str]:
+    """``{actor of the match: licence}``, the number that names a player in every match (#1306): ``licenseId`` in the moves of msstats and ``playerIdExtern`` in the players of the
+    streaming service (the same number: checked on the 22 players of a real match). The engine and the package know a player by it, so a season adds up. An actor with no licence
+    in either keeps the id of the match (an old game stored without them; nothing to translate to)."""
+    found = {str(m["actorId"]): str(m["licenseId"]) for m in moves if m.get("actorId") and m.get("licenseId")}
+    for team in teams:
+        for player in team.get("players") or []:
+            if _player_id(player) and player.get("playerIdExtern"):
+                found.setdefault(str(_player_id(player)), str(player["playerIdExtern"]))
+    return found
+
+
+def _boxscore(teams: List[Dict[str, Any]], licences: Dict[str, str]) -> Dict[str, Any]:
     return {"TEAM": [{
         "id": str(t["teamIdExtern"]), "name": str(t.get("name") or "").strip(),
-        "PLAYER": [{"id": str(_player_id(p)), "no": str(p.get("dorsal") or ""), "name": str(p.get("name") or "").strip(), "captain": bool(p.get("captain"))}
+        "PLAYER": [{"id": licences.get(str(_player_id(p)), str(_player_id(p))), "no": str(p.get("dorsal") or ""), "name": str(p.get("name") or "").strip(), "captain": bool(p.get("captain"))}
                    for p in t.get("players") or [] if _player_id(p)],
     } for t in teams]}
 
 
-def _lines(game: Dict[str, Any], teams: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _lines(game: Dict[str, Any], teams: List[Dict[str, Any]], licences: Dict[str, str]) -> List[Dict[str, Any]]:
     ext = {t.get("teamIdIntern"): str(t["teamIdExtern"]) for t in teams}
     names = {str(t["teamIdExtern"]): str(t.get("name") or "").strip() for t in teams}
     lengths = _period_lengths(game.get("stats") or {})
@@ -172,14 +184,14 @@ def _lines(game: Dict[str, Any], teams: List[Dict[str, Any]]) -> List[Dict[str, 
         except (TypeError, ValueError):
             continue
         if text.lower().startswith("falta recibida"):
-            receiver(period, minutes, seconds, str(move["actorId"]) if move.get("actorId") else None)
+            receiver(period, minutes, seconds, licences.get(str(move["actorId"]), str(move["actorId"])) if move.get("actorId") else None)
             continue
         if period not in seen_periods:
             seen_periods.add(period)
             length = lengths[period - 1] if period <= len(lengths) else 5
             add(period, length, 0, None, None, "period", f"Comienzo del Cuarto {period}")
         team = ext.get(move.get("idTeam"))
-        player = str(move["actorId"]) if move.get("actorId") else None
+        player = licences.get(str(move["actorId"]), str(move["actorId"])) if move.get("actorId") else None
         action, body = _classify(text)
         if action == "period":
             add(period, minutes, seconds, None, None, "period", f"Fin del Cuarto {period}")
@@ -228,9 +240,10 @@ def to_feb_document(game: Dict[str, Any], live: bool = False) -> Dict[str, Any]:
     stats = game.get("stats") or {}
     teams = _teams(stats)
     header = _header(game, teams, live)
+    licences = _licences(game.get("moves") or [], teams)
     return {
-        "_id": header["game_code"], "_season": game.get("_season"), "_league": game.get("_league"), "HEADER": header, "BOXSCORE": _boxscore(teams),
-        "PLAYBYPLAY": {"LINES": _lines(game, teams)}, "SHOTCHART": {"quarters": None, "duration": None, "TEAM": [], "SHOTS": _shots(game, teams)},
+        "_id": header["game_code"], "_season": game.get("_season"), "_league": game.get("_league"), "HEADER": header, "BOXSCORE": _boxscore(teams, licences),
+        "PLAYBYPLAY": {"LINES": _lines(game, teams, licences)}, "SHOTCHART": {"quarters": None, "duration": None, "TEAM": [], "SHOTS": _shots(game, teams)},
     }
 
 
