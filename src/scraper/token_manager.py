@@ -8,6 +8,7 @@ from typing import Optional
 from cachetools import TTLCache
 
 from .constants import MATCH_PAGE_URL, HTML_HEADERS, DEFAULT_TIMEOUT, TOKEN_CACHE_HOURS
+from .web_client import paced
 
 
 class TokenManager:
@@ -66,8 +67,12 @@ class TokenManager:
         url = MATCH_PAGE_URL.format(match_code=match_code)
 
         try:
-            response = session.get(url, timeout=DEFAULT_TIMEOUT, headers=HTML_HEADERS)
-            response.raise_for_status()
+            def send() -> requests.Response:
+                answer = session.get(url, timeout=DEFAULT_TIMEOUT, headers=HTML_HEADERS)
+                answer.raise_for_status()
+                return answer
+
+            response = paced(url, send)          # the wait and the distance FEB asked for after a 429 (#1291): the page of a match is a request to the same host as the rest
 
             # Try to get token from Authorization header
             token = self._extract_token_from_header(response)

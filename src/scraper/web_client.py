@@ -154,6 +154,26 @@ def _answered(host: str) -> None:
                 _INTERVALS[host] = shorter
 
 
+def paced(url: str, send: Callable[[], requests.Response]) -> requests.Response:
+    """``send()`` after the wait the host asked for, again after a 429 (``RATE_LIMIT_ATTEMPTS`` in all); any other error goes up as it is (#1280). ``send`` raises ``HTTPError`` on a bad answer
+    (``raise_for_status``). Every request to FEB goes through it, the token of a match too (#1291): the wait and the distance are the host's, not the request's."""
+    host = (urlsplit(url).hostname or "").lower()
+    for attempt in range(RATE_LIMIT_ATTEMPTS):
+        _wait_for(host)
+        try:
+            response = send()
+            _answered(host)
+            return response
+        except requests.HTTPError as error:
+            if error.response is None or error.response.status_code != 429:
+                raise
+            last = attempt == RATE_LIMIT_ATTEMPTS - 1
+            _slow_down(host, _retry_after(error.response, attempt))          # also after the last one (review of #1310): this request gives up, but FEB asked the host for that wait and the next one honours it
+            if last:
+                raise
+    raise AssertionError("unreachable")
+
+
 class FebServerError(Exception):
     """FEB's server answered 5xx (it is down, not that the page changed): the refresh defers the competition instead of failing the run (#1146)."""
 
@@ -272,22 +292,7 @@ class WebClient:
 
     @staticmethod
     def _paced(url: str, send: Callable[[], requests.Response]) -> requests.Response:
-        """``send()`` after the wait the host asked for, again after a 429 (``RATE_LIMIT_ATTEMPTS`` in all); any other error goes up as it is (#1280)."""
-        host = (urlsplit(url).hostname or "").lower()
-        for attempt in range(RATE_LIMIT_ATTEMPTS):
-            _wait_for(host)
-            try:
-                response = send()
-                _answered(host)
-                return response
-            except requests.HTTPError as error:
-                if error.response is None or error.response.status_code != 429:
-                    raise
-                last = attempt == RATE_LIMIT_ATTEMPTS - 1
-                _slow_down(host, 0.0 if last else _retry_after(error.response, attempt), wait=not last)
-                if last:
-                    raise
-        raise AssertionError("unreachable")
+        return paced(url, send)
 
     def get_with_retry(self, url: str, headers: Optional[Dict[str, str]] = None,
                        on_401: Optional[Callable[[], Optional[str]]] = None,

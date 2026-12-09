@@ -236,3 +236,72 @@ class TestReviewOf1292:
         client.get(FEB)                                                        # waits 2 s for the 429 and 1 s for the distance of the next request
         report = web_client.rate_limit_report()["baloncestoenvivo.feb.es"]
         assert report["waits"] == 1 and report["waited_s"] == 3.0
+
+
+class TestTheTokenOfAMatchIsAskedPoliteToo:
+    """#1291: ``TokenManager`` asked the page of each match with its own session, outside the wait and the distance of the host: in the refresh of 06/12/2026 (23:31, 40 min) it logged
+    «Failed to fetch token for match …: 429» on a series of matches, and a match with no token is a match with no data. It now goes through the same pacing as every other request to FEB."""
+
+    MATCH = "https://baloncestoenvivo.feb.es/partido/2536906"
+
+    @staticmethod
+    def _page(status, retry_after=None):
+        response = _response(status, retry_after)
+        response.url = TestTheTokenOfAMatchIsAskedPoliteToo.MATCH
+        if status == 200:
+            response.headers["Authorization"] = "Bearer abc.def.ghi"
+        return response
+
+    def _manager(self, *answers):
+        from src.scraper.token_manager import TokenManager
+
+        session = MagicMock()
+        session.get.side_effect = [self._page(*a) if isinstance(a, tuple) else self._page(a) for a in answers]
+        return TokenManager(), session
+
+    def test_a_429_on_the_page_of_the_match_is_asked_again_after_the_wait_and_the_token_is_found_regression(self, clock):
+        manager, session = self._manager((429, "7"), 200)
+        assert manager.get_token("2536906", session) == "abc.def.ghi" and clock.slept == [7]
+        assert session.get.call_count == 2
+
+    def test_the_wait_is_the_one_of_the_host_so_a_calendar_asked_next_waits_too(self, clock, monkeypatch):
+        from src.scraper import schedule_client
+
+        manager, session = self._manager((429, "7"), 200)
+        manager.get_token("2536906", session)
+        assert clock.slept == [7]
+        schedule_client._CALENDAR_CACHE.clear()
+        monkeypatch.setattr(requests, "get", lambda url, **kwargs: _response(200))
+        schedule_client.http_calendar(FEB + "?y=2")
+        assert clock.slept[1:] and all(seconds > 0 for seconds in clock.slept[1:])          # the calendar waited for the distance the 429 of the token left: it is the same state of the host
+        assert web_client.current_interval("baloncestoenvivo.feb.es") > 0
+
+    def test_a_429_that_does_not_go_away_gives_no_token_without_breaking_and_other_errors_are_not_asked_again(self, clock):
+        manager, session = self._manager(429, 429, 429, 429)
+        assert manager.get_token("2536906", session) is None and session.get.call_count == 4
+        manager, session = self._manager(404)
+        assert manager.get_token("2536907", session) is None and session.get.call_count == 1
+
+
+class TestTheCalendarOfWebDataIsAskedPoliteToo:
+    """#1291: ``Web data`` reads the calendars of FEB with 8 threads (``schedule_client.http_calendar``) with a plain ``requests.get``: a 429 was an error with no wait and the next thread asked at full speed."""
+
+    def test_a_429_on_a_calendar_is_asked_again_after_the_wait_regression(self, clock, monkeypatch):
+        from src.scraper import schedule_client
+
+        schedule_client._CALENDAR_CACHE.clear()
+        answers = iter([_response(429, "7"), _response(200)])
+        calls = []
+        monkeypatch.setattr(requests, "get", lambda url, **kwargs: calls.append(url) or next(answers))
+        assert schedule_client.http_calendar(FEB + "?x=1") == [] and clock.slept == [7] and len(calls) == 2
+
+
+class TestTheLastAnswerStillSlowsTheHostDown:
+    """Review of #1310: a request that gives up after its attempts (4 x 429) did not leave the wait FEB had just asked for, so the next request of the pool could go out seconds after it."""
+
+    def test_the_next_request_waits_what_the_last_429_asked_for(self, clock):
+        first = _client(*[(429, "60")] * 4)
+        assert first.get(FEB) is None and first.last_status == 429
+        slept = len(clock.slept)
+        _client(200).get(FEB + "?other")
+        assert clock.slept[slept:] and clock.slept[slept] > 0
