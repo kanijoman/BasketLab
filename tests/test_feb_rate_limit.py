@@ -264,13 +264,17 @@ class TestTheTokenOfAMatchIsAskedPoliteToo:
         assert manager.get_token("2536906", session) == "abc.def.ghi" and clock.slept == [7]
         assert session.get.call_count == 2
 
-    def test_the_wait_is_the_one_of_the_host_so_a_calendar_asked_next_waits_too(self, clock):
-        manager, session = self._manager(429, 200)
+    def test_the_wait_is_the_one_of_the_host_so_a_calendar_asked_next_waits_too(self, clock, monkeypatch):
+        from src.scraper import schedule_client
+
+        manager, session = self._manager((429, "7"), 200)
         manager.get_token("2536906", session)
-        client = _client(200)
-        before = len(clock.slept)
-        client.get(FEB)
-        assert web_client.current_interval("baloncestoenvivo.feb.es") > 0 and len(clock.slept) >= before      # the 429 of the token slowed the host down for everybody
+        assert clock.slept == [7]
+        schedule_client._CALENDAR_CACHE.clear()
+        monkeypatch.setattr(requests, "get", lambda url, **kwargs: _response(200))
+        schedule_client.http_calendar(FEB + "?y=2")
+        assert clock.slept[1:] and all(seconds > 0 for seconds in clock.slept[1:])          # the calendar waited for the distance the 429 of the token left: it is the same state of the host
+        assert web_client.current_interval("baloncestoenvivo.feb.es") > 0
 
     def test_a_429_that_does_not_go_away_gives_no_token_without_breaking_and_other_errors_are_not_asked_again(self, clock):
         manager, session = self._manager(429, 429, 429, 429)
@@ -290,3 +294,14 @@ class TestTheCalendarOfWebDataIsAskedPoliteToo:
         calls = []
         monkeypatch.setattr(requests, "get", lambda url, **kwargs: calls.append(url) or next(answers))
         assert schedule_client.http_calendar(FEB + "?x=1") == [] and clock.slept == [7] and len(calls) == 2
+
+
+class TestTheLastAnswerStillSlowsTheHostDown:
+    """Review of #1310: a request that gives up after its attempts (4 x 429) did not leave the wait FEB had just asked for, so the next request of the pool could go out seconds after it."""
+
+    def test_the_next_request_waits_what_the_last_429_asked_for(self, clock):
+        first = _client(*[(429, "60")] * 4)
+        assert first.get(FEB) is None and first.last_status == 429
+        slept = len(clock.slept)
+        _client(200).get(FEB + "?other")
+        assert clock.slept[slept:] and clock.slept[slept] > 0

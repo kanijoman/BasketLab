@@ -168,7 +168,7 @@ def paced(url: str, send: Callable[[], requests.Response]) -> requests.Response:
             if error.response is None or error.response.status_code != 429:
                 raise
             last = attempt == RATE_LIMIT_ATTEMPTS - 1
-            _slow_down(host, 0.0 if last else _retry_after(error.response, attempt), wait=not last)
+            _slow_down(host, _retry_after(error.response, attempt))          # also after the last one (review of #1310): this request gives up, but FEB asked the host for that wait and the next one honours it
             if last:
                 raise
     raise AssertionError("unreachable")
