@@ -43,8 +43,14 @@ def http_calendar(url: str) -> List[CalendarMatch]:
 
     from .constants import EXTENDED_TIMEOUT, HTML_HEADERS
 
-    response = requests.get(url, headers=HTML_HEADERS, timeout=EXTENDED_TIMEOUT)
-    response.raise_for_status()
+    from .web_client import paced
+
+    def send() -> "requests.Response":
+        answer = requests.get(url, headers=HTML_HEADERS, timeout=EXTENDED_TIMEOUT)
+        answer.raise_for_status()
+        return answer
+
+    response = paced(url, send)          # the wait and the distance FEB asked for after a 429 (#1291): Web data asks for the calendars from several threads
     matches = parse_calendar(response.content)
     _CALENDAR_CACHE[url] = matches
     return matches
