@@ -157,3 +157,23 @@ def parse_summary(data: Any) -> Dict[str, Any]:
         raise
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as error:
         raise NcaaPageError(f"the game is not in the expected format ({type(error).__name__}: {error})") from error
+
+
+def parse_roster(data: Any) -> List[Dict[str, Any]]:
+    """The players of a team's roster (#1293): ``{id, name, years, country, origin, height_cm, position}``. ``years`` is the year of college she is in (1 freshman .. 4 senior; more with extra years), ``country``
+    the three letters ESPN gives her birth country and ``origin`` the place as ESPN writes it: the only proofs of where a player comes from and how old she is that the games do not carry. What
+    the answer does not say is ``None``. A team with no players is an empty list; an answer that is not a list of athletes with an id is a ``NcaaPageError``."""
+    athletes = data.get("athletes") if isinstance(data, dict) else None
+    if not isinstance(athletes, list):
+        raise NcaaPageError("the answer has no 'athletes' list")
+    players: List[Dict[str, Any]] = []
+    for athlete in athletes:
+        if not isinstance(athlete, dict) or not athlete.get("id"):
+            raise NcaaPageError(f"an athlete of the roster has no id: {athlete}")
+        inches = athlete.get("height")
+        players.append({
+            "id": str(athlete["id"]), "name": str(athlete.get("displayName") or ""), "years": (athlete.get("experience") or {}).get("years"),
+            "country": (athlete.get("birthCountry") or {}).get("abbreviation"), "origin": (athlete.get("birthPlace") or {}).get("displayText"),
+            "height_cm": round(inches * 2.54) if isinstance(inches, (int, float)) and inches else None, "position": (athlete.get("position") or {}).get("abbreviation"),
+        })
+    return players

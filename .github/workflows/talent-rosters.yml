@@ -23,6 +23,8 @@ on:
   pull_request:
     paths:
       - "run_roster_sweep.py"
+      - "run_ncaa_roster_sweep.py"
+      - "src/external/ncaa_roster_sweep.py"
       - "src/market/roster_*.py"
       - ".github/workflows/talent-rosters.yml"
 
@@ -55,7 +57,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Validate the entry points (pull requests)
         if: github.event_name == 'pull_request'
-        run: python -c "import run_roster_sweep; from src.market.roster_run import sweep_into, teams_by_season; print('ok')"
+        run: python -c "import run_roster_sweep, run_ncaa_roster_sweep; from src.market.roster_run import sweep_into, teams_by_season; print('ok')"
       - name: Restore the archive
         if: github.event_name != 'pull_request'
         uses: ./.github/actions/restore-archive
@@ -73,7 +75,7 @@ jobs:
           ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
           git clone -q "git@github.com:${OWNER}/basketlab-archive-ext.git" archive-ext || { echo "::error::basketlab-archive-ext cannot be cloned"; exit 1; }
-          mkdir -p archive-ext/rosters
+          mkdir -p archive-ext/rosters archive-ext/ncaa-rosters
       - name: Sweep the rosters
         if: github.event_name != 'pull_request'
         env:
@@ -81,16 +83,20 @@ jobs:
           SEASONS: ${{ inputs.seasons }}
           BUDGET: ${{ inputs.budget || '1500' }}
         run: python run_roster_sweep.py --out archive-ext/rosters --budget "$BUDGET" ${SEASONS:+--seasons "$SEASONS"}
+      - name: Sweep the NCAA rosters
+        # #1293: the year of college and the birth country of the Division I players (the link of the NCAA with FEB); ESPN, not FEB, so a red FEB sweep does not stop it. It reads no archive
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: python run_ncaa_roster_sweep.py --out archive-ext/ncaa-rosters
       - name: Save the rosters
         # also after a sweep that did not answer for every team: what did answer is saved and the rest is asked again tomorrow; nothing changed means no commit
-        if: ${{ !cancelled() && github.event_name != 'pull_request' && hashFiles('archive-ext/rosters/*.json') != '' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && (hashFiles('archive-ext/rosters/*.json') != '' || hashFiles('archive-ext/ncaa-rosters/*.json') != '') }}
         env:
           OWNER: ${{ github.repository_owner }}
         run: |
           cd archive-ext
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rosters
+          for folder in rosters ncaa-rosters; do [ -d "$folder" ] && git add "$folder"; done      # a folder that was never created (a clone without the NCAA one) is not an error
           if git diff --cached --quiet; then
             echo "Nothing changed: the rosters stay as they are"
             exit 0
