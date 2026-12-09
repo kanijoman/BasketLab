@@ -96,7 +96,7 @@ jobs:
           cd archive-ext
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rosters ncaa-rosters
+          for folder in rosters ncaa-rosters; do [ -d "$folder" ] && git add "$folder"; done      # a folder that was never created (a clone without the NCAA one) is not an error
           if git diff --cached --quiet; then
             echo "Nothing changed: the rosters stay as they are"
             exit 0
