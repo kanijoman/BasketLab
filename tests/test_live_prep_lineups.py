@@ -89,14 +89,15 @@ def _overtime_document():
     return m.document()
 
 
-def _same_court_seconds_and_points(snapshot, web, team_ids, web_ids=None):
-    """``web_ids``: the ids the web uses for the same teams, in the same order, when they are not the ones of the document (FBCYL: the engine reads the stable ``teamIdExtern``, the raw moves the internal id)."""
+def _same_court_seconds_and_points(snapshot, web, team_ids, web_ids=None, actors=None):
+    """``web_ids``: the ids the web uses for the same teams, in the same order, when they are not the ones of the document (FBCYL: the engine reads the stable ``teamIdExtern``, the raw moves the internal id). ``actors``: licence -> ``actorId`` of the match (FBCYL: the engine names a player by her licence since #1306, the
+    raw moves of the web by the actor of the match)."""
     checked = 0
     for tid, web_tid in zip(team_ids, web_ids or team_ids):
         assert snapshot["lineups"][tid], f"the engine has no quintets for {tid}"
         before = checked
         for live in snapshot["lineups"][tid][:6]:
-            published = web.fives[web_tid][tuple(sorted(live["players"]))]
+            published = web.fives[web_tid][tuple(sorted((actors or {}).get(pid, pid) for pid in live["players"]))]
             assert (live["seconds"], live["pts_for"], live["pts_against"]) == (published["seconds"], published["points_for"], published["points_against"])
             checked += 1
         assert checked > before, f"nothing compared for {tid}"                 # every team is compared, not only the total
@@ -111,7 +112,8 @@ def test_the_live_quintets_of_a_fbcyl_game_are_the_ones_the_web_publishes():
     snapshot = LiveEngine().update(doc)
     web = game_onoff(raw, True)
     teams = [t["id"] for t in doc["HEADER"]["TEAM"]]
-    assert _same_court_seconds_and_points(snapshot, web, teams, list(web.fives)) >= 6
+    actors = {str(m["licenseId"]): str(m["actorId"]) for m in raw["moves"] if m.get("actorId") and m.get("licenseId")}
+    assert _same_court_seconds_and_points(snapshot, web, teams, list(web.fives), actors) >= 6
 
 
 def test_the_live_quintets_of_a_game_with_an_overtime_are_the_ones_the_web_publishes():

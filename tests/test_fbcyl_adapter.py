@@ -50,8 +50,8 @@ class TestHeader:
 
 
 class TestRoster:
-    def test_both_teams_have_their_players_with_the_id_the_moves_use(self, raw, game):
-        ids_in_moves = {str(m["actorId"]) for m in raw["moves"] if m["actorId"]}
+    def test_both_teams_have_their_players_with_their_licence_the_id_that_is_the_same_in_every_match(self, raw, game):
+        ids_in_moves = {str(m["licenseId"]) for m in raw["moves"] if m["actorId"]}      # #1306: not the ``actorId``, which is new in every match
         roster = {p["id"] for team in game["BOXSCORE"]["TEAM"] for p in team["PLAYER"]}
         assert ids_in_moves <= roster and [t["id"] for t in game["BOXSCORE"]["TEAM"]] == [HOME, AWAY]
 
@@ -146,7 +146,7 @@ class TestFoulsReceived:
     The adapter does not make a line of the second, but tells the first who suffers it, so the box score can say the fouls each player draws."""
 
     def test_every_player_draws_the_fouls_the_feed_says_he_received(self, raw, game):
-        received = Counter(str(m["actorId"]) for m in raw["moves"] if m["move"].startswith("Falta recibida"))
+        received = Counter(str(m["licenseId"]) for m in raw["moves"] if m["move"].startswith("Falta recibida"))
         drawn = {pid: p["fd"] for pid, p in LiveEngine().update(game)["players"].items() if p["fd"]}
         assert drawn == dict(received)
 

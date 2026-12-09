@@ -1047,7 +1047,7 @@ Estado, faltas por jugador, totales de equipo (tiros, ORB/DRB, pérdidas, robos,
   - `idMove` es el mismo número que en `msstats`, así que manda el código (`_MOVE_ES`; una falta `531` sin cuenta es «Falta,»);
   - un código desconocido conserva su texto y, si no dice qué es, es `other` (el motor lo ignora);
   - (2) la cabecera de un partido en juego no es FINAL: `status 2`, `quarter` = periodo y `time` = `matchTime` (reloj **restante**) y el marcador es el del cuadro; con `finished` es FINAL;
-  - (3) los jugadores del streaming traen `id` y no `actorId`;
+  - (3) los jugadores del streaming traen `id` y no `actorId`, y **el motor las llama por su licencia** (`playerIdExtern`, el mismo número que el `licenseId` de `msstats`, #1306): así el id del directo es el que el paquete guardó en la temporada;
   - (4) **las zonas de tiro** salen de las coordenadas de la estadística de cada jugadora (`shootingOf{Two,Three}{Successful,Failed}Point`, `xnormalize`/`ynormalize`) y se escriben como `SHOTCHART.SHOTS` con `folded: true` (FBCYL pliega los dos equipos a una media pista, así que `zones.classify_shot` usa siempre `team=0`).
   - El reloj `t` del tiro sale del movimiento con el mismo `eventUuid` (34 de 147 puntos del partido real no lo tienen; cuentan para su zona y solo la inferencia de dorsales necesita el reloj).
   - **Medido en el 7/11** ([informe](evaluaciones/2026-11-09_fbcyl-directo-go-no-go.md)): una actualización cada ~1 min y, al final del partido, lecturas que **retroceden** (periodo 1, menos movimientos): el cliente de la app (PR 3) las descarta y cierra con `msstats`, porque el motor las seguiría y haría retroceder el reloj.
