@@ -21,6 +21,7 @@ from .postmatch import build_report
 from .replay import truncate_doc
 from .version import REPLAY_COMPAT, engine_version
 from .config import RuleConfig
+from .forecast_starters import forecast_starters
 from .recorded_feed import RecordedFeed
 from .recording_builder import RecordingBuilder
 from .vectors import to_jsonable, unwrap_extended_json
@@ -110,6 +111,7 @@ class LiveSession:
         Under a package prepared for another match (#417) the advice is withheld: ``package_match`` says so and the rest is empty."""
         self._repeat, self._computed = None, doc
         snapshot = self._engine.update(doc)
+        forecast_starters(snapshot, {**(self.package.tables or {}).get("rival_players", {}), **(self.package.tables or {}).get("players", {})})   # #1299
         if self._recording is not None and at is not None:
             self._recording.add(at, doc)
         match = self.package_match(doc)

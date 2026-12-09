@@ -64,12 +64,18 @@ export interface FebResult {
   renewed?: boolean
   /** Seconds the answer had been in the cache of FEB (header ``age``), when it said. */
   age?: number
+  /** On a 429: the seconds FEB asked to wait (header ``Retry-After`` when it is a number; a date is not believed, as in the Python client). */
+  retryAfterS?: number
+}
+
+function headerOf(headers: Record<string, string> | undefined, name: string): string | undefined {
+  return Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === name)?.[1]
 }
 
 /** The ``age`` header, whatever the case of its name; undefined when it is missing or not a number. */
 function ageOf(headers?: Record<string, string>): number | undefined {
-  const entry = Object.entries(headers ?? {}).find(([name]) => name.toLowerCase() === 'age')
-  const age = entry ? Number(entry[1]) : NaN
+  const raw = headerOf(headers, 'age')
+  const age = raw !== undefined ? Number(raw) : NaN
   return Number.isFinite(age) ? age : undefined
 }
 
@@ -94,6 +100,11 @@ export class FebClient {
       this.token = await this.fetchToken(code)
       renewed = true
       response = await this.http(url, { Authorization: `Bearer ${this.token}` })
+    }
+    if (response.status === 429) {  // FEB asks to slow down (issue #1297): the caller decides the wait; the token is fine
+      const raw = headerOf(response.headers, 'retry-after')
+      const seconds = raw !== undefined && raw.trim() !== '' ? Number(raw) : NaN
+      return { status: 429, json: null, ...(Number.isFinite(seconds) && seconds >= 0 ? { retryAfterS: seconds } : {}) }
     }
     const age = ageOf(response.headers)
     const extra = { ...(renewed ? { renewed } : {}), ...(age !== undefined ? { age } : {}) }

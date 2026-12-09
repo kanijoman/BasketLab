@@ -8,7 +8,7 @@
  *  - one endpoint failing skips the whole round (an incomplete document would mislead the engine);
  *  - the final status (3) arrives ~15 minutes after the last play: keep polling a few more rounds, then stop.
  */
-import type { Endpoint, FebClient } from './febClient'
+import type { Endpoint, FebClient, FebResult } from './febClient'
 import type { LagInfo } from './feedLag'
 import { FeedLoop, type FeedLoopOptions, type Round } from './feedLoop'
 
@@ -36,6 +36,11 @@ function lagInfo(receivedAt: number, ages: (number | undefined)[], playByPlay: u
   }
 }
 
+/** FEB answered 429: not a failure of the match feed, a request to slow down (the loop widens the distance between rounds). */
+function limitedRound(result: FebResult): Round {
+  return { live: false, notStarted: false, failure: 'FEB pide frenar (429): se espacian las peticiones', limited: { retryAfterS: result.retryAfterS } }
+}
+
 export class LiveFeed extends FeedLoop {
   private readonly source: LiveFeedOptions
   private readonly onFailure: (endpoint: Endpoint) => void
@@ -53,11 +58,16 @@ export class LiveFeed extends FeedLoop {
     const { client, code, onDocument } = this.source
     try {
       const box = await client.fetch(code, 'boxscore')
+      if (box.status === 429) return limitedRound(box)
       if (box.status !== 200) {
         if (seenLive) this.onFailure('boxscore')
         return { live: false, notStarted: box.status === 404 && !seenLive, failure: `FEB no responde (BoxScore ${box.status})` }
       }
-      const [shots, facts] = await Promise.all((['shotchart', 'keyfacts'] as Endpoint[]).map(e => client.fetch(code, e)))
+      // one after the other (issue #1297): three requests at once are a burst for a host that is limiting
+      const shots = await client.fetch(code, 'shotchart')
+      if (shots.status === 429) return limitedRound(shots)
+      const facts = await client.fetch(code, 'keyfacts')
+      if (facts.status === 429) return limitedRound(facts)
       if (shots.status !== 200 || facts.status !== 200) {
         const bad = shots.status !== 200 ? ['ShotChart', shots.status] : ['KeyFacts', facts.status]
         this.onFailure(shots.status !== 200 ? 'shotchart' : 'keyfacts')

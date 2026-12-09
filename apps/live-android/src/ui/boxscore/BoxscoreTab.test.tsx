@@ -81,6 +81,14 @@ describe('BoxscoreTab (issue #593)', () => {
     expect(within(rowOf('B. BANQUILLO')).queryByRole('img', { name: 'En pista' })).toBeNull()
   })
 
+  it('a player the package forecasts on court (the feed wrote no five, #1299) has the dot too, hollow and said so for everybody, not only by shape', () => {
+    const snap = snapshot()
+    ;(snap.players as Record<string, SnapshotPlayer>).p2 = player('B. BANQUILLO', 'A', { on_court: true, forecast: true })
+    render(view({ snapshot: snap }))
+    expect(within(rowOf('B. BANQUILLO')).getByRole('img', { name: 'En pista (prevista)' }).textContent).toBe('○')
+    expect(within(rowOf('A. PRIMERA')).getByRole('img', { name: 'En pista' }).textContent).toBe('●')
+  })
+
   it('the first column is the one that stays when the table is moved sideways', () => {
     render(view())
     expect(rowOf('A. PRIMERA').firstElementChild?.className).toContain('bx-name')
