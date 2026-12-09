@@ -32,7 +32,7 @@ def test_it_has_its_own_concurrency_group_and_never_cancels_a_run_half_way():
 def test_the_only_thing_it_pushes_is_rosters_to_the_archive_ext_and_the_token_of_the_repository_cannot_write():
     assert WORKFLOW["permissions"] == {"contents": "read"}
     assert TEXT.count("git push") == 1 and "git push -q origin HEAD" in STEPS["Save the rosters"]["run"]
-    assert "git add rosters" in STEPS["Save the rosters"]["run"] and "git add -A" not in STEPS["Save the rosters"]["run"]
+    assert "for folder in rosters ncaa-rosters" in STEPS["Save the rosters"]["run"] and 'git add "$folder"' in STEPS["Save the rosters"]["run"] and "git add -A" not in STEPS["Save the rosters"]["run"]
     assert "x-access-token" not in TEXT                                  # no push with the token of this repository: web-data and talent-data are not touched here
 
 
@@ -72,5 +72,5 @@ def test_the_ncaa_rosters_are_swept_after_the_feb_ones_even_if_those_failed_and_
     assert "run_ncaa_roster_sweep.py --out archive-ext/ncaa-rosters" in sweep["run"] and "!cancelled()" in sweep["if"] and "pull_request" in sweep["if"]
     assert ORDER.index("Sweep the rosters") < ORDER.index("Sweep the NCAA rosters") < ORDER.index("Save the rosters")
     save = STEPS["Save the rosters"]
-    assert "git add rosters ncaa-rosters" in save["run"] and "ncaa-rosters/*.json" in save["if"]
+    assert "for folder in rosters ncaa-rosters" in save["run"] and 'git add "$folder"' in save["run"] and "[ -d" in save["run"] and "ncaa-rosters/*.json" in save["if"]      # only the two folders, and only the ones that exist
     assert "run_ncaa_roster_sweep.py" in _triggers()["pull_request"]["paths"] and "src/external/ncaa_roster_sweep.py" in _triggers()["pull_request"]["paths"]
