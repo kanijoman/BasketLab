@@ -44,10 +44,6 @@ class TestLiveAndroidReleases:
         steps = [s for s in _steps("live-android.yml") if "softprops" in str(s.get("uses", ""))]
         assert steps and steps[0]["with"]["prerelease"] in (True, "true")
 
-    def test_a_stable_moving_release_serves_the_newest_apk(self):
-        text = self._text()
-        assert "live-android-latest" in text and "basketlab-live.apk" in text
-        assert "--prerelease" in text
 
 
 class TestFebCanaryWorkflow:
@@ -183,14 +179,7 @@ def _action_step(name):
 
 
 class TestAppVersionAndUpdate:
-    """Issues #226 and #227: the app knows its version and finds out about a newer APK through latest.json."""
-
-    def _steps(self):
-        data = yaml.safe_load((ROOT / ".github" / "workflows" / "live-android.yml").read_text(encoding="utf-8"))
-        return data["jobs"]["apk"]["steps"]
-
-    def _step(self, name):
-        return next(s for s in self._steps() if s.get("name", "").startswith(name))
+    """Issues #226 and #227: the app knows its version (the update is Play's, #1283: there is no latest.json any more)."""
 
     def test_the_version_is_fixed_before_the_web_build_so_the_web_build_carries_it(self):
         names = [s.get("name", "") for s in _action_steps()]
@@ -201,20 +190,6 @@ class TestAppVersionAndUpdate:
 
     def test_the_build_number_is_the_workflow_run_number_which_only_grows(self):
         assert "github.run_number" in _action_step("Version")["run"]
-
-    def test_latest_json_says_what_the_app_needs_to_compare_and_to_download(self):
-        run = self._step("Name the APK")["run"]
-        for field in ("version:", "versionCode:", "apk:", "built_at:", "dist-apk/latest.json"):
-            assert field in run
-        assert "releases/download/live-android-latest/basketlab-live.apk" in run
-
-    def test_the_fixed_latest_release_publishes_latest_json_next_to_the_apk(self):
-        run = self._step("Update the stable")["run"]
-        assert "dist-apk/basketlab-live.apk dist-apk/latest.json" in run
-
-    def test_the_app_reads_latest_json_from_the_url_this_workflow_publishes(self):
-        source = (ROOT / "apps" / "live-android" / "src" / "about" / "update.ts").read_text(encoding="utf-8")
-        assert "releases/download/live-android-latest/latest.json" in source
 
 
 class TestWeeklyAndroidRelease:
@@ -267,11 +242,12 @@ class TestWeeklyAndroidRelease:
         assert "inputs.dry_run" in preview["if"] and "GITHUB_STEP_SUMMARY" in preview["run"] and "${{" not in preview["run"]
         assert "gh workflow run" not in preview["run"]
 
-    def test_the_build_is_started_with_the_version_and_the_notes_as_inputs_of_the_android_workflow(self):
+    def test_the_build_is_started_with_the_version_and_the_release_body_as_inputs_of_the_android_workflow(self):
         run = self._step("Publish")["run"]
         assert "gh workflow run live-android.yml" in run
-        for name in ("version=", "notes=", "release_body="):
+        for name in ("version=", "release_body="):
             assert name in run
+        assert "notes=" not in run
 
     def test_the_run_summary_says_what_was_decided(self):
         assert "GITHUB_STEP_SUMMARY" in self._step("Decide")["run"]
@@ -283,16 +259,16 @@ class TestAndroidWorkflowManualRelease:
     def _data(self):
         return yaml.safe_load((ROOT / ".github" / "workflows" / "live-android.yml").read_text(encoding="utf-8"))
 
-    def _steps(self):
-        return self._data()["jobs"]["apk"]["steps"]
+    def _steps(self, job="aab"):
+        return self._data()["jobs"][job]["steps"]
 
-    def _step(self, name):
-        return next(s for s in self._steps() if s.get("name", "").startswith(name))
+    def _step(self, name, job="attach-aab"):
+        return next(s for s in self._steps(job) if s.get("name", "").startswith(name))
 
     def test_it_can_be_started_by_hand_or_by_the_weekly_workflow_with_a_version(self):
         inputs = self._data()[True]["workflow_dispatch"]["inputs"]
         assert inputs["version"]["required"] is True
-        assert {"notes", "release_body"} <= set(inputs)
+        assert "release_body" in inputs and "notes" not in inputs
         assert "tags" in self._data()[True]["push"], "pushing a tag by hand keeps working"
 
     def test_the_version_comes_from_the_input_only_on_main_and_only_if_it_looks_like_a_version(self):
@@ -306,27 +282,21 @@ class TestAndroidWorkflowManualRelease:
         """A lower versionCode than the installed one would make Android refuse the update."""
         assert "github.run_number" in _action_step("Version")["run"]
 
-    def test_both_releases_are_published_for_a_tag_and_for_a_manual_run(self):
-        for name in ("Publish a GitHub Release", "Update the stable"):
-            condition = self._step(name)["if"]
-            assert "refs/tags/live-android-v" in condition and "workflow_dispatch" in condition
+    def test_the_release_is_published_for_a_tag_and_for_a_manual_run(self):
+        condition = self._data()["jobs"]["attach-aab"]["if"]
+        assert "refs/tags/live-android-v" in condition and "workflow_dispatch" in condition
 
     def test_a_manual_run_creates_the_tag_at_the_commit_that_was_built(self):
-        with_ = self._step("Publish a GitHub Release")["with"]
+        with_ = self._step("Create the release")["with"]
         assert "live-android-v{0}" in with_["tag_name"] and "inputs.version" in with_["tag_name"]
         assert with_["target_commitish"] == "${{ github.sha }}" and with_["prerelease"] is True
         assert "inputs.release_body" in with_["body"]
 
-    def test_the_notes_of_the_update_notice_come_from_the_environment(self):
-        step = self._step("Name the APK")
-        assert step["env"]["NOTES"] == "${{ inputs.notes }}"
-        assert "${{ inputs" not in step["run"] and "$NOTES" in step["run"]
-
 
 class TestAndroidBuildAction:
-    """Issue #831: what the APK and the Play bundle share lives in ONE composite action (the same DRY criterion as #452)."""
+    """Issue #831: how the Play bundle is built lives in ONE composite action (the same DRY criterion as #452)."""
 
-    def _job(self, name="apk"):
+    def _job(self, name="aab"):
         return yaml.safe_load((ROOT / ".github" / "workflows" / "live-android.yml").read_text(encoding="utf-8"))["jobs"][name]
 
     def test_the_action_does_the_common_work_in_order_and_takes_the_gradle_task_as_input(self):
@@ -351,22 +321,22 @@ class TestAndroidBuildAction:
         assert names.index("Distribution") < next(i for i, n in enumerate(names) if n.startswith("Build the web app"))
         assert "VITE_DISTRIBUTION" in _action_step("Distribution")["run"]
 
-    def test_the_apk_job_uses_the_action_and_no_longer_repeats_the_build_steps(self):
+    def test_the_bundle_job_uses_the_action_and_does_not_repeat_the_build_steps(self):
         job = self._job()
         build = next(s for s in job["steps"] if "android-build" in str(s.get("uses", "")))
-        assert build["uses"] == "./.github/actions/android-build" and build["with"]["gradle-task"] == "assembleRelease"
+        assert build["uses"] == "./.github/actions/android-build" and build["with"]["gradle-task"] == "bundleRelease"
         assert build["with"]["keystore-base64"] == "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" and build["id"] == "build"
         repeated = [s for s in job["steps"] if any(k in str(s.get("uses", "")) for k in ("setup-java", "setup-gradle", "setup-node")) or s.get("name") in ("Version", "Signing key")]
         assert repeated == []
 
-    def test_the_release_says_how_the_apk_was_signed_from_the_output_of_the_action(self):
+    def test_the_bundle_says_how_it_was_signed_from_the_output_of_the_action(self):
         job = self._job()
         text = yaml.safe_dump(job)
         assert "steps.build.outputs.signing-mode" in text and "steps.signing.outputs.mode" not in text
 
 
 class TestPlayBundleJob:
-    """Issue #832: the workflow also builds the .aab that Google Play asks for, with the key of the APK, and attaches it to the release of the version (never to the fixed APK link)."""
+    """Issue #832: the workflow builds the .aab that Google Play asks for and attaches it to the release of the version, which it creates (#1283: there is no APK)."""
 
     PUBLISHING = ("refs/tags/live-android-v", "workflow_dispatch")
 
@@ -387,7 +357,7 @@ class TestPlayBundleJob:
         assert build["with"]["keystore-base64"] == "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" and build["with"]["dispatch-version"] == "${{ inputs.version }}"
 
     def test_a_run_that_publishes_stops_before_building_if_there_is_no_real_key(self):
-        """The throw-away debug key is fine for a pull request and for the APK; Play cannot take a bundle signed with it."""
+        """The throw-away debug key is fine for a pull request; Play cannot take a bundle signed with it."""
         step = self._step("Require the release key")
         assert all(p in step["if"] for p in self.PUBLISHING) and step["env"]["KEYSTORE_BASE64"] == "${{ secrets.ANDROID_KEYSTORE_BASE64 }}"
         assert "exit 1" in step["run"] and '-z "$KEYSTORE_BASE64"' in step["run"]
@@ -408,17 +378,15 @@ class TestPlayBundleJob:
         upload = next(s for s in self._job()["steps"] if "upload-artifact" in str(s.get("uses", "")))
         assert upload["with"]["name"] == "basketlab-live-aab" and upload["with"]["path"].endswith("dist-aab/basketlab-live-*.aab")
 
-    def test_the_bundle_never_goes_to_the_fixed_apk_release(self):
-        text = yaml.safe_dump(self._job()) + yaml.safe_dump(self._job("attach-aab"))
-        assert "live-android-latest" not in text and "latest.json" not in text and "softprops" not in text
-
-    def test_it_is_attached_to_the_release_of_the_version_once_the_apk_job_created_it(self):
+    def test_it_creates_the_release_of_the_version_with_the_bundle_and_the_summary_for_play_uses_the_same_tag(self):
         job = self._job("attach-aab")
-        assert set(job["needs"]) == {"apk", "aab"} and job["permissions"]["contents"] == "write"
+        assert set(job["needs"]) == {"aab"} and job["permissions"]["contents"] == "write"
         assert all(p in job["if"] for p in self.PUBLISHING)
-        run = self._step("Attach", "attach-aab")
-        assert "gh release upload" in run["run"] and "--clobber" in run["run"] and "$TAG" in run["run"] and "${{ inputs" not in run["run"]
-        assert "live-android-v{0}" in run["env"]["TAG"] and "inputs.version" in run["env"]["TAG"] and "github.ref_name" in run["env"]["TAG"]
+        create = self._step("Create the release", "attach-aab")
+        assert "softprops/action-gh-release" in create["uses"] and create["with"]["files"] == "bundle/*.aab"
+        assert "live-android-v{0}" in create["with"]["tag_name"] and "inputs.version" in create["with"]["tag_name"] and "github.ref_name" in create["with"]["tag_name"]
+        summary = self._step("Summary for the manual upload", "attach-aab")
+        assert "live-android-v{0}" in summary["env"]["TAG"] and "${{ inputs" not in summary["run"]
 
 
 class TestBackendTestsRunInParallel:
@@ -577,7 +545,7 @@ class TestGradleWithoutTheProprietaryCache:
 
     def test_every_setup_gradle_step_disables_the_cache(self):
         steps = [s for workflow in (ROOT / ".github" / "workflows").glob("*.yml") for s in _steps(workflow.name) if "gradle/actions/setup-gradle" in str(s.get("uses", ""))]
-        steps += [s for action in (ROOT / ".github" / "actions").glob("*/action.yml")      # the composite actions are where the APK and the bundle set Gradle up (#831)
+        steps += [s for action in (ROOT / ".github" / "actions").glob("*/action.yml")      # the composite actions are where the bundle sets Gradle up (#831)
                   for s in yaml.safe_load(action.read_text(encoding="utf-8"))["runs"]["steps"] if "gradle/actions/setup-gradle" in str(s.get("uses", ""))]
         assert steps, "the release workflow of the app sets Gradle up"
         for step in steps:

@@ -1,11 +1,11 @@
 name: Live Android release
 
-# Every Friday morning (issue #279) the app is published with everything integrated since the last release; the staff
-# updates from the app (#227). Friday evening games are why it is not later. The decisions (is there anything new in
-# the app? which version?) are in scripts/live_android_release.py, tested in tests/test_live_android_release.py.
+# Every Friday morning (issue #279) the app is published with everything integrated since the last release; the bundle is uploaded to Play Console by hand
+# (#1283: Google Play is the only channel). Friday evening games are why it is not later. The decisions (is there anything new in the app? which version?)
+# are in scripts/live_android_release.py, tested in tests/test_live_android_release.py.
 #
 # A tag created with GITHUB_TOKEN does not start other workflows, so this workflow does not tag: it dispatches
-# live-android.yml, which builds from main, signs, and creates the tag and the two releases. Pushing a tag
+# live-android.yml, which builds from main, signs, and creates the tag and the release with the bundle. Pushing a tag
 # `live-android-vX.Y.Z` by hand keeps working.
 #
 # By hand: "Run workflow" with `version` (X.Y.Z, newer than the last one) or `force` (publish without changes);
@@ -74,7 +74,7 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body > generated-notes.md
           {
             echo "short<<EOF_SHORT_NOTES"
-            python3 scripts/live_android_release.py app-notes --since "$PREVIOUS" | python3 scripts/live_android_release.py notes
+            python3 scripts/live_android_release.py app-notes --since "$PREVIOUS"
             echo "EOF_SHORT_NOTES"
           } >> "$GITHUB_OUTPUT"
 
@@ -99,13 +99,12 @@ jobs:
           SHORT_NOTES: ${{ steps.notes.outputs.short }}
         run: |
           gh workflow run live-android.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
-            -f "version=$VERSION" -f "notes=$SHORT_NOTES" -f "release_body=$(cat generated-notes.md)"
+            -f "version=$VERSION" -f "release_body=$(cat generated-notes.md)"
           sleep 10
           url="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow live-android.yml --event workflow_dispatch --limit 1 --json url --jq '.[0].url')"
           {
             echo ""
             echo "Compilación de la versión $VERSION lanzada: $url"
-            echo "Enlace fijo al APK: https://github.com/$GITHUB_REPOSITORY/releases/download/live-android-latest/basketlab-live.apk"
             echo ""
             echo "$SHORT_NOTES"
           } >> "$GITHUB_STEP_SUMMARY"

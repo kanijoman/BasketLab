@@ -14,7 +14,7 @@ Léelo cuando toques Vercel, variables de entorno, o vayas a compilar/publicar/i
 - Publicar los datos de la web, Publicar Talent, Archivo privado -> ¿cómo publican web-data.yml, talent-data.yml y talent-rosters.yml, y cómo se pone en marcha el archivo?
 - Publicar los paquetes live, Protocolo de despliegue -> ¿cómo se publican y se cifran los paquetes (alcances, clave abierta) y en qué orden se despliega?
 - Dependencias y seguridad, Memoria -> ¿Dependabot, npm audit, límites de RAM?
-- App Android, Google Play, Clave de firma propia, Futuro -> ¿cómo publico, firmo e instalo el APK/AAB y qué hacer si se pierde la clave?
+- App Android, Google Play, Clave de firma propia, Futuro -> ¿cómo publico y firmo el AAB (única vía de distribución) y qué hacer si se pierde la clave?
 
 ## Sin servidor de API (retirada en #1199)
 - **No hay servidor**: la API (`src/api`, `run_api.py`) se eliminó el 27/11/2026 (épica #1199; mediciones en [la evaluación](evaluaciones/2026-11-27_eliminar-la-api.md)). La web publicada lee los ficheros de `web-data` y los jobs de GitHub Actions publican datos y paquetes; no hay variables de servidor, claves de administración ni códigos 401/503/CORS que diagnosticar.
@@ -647,43 +647,36 @@ Un documento de partido pesa ≈ 1 MB en memoria de Python: la publicación y el
 - Regla de código: nunca `find({})` sin proyección sobre colecciones de partidos; iterar cursores/generadores en vez de materializar listas de documentos o tiros.
 Si aun así se supera el límite: más memoria.
 
-## App Android (BasketLab Live): APK, firma y publicación
+## App Android (BasketLab Live): AAB, firma y publicación
 ### Gradle sin caché (#749, 05/11/2026)
 
 **Gradle sin caché (#749, 05/11/2026)**: `live-android.yml` usa `gradle/actions/setup-gradle@v6` con `cache-disabled: true`. La versión 6 pasó el caché a un componente propietario (`gradle-actions-caching`) con sus propios términos de uso, que se aceptan al subir de versión; como la release es semanal el caché no compensa y el componente no se carga. Si algún día se quiere el caché, es una decisión sobre esos términos.
 
 ### Compilación en GitHub Actions: live-android.yml
 
-La app (`apps/live-android`) se compila **en GitHub Actions** (`.github/workflows/live-android.yml`); no hace falta Android Studio ni Java en local. Un PR que toque la app corre el job `web` (tipos, tests con Pyodide real, build y e2e); el **APK y el bundle de Play solo se construyen en una release (etiqueta o ejecución manual) o cuando el PR toca la parte nativa** (el proyecto `android/`, `capacitor.config.*`, `package.json`/`package-lock.json` de la app, la acción `android-build` o el propio workflow: `scripts/ci_scope.py`, job `scope`, #1151). Los escudos de los equipos se cachean por semana (`LOGOS_CACHED`: `fetch-logos` no pide nada a la FEB con la caché restaurada). Con el APK de un PR (si lo hay) como artefacto del workflow (requiere sesión de GitHub para descargarlo). Para tener un **enlace directo** (el repo es público) se publica una Release con una etiqueta.
+La app (`apps/live-android`) se compila **en GitHub Actions** (`.github/workflows/live-android.yml`); no hace falta Android Studio ni Java en local. Un PR que toque la app corre el job `web` (tipos, tests con Pyodide real, build y e2e); el **bundle de Play solo se construye en una release (etiqueta o ejecución manual) o cuando el PR toca la parte nativa** (el proyecto `android/`, `capacitor.config.*`, `package.json`/`package-lock.json` de la app, la acción `android-build` o el propio workflow: `scripts/ci_scope.py`, job `scope`, #1151). Los escudos de los equipos se cachean por semana (`LOGOS_CACHED`: `fetch-logos` no pide nada a la FEB con la caché restaurada). El bundle de un PR (si lo hay) queda como artefacto del workflow. **La app se distribuye solo por Google Play** (decisión del 04/12/2026, #1283: ya no hay APK, ni enlace fijo, ni vía de emergencia): una Release con etiqueta lleva el `.aab` que se sube a mano a Play Console.
 
 ### Publicar una versión
 ```bash
 git tag live-android-v0.1.0
 git push origin live-android-v0.1.0
 ```
-El workflow compila, firma y publica **dos** releases:
-- **Por versión** (histórico): `https://github.com/kanijoman/BasketLab/releases/tag/live-android-v0.1.0`, con `basketlab-live-0.1.0.apk`. Ambas se publican como *prerelease*: así nunca son la "latest" del repo (`make_latest:false` no basta: GitHub elegiría la más reciente).
-- **Enlace fijo a la última** (`live-android-latest`, se recrea en cada etiqueta): `https://github.com/kanijoman/BasketLab/releases/download/live-android-latest/basketlab-live.apk`. Es el que conviene guardar en el móvil/tablet.
-No uses `releases/latest` para la app: apunta a la última release **de todo el repo** (hoy solo hay releases del APK, pero si se publicara otra cosa dejaría de servir). Convención: etiquetas `live-android-vX.Y.Z` para el APK (y `web-v*` si algún día hay releases de la web); listado solo del APK: `https://github.com/kanijoman/BasketLab/releases?q=live-android`. El `versionCode` sube solo (número de ejecución del workflow), así que cada APK puede instalarse **encima** del anterior.
+El workflow compila, firma y publica **una** release, la de la versión: `https://github.com/kanijoman/BasketLab/releases/tag/live-android-v0.1.0`, con `basketlab-live-0.1.0.aab` (la crea el job `attach-aab`). Se publica como *prerelease*: así nunca es la "latest" del repo (`make_latest:false` no basta: GitHub elegiría la más reciente).
+No uses `releases/latest` para la app: apunta a la última release **de todo el repo**. Convención: etiquetas `live-android-vX.Y.Z` (y `web-v*` si algún día hay releases de la web); listado: `https://github.com/kanijoman/BasketLab/releases?q=live-android`. El `versionCode` sube solo (número de ejecución del workflow), así que cada `.aab` es una actualización válida de la anterior.
 
 ### Ciclo de publicación: cada viernes por la mañana
-Decisión del 13/10: **cada viernes por la mañana** se publica una versión con todo lo integrado hasta ese momento (puede haber partidos el viernes por la tarde o noche, así que no más tarde) y el staff se actualiza con el **botón de la propia app** (*Actualizar* en el aviso superior o *Buscar actualización* en *Acerca de*). La versión sube el número menor (0.2.0 → 0.3.0 → 0.4.0…). Con cada versión el workflow sube además `latest.json` a la release fija `live-android-latest`: es lo que lee la app para saber si hay una más nueva (ver [LIVE.md](LIVE.md)).
+Decisión del 13/10: **cada viernes por la mañana** se publica una versión con todo lo integrado hasta ese momento (puede haber partidos el viernes por la tarde o noche, así que no más tarde) y quien administra Play sube el `.aab` a *Pruebas internas*; el staff se actualiza desde Google Play (el aviso de la app y *Buscar actualización* en *Acerca de* hablan con Play, ver [LIVE.md](LIVE.md)). La versión sube el número menor (0.2.0 → 0.3.0 → 0.4.0…).
 ### Publicación automática: live-android-release.yml (#279)
 
 **Publicación automática (#279)**: el workflow `live-android-release.yml` se ejecuta **los viernes a las 07:00 UTC** (las 09:00 en Madrid con horario de verano, las 08:00 en invierno) y decide con `scripts/live_android_release.py` (con tests):
-- **¿Hay algo que publicar?** Compara con la última etiqueta `live-android-v*` (la de mayor versión, no la más reciente) y solo cuentan los cambios que acaban en el APK: `apps/live-android`, `src/live_core`, `design`, `tests/live_vectors`, `tests/recordings` y `src/JSON_samples/feb_game.json`, **sin** documentos ni tests. Sin cambios no publica nada y lo dice en el resumen del run.
+- **¿Hay algo que publicar?** Compara con la última etiqueta `live-android-v*` (la de mayor versión, no la más reciente) y solo cuentan los cambios que acaban en la app: `apps/live-android`, `src/live_core`, `design`, `tests/live_vectors`, `tests/recordings` y `src/JSON_samples/feb_game.json`, **sin** documentos ni tests. Sin cambios no publica nada y lo dice en el resumen del run.
 - **Versión**: la última + 1 en el número menor. A mano (*Actions → Live Android release → Run workflow*): `version` (X.Y.Z, posterior a la última) fuerza otra, `force` publica aunque no haya cambios y **`dry_run`** enseña la versión y las notas que se publicarían **sin publicar nada** (para ensayar).
-- **Notas**: los títulos de los PR integrados desde la anterior (`generate-notes` de la API de releases), completos en la release y resumidos (hasta 8 y 600 caracteres) en el `latest.json` que muestra la app.
-- **Cómo publica**: una etiqueta creada con el `GITHUB_TOKEN` **no dispara otros workflows**, así que no etiqueta: lanza `live-android.yml` con la versión y las notas (`workflow_dispatch`). Ese workflow pasa sus tests, compila **desde `main`** (solo `main`: desde otra rama falla), firma con la clave de la release y crea la etiqueta y las dos releases (por versión y `live-android-latest`). El `versionCode` sigue siendo el número de ejecución de `live-android.yml`, que solo crece (uno menor haría que Android rechazara la actualización).
+- **Notas**: los títulos de los PR integrados desde la anterior (`generate-notes` de la API de releases), completos en la release; las de Play Console salen recortadas en el resumen del run (`play-summary`).
+- **Cómo publica**: una etiqueta creada con el `GITHUB_TOKEN` **no dispara otros workflows**, así que no etiqueta: lanza `live-android.yml` con la versión y el cuerpo de la release (`workflow_dispatch`). Ese workflow pasa sus tests, compila **desde `main`** (solo `main`: desde otra rama falla), firma con la clave de la release y crea la etiqueta y la release con el `.aab`. El `versionCode` sigue siendo el número de ejecución de `live-android.yml`, que solo crece (uno menor haría que Android rechazara la actualización).
 - Empujar una etiqueta `live-android-vX.Y.Z` a mano sigue funcionando como antes. Si algo falla (tests rojos, firma), el run de `live-android.yml` lo dice y no se publica nada; se corrige y se vuelve a lanzar a mano.
 
-**La primera vez** (la versión que trae el botón, la 0.3.0): la 0.2.0 instalada no sabe actualizarse, así que se instala a mano como abajo; las siguientes, con el botón. Android siempre pide confirmar la instalación y, la primera vez, permitir apps desconocidas.
-
-### Instalar en el móvil / tablet (una vez por dispositivo)
-1. Abrir el enlace de la Release en el navegador del dispositivo y descargar el `.apk`.
-2. Android pedirá permitir **"Instalar apps desconocidas"** para ese navegador (o gestor de archivos): *Ajustes → Apps → [navegador] → Instalar apps desconocidas → Permitir*. No hace falta modo desarrollador ni depuración USB.
-3. Abrir el APK y pulsar *Instalar*. Si Play Protect avisa de "app no verificada", elegir *Instalar de todos modos*.
-4. Actualizar = descargar el APK nuevo e instalarlo encima (misma clave de firma, `versionCode` mayor). Si el dispositivo es de un MDM del club, puede tener bloqueadas las fuentes desconocidas.
+### Instalar en el móvil / tablet
+Solo desde Google Play (pruebas internas: el enlace de testers o la ficha de la tienda). **No hay APK que descargar** y un APK antiguo no se actualiza a la versión de Play (firmas distintas: hay que desinstalarlo antes, y se pierden los datos locales).
 
 ## Google Play: el .aab (épica #454, #830-#833)
 ### Alcance acordado (10/11/2026)
@@ -692,8 +685,8 @@ Decisión del 13/10: **cada viernes por la mañana** se publica una versión con
 
 ### Qué genera el workflow: job aab y attach-aab
 
-- **Qué genera el workflow** (`live-android.yml`, job `aab`; lo común con el APK vive en la acción `.github/actions/android-build`): `bundleRelease` con `VITE_DISTRIBUTION=play` (la app no se actualiza por su cuenta, ver LIVE.md), firmado con **la misma clave que el APK**, validado con `bundletool validate` (versión fijada y hash comprobado) y con la huella del certificado impresa y, si existe la variable de repositorio `ANDROID_KEY_SHA256`, **comparada** con la esperada.
-- Sale `basketlab-live-<versión>.aab` como artefacto del run (también en los PR que tocan la parte nativa de la app: ahí solo compila y valida) y, en cada release publicada (etiqueta o ejecución manual, o sea la del viernes), el job `attach-aab` lo **adjunta a la release de la versión**, nunca a `live-android-latest` (el enlace fijo del APK).
+- **Qué genera el workflow** (`live-android.yml`, job `aab`; lo que se comparte con cualquier otro build vive en la acción `.github/actions/android-build`): `bundleRelease` con `VITE_DISTRIBUTION=play` (la actualización es la de Play, ver LIVE.md), firmado con **la clave de subida**, validado con `bundletool validate` (versión fijada y hash comprobado) y con la huella del certificado impresa y, si existe la variable de repositorio `ANDROID_KEY_SHA256`, **comparada** con la esperada.
+- Sale `basketlab-live-<versión>.aab` como artefacto del run (también en los PR que tocan la parte nativa de la app: ahí solo compila y valida) y, en cada release publicada (etiqueta o ejecución manual, o sea la del viernes), el job `attach-aab` **crea la release de la versión con el `.aab`** (antes la creaba el job del APK).
 - **La subida a Play Console es manual**: descargar el `.aab` de la release y subirlo a *Pruebas internas*.
 - **Se mantiene manual** (decisión del 11/11/2026, #870 cerrado sin hacer): automatizarla exige una cuenta de servicio de Google Cloud, que pide una cuenta de facturación (prueba gratuita de tiempo limitado, después de pago), y una credencial con permiso de publicar no compensa para una subida semanal.
 
@@ -705,19 +698,19 @@ Decisión del 13/10: **cada viernes por la mañana** se publica una versión con
 
 ### Sin clave real no se publica
 
-**Sin clave real no se publica**: un run que va a publicar (etiqueta o manual) y no tiene `ANDROID_KEYSTORE_BASE64` **falla antes de compilar el bundle** (Play no admite la clave de depuración efímera que el APK sí tolera). En un PR (sin etiqueta ni ejecución manual) no se exige: uno de un fork no recibe los secretos y compila con la efímera, solo para validar.
+**Sin clave real no se publica**: un run que va a publicar (etiqueta o manual) y no tiene `ANDROID_KEYSTORE_BASE64` **falla antes de compilar el bundle** (Play no admite la clave de depuración efímera). En un PR (sin etiqueta ni ejecución manual) no se exige: uno de un fork no recibe los secretos y compila con la efímera, solo para validar.
 
 ### versionCode: github.run_number
 
-**`versionCode`** = `github.run_number`, el mismo para el APK y el AAB de un run y siempre creciente; Play lo acepta mientras sea mayor que el último subido. Si algún día se sube a Play un número y luego el contador se reiniciara (otro repositorio, otro workflow), **no se podría subir**: no cambiar el workflow ni su nombre sin pensarlo.
+**`versionCode`** = `github.run_number`, el de cada run, siempre creciente; Play lo acepta mientras sea mayor que el último subido. Si algún día se sube a Play un número y luego el contador se reiniciara (otro repositorio, otro workflow), **no se podría subir**: no cambiar el workflow ni su nombre sin pensarlo.
 
 ### Alta en Play (manual, #835)
 
 **Alta en Play (manual, #835)**
 1. *Play App Signing* (**resultado real, 11/11/2026**): la consola **no ofrece elegir la clave** (las apps nuevas usan Play App Signing de forma obligatoria y la pantalla de «Crear versión» solo pide el bundle, el nombre y las notas).
-   - Al subir el primer `.aab`, Google generó y custodia la **clave de firma** que llega a los usuarios, y el keystore de GitHub (`ANDROID_KEYSTORE_*`, el mismo que firma el APK) quedó como **clave de subida**.
+   - Al subir el primer `.aab`, Google generó y custodia la **clave de firma** que llega a los usuarios, y el keystore de GitHub (`ANDROID_KEYSTORE_*`) quedó como **clave de subida**.
    - No se puede cambiar después: la única forma de tener otra firma sería otra app con otro nombre de paquete (`es.basketlab.live` es el actual).
-   - **Consecuencia**: la app de Play y el APK de GitHub tienen **firmas distintas**: un dispositivo no puede pasar de un canal al otro sin desinstalar (y perder los datos locales), así que **un solo canal por dispositivo**.
+   - **Consecuencia**: un APK antiguo de GitHub y la app de Play tienen **firmas distintas**: un dispositivo no puede pasar de uno a otro sin desinstalar (y perder los datos locales). Como el APK ya no se publica (#1283), el único canal es Play.
    - **Guardar bien el keystore**: copia permanente en dos sitios, con su contraseña y el alias `basketlab`.
    - La variable de repositorio `ANDROID_KEY_SHA256` ya está registrada con su huella, así que el CI comprueba la clave de subida de cada bundle.
 2. Ficha: nombre, descripción corta y larga, icono 512×512, gráfico de funciones 1024×500, capturas de teléfono y tablet, categoría y correo de contacto.
@@ -728,31 +721,31 @@ Decisión del 13/10: **cada viernes por la mañana** se publica una versión con
    - **Quién firma la política y qué correo de contacto va en la ficha lo decide el titular de la cuenta de Play**: la página remite a los avisos de GitHub.
    - Revisarla cuando haya cuentas (#591, #153).
 4. **Aviso de las cuentas personales nuevas**: antes de producción exigen una **prueba cerrada con al menos 12 testers durante 14 días** (#837); una cuenta de organización lo evita pero pide verificación de empresa (D-U-N-S).
-5. Primera subida manual del `.aab` a *Pruebas internas* (testers por correo) y comprobación en una tablet (#836): instalar desde Play, ver que *Acerca de* dice «Se actualiza desde Google Play» y que no sale aviso de versión, y que **un APK posterior no se instala encima** (firmas distintas: hay que desinstalar antes).
+5. Primera subida manual del `.aab` a *Pruebas internas* (testers por correo) y comprobación en una tablet (#836): instalar desde Play, ver que *Acerca de* dice «Se actualiza desde Google Play» y que no sale aviso de versión, y que un APK antiguo no se instala encima (firmas distintas: hay que desinstalar antes).
 
 ### Comprobar el aviso de versión nueva en Play (#1043)
 
 - Solo se puede con Play.
 - Instalar desde Pruebas internas la release N (*Acerca de* dice «Tienes la última versión»), subir la N+1 a Pruebas internas y, en la tablet, abrir la app o volver a ella: sale el aviso «Hay una versión nueva en Google Play» con «Descargar» (confirmar en el diálogo del sistema), después «Reiniciar e instalar».
-- Si Play tarda en ofrecerla, el aviso dice que la versión está publicada pero Play no se la ofrece a esa tablet (nombre temporal «es.basketlab.live (unreviewed)» o el enlace de pruebas internas; avisar a quien administra Play).
+- Si Play tarda en ofrecerla, el aviso aparece cuando Play la ofrezca (la app no lo compara con ningún otro canal desde #1283).
 - El plugin añade la biblioteca de actualizaciones de Play al proyecto nativo en **todos** los builds (`capacitor.build.gradle` lo lista), pero solo el build de Play lo usa.
 
 ### Si se pierde la clave de subida o el keystore
 
-**Si se pierde la clave de subida** (la de Play App Signing sigue en Google): en la sección de firma de la app de Play Console (su ubicación cambia entre versiones de la consola; el buscador la encuentra), *Solicitar restablecimiento de la clave de subida*, generar una nueva y poner sus secretos. Si se pierde el **keystore** (la clave de subida y la del APK), la clave de firma de Play sigue en Google y se pide un restablecimiento de la clave de subida; el APK de las releases ya no podría actualizar los dispositivos instalados (ver «Clave de firma propia»).
+**Si se pierde la clave de subida** (la de Play App Signing sigue en Google): en la sección de firma de la app de Play Console (su ubicación cambia entre versiones de la consola; el buscador la encuentra), *Solicitar restablecimiento de la clave de subida*, generar una nueva y poner sus secretos. Si se pierde el **keystore** (la clave de subida), la clave de firma de Play sigue en Google y se pide un restablecimiento de la clave de subida (ver «Clave de firma propia»).
 
-## Clave de firma propia del APK (recomendado antes de la primera tablet "de verdad")
-Sin los secretos de abajo el workflow firma con una clave de depuración **efímera**: el APK se instala, pero el siguiente build no podrá actualizarlo (habría que desinstalar la app y se pierden sus datos). Con la clave propia, todas las versiones son actualizaciones válidas.
+## Clave de firma propia (la clave de subida de Play)
+Sin los secretos de abajo el workflow firma con una clave de depuración **efímera**: sirve para validar un PR, pero un run que publica **falla** sin la clave real (Play no la admite). Con la clave propia, todas las versiones son actualizaciones válidas.
 1. Generar el almacén (necesita un JDK; `keytool` viene con él, p. ej. `winget install Microsoft.OpenJDK.21`):
    ```bash
    keytool -genkeypair -v -keystore basketlab-release.keystore -alias basketlab -keyalg RSA -keysize 2048 -validity 10000
    ```
-   Anota las contraseñas. **Guarda una copia del `.keystore` y las contraseñas en un sitio seguro: si se pierden no se podrá actualizar la app instalada.** No lo commitees (`*.keystore` está en `.gitignore`).
+   Anota las contraseñas. **Guarda una copia del `.keystore` y las contraseñas en un sitio seguro: si se pierden hay que pedir a Play un restablecimiento de la clave de subida.** No lo commitees (`*.keystore` está en `.gitignore`).
 2. Codificarlo en base64 (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("basketlab-release.keystore")) | Set-Clipboard`
 3. GitHub → *Settings → Secrets and variables → Actions → New repository secret*, cuatro secretos:
    `ANDROID_KEYSTORE_BASE64` (el base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`basketlab`), `ANDROID_KEY_PASSWORD`.
-4. Publicar una versión nueva (etiqueta). Si ya había una app instalada con la clave efímera: desinstalarla una vez.
-Rotar la clave implica desinstalar y reinstalar en todos los dispositivos.
+4. Publicar una versión nueva (etiqueta).
+Rotar la clave de subida se hace con el restablecimiento de Play Console, sin reinstalar nada en los dispositivos.
 
 ## Futuro: usuarios y roles (épica #153)
 La gestión real de usuarios y roles (sustituir la clave única) está planificada y aplazada en la épica #153.

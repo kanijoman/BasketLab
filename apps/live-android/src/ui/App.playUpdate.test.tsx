@@ -24,13 +24,8 @@ const engine = (): EngineApi => ({
   })),
   loadRecording: vi.fn(), playRecording: vi.fn(), report: vi.fn(), beginRecording: vi.fn(), recordGap: vi.fn(), updateStreaming: vi.fn(), updateFbcylFinal: vi.fn(), lastDocument: vi.fn(), recording: vi.fn(), setMode: vi.fn(), dispose: vi.fn(),
 })
-function memory() {
-  const data = new Map<string, string>()
-  return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v) }, removeItem: (k: string) => { data.delete(k) } }
-}
 
 const PLAY: AppVersion = { name: '0.7.0', build: 70, builtAt: null, native: true, distribution: 'play' }
-const LATEST = { version: '0.8.0', versionCode: 80, apk: 'https://example.test/basketlab-live.apk', notes: null, built_at: null }
 const info = (over: Partial<PlayInfo> = {}): PlayInfo => ({ availability: 'none', installStatus: 'unknown', availableCode: null, flexibleAllowed: true, ...over })
 
 /** A Play that the test drives: what it answers, what the user pressed, and the download progress it announces. */
@@ -45,9 +40,9 @@ function fakePlay(answer: PlayInfo | Error = info()) {
   return { updater, answer: (next: PlayInfo | Error) => { answer = next }, emit: (s: { install: PlayInstall; percent: number | null }) => listener?.(s) }
 }
 
-function deps(play: ReturnType<typeof fakePlay>, over: Partial<AppUpdateDeps> = {}, version: AppVersion = PLAY, latest: unknown = LATEST): AppUpdateDeps {
+function deps(play: ReturnType<typeof fakePlay>, over: Partial<AppUpdateDeps> = {}, version: AppVersion = PLAY): AppUpdateDeps {
   return {
-    getInstalled: async () => version, fetchJson: vi.fn().mockResolvedValue(latest), openUrl: vi.fn(), storage: memory(),
+    getInstalled: async () => version,
     play: { updater: () => play.updater },
     ...over,
   }
@@ -113,19 +108,10 @@ describe('a version that Play offers', () => {
   })
 })
 
-describe('a release that Play does not offer to this tablet', () => {
-  it('says which version is published and how to reach it, in the notice and in Acerca de', async () => {
+describe('Play sees nothing newer', () => {
+  it('says nothing in a notice and Acerca de says it is the latest', async () => {
     const play = fakePlay(info())
     mount(deps(play))
-    expect((await notice()).textContent).toMatch(/versión 0\.8\.0 ya está publicada.*no se la ofrece a esta tablet/i)
-    expect(screen.getByRole('status', { name: /actualización/i }).textContent).toContain('es.basketlab.live (unreviewed)')
-    openAbout()
-    expect(screen.getAllByText(/enlace de pruebas internas/i).length).toBeGreaterThan(0)
-  })
-
-  it('nothing published newer than the installed build, nothing said; Acerca de says it is the latest', async () => {
-    const play = fakePlay(info())
-    mount(deps(play, {}, PLAY, { ...LATEST, versionCode: 70 }))
     await screen.findByText('EQUIPO PROPIO')
     openAbout()
     expect(await screen.findByText(/tienes la última versión/i)).toBeTruthy()
@@ -138,7 +124,7 @@ describe('when Play is asked', () => {
     let resume: (() => void) | null = null
     let now = 1_000_000
     const play = fakePlay(info())
-    mount(deps(play, { play: { updater: () => play.updater, now: () => now, onResume: cb => { resume = cb; return () => { resume = null } } } }, PLAY, { ...LATEST, versionCode: 70 }))
+    mount(deps(play, { play: { updater: () => play.updater, now: () => now, onResume: cb => { resume = cb; return () => { resume = null } } } }))
     await screen.findByText('EQUIPO PROPIO')
     await waitFor(() => expect(play.updater.getInfo).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(resume).not.toBeNull())
@@ -155,7 +141,7 @@ describe('when Play is asked', () => {
 
   it('the button of Acerca de asks again at once', async () => {
     const play = fakePlay(info())
-    mount(deps(play, {}, PLAY, { ...LATEST, versionCode: 70 }))
+    mount(deps(play, {}))
     await screen.findByText('EQUIPO PROPIO')
     openAbout()
     await screen.findByText(/tienes la última versión/i)
@@ -173,13 +159,15 @@ describe('when Play is asked', () => {
     expect(screen.queryByRole('status', { name: /actualización/i })).toBeNull()
   })
 
-  it('the APK build never asks Play: the updater is not even created', async () => {
+  it('a build that is not the one of Play (debug, browser) never asks Play: the updater is not even created', async () => {
     const play = fakePlay(info({ availability: 'available', availableCode: 80 }))
     const make = vi.fn(() => play.updater)
     mount(deps(play, { play: { updater: make } }, { name: '0.7.0', build: 70, builtAt: null, native: true }))
     await screen.findByText('EQUIPO PROPIO')
-    await waitFor(() => expect(screen.getByRole('status', { name: /actualización/i })).toBeTruthy())      // the APK notice of #227, not Play's
+    openAbout()
+    await screen.findByText(/BasketLab Live 0\.7\.0/)
     expect(make).not.toHaveBeenCalled()
+    expect(screen.queryByRole('status', { name: /actualización/i })).toBeNull()
   })
 })
 

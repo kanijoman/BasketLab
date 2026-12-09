@@ -1,10 +1,9 @@
-/** About the app: version, update check and diagnostics to attach to an issue (issues #226 and #227). */
+/** About the app: version, the update of Google Play and diagnostics to attach to an issue (issues #226 and #227). */
 import { useState } from 'react'
 import markUrl from '@design/brand/live-mark.svg'
 import { useTheme, type ThemePreference } from './useTheme'
 import { ALERT_MODES, type AlertMode } from './useAlertMode'
 import type { AppVersion } from '../about/appInfo'
-import type { LatestInfo, UpdateResult } from '../about/update'
 import { playUpdateText, type PlayUpdateState } from '../about/playUpdate'
 
 
@@ -31,16 +30,6 @@ export function buildDiagnostics(d: DiagnosticsInput): string {
     `Conexión: ${d.feed ?? 'sin conexión'}`,
     ...(d.sessionLog && d.sessionLog.length ? ['Registro reciente:', ...d.sessionLog.map(line => `- ${line}`)] : []),
   ].join('\n')
-}
-
-/** Discreet notice at the top: a newer version is published. The caller hides it during a match. */
-export function UpdateBanner({ latest, onOpen }: { latest: LatestInfo; onOpen: (url: string) => void }) {
-  return (
-    <div className="update-banner" role="status" aria-label="Actualización disponible">
-      <span>Hay una versión nueva: {latest.version}</span>
-      <button type="button" onClick={() => onOpen(latest.apk)}>Actualizar</button>
-    </div>
-  )
 }
 
 /** The same notice for the build of Google Play (issue #1043): what Play says, with the button of the step that follows. The caller hides it during a match. */
@@ -71,10 +60,8 @@ interface Props {
   engineVersion?: string | null
   schemaVersion?: number | null
   version: AppVersion | null
-  update: UpdateResult | null
   checking: boolean
   onCheck: () => void
-  onOpen: (url: string) => void
   diagnostics: string
   /** The build for Google Play (issue #1043): what Play says and the button of the next step; disabled while a match is on. */
   play?: { state: PlayUpdateState | null; locked: boolean; onAction: () => void }
@@ -91,30 +78,15 @@ function PlayStatus({ update }: { update?: Props['play'] }) {
   )
 }
 
-function UpdateStatus({ update, onOpen }: { update: UpdateResult | null; onOpen: (url: string) => void }) {
-  if (!update || update.status === 'unsupported') return null
-  if (update.status === 'unknown') return <p className="detail">No se pudo comprobar la última versión (¿sin conexión?).</p>
-  if (update.status === 'up_to_date') return <p className="detail">Tienes la última versión.</p>
-  const { latest } = update
-  return (
-    <div className="update-available">
-      <p><strong>Hay una versión nueva: {latest.version}</strong></p>
-      {latest.notes && <p className="detail">{latest.notes}</p>}
-      <p className="detail">Android pedirá confirmación para instalarla (y, si hace falta, permitir apps desconocidas).</p>
-      <button type="button" onClick={() => onOpen(latest.apk)}>Descargar e instalar</button>
-    </div>
-  )
-}
-
 const APPEARANCE: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Sistema' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' },
 ]
 
-export default function AboutPanel({ sessionLog, experimental, alertMode, engineVersion, schemaVersion, version, update, checking, onCheck, onOpen, diagnostics, play: playUpdate }: Props) {
+export default function AboutPanel({ sessionLog, experimental, alertMode, engineVersion, schemaVersion, version, checking, onCheck, diagnostics, play: playUpdate }: Props) {
   const { preference, setPreference } = useTheme()
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null)
   const dev = !version || version.name === 'dev'
-  const play = version?.distribution === 'play'      // the Play build never offers an APK (issue #830)
+  const play = version?.distribution === 'play'      // only the Play build updates itself (#830, #1283)
 
   const copy = async () => {
     try {
@@ -139,12 +111,12 @@ export default function AboutPanel({ sessionLog, experimental, alertMode, engine
           {[engineVersion && `Motor ${engineVersion}`, schemaVersion && `esquema de paquete ${schemaVersion}`].filter(Boolean).join(' · ')}
         </p>
       )}
-      {play ? <PlayStatus update={playUpdate} /> : <UpdateStatus update={update} onOpen={onOpen} />}
+      {play && <PlayStatus update={playUpdate} />}
       <div className="about-actions">
         {play && version?.native && playUpdate?.state && playUpdateText(playUpdate.state).action && (
           <button type="button" className="secondary" disabled={playUpdate.locked} onClick={playUpdate.onAction}>{playUpdateText(playUpdate.state).action}</button>
         )}
-        {(play ? version?.native : update?.status !== 'unsupported' && version?.native) && (
+        {play && version?.native && (
           <button type="button" className="secondary" disabled={checking} onClick={onCheck}>
             {checking ? 'Buscando…' : 'Buscar actualización'}
           </button>

@@ -1,18 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import AboutPanel, { UpdateBanner, VersionFooter, buildDiagnostics } from './AboutPanel'
+import AboutPanel, { VersionFooter, buildDiagnostics } from './AboutPanel'
 import type { AppVersion } from '../about/appInfo'
-import type { LatestInfo, UpdateResult } from '../about/update'
 
 const VERSION: AppVersion = { name: '0.2.0', build: 40, builtAt: '2026-10-13T08:20:00Z', native: true }
-const LATEST: LatestInfo = { version: '0.3.0', versionCode: 52, apk: 'https://example.test/basketlab-live.apk', notes: 'Alineación indebida', builtAt: null }
+const PLAY: AppVersion = { ...VERSION, distribution: 'play' }
 
 afterEach(() => vi.unstubAllGlobals())
 
 const panel = (over: Partial<Parameters<typeof AboutPanel>[0]> = {}) => {
   const props = {
-    version: VERSION, update: { status: 'up_to_date', latest: LATEST } as UpdateResult, checking: false,
-    onCheck: vi.fn(), onOpen: vi.fn(), diagnostics: 'DIAGNOSTICO', ...over,
+    version: PLAY, checking: false, onCheck: vi.fn(), diagnostics: 'DIAGNOSTICO', ...over,
   }
   render(<AboutPanel {...props} />)
   return props
@@ -26,7 +24,7 @@ describe('AboutPanel (issues #226 and #227)', () => {
   })
 
   it('a development build says so instead of inventing numbers', () => {
-    panel({ version: { name: 'dev', build: null, builtAt: null, native: false }, update: { status: 'unsupported' } })
+    panel({ version: { name: 'dev', build: null, builtAt: null, native: false } })
     expect(screen.getByText(/versión de desarrollo/i)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /buscar actualización/i })).toBeNull()
   })
@@ -37,34 +35,17 @@ describe('AboutPanel (issues #226 and #227)', () => {
     expect(p.onCheck).toHaveBeenCalledTimes(1)
   })
 
-  it('says it is up to date, that it is checking, or that it could not tell', () => {
-    const { unmount } = render(<AboutPanel version={VERSION} update={{ status: 'up_to_date', latest: LATEST }} checking={false} onCheck={() => undefined} onOpen={() => undefined} diagnostics="" />)
-    expect(screen.getByText(/tienes la última versión/i)).toBeTruthy()
-    unmount()
-    render(<AboutPanel version={VERSION} update={{ status: 'unknown' }} checking={false} onCheck={() => undefined} onOpen={() => undefined} diagnostics="" />)
-    expect(screen.getByText(/no se pudo comprobar/i)).toBeTruthy()
-  })
-
-  it('shows the new version with its notes and opens the APK when asked', () => {
-    const p = panel({ update: { status: 'available', latest: LATEST } })
-    expect(screen.getByText(/hay una versión nueva: 0\.3\.0/i)).toBeTruthy()
-    expect(screen.getByText(/alineación indebida/i)).toBeTruthy()
-    expect(screen.getByText(/android pedirá confirmación/i)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /descargar e instalar/i }))
-    expect(p.onOpen).toHaveBeenCalledWith(LATEST.apk)
-  })
-
-  it('the Google Play build says that Play updates it and never offers an APK link, even if an update were known (issue #830)', () => {
-    const p = panel({ version: { ...VERSION, distribution: 'play' }, update: { status: 'available', latest: LATEST } })
-    expect(screen.getByText(/se actualiza desde google play/i)).toBeTruthy()          // until Play has answered (#1043)
-    expect(screen.queryByRole('button', { name: /descargar e instalar/i })).toBeNull()
-    expect(p.onOpen).not.toHaveBeenCalled()
-  })
-
-  it('the APK keeps its update line and button (issue #830)', () => {
+  it('the Google Play build says that Play updates it, until Play has answered (issues #830, #1043)', () => {
     panel()
-    expect(screen.queryByText(/se actualiza desde google play/i)).toBeNull()
+    expect(screen.getByText(/se actualiza desde google play/i)).toBeTruthy()
     expect(screen.getByRole('button', { name: /buscar actualización/i })).toBeTruthy()
+  })
+
+  it('a build that is not the one of Play (a debug build, a browser) has no update line and no button, and there is no link to install anything (#1283: Google Play is the only channel)', () => {
+    panel({ version: VERSION })
+    expect(screen.queryByText(/se actualiza desde google play/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /buscar actualización|descargar e instalar/i })).toBeNull()
+    expect(screen.queryByText(/hay una versión nueva/i)).toBeNull()
   })
 
   it('while checking the button is disabled', () => {
@@ -101,15 +82,6 @@ describe('AboutPanel (issues #226 and #227)', () => {
   })
 })
 
-describe('UpdateBanner', () => {
-  it('is a discreet notice with the way to update', () => {
-    const onOpen = vi.fn()
-    render(<UpdateBanner latest={LATEST} onOpen={onOpen} />)
-    expect(screen.getByRole('status').textContent).toMatch(/versión nueva: 0\.3\.0/i)
-    fireEvent.click(screen.getByRole('button', { name: /actualizar/i }))
-    expect(onOpen).toHaveBeenCalledWith(LATEST.apk)
-  })
-})
 
 describe('VersionFooter', () => {
   it('shows app and engine versions in one discreet line', () => {

@@ -1,10 +1,10 @@
 """Decisions of the weekly Android release (issue #279): which version, and is there anything to publish?
 
 Every Friday morning ``live-android-release.yml`` publishes the app with everything integrated since the last release;
-the staff updates from the app (#227). This script holds the decisions in plain Python so they are tested::
+the bundle goes to Google Play by hand (#1283). This script holds the decisions in plain Python so they are tested::
 
     python scripts/live_android_release.py decide [--version X.Y.Z] [--force]   # writes release/version/... outputs
-    python scripts/live_android_release.py notes < generated-notes.md           # short notes for the app's notice
+    python scripts/live_android_release.py app-notes --since live-android-vX.Y.Z   # the pull requests that touched the app, as bullets
     python scripts/live_android_release.py play-summary --version X --code N --repo R --tag T < notes.md   # for the manual upload to Play
 
 Standard library only: it runs in CI without installing anything.
@@ -23,10 +23,10 @@ TAG_PREFIX = "live-android-v"
 _TAG = re.compile(r"^live-android-v(\d+)\.(\d+)\.(\d+)$")
 _VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
-# What goes into the APK (the app, the engine it runs, the design tokens, its demo data and reference vectors).
+# What goes into the app (the app, the engine it runs, the design tokens, its demo data and reference vectors).
 APP_PATHS = ("apps/live-android/", "src/live_core/", "design/", "tests/live_vectors/", "tests/recordings/")
 APP_FILES = ("src/JSON_samples/feb_game.json",)
-# Inside those paths, what does not change the APK: docs and tests.
+# Inside those paths, what does not change the app: docs and tests.
 _IGNORED_SUFFIXES = (".md", ".test.ts", ".test.tsx", ".test.mjs", ".spec.ts")
 _IGNORED_PARTS = ("/e2e/", "/test-results/")
 
@@ -59,7 +59,7 @@ def next_version(last_tag: Optional[str], override: Optional[str] = None) -> str
 
 
 def changed_app_files(files: Sequence[str]) -> List[str]:
-    """The changed files that end up in the APK, in their order (blank lines ignored)."""
+    """The changed files that end up in the app, in their order (blank lines ignored)."""
     out = []
     for raw in files:
         path = raw.strip()
@@ -95,23 +95,6 @@ def decide(tags: Sequence[str], changed_files: Sequence[str], override: Optional
 
 
 _AUTHOR_SUFFIX = re.compile(r"\s+by\s+@\S+\s+in\s+\S+\s*$")
-
-
-def summarize_notes(body: str, max_items: int = 8, max_chars: int = 600) -> str:
-    """Short notes for the app's update notice from GitHub's generated release notes: one bullet per merged PR."""
-    titles: List[str] = []
-    for line in body.splitlines():
-        if line.startswith(("* ", "- ")):
-            title = _AUTHOR_SUFFIX.sub("", line[2:]).strip()
-            if title and title not in titles:
-                titles.append(title)
-    if not titles:
-        return ""
-    lines = [f"• {t}" for t in titles[:max_items]]
-    if len(titles) > max_items:
-        lines.append(f"… y {len(titles) - max_items} cambios más")
-    text = "\n".join(lines)
-    return text if len(text) <= max_chars else text[: max_chars - 1].rstrip() + "…"
 
 
 _LIVE_TITLE = re.compile(r"\blive\b|live-app", re.I)          # a pull request that only shares code with the app (src/live_core, vectors) is news for its staff only if it says so
@@ -174,7 +157,7 @@ def play_summary(version: str, version_code: int, repo: str, tag: str, notes: st
 
 
 def app_pull_requests(run_git: Callable[..., str], since: Optional[str], until: str = "HEAD") -> List[str]:
-    """The titles, oldest first, of the pull requests merged in ``since..until`` that touched what goes into the APK (``changed_app_files``): the notes of a release are about the app, not about the
+    """The titles, oldest first, of the pull requests merged in ``since..until`` that touched what goes into the app (``changed_app_files``): the notes of a release are about the app, not about the
     Analytics, Talent, data or docs changes that travel in the same weeks, nor the plumbing (dependencies, CI, ruff). A PR counts if it touched the app itself (``apps/live-android/``) or, when it only
     touched code shared with it (the engine, the vectors), if its title says live. A merge commit says the title of its pull request in the body, a squash one in its subject."""
     out = run_git("log", "--first-parent", f"--format=%H{_FIELD}%s{_FIELD}%b{_RECORD}", f"{since}..{until}" if since else until)
@@ -212,7 +195,6 @@ def main(argv: Optional[Sequence[str]] = None, run_git: Optional[Callable[..., s
     decide_parser = sub.add_parser("decide", help="is there anything to publish and which version")
     decide_parser.add_argument("--version", default=None, help="force this version (X.Y.Z, newer than the last one)")
     decide_parser.add_argument("--force", action="store_true", help="publish even without changes in the app")
-    sub.add_parser("notes", help="short notes from GitHub's generated release notes (stdin)")
     app_parser = sub.add_parser("app-notes", help="the titles of the pull requests that touched the app since a tag, as bullets (what the notes of the release are made of)")
     app_parser.add_argument("--since", default=None, help="the tag of the previous release (empty: the whole history)")
     app_parser.add_argument("--until", default="HEAD")
@@ -224,9 +206,6 @@ def main(argv: Optional[Sequence[str]] = None, run_git: Optional[Callable[..., s
     play_parser.add_argument("--previous-code", type=int, default=None, help="the versionCode of the previous release, if it is known")
     args = parser.parse_args(argv)
 
-    if args.command == "notes":
-        print(summarize_notes(sys.stdin.read()))
-        return 0
     if args.command == "app-notes":
         for title in app_pull_requests(run_git, args.since or None, args.until):
             print(f"* {title}")

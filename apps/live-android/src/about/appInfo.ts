@@ -1,5 +1,5 @@
 /**
- * The installed version of the app (issues #226 and #227). On the device it comes from the APK (`versionName` and
+ * The installed version of the app (issues #226 and #227). On the device it comes from the installed app (`versionName` and
  * `versionCode`, through @capacitor/app); the workflow also compiles the same numbers into the web build
  * (VITE_APP_VERSION, VITE_APP_BUILD, VITE_BUILT_AT) for a browser and as a fallback. The build number is what is
  * compared with the published one: CI makes it grow with every release.
@@ -15,7 +15,7 @@ export interface AppVersion {
   builtAt: string | null
   /** True inside the Android app: only there can the app update itself. */
   native: boolean
-  /** ``'play'`` in the build for Google Play (VITE_DISTRIBUTION=play): Play updates it, never the app (issue #830). Absent = the APK of the releases. */
+  /** ``'play'`` in the build for Google Play (VITE_DISTRIBUTION=play): Play updates it (issue #830). Absent = a browser or a debug build, which nobody updates. */
   distribution?: 'play'
 }
 

@@ -2,27 +2,24 @@
 // and a plugin that only the Play build ever loads.
 import { describe, expect, it, vi } from 'vitest'
 import type { AppVersion } from './appInfo'
-import { parseLatest } from './update'
 import { createNativeUpdater, playUpdateText, resolvePlayUpdate, type PlayInfo, type PlayUpdater } from './playUpdate'
 
 const PLAY: AppVersion = { name: '0.7.0', build: 70, builtAt: null, native: true, distribution: 'play' }
-const APK: AppVersion = { name: '0.7.0', build: 70, builtAt: null, native: true }
-const LATEST = parseLatest({ version: '0.8.0', versionCode: 80, apk: 'https://example.test/basketlab-live.apk' })!
+const DEBUG: AppVersion = { name: '0.7.0', build: 70, builtAt: null, native: true }
 
 const info = (over: Partial<PlayInfo> = {}): PlayInfo => ({ availability: 'none', installStatus: 'unknown', availableCode: null, flexibleAllowed: true, ...over })
 const updater = (answer: PlayInfo | Error): PlayUpdater => ({
   getInfo: vi.fn(async () => { if (answer instanceof Error) throw answer; return answer }),
   startFlexible: vi.fn(async () => 'ok' as const), complete: vi.fn(async () => undefined), onStatus: vi.fn(async () => () => undefined),
 })
-const resolve = (answer: PlayInfo | Error, latest: typeof LATEST | null = null, installed: AppVersion | null = PLAY) =>
-  resolvePlayUpdate({ installed, updater: () => updater(answer), latest: async () => latest })
+const resolve = (answer: PlayInfo | Error, installed: AppVersion | null = PLAY) => resolvePlayUpdate({ installed, updater: () => updater(answer) })
 
 describe('what Play says about the installed build', () => {
   it('a version Play offers is available, with its build number', async () => {
     expect(await resolve(info({ availability: 'available', availableCode: 80 }))).toEqual({ status: 'available', versionCode: 80 })
   })
 
-  it('no newer version anywhere is up to date', async () => {
+  it('no newer version in Play is up to date', async () => {
     expect(await resolve(info())).toEqual({ status: 'up_to_date' })
   })
 
@@ -37,32 +34,14 @@ describe('what Play says about the installed build', () => {
     expect(await resolve(info({ availability: 'unknown' }))).toEqual({ status: 'unknown' })
   })
 
-  it('a release published (latest.json) that Play does not offer to this tablet is said, with the version', async () => {
-    expect(await resolve(info(), LATEST)).toEqual({ status: 'not_offered', latest: LATEST })
-  })
-
-  it('the published one is not newer than the installed build: nothing to say; a rolled-back release never nags', async () => {
-    expect(await resolve(info(), { ...LATEST, versionCode: 70 })).toEqual({ status: 'up_to_date' })
-    expect(await resolve(info(), { ...LATEST, versionCode: 60 })).toEqual({ status: 'up_to_date' })
-    expect(await resolve(info(), LATEST, { ...PLAY, build: null })).toEqual({ status: 'up_to_date' })      // an unknown build never nags
-  })
-
-  it('Play offering the update wins over latest.json: the answer of the store is the one that matters', async () => {
-    expect(await resolve(info({ availability: 'available', availableCode: 80 }), LATEST)).toEqual({ status: 'available', versionCode: 80 })
-  })
-
-  it('the APK build and the browser never ask Play: «unsupported» and the plugin is not even created', async () => {
+  it('a debug build and the browser never ask Play: «unsupported» and the plugin is not even created', async () => {
     const make = vi.fn(() => updater(info()))
-    expect(await resolvePlayUpdate({ installed: APK, updater: make, latest: async () => null })).toEqual({ status: 'unsupported' })
-    expect(await resolvePlayUpdate({ installed: { ...PLAY, native: false }, updater: make, latest: async () => null })).toEqual({ status: 'unsupported' })
-    expect(await resolvePlayUpdate({ installed: null, updater: make, latest: async () => null })).toEqual({ status: 'unsupported' })
+    expect(await resolvePlayUpdate({ installed: DEBUG, updater: make })).toEqual({ status: 'unsupported' })
+    expect(await resolvePlayUpdate({ installed: { ...PLAY, native: false }, updater: make })).toEqual({ status: 'unsupported' })
+    expect(await resolvePlayUpdate({ installed: null, updater: make })).toEqual({ status: 'unsupported' })
     expect(make).not.toHaveBeenCalled()
   })
 
-  it('a latest.json that cannot be read does not break the answer of Play', async () => {
-    const state = await resolvePlayUpdate({ installed: PLAY, updater: () => updater(info()), latest: async () => { throw new Error('offline') } })
-    expect(state).toEqual({ status: 'up_to_date' })
-  })
 })
 
 describe('the texts of each state (Spanish)', () => {
@@ -79,16 +58,6 @@ describe('the texts of each state (Spanish)', () => {
     const said = playUpdateText(state)
     expect(said.text).toMatch(text)
     expect(said.action).toBe(action)
-  })
-
-  it('a version that is published but not offered says how to reach it while the store listing is not reviewed (temporary name, testers link)', () => {
-    const said = playUpdateText({ status: 'not_offered', latest: LATEST })
-    expect(said.text).toContain('0.8.0')
-    expect(said.text).toMatch(/google play no se la ofrece a esta tablet/i)
-    expect(said.text).toContain('es.basketlab.live (unreviewed)')
-    expect(said.text).toMatch(/enlace de pruebas internas/i)
-    expect(said.text).toMatch(/quien administra/i)
-    expect(said.action).toBeNull()
   })
 
   it('unsupported has no text at all', () => {
