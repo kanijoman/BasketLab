@@ -52,3 +52,47 @@ def test_a_game_whose_pace_cannot_be_read_is_not_a_pace_of_zero():
     acc = SeasonAccumulator()
     acc.add_game(FBCYL.adapt(stored))
     assert acc.pace_log == []
+
+
+# --- #1299: who usually starts goes into the package, FEB and FBCYL ---------------------------------------------------------------------
+
+def test_the_package_counts_the_games_each_player_started_fbcyl():
+    stored, _ = _stored_game()
+    acc = SeasonAccumulator()
+    acc.add_game(FBCYL.adapt(stored))
+    for tid, table in acc.players.items():
+        started = [pid for pid, p in table.items() if p.starts]
+        assert len(started) == 5, tid
+    package = acc.to_package("C", "2026", *acc.players, None, None)
+    assert sum(1 for p in package.tables["players"].values() if p.get("starts")) == 5
+
+
+def test_the_starts_are_added_game_after_game_feb():
+    from src.live_core.recorded_feed import RecordedFeed
+
+    feed = RecordedFeed.load(Path(__file__).parent / "recordings" / "2536133.rec.json.gz")
+    final = feed.document_at(feed.duration)
+    acc = SeasonAccumulator()
+    acc.add_game(final)
+    acc.add_game(final)
+    for table in acc.players.values():
+        assert sorted(p.starts for p in table.values() if p.starts) == [2] * 5
+
+
+def test_a_live_session_shows_the_usual_five_when_the_feed_writes_no_entries_regression():
+    """#1299, Universidad de León - Babieca: no "enters the court" lines at the tip-off, so nobody was on court until their first action."""
+    from src.live_core.session import LiveSession
+
+    stored, _ = _stored_game()
+    doc = FBCYL.adapt(stored)
+    acc = SeasonAccumulator()
+    acc.add_game(doc)
+    own, rival = list(acc.players)
+    session = LiveSession(acc.to_package("C", "2026", own, rival, None, None).dumps())
+    lines = [dict(line) for line in doc["PLAYBYPLAY"]["LINES"] if not (line["action"] == "subst" and line["time"] == "10:00" and line["quarter"] == "1")]
+    early = {**doc, "PLAYBYPLAY": {"LINES": [line for line in lines if int(line["num"]) < 20]}}      # the first minutes, without the entries
+    snapshot = session.update(early)["snapshot"]
+    for team in (own, rival):
+        on = [p for p in snapshot["players"].values() if str(p["team_id"]) == team and p["on_court"]]
+        assert len(on) == 5, team
+        assert sum(1 for p in on if p.get("forecast")) >= 1

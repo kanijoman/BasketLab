@@ -10,6 +10,8 @@ export interface Row {
   /** Jersey number as text (null: nobody says it; a zero is a number). */
   number: string | null
   onCourt: boolean
+  /** On court by forecast (the feed wrote no five), not by what the feed said. */
+  forecast?: boolean
   /** Seconds played. */
   minutes: number
   pts: number
@@ -53,7 +55,7 @@ export const playerRowLabel = (row: Row): string => (row.number === null ? row.n
 export function playerRows(snapshot: Snapshot, teamId: string, entries: Record<string, BoxscoreEntry> | undefined): Row[] {
   const rows = Object.entries(snapshot.players ?? {})
     .filter(([, p]) => p.team_id === teamId)
-    .map(([id, p]): Row => ({ id, kind: 'player', name: p.name, number: numberOf(entries?.[id]?.no ?? p.no), onCourt: p.on_court, minutes: p.minutes, pts: p.pts, pm: p.pm, pf: p.pf, fd: p.fd ?? 0, stats: p.stats, entry: entries?.[id] }))
+    .map(([id, p]): Row => ({ id, kind: 'player', name: p.name, number: numberOf(entries?.[id]?.no ?? p.no), onCourt: p.on_court, forecast: p.forecast, minutes: p.minutes, pts: p.pts, pm: p.pm, pf: p.pf, fd: p.fd ?? 0, stats: p.stats, entry: entries?.[id] }))
   return rows.sort((a, b) => Number(b.onCourt) - Number(a.onCourt) || a.name.localeCompare(b.name, 'es'))
 }
 

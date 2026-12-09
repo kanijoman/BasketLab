@@ -105,6 +105,8 @@ export interface SnapshotPlayer {
   name: string
   team_id: string | null
   on_court: boolean
+  /** On court by FORECAST, not by the feed (the package's usual starters, issue #1299): true only until the feed shows the five or a substitution. */
+  forecast?: boolean
   /** Seconds played. */
   minutes: number
   pf: number
