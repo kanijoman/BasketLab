@@ -206,6 +206,7 @@ Pruebas (todo en la nube, workflow `live-android.yml`): vitest con **Pyodide rea
   - `liveFeed` (`LiveFeed`: bucle de sondeo) y `useLiveFeed` (hook de React).
   - `LiveFeed`, construido con lo que mostró la grabación real: **404 antes del partido → «waiting»**, un sondeo por minuto;
   - **404 o error de red con el partido ya en marcha → «gap»**: no se actualiza el motor, se mantiene el último estado y se sigue cada 10 s (nunca «no empezado» ni «final»);
+  - **429 de FEB (#1297)**: las tres peticiones de una ronda van **una tras otra** (no en paralelo) y la ronda se corta en la primera que dé 429; `FebClient` lo devuelve con `retryAfterS` (cabecera `Retry-After` numérica) sin renovar el token, y `FeedLoop` ensancha la espera entre rondas (el doble con cada 429, o lo que pida `Retry-After`, tope 120 s; cada ronda buena la reduce a la mitad hasta los 10 s). El aviso es «FEB pide frenar (429)». Antes del partido (404) no cambia nada;
   - **un endpoint que falla salta toda la ronda** (un documento incompleto confundiría al motor);
   - la ronda correcta fusiona los tres en un documento (igual que `merged_documents`);
   - el `status 3` llega ~15 min tarde: tras él se hacen unas rondas más (`tailPolls`, 3) y termina;

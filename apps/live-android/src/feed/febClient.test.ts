@@ -97,4 +97,21 @@ describe('FebClient', () => {
     const { feb } = client({ '/partido/': [page(`<input type="hidden" value="${JWT}">`)], BoxScore: [{ status: 200, text: '{}' }] })
     expect((await feb.fetch('777', 'boxscore')).age).toBeUndefined()
   })
+
+  it('hands a 429 back with the seconds FEB asks to wait (Retry-After, any case), without renewing the token (issue #1297)', async () => {
+    const calls: string[] = []
+    const http: HttpGet = async url => {
+      calls.push(url)
+      if (url.includes('/partido/')) return page(`<input type="hidden" value="${JWT}">`)
+      return { status: 429, text: '', headers: { 'retry-after': '30' } }
+    }
+    const result = await new FebClient(http).fetch('777', 'boxscore')
+    expect(result).toEqual({ status: 429, json: null, retryAfterS: 30 })
+    expect(calls.filter(u => u.includes('/partido/'))).toHaveLength(1)
+  })
+
+  it('has no retryAfterS when the header is a date or missing', async () => {
+    const http: HttpGet = async url => url.includes('/partido/') ? page(`<input type="hidden" value="${JWT}">`) : { status: 429, text: '', headers: { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' } }
+    expect(await new FebClient(http).fetch('777', 'boxscore')).toEqual({ status: 429, json: null })
+  })
 })

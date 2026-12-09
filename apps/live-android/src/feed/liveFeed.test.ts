@@ -229,4 +229,45 @@ describe('LiveFeed', () => {
     await feed.start()
     expect(infos[0].ageS).toBeNull()
   })
+
+  describe('FEB limiting (429, issue #1297)', () => {
+    const limited = (retryAfterS?: number): FebResult => ({ status: 429, json: null, ...(retryAfterS !== undefined ? { retryAfterS } : {}) })
+
+    it('asks once per round, one endpoint after the other: no burst of parallel requests', async () => {
+      const t = setup({ boxscore: [box('3')] }, { tailPolls: 0 })
+      let running = 0
+      let peak = 0
+      const inner = t.client.fetch as unknown as (c: string, e: keyof Script) => Promise<FebResult>
+      ;(t.client as unknown as { fetch: unknown }).fetch = async (c: string, e: keyof Script) => { peak = Math.max(peak, ++running); try { return await inner(c, e) } finally { running-- } }
+      await t.feed.start()
+      expect(peak).toBe(1)
+    })
+
+    it('stops the round at the first 429 and says FEB asked to slow down, not that it failed', async () => {
+      const t = setup({ boxscore: [box('2'), limited(), box('3')] }, { tailPolls: 0 })
+      await t.feed.start()
+      const gap = t.states.find(s => s.kind === 'gap') as Extract<FeedState, { kind: 'gap' }>
+      expect(gap.message).toMatch(/frenar|429/)
+      expect((t.client.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.filter(c => c[1] === 'keyfacts')).toHaveLength(2) // rounds 1 and 3; not the limited one
+    })
+
+    it('widens the distance between rounds with every 429 and shortens it again with every good answer', async () => {
+      const t = setup({ boxscore: [box('2'), limited(), limited(), box('2'), box('2'), box('2'), box('2'), box('3')] }, { tailPolls: 0 })
+      await t.feed.start()
+      expect(t.sleeps).toEqual([10_000, 20_000, 40_000, 20_000, 10_000, 10_000, 10_000])
+    })
+
+    it('waits what FEB asks in Retry-After when it is longer, up to a ceiling', async () => {
+      const t = setup({ boxscore: [box('2'), limited(45), limited(9999), box('3')] }, { tailPolls: 0 })
+      await t.feed.start()
+      expect(t.sleeps[1]).toBe(45_000)
+      expect(t.sleeps[2]).toBe(120_000)
+    })
+
+    it('does not slow the wait before the match (404 is not a limit)', async () => {
+      const t = setup({ boxscore: [notFound, notFound, box('3')] }, { tailPolls: 0 })
+      await t.feed.start()
+      expect(t.sleeps.slice(0, 2)).toEqual([60_000, 60_000])
+    })
+  })
 })
