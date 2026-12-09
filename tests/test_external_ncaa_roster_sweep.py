@@ -3,7 +3,6 @@
 the team of a row is ``<sex>:<id>``.
 """
 import urllib.error
-from pathlib import Path
 
 from ncaa_helpers import fixture
 
