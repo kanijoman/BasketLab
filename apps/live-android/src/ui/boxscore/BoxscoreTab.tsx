@@ -65,7 +65,9 @@ export default function BoxscoreTab({ snapshot, entries, teams, own, rival, home
     return (
       <tr key={row.id} className={[row.kind !== 'player' ? `bx-${row.kind}` : '', light ? 'bx-hit' : ''].filter(Boolean).join(' ') || undefined}>
         <th scope="row" className="bx-name" title={playerRowLabel(row)}>
-          {row.onCourt && <span className="bx-on" role="img" aria-label="En pista">●</span>}
+          {row.onCourt && (row.forecast
+            ? <span className="bx-on bx-forecast" role="img" aria-label="En pista (prevista)">○</span>
+            : <span className="bx-on" role="img" aria-label="En pista">●</span>)}
           <span className="bx-player">{playerRowLabel(row)}</span>
         </th>
         {columns.map(column => <Cell key={column.id} column={column} row={row} hit={!!light?.cell(column)} seq={fresh ? last.seq : null} />)}

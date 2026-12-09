@@ -9,6 +9,8 @@ interface Props {
   levers?: WinLever[] | null
   own: TeamRef
   history: WinProbPoint[]
+  /** The numbers are the package's prior: the match has not given any yet (issue #1298). */
+  preview?: boolean
 }
 
 const MAX_LEVERS = 3
@@ -38,7 +40,7 @@ function Chart({ history }: { history: WinProbPoint[] }) {
   )
 }
 
-export default function WinProbCard({ winProb, levers, own, history }: Props) {
+export default function WinProbCard({ winProb, levers, own, history, preview }: Props) {
   if (!winProb) return null
   const top = (levers ?? []).slice(0, MAX_LEVERS)
   return (
@@ -52,7 +54,8 @@ export default function WinProbCard({ winProb, levers, own, history }: Props) {
       </div>
       <CardDetails>
         <p className="detail">Margen proyectado: {signed(winProb.projected_margin)}</p>
-        {!winProb.reliable && <p className="detail">Basada en el valor previo y el marcador: el partido aún dice poco.</p>}
+        {preview && <p className="detail">Antes del partido: solo el valor previo de los dos equipos (temporada y campo).</p>}
+        {!preview && !winProb.reliable && <p className="detail">Basada en el valor previo y el marcador: el partido aún dice poco.</p>}
         <Chart history={history} />
         {top.length > 0 && (
           <>

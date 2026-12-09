@@ -16,12 +16,13 @@ from src.stats.populations import policy
 from src.live_core.clock import GAME_SECONDS
 from src.live_core.engine import LiveEngine
 from .category_strength import adjust, team_level
-from .game_sources import LEAGUE_KEY, LEVEL_KEY
+from .game_sources import LEAGUE_KEY, LEVEL_KEY, PACE_KEY
 from .season_figures import league_shooting, season_context, season_figures
 from .season_seed import CompetitionSeeds
 from .team_rating import TeamRatings
 from src.live_core.four_factors import DEFAULT_SD, WEIGHTS, differentials, factors
-from src.pbp.game_possessions import game_pace
+from src.pbp.game_possessions import game_events, game_pace
+from src.pbp.onoff_stats import tip_off_starters
 from src.live_core.package import PreparationPackage
 from src.live_core.profiles import (
     League,
@@ -93,13 +94,15 @@ class _PlayerAcc:
         self.dorsal: Optional[str] = None      # the jersey number of his most recent match (the games are replayed in order): the live app needs it for the players the roster lacks
         self.minutes: List[int] = []
         self.stint_sum = self.stints = self.pf = 0
+        self.starts = 0                        # games she started: who usually starts is forecast while the feed has not written the five (#1299)
         self.fd = self.pm = 0                  # fouls drawn and plus/minus: the season of the box score's columns (feedback 0.5.2)
         self.stats = {k: 0 for k in PLAYER_STAT_KEYS}
         self.clutch, self.q4 = clutch_mod.empty(), clutch_mod.empty()
 
-    def add(self, p: Dict[str, Any]) -> None:
+    def add(self, p: Dict[str, Any], started: bool = False) -> None:
         if p["minutes"] <= 0:
             return
+        self.starts += started
         if p.get("no") not in (None, ""):
             self.dorsal = str(p["no"]).strip()
         self.minutes.append(p["minutes"])
@@ -131,6 +134,7 @@ class _PlayerAcc:
             "p90_min": round(_percentile(self.minutes, 0.9)) if len(self.minutes) >= MIN_GAMES_FOR_P90 else None,
             "avg_stint": round(self.stint_sum / self.stints) if self.stints else None,
             "stints": self.stints,
+            **({"starts": self.starts} if self.starts else {}),
             "pf_per40": round(self.pf / total * GAME_SECONDS, 2) if total else 0.0,
             # free throws (issue #246): attempts and the percentage shrunk to the league mean, so a 1/1 night is not 100 %
             "fta": self.stats["fta"],
@@ -204,14 +208,15 @@ class SeasonAccumulator:
             if snap["elapsed"]:
                 self.ratings.update(ids[0], ids[1], snap["score"][ids[0]] - snap["score"][ids[1]])     # FEB's header lists the home team first
         if snap["elapsed"] and any(self.tracked(tid) for tid in ids):
-            pace = game_pace(game)                       # #1174: the one definition of the pace of a game, the one the web reads from the rows
-            if pace is not None:
+            pace = game.get(PACE_KEY) or game_pace(game)  # #1174: the one definition of the pace of a game, the one the web reads from the rows (FBCYL: read before adapting, #1302)
+            if pace:
                 self.pace_log.append(((ids[0], ids[1]), pace))
+        starters = tip_off_starters(game, game_events(game, False), False)    # the adapted FBCYL document is FEB-shaped: its five are read from the moves
         for tid in ids:
             if self.tracked(tid) and level is not None:
                 self.levels.setdefault(tid, {}).update({level: self.levels.get(tid, {}).get(level, 0) + 1})
             if self.tracked(tid):
-                self._add_team(tid, ids[1] if ids[0] == tid else ids[0], snap, stats)
+                self._add_team(tid, ids[1] if ids[0] == tid else ids[0], snap, stats, starters)
 
     def _seed_ratings(self, teams: List[Dict[str, Any]]) -> None:
         for t in teams:
@@ -248,7 +253,7 @@ class SeasonAccumulator:
         for tid in ids:
             self._add_zones(self.zone_league, snap["zones"].get(tid, {}))
 
-    def _add_team(self, tid: str, other: str, snap: Dict[str, Any], stats: Dict[str, Any]) -> None:
+    def _add_team(self, tid: str, other: str, snap: Dict[str, Any], stats: Dict[str, Any], starters: Optional[Dict[str, str]] = None) -> None:
         self._played[tid] = self.played(tid) + 1
         sums = self.team_sums.setdefault(tid, {"for": {}, "against": {}})
         for side, source in (("for", tid), ("against", other)):
@@ -268,7 +273,7 @@ class SeasonAccumulator:
         table = self.players.setdefault(tid, {})
         for pid, p in snap["players"].items():
             if p["team_id"] == tid:
-                table.setdefault(pid, _PlayerAcc(p["name"], tid)).add(p)
+                table.setdefault(pid, _PlayerAcc(p["name"], tid)).add(p, str(pid) in (starters or {}))
         self._add_zones(self.zone_team.setdefault(tid, {}), snap["zones"].get(tid, {}))
         self._add_zones(self.zone_conceded.setdefault(tid, {}), snap["zones"].get(other, {}))
 

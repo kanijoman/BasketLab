@@ -33,7 +33,8 @@ def _polls(code):
 def engine_calls(monkeypatch):
     calls = []
     real = LiveEngine.update
-    monkeypatch.setattr(LiveEngine, "update", lambda self, doc: calls.append(1) or real(self, doc))
+    # the empty match that ``meta["preview_win_prob"]`` plays when the session starts (#1298) is not a poll
+    monkeypatch.setattr(LiveEngine, "update", lambda self, doc: (calls.append(1) if (doc.get("PLAYBYPLAY") or {}).get("LINES") else None) or real(self, doc))
     return calls
 
 

@@ -37,11 +37,18 @@ export interface Round {
   /** Nothing to see yet because the match has not started (waiting, asked at the slow pace). */
   notStarted: boolean
   failure?: string
+  /** The source answered 429 (issue #1297): the loop widens the distance between rounds; ``retryAfterS`` is what it asked to wait. */
+  limited?: { retryAfterS?: number }
   /** The data that arrived is the same as the last round's (or a reading the engine discarded): the age of the data goes on counting. Missing: new. */
   changed?: boolean
 }
 
+/** The most a limited loop waits between rounds. */
+export const MAX_LIMITED_WAIT_MS = 120_000
+
 export abstract class FeedLoop {
+  /** The distance between rounds while the source limits us: doubled by every 429, halved by every good round down to ``intervalMs`` (the pace the host allows is found, not knocked at). */
+  private paceMs = 0
   protected stopped = false
   /** Ends the current wait between rounds (set only while the loop is waiting). */
   private wake: (() => void) | null = null
@@ -88,6 +95,11 @@ export abstract class FeedLoop {
     while (!this.stopped) {
       const round = await this.round(seenLive)
       if (this.stopped) break
+      if (round.limited) {
+        this.paceMs = Math.min(MAX_LIMITED_WAIT_MS, Math.max(this.paceMs * 2, this.loop.intervalMs * 2, (round.limited.retryAfterS ?? 0) * 1000))
+      } else if (round.live) {
+        this.paceMs = this.paceMs / 2 > this.loop.intervalMs ? this.paceMs / 2 : 0
+      }
       if (round.live) {
         seenLive = true
         lastOkAt = this.loop.now()
@@ -105,7 +117,7 @@ export abstract class FeedLoop {
       } else {
         this.report({ kind: 'gap', lastOkAt, changedAt, message: round.failure })
       }
-      await this.wait(round.notStarted ? this.loop.waitingIntervalMs : this.loop.intervalMs)
+      await this.wait(round.notStarted ? this.loop.waitingIntervalMs : Math.max(this.loop.intervalMs, this.paceMs))
     }
   }
 }

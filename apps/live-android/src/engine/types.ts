@@ -17,6 +17,8 @@ export interface SessionMeta {
   rival: TeamRef
   /** Local team of the match of the package (null: the first document will say). */
   home_id?: string | null
+  /** Win probability of the prior alone, before the first document (issue #1298); null when the package cannot say. */
+  preview_win_prob?: WinProb | null
 }
 
 export interface ReplayInfo {
@@ -105,6 +107,8 @@ export interface SnapshotPlayer {
   name: string
   team_id: string | null
   on_court: boolean
+  /** On court by FORECAST, not by the feed (the package's usual starters, issue #1299): true only until the feed shows the five or a substitution. */
+  forecast?: boolean
   /** Seconds played. */
   minutes: number
   pf: number
