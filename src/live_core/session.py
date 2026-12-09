@@ -81,9 +81,24 @@ class LiveSession:
             "collection": p.collection, "season": p.season, "team": p.team, "rival": p.rival,
             # who plays at home in the match the package was prepared for (None: the first document will say)
             "home_id": ((p.competition_meta or {}).get("match") or {}).get("home", {}).get("id"),
+            "preview_win_prob": self._preview_win_prob(),   # the prior alone, before any document (#1298)
             "engine_version": engine_version(),   # for the About screen and the diagnostics (#226)
             "replay_compat": REPLAY_COMPAT,       # what a match kept on the device is stamped with (#562)
         }
+
+    def _preview_win_prob(self) -> Optional[Dict[str, Any]]:
+        """The win probability of the match before it starts (issue #1298): the prior of the package on an empty match, the home team first as FEB's header lists them. FBCYL has no
+        document until the first movement, so the app shows this meanwhile. It touches neither the engine nor the rules of the session. None when the package does not know both teams."""
+        own, rival = self.package.team or {}, self.package.rival or {}
+        if not own.get("id") or not rival.get("id"):
+            return None
+        teams = [{"id": str(t["id"]), "name": t.get("name") or str(t["id"])} for t in (own, rival)]
+        home = str(((self.package.competition_meta or {}).get("match") or {}).get("home", {}).get("id") or "")
+        if teams[1]["id"] == home:
+            teams.reverse()
+        doc = {"HEADER": {"TEAM": teams, "quarter": 1, "time": "10:00"}, "BOXSCORE": {"TEAM": [{"id": t["id"], "PLAYER": []} for t in teams]}, "PLAYBYPLAY": {"LINES": []}}
+        analysis = AdviceEngine.from_package(self.package, None).analyze(LiveEngine().update(doc))
+        return analysis.get("win_prob") or None
 
     def package_match(self, doc: Dict[str, Any]) -> Dict[str, Any]:
         """Whether the teams of the package are the teams of the match (issue #417). Ids the package does not carry cannot be compared."""

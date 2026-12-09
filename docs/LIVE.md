@@ -721,6 +721,7 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
   - **μ** (rating neto esperado por 100 posesiones en lo que queda) mezcla el **prior previo** (`baselines.net_rtg_prior` + ventaja de campo si `snapshot.home_id` es uno de los dos) con el `expected_net_rtg` de los Four Factors, este último con peso `posesiones jugadas/(posesiones + wp_n0)`.
   - Sin Four Factors responde solo con el prior y el ritmo esperado, con `reliable=false`.
   - Las posesiones que quedan salen de la proyección de los Four Factors o, si no hay, del `pace_per_40` del paquete (70 por defecto).
+  - **Previa (#1298)**: antes del primer documento (FBCYL solo lo tiene con el primer movimiento; FEB, unos minutos antes del saque) la tarjeta enseña la probabilidad del prior: `LiveSession.meta["preview_win_prob"]` (calculada al arrancar la sesión sobre un partido vacío, con el local primero según `competition_meta.match.home`, con un motor y unas reglas aparte, sin tocar los de la sesión; `null` si no sale). La app la muestra mientras `out` es nulo («Antes del partido: solo el valor previo…») y la sustituye por la del motor con el primer documento.
   - En el minuto 40 el resultado es el signo del margen (empate 50 %); **no se modela la prórroga**.
 
 ### Prior en el paquete (#567) y arrastre de la temporada anterior (#825, #862)
