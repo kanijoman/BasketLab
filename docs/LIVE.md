@@ -933,6 +933,7 @@ Informe en PDF, **solo en la web** (trabajo previo semanal, no en el partido), d
 ## Ritmo del partido: pace.py, PaceModel (#209)
 - `live_core/pace.py` (`PaceModel`, expuesto en `analysis.pace` junto a `four_factors`): **ritmo** = posesiones medias de ambos equipos (`FGA − ORB + TOV + 0,44·FTA`) por 40 min de juego;
   - **habitual** = media de temporada de cada equipo por separado (`baselines.pace_own_per_40`/`pace_rival_per_40`, calculada al generar el paquete sobre los partidos de cada equipo; `sample_games` da el tamaño de la muestra);
+  - FBCYL (#1302): el partido se lee de Mongo con proyección y el documento adaptado no trae totales de caja; `game_sources._fbcyl_adapt` calcula `game_pace` sobre el documento guardado (la proyección incluye los totales de equipo que usa) y lo deja en `PACE_KEY`, que el constructor lee antes de `game_pace`. Un ritmo ilegible (0) no entra en la media.
   - **+/-** (`delta_own`, `delta_rival`) = ritmo actual − habitual;
   - **proyección** (`projected_possessions`, por equipo) = **extrapolación pura**: posesiones vistas + ritmo actual × tiempo de juego restante (sin mezclar con los habituales; en tiempo reglamentario equivale al ritmo actual por 40 min; en prórroga no queda nada por proyectar).
   - No es fiable hasta `RuleConfig.pace_min_elapsed_s` (300 s): en Zamora–León (real: 69,1 posesiones por equipo) la proyección daba 44,9 a los 3 min, 63,3 a los 5, 65,0 a los 10, 67,2 a los 15 y 69,1 a los 30. Paquetes anteriores sin los habituales dan `null` en ellos (la app muestra «—»).

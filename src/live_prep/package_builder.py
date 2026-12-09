@@ -16,7 +16,7 @@ from src.stats.populations import policy
 from src.live_core.clock import GAME_SECONDS
 from src.live_core.engine import LiveEngine
 from .category_strength import adjust, team_level
-from .game_sources import LEAGUE_KEY, LEVEL_KEY
+from .game_sources import LEAGUE_KEY, LEVEL_KEY, PACE_KEY
 from .season_figures import league_shooting, season_context, season_figures
 from .season_seed import CompetitionSeeds
 from .team_rating import TeamRatings
@@ -204,8 +204,8 @@ class SeasonAccumulator:
             if snap["elapsed"]:
                 self.ratings.update(ids[0], ids[1], snap["score"][ids[0]] - snap["score"][ids[1]])     # FEB's header lists the home team first
         if snap["elapsed"] and any(self.tracked(tid) for tid in ids):
-            pace = game_pace(game)                       # #1174: the one definition of the pace of a game, the one the web reads from the rows
-            if pace is not None:
+            pace = game.get(PACE_KEY) or game_pace(game)  # #1174: the one definition of the pace of a game, the one the web reads from the rows (FBCYL: read before adapting, #1302)
+            if pace:
                 self.pace_log.append(((ids[0], ids[1]), pace))
         for tid in ids:
             if self.tracked(tid) and level is not None:

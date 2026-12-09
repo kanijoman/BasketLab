@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, Iterator, List, NamedTuple, Optional, Se
 from src.utils.collection_utils import is_fbcyl
 
 LEVEL_KEY = "_level"           # the division (catalog ``level``) of the collection a game was read from, when it has one (issue #464)
+PACE_KEY = "_pace"            # the pace of an FBCYL game, read from the stored document before the adapter drops its box totals (issue #1302)
 LEAGUE_KEY = "_league_game"   # set on the games that are NOT of the own collection: they feed the teams, not the league baselines
 
 # What the builder replays: header, roster ids, play-by-play and the shot chart. The repository's own PBP cursor omits SHOTCHART, hence this
@@ -36,6 +37,8 @@ FBCYL_PROJECTION: Dict[str, int] = {
     "uuid": 1, "moves": 1, "_season": 1, "_league": 1, "_competition": 1,
     "stats.idMatchExtern": 1, "stats.time": 1, "stats.localId": 1, "stats.visitId": 1, "stats.periodDurationList": 1,
     "stats.teams.teamIdIntern": 1, "stats.teams.teamIdExtern": 1, "stats.teams.name": 1, "stats.teams.data.score": 1,
+    "stats.teams.data.offensiveRebound": 1, "stats.teams.data.defensiveRebound": 1, "stats.teams.data.lost": 1,
+    "stats.teams.data.shotsOfTwoAttempted": 1, "stats.teams.data.shotsOfThreeAttempted": 1, "stats.teams.data.shotsOfOneAttempted": 1,
     "stats.teams.players.actorId": 1, "stats.teams.players.name": 1, "stats.teams.players.dorsal": 1, "stats.teams.players.captain": 1,
 }
 
@@ -62,8 +65,13 @@ def _fbcyl_start(stored: Dict[str, Any]) -> Optional[str]:
 
 def _fbcyl_adapt(game: Dict[str, Any]) -> Dict[str, Any]:
     from src.live_core.fbcyl_adapter import to_feb_document
+    from src.pbp.game_possessions import game_pace
 
-    return to_feb_document(game)
+    adapted = to_feb_document(game)
+    pace = game_pace(game)             # the adapted document has no box totals: the pace is read from the stored one (#1302)
+    if pace:
+        adapted[PACE_KEY] = pace
+    return adapted
 
 
 FEB = Feed(FEB_PROJECTION, {"PLAYBYPLAY.LINES": {"$exists": True, "$ne": None}},
