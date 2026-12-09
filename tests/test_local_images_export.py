@@ -141,11 +141,11 @@ def test_an_image_whose_size_changed_a_new_player_and_a_new_photo_url_are_downlo
 
 def test_what_cannot_be_had_is_left_out_without_failing_and_is_asked_again_next_time(collection):
     feb = FakeFeb({URLS["logo1"]: IMAGES[URLS["logo1"]], URLS["p12"]: b"corrupt"}, {})
-    payload = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, feb)
+    payload = team_payload(COLLECTION, "1", team_sources(collection)["1"], {}, feb, today=_day("1", False))      # not the real day: whether the team is due changes what is read, and the test failed on some weekdays
     assert payload["logo"] and payload["players"]["11"]["photo"] is None and payload["players"]["12"]["photo"] is None       # missing, and not an image
     assert payload["players"]["11"]["birth_date"] is None
     feb2 = FakeFeb(IMAGES, IDENTITIES)
-    healed = team_payload(COLLECTION, "1", team_sources(collection)["1"], payload, feb2)
+    healed = team_payload(COLLECTION, "1", team_sources(collection)["1"], payload, feb2, today=_day("1", True))
     assert healed["players"]["11"]["photo"] and URLS["p11"] in feb2.gets and URLS["logo1"] not in feb2.gets
 
 
