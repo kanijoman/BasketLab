@@ -445,7 +445,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
 
       {/* the order of the screen (#405): scoreboard, (playback controls), pace, win probability, alerts; the rest goes after them */}
       <PaceCard pace={out?.analysis?.pace} own={own} rival={rival} />
-      {winProbOn && <WinProbCard winProb={out?.analysis?.win_prob} levers={out?.analysis?.win_levers} own={own} history={winProbHistory} />}
+      {winProbOn && <WinProbCard winProb={out ? out.analysis?.win_prob : meta?.preview_win_prob} preview={!out} levers={out?.analysis?.win_levers} own={own} history={winProbHistory} />}
 
       <section>
         <h2>Alertas</h2>

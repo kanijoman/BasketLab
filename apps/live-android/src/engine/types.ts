@@ -17,6 +17,8 @@ export interface SessionMeta {
   rival: TeamRef
   /** Local team of the match of the package (null: the first document will say). */
   home_id?: string | null
+  /** Win probability of the prior alone, before the first document (issue #1298); null when the package cannot say. */
+  preview_win_prob?: WinProb | null
 }
 
 export interface ReplayInfo {

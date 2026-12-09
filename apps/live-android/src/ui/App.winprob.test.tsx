@@ -46,6 +46,21 @@ describe('App win probability (issue #257, experimental)', () => {
     expect(screen.getByText(/pérdidas/i)).toBeTruthy()
   })
 
+  it('shows the prior of the package before the first document, as a preview (issue #1298: FBCYL has no data until the match is on)', async () => {
+    const eng = engine()
+    ;(eng.start as ReturnType<typeof vi.fn>).mockResolvedValue({ ...META, preview_win_prob: { p: 0.4, projected_margin: -2, sd: 12, poss_remaining: 80, mu_per_100: -3, reliable: false } })
+    render(<App initialTab="partido" engine={eng} loadDemo={loadDemo} loadManifest={() => Promise.resolve([])} />)
+    const card = await screen.findByRole('region', { name: 'Probabilidad de victoria' })
+    expect(card.textContent).toContain('40 %')
+    expect(card.textContent).toMatch(/antes del partido/i)
+  })
+
+  it('a package without a preview shows no card until the match gives numbers', async () => {
+    render(<App initialTab="partido" engine={engine()} loadDemo={loadDemo} loadManifest={() => Promise.resolve([])} />)
+    await screen.findByText('EQUIPO PROPIO')
+    expect(screen.queryByRole('region', { name: 'Probabilidad de victoria' })).toBeNull()
+  })
+
   it('the staff can switch it off in Acerca de, and it stays off', async () => {
     await play()
     await waitFor(() => expect(screen.getByText('71 %')).toBeTruthy())
