@@ -58,6 +58,13 @@ def main(argv=None) -> int:
         return 2
     external = read_external_bio(args.ext) if args.ext else {}
     links = read_links(args.ext) if args.ext else {}
+    from src.market.bio_decisions import read_bio_decisions
+
+    try:
+        decisions = read_bio_decisions(args.ext)
+    except ValueError as error:
+        print(f"decisions/bio.json: {error}", file=sys.stderr)
+        return 2
     from src.local_data.images_source import Source
     from src.local_data.media_store import MediaStore
 
@@ -68,7 +75,7 @@ def main(argv=None) -> int:
     started = time.time()
     unknown = []
     stats = BuildStats("talent-data")
-    manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links,
+    manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links, decisions=decisions,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
                                    on_unknown=unknown.extend, on_section=stats,
                                    sources=archive_freshness.archive_freshness() if args.archive_freshness else None, images=images)
@@ -78,7 +85,7 @@ def main(argv=None) -> int:
     if unknown:
         print(f"{len(unknown)} collections say neither their competition nor their season and are left out: {', '.join(unknown)}")
     size = sum(e["bytes"] for e in manifest["competitions"])
-    print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} FBCYL links, {time.time() - started:.0f} s")
+    print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} FBCYL links, {sum(len(f) for f in decisions.values())} staff bio decisions, {time.time() - started:.0f} s")
     return 0
 
 

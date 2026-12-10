@@ -41,7 +41,9 @@ function BioItem({ name, field, unit }: { name: string; field: BioField<string |
       <dt className="text-xs text-ink-muted">{name}</dt>
       <dd className="text-sm font-medium text-ink">
         {field.value === null ? dash : `${field.value}${unit ?? ''}`}
-        {field.from && <span className="ml-1 text-xs font-normal text-ink-muted" title={`Dato de otra temporada o equipo (${field.from})`}>(de otra ficha)</span>}
+        {field.from === 'staff'
+          ? <span className="ml-1 text-xs font-normal text-ink-muted" title="Dato decidido por el staff de BasketLab, por encima de cualquier fuente">Corregido por el staff</span>
+          : field.from && <span className="ml-1 text-xs font-normal text-ink-muted" title={`Dato de otra temporada o equipo (${field.from})`}>(de otra ficha)</span>}
       </dd>
     </div>
   )

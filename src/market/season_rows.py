@@ -12,6 +12,7 @@ from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from src.market.bio import canonical_position, normalize_height, position_group, source_rank
+from src.market.bio_decisions import apply_decisions
 from src.market.countries import country, nationalities
 from src.utils.sources import person_id
 
@@ -159,15 +160,16 @@ def _bio_of(row: Mapping[str, Any], mine: List[Mapping[str, Any]], season: str, 
 
 
 def attach_bio(rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, Any]], season: str, external: Optional[Mapping[str, List[Mapping[str, Any]]]] = None,
-               linked: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
+               linked: Optional[Mapping[str, str]] = None, decisions: Optional[Mapping[str, Mapping[str, Any]]] = None) -> List[Dict[str, Any]]:
     """The rows with ``full_name`` and the bio of the FEB rosters (``roster_sweep``, every season) and of the linked external players (``external``, #979): birth date, height (cm), position, nationality(ies), formacion and shirt number.
 
     Each field is resolved on its own, by the closest season (``_bio_of``); what nobody says is None, never a guess (FBCYL has no roster). ``position_group`` (G/F/C) is the coarse position every source can say.
-    ``linked`` is ``{person id: FEB person id}`` of the ``linked`` identity links (#996): such a row says ``linked_to`` (its own ``person_id`` is not rewritten) and takes the bio of the FEB person; when two person ids of the rows share one FEB person none takes it and each lists the others in ``link_conflict``."""
+    ``linked`` is ``{person id: FEB person id}`` of the ``linked`` identity links (#996): such a row says ``linked_to`` (its own ``person_id`` is not rewritten) and takes the bio of the FEB person; when two person ids of the rows share one FEB person none takes it and each lists the others in ``link_conflict``.
+    ``decisions`` is ``{person id: {field: decision}}`` of the staff (``bio_decisions``, #1027): the decided fields beat every source, by the FEB person of a linked row first and then by the row's own id, and say ``staff`` in ``bio_from``."""
     by_person: Dict[str, List[Mapping[str, Any]]] = {}
     for r in roster:
         by_person.setdefault(r["person_id"], []).append(r)
-    external, linked = external or {}, linked or {}
+    external, linked, decisions = external or {}, linked or {}, decisions or {}
     rows = list(rows)
     clashes = _link_clashes(rows, linked)
     out = []
@@ -175,7 +177,9 @@ def attach_bio(rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, 
         clash = clashes.get(row["person_id"], [])
         feb = None if clash else linked.get(row["person_id"])
         who = feb or row["person_id"]
-        out.append({**row, **_bio_of(row, by_person.get(who, []), str(season), list(external.get(who, [])), borrowed=feb is not None), "linked_to": feb, "link_conflict": clash})
+        bio = _bio_of(row, by_person.get(who, []), str(season), list(external.get(who, [])), borrowed=feb is not None)
+        bio = apply_decisions(bio, {**decisions.get(row["person_id"], {}), **decisions.get(who, {})})
+        out.append({**row, **bio, "linked_to": feb, "link_conflict": clash})
     return out
 
 

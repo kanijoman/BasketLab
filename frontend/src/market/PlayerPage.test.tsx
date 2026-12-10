@@ -92,6 +92,20 @@ describe('the profile page', () => {
     expect(host.requested.filter(f => files.includes(f))).toEqual([])
   })
 
+  it('says «Corregido por el staff» next to a field the staff decided, and the usual «de otra ficha» only for what came from another roster (#1027)', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const loaded = await real(key)
+      return { ...loaded, rows: loaded.rows.map(r => (r.person_id === ANA || r.linked_to === ANA ? { ...r, position: 'Pívot', bio_from: { ...r.bio_from, position: 'staff' } } : r)) }
+    })
+    open(ANA)
+    const label = await screen.findByText('Corregido por el staff')
+    expect(label.closest('div')!).toHaveTextContent(/Posición/)
+    expect(screen.queryByText('(de otra ficha)', { selector: 'span[title*="staff"]' })).toBeNull()
+    expect(screen.getAllByText('Corregido por el staff')).toHaveLength(1)
+    vi.restoreAllMocks()
+  })
+
   it('says «no data» for what a FBCYL player does not have (no bio) and never a zero', async () => {
     const fbcyl = (await loadCompetitionRows(FBCYL_KEY)).rows.find(r => !r.linked_to)!
     resetTalentData()
