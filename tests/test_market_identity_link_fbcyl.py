@@ -76,6 +76,15 @@ def link_of(persons, player):
     return links[0] if links else None
 
 
+def named(players, name):
+    return next(p for p in players if p["name"] == name)
+
+
+def link_among(persons, players, player):
+    """The link of ``player`` when every player of the archive is linked at once (the uniqueness of a surname pair is counted over all of them)."""
+    return next((l for l in link_fbcyl(persons, players) if l["external"] == player["id"]), None)
+
+
 class TestFbcylPersons:
     def test_a_player_is_its_uuid_not_the_actor_id_of_each_game(self, doc, players):
         """Real data: FBCYL gives the same person a new ``actorId`` in every game; the ``uuid`` stays."""
@@ -139,7 +148,8 @@ class TestClub:
 
     def test_two_clubs_that_share_only_generic_words_do_not_corroborate(self, sample, players):
         player = {**players[0], "clubs": ["BALONCESTO LA FLECHA"]}
-        assert link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB BALONCESTO OTRO")])], genders=GENDERS), player)["status"] == "review"
+        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB BALONCESTO OTRO")])], genders=GENDERS), player)
+        assert link["method"] != "name+club"                              # the generic words are no proof of the club; what links her (she is alone in the list) is her unique pair of surnames (#1327)
 
     def test_a_person_in_two_clubs_is_corroborated_by_either(self, sample, players):
         player = players[0]
@@ -193,9 +203,10 @@ class TestTheFullNameAndTheBirth:
         persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], rosters=rosters, genders=GENDERS)
         assert link_of(persons, player)["status"] == "review"
 
-    def test_the_same_key_with_another_club_and_no_birth_goes_to_review(self, sample, players):
-        player = players[0]
-        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS), player)
+    def test_the_same_key_with_another_club_and_no_birth_goes_to_review_when_the_surnames_are_not_unique(self, sample, players):
+        """Two sisters of the real fixture (``E MARIN LUENGO`` and ``S MARIN LUENGO``) share both surnames: the name alone does not tell which one is the person of FEB."""
+        player = named(players, "E MARIN LUENGO")
+        link = link_among(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS), players, player)
         assert link["status"] == "review" and link["feb"] is None and [c["feb"] for c in link["candidates"]] == ["feb:100"]
 
     def test_a_compound_given_name_finds_the_initial_form_of_feb(self, doc, sample):
@@ -233,6 +244,61 @@ class TestTheAnswer:
 
     def test_the_answer_does_not_depend_on_the_order_of_the_inputs(self, sample, players):
         persons = feb_persons([feb_game(sample, [(100 + i, feb_name(p), p["clubs"][0]) for i, p in enumerate(players[:6])])], genders=GENDERS)
+        assert link_fbcyl(persons, players) == link_fbcyl(persons, list(reversed(players)))
+
+
+class TestUniqueName:
+    """#1327: a single candidate of the same sex whose last two surnames are UNIQUE among the persons of FEB and the players of FBCYL is linked without club or birth (``name+unique``). It was left to the review
+    queue on 18/11/2026; with the queue read-only the real cases (a sponsor that changes the club, a player written with the initial only) never got resolved."""
+
+    def test_a_unique_pair_of_surnames_with_one_candidate_links_without_club_or_birth(self, sample, players):
+        player = named(players, "A ANTOLIN ORTIZ")
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        link = link_among(persons, players, player)
+        assert (link["status"], link["feb"], link["method"], link["shared"]) == ("linked", "feb:100", "name+unique", ["ANTOLIN", "ORTIZ"])
+
+    def test_the_sisters_of_fbcyl_with_the_same_surnames_are_not_unique(self, sample, players):
+        player = named(players, "E MARIN LUENGO")
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        assert link_among(persons, players, player)["status"] == "review"
+
+    def test_a_person_of_feb_with_the_same_surnames_and_another_initial_makes_the_pair_not_unique_and_a_late_one_degrades_the_link(self, sample, players):
+        """A brother or a sister of FEB with the same two surnames (any initial, any sex): the link that was unique goes back to review when it appears."""
+        player = named(players, "A ANTOLIN ORTIZ")
+        alone = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        brother = feb_game(sample, [(200, "J. ANTOLIN ORTIZ", "OTRO CLUB")], competition="PRIMERA FEB")
+        with_brother = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")]), brother], genders=GENDERS)
+        assert (link_among(alone, players, player)["status"], link_among(with_brother, players, player)["status"]) == ("linked", "review")
+
+    def test_a_person_of_feb_whose_sex_is_unknown_is_not_linked_by_the_unique_name(self, players):
+        """The sex of a FEB person comes from the competitions she played; a person only known by the rosters has none, and without the sex the pair of surnames is not enough."""
+        player = named(players, "A ANTOLIN ORTIZ")
+        persons = feb_persons([], rosters=[roster(100, "ANA ANTOLIN ORTIZ", "1995-01-01")], genders=GENDERS)
+        assert persons["feb:100"]["genders"] == []
+        assert link_among(persons, players, player)["status"] == "review"
+
+    def test_a_name_with_one_surname_is_not_a_pair(self, doc, sample):
+        single = copy.deepcopy(doc)
+        first = single["stats"]["teams"][0]["players"][0]
+        first["name"] = "ALBA SILJADE"
+        players = fbcyl_players([single], AGES)
+        player = next(p for p in players if p["uuid"] == first["uuid"])
+        persons = feb_persons([feb_game(sample, [(100, "A. SILJADE", "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        assert link_among(persons, players, player)["status"] == "review"
+
+    def test_a_compound_given_name_counts_the_last_two_surnames(self, sample, players):
+        player = named(players, "MARIA INES FERNANDEZ COTRINA")
+        persons = feb_persons([feb_game(sample, [(100, "M. FERNANDEZ COTRINA", "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        link = link_among(persons, players, player)
+        assert (link["status"], link["method"], link["shared"]) == ("linked", "name+unique", ["FERNANDEZ", "COTRINA"])
+
+    def test_the_club_still_wins_as_the_method_and_the_unique_pair_only_fills_in_where_nothing_corroborated(self, sample, players):
+        player = named(players, "A ANTOLIN ORTIZ")
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], genders=GENDERS)
+        assert link_among(persons, players, player)["method"] == "name+club"
+
+    def test_the_answer_does_not_depend_on_the_order_of_the_players(self, sample, players):
+        persons = feb_persons([feb_game(sample, [(100 + i, feb_name(p), "CLUB DISTINTO DEL TODO") for i, p in enumerate(players)])], genders=GENDERS)
         assert link_fbcyl(persons, players) == link_fbcyl(persons, list(reversed(players)))
 
 

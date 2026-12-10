@@ -112,7 +112,7 @@ _GENERIC_CLUB_WORDS = frozenset({"CB", "CD", "AD", "BC", "CLUB", "BALONCESTO", "
 CLUB_MIN_SHARED = 2                                    # words of the club in common that corroborate (or every distinctive word of one of the two names)
 AGE_LIMITS = {"U12": 12, "U14": 14, "U16": 16, "U18": 18}        # a U16 of the season that starts in S was born in S-15 or later (FEB's cadete championships: 14 or 15 years old); one year of tolerance
 SENIOR_MIN_AGE = 13
-CLUB_METHOD, BIRTH_METHOD, REVIEW_METHOD = "name+club", "name+birth", "name"
+CLUB_METHOD, BIRTH_METHOD, REVIEW_METHOD, UNIQUE_METHOD = "name+club", "name+birth", "name", "name+unique"
 
 
 def _plain(text: Any) -> List[str]:
@@ -133,6 +133,11 @@ def name_key(name: Any) -> Optional[Tuple[str, Tuple[str, ...]]]:
         return None
     surnames = tuple(w for w in words[1:] if len(w) > 1 and w not in _PARTICLES)
     return (words[0][0], surnames) if surnames else None
+
+
+def _surname_pairs(names: Iterable[Any]) -> Set[Tuple[str, str]]:
+    """The last two surnames of every name that has at least two (a compound given name, ``MARIA INES FERNANDEZ COTRINA``, is ``FERNANDEZ COTRINA``): a single surname is not a pair."""
+    return {key[1][-2:] for key in map(name_key, names) if key and len(key[1]) >= 2}
 
 
 def _full(name: Any) -> Optional[Tuple[str, ...]]:
@@ -277,9 +282,11 @@ def _could_be(player: Dict[str, Any], person: Dict[str, List[str]]) -> bool:
 
 def _index(persons: Dict[str, Dict[str, List[str]]]) -> Dict[str, Any]:
     """The persons by name key, by the last two surnames (for a compound given name), by full name, and the full names FEB gives to persons with different dates of birth (homonyms: no evidence)."""
-    index: Dict[str, Any] = {"key": {}, "suffix": {}, "full": {}}
+    index: Dict[str, Any] = {"key": {}, "suffix": {}, "full": {}, "pairs": {}}
     births: Dict[Tuple[str, ...], Set[str]] = {}
     for pid, data in persons.items():
+        for pair in _surname_pairs([*data["names"], *data["full_names"]]):
+            index["pairs"].setdefault(pair, set()).add(pid)
         for name in [*data["names"], *data["full_names"]]:
             key = name_key(name)
             if key:
@@ -315,16 +322,35 @@ def _evidence(player: Dict[str, Any], person: Dict[str, List[str]], homonyms: Se
     return (BIRTH_METHOD, list(same[0])) if same and _age_fits(player, person.get("births", [])) else None
 
 
+def _unique_pair(player: Dict[str, Any], person: Dict[str, List[str]], pid: str, feb_pairs: Dict[Tuple[str, str], Set[str]], fbcyl_pairs: Dict[Tuple[str, str], Set[str]]) -> Optional[List[str]]:
+    """The two surnames when they are UNIQUE: the only person of FEB (any initial, any sex) and the only player of FBCYL that has them, and both of the same KNOWN sex; ``None`` otherwise, also when the name
+    has no pair (#1327). Every spelling of the player must be unique, so the answer does not depend on which one is read first."""
+    pairs = _surname_pairs(player.get("names") or [player.get("name")])
+    if not set(player.get("genders", [])) & set(person.get("genders", [])):
+        return None
+    unique = pairs and all(feb_pairs.get(pair) == {pid} and fbcyl_pairs.get(pair) == {str(player["id"])} for pair in pairs)
+    return list(sorted(pairs)[0]) if unique else None
+
+
 def link_fbcyl(persons: Dict[str, Dict[str, List[str]]], players: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The links of FBCYL ``players`` (``fbcyl_players``) to FEB ``persons`` (``feb_persons``), sorted by external id. ``linked``: a single candidate that could be her (sex, category) and is corroborated by the
-    club (``name+club``) or by the full name and the birth (``name+birth``). ``review``: several candidates, or one without evidence. A player with no candidate is not in the answer."""
+    club (``name+club``), by the full name and the birth (``name+birth``) or, with neither, because their last two surnames are the only ones of that pair in FEB and in FBCYL (``name+unique``, #1327).
+    ``review``: several candidates, or one without evidence. A player with no candidate is not in the answer."""
     index = _index(persons)
+    players = sorted(players, key=lambda p: str(p["id"]))
+    fbcyl_pairs: Dict[Tuple[str, str], Set[str]] = {}
+    for player in players:
+        for pair in _surname_pairs(player.get("names") or [player.get("name")]):
+            fbcyl_pairs.setdefault(pair, set()).add(str(player["id"]))
     links: List[Dict[str, Any]] = []
-    for player in sorted(players, key=lambda p: str(p["id"])):
+    for player in players:
         fits = sorted(c for c in _candidates(player, index) if _could_be(player, persons[c]))
         if not fits:
             continue
         evidence = _evidence(player, persons[fits[0]], index["homonyms"]) if len(fits) == 1 else None
+        if not evidence and len(fits) == 1:
+            pair = _unique_pair(player, persons[fits[0]], fits[0], index["pairs"], fbcyl_pairs)
+            evidence = (UNIQUE_METHOD, pair) if pair else None
         if evidence:
             links.append({"external": str(player["id"]), "status": "linked", "feb": fits[0], "method": evidence[0], "shared": evidence[1], "name": player.get("name"), "clubs": list(player.get("clubs", []))})
         else:

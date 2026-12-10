@@ -227,6 +227,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - candidatos por clave de nombre (inicial + apellidos en su orden, sin partículas ni marcas como «(REF)»), nombre completo de las plantillas o los dos últimos apellidos (nombre de pila compuesto)
 - fuera los de otro sexo (catálogo) o demasiado mayores para la categoría (U16/U18 del catálogo, nacimiento de las plantillas)
 - `linked` con un único candidato y club corroborado (`name+club`) o nombre completo con nacimiento que encaja y sin homónimos en FEB (`name+birth`)
+- **nombre único (#1327, `name+unique`)**: sin club ni nacimiento, un único candidato del mismo sexo **conocido** en las dos partes y con edad que encaja se enlaza si sus **dos últimos apellidos** (al menos dos; un nombre de pila compuesto cuenta los dos últimos) son únicos entre todas las personas de FEB (cualquier inicial y sexo) y todos los jugadores de FBCYL; los hermanos con los mismos apellidos no son únicos. Un homónimo que llegue después degrada el enlace a `review` (alerta `degraded` de la auditoría) y `rejected` lo devuelve a la cola
 - el resto, `review`.
 - Funciones puras
 - `run_identity_links.py` escribe `links/<fuente>.json` en el archivo externo.
