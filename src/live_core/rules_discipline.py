@@ -15,6 +15,7 @@ from typing import Any, Dict, List
 
 from .advice_types import Advice, RuleContext
 from .game_context import game_phase
+from .lexicon import ending
 from .proposals import tactic_proposal
 from .rules_fouls import CRITICAL_PF, game_end_quiet
 from .windows import player_name
@@ -30,10 +31,10 @@ def disqualification_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice
         kind = "antideportiva" if unsports else "técnica"
         evidence = {"player_id": pid, "team_id": p["team_id"], "unsportsmanlike": unsports, "technical": technical}
         if own:
-            message = f"{player_name(p)}: tiene una falta {kind}: otra más y queda descalificada."
+            message = f"{player_name(p)}: tiene una falta {kind}: otra más y queda descalificad{ending(ctx.config)}."
             proposal = [tactic_proposal(f"Evitar la falta de {player_name(p)}: defender sin riesgo", pid, player_name(p))]
         else:
-            message = f"Rival {player_name(p)} tiene una falta {kind}: otra más y queda descalificada."
+            message = f"Rival {player_name(p)} tiene una falta {kind}: otra más y queda descalificad{ending(ctx.config)}."
             proposal = [tactic_proposal(f"Atacar a {player_name(p)}: una sanción más y se va", pid, player_name(p))]
         out.append(Advice(
             key=f"sanction:{pid}:{unsports}{technical}", id="disqualification_risk", severity="warning" if own else "info",

@@ -36,7 +36,7 @@ def test_the_fifth_foul_is_a_warning_that_she_is_out_regression(period):
     """2536901 (feedback 0.8.0, #1211): S. De la Fuente got her 3rd and 4th foul alerts but nothing at the 5th."""
     alert = evaluate_player_fouls("p1", "Ana", 5, period)
     assert alert is not None and alert.severity == "warning" and alert.pf == 5
-    assert "eliminada" in alert.message
+    assert "eliminado" in alert.message          # no gender said: the neutral masculine (#475; the agreement is in test_live_core_gender)
 
 
 def test_the_fifth_foul_is_said_once_and_a_sixth_count_says_nothing():
