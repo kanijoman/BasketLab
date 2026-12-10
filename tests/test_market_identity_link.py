@@ -78,6 +78,12 @@ class TestTheRule:
         link = only(link_players([feb_row(player, 1005, name=f"{first} OTRO APELLIDO")], players), player["id"])[0]
         assert link["status"] == "review" and link["feb"] is None and [c["feb"] for c in link["candidates"]] == ["feb:1005"]
 
+    def test_a_review_says_the_name_of_the_player_so_the_staff_can_recognise_him(self, players):
+        """The queue of the staff (#980) shows who is waiting: the review of a FIBA player carries his name, as the one of FBCYL does."""
+        player = players[0]
+        link = only(link_players([feb_row(player, 1006), feb_row(player, 1007, name=f"{player['name'].upper()} TERCERO")], players), player["id"])[0]
+        assert link["name"] == player["name"]
+
     def test_two_people_of_feb_that_fit_go_to_review_not_to_a_coin_toss(self, players):
         player = players[0]
         links = link_players([feb_row(player, 1006), feb_row(player, 1007, name=f"{player['name'].upper()} TERCERO")], players)

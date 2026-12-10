@@ -28,6 +28,13 @@ def read_links(root):
     return read_person_links(root, "fbcyl")
 
 
+def read_review(root):
+    """The links of FBCYL and FIBA the staff has still to decide, as ``links/<source>.json`` of the external archive at ``root`` (#980: read-only, nothing is linked from them)."""
+    from src.market.review_queue import read_review_links
+
+    return read_review_links(root)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Publish the sealed player rows of BasketLab Talent")
     parser.add_argument("--out", required=True)
@@ -60,6 +67,7 @@ def main(argv=None) -> int:
         return 2
     external = read_external_bio(args.ext) if args.ext else {}
     links = read_links(args.ext) if args.ext else {}
+    review = read_review(args.ext) if args.ext else {}
     from src.market.bio_decisions import read_bio_decisions
 
     try:
@@ -81,7 +89,7 @@ def main(argv=None) -> int:
     photo_sink = (lambda expected, photos, missing: photo_result.update(expected=expected, published=photos, missing=missing)) if args.coverage else None
     unknown = []
     stats = BuildStats("talent-data")
-    manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links, decisions=decisions,
+    manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links, decisions=decisions, review_links=review,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
                                    on_unknown=unknown.extend, on_section=stats, on_rows=rows_sink, on_photos=photo_sink,
                                    sources=archive_freshness.archive_freshness() if args.archive_freshness else None, images=images)

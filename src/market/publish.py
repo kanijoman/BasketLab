@@ -26,6 +26,7 @@ from src.market.competitions import CompetitionSeason, competitions_of
 from src.market.contract import TALENT_SCHEMA
 from src.market.equivalence_publish import build_document
 from src.market.formation_publish import build_document as build_formation
+from src.market.review_queue import review_queue
 from src.market.persons_publish import seal_persons
 from src.market.photos_publish import seal_photos
 from src.market.profile import add_profiles
@@ -37,6 +38,7 @@ INDEX = "index.json"
 IDENTITIES = "identities"
 EQUIVALENCES = "equivalences"
 FORMATION = "formation"
+REVIEW = "review"
 PERSONS = "persons"
 PHOTOS = "photos"
 SUBDIR = "players/"
@@ -152,6 +154,15 @@ def _formation(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_
     return _modelled(out_dir, sealer, FORMATION, build_formation, kept, rows_by_key, entries)
 
 
+def _review(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], review_links: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+    """The sealed ``review`` file (#980): the links the staff has still to decide, with their candidates (``review_queue``, read-only); ``None`` when nothing waits."""
+    document = review_queue(review_links, (row for group in rows_by_key.values() for row in group))
+    if not document:
+        return None
+    plain = json.dumps(document, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    return seal_file(out_dir, REVIEW, plain, [SCOPE], sealer, kept, SUBDIR)
+
+
 OnSection = Optional[Callable[[str, str, float, bool], None]]
 
 
@@ -168,7 +179,7 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
                         roster_rows: Iterable[Mapping[str, Any]] = (), external_bio: Optional[Mapping[str, Any]] = None, links: Optional[Mapping[str, str]] = None, decisions: Optional[Mapping[str, Mapping[str, Any]]] = None, on_competition: Optional[Callable[[CompetitionSeason, int, int], None]] = None,
                         on_unknown: Optional[Callable[[List[str]], None]] = None, on_section: OnSection = None, on_rows: Optional[Callable[[Dict[str, List[Dict[str, Any]]]], None]] = None,
                         on_photos: Optional[Callable[[List[str], Dict[str, Any], Dict[str, List[str]]], None]] = None,
-                        sources: Optional[List[Dict[str, Any]]] = None, images: Optional[Any] = None) -> Dict[str, Any]:
+                        sources: Optional[List[Dict[str, Any]]] = None, images: Optional[Any] = None, review_links: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
     """Write the sealed file of every competition and season of ``names`` and ``index.json`` (returned). Files that are no longer referenced are removed.
 
     ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``decisions`` the staff overrides of the bio (``bio_decisions``, #1027); ``links`` the ``linked`` identity links ``{person id: FEB person id}`` of FBCYL (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
@@ -205,15 +216,16 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, kept_identities, rows_by_key))
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
+    review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, _read_previous_entry(out_dir, REVIEW), rows_by_key, review_links or {}))
     persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PERSONS), rows_by_key))     # #1141
     feb_persons = {str(r.get("linked_to") or r["person_id"]) for rows in rows_by_key.values() for r in rows} if images is not None else set()
     photos = _timed(on_section, "talent", PHOTOS, lambda: seal_photos(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PHOTOS), {p for p in feb_persons if p.startswith("feb:")},
                                                                       roster, external_bio or {}, images, on_result=on_photos)) if images is not None else None
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
                 **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {}),
-                **({"persons": persons} if persons else {}), **({"photos": photos} if photos else {}), **({"sources": sources} if sources else {})}
+                **({"persons": persons} if persons else {}), **({"photos": photos} if photos else {}), **({"review": review} if review else {}), **({"sources": sources} if sources else {})}
     write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)
     write_if_changed(out_dir / INDEX, (json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8"))
-    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set()) | ({f["file"] for f in persons["files"]} if persons else set()) | ({f["file"] for f in photos["files"]} if photos else set())
+    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set()) | ({f["file"] for f in persons["files"]} if persons else set()) | ({f["file"] for f in photos["files"]} if photos else set()) | ({review["file"]} if review else set())
     remove_unreferenced(out_dir, SUBDIR, referenced)
     return manifest

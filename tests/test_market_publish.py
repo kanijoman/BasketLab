@@ -147,7 +147,7 @@ def test_it_says_what_the_rows_and_zones_of_each_competition_and_the_models_cost
     manifest = _publish(connection, tmp_path, on_section=lambda *call: told.append(call))
     keys = {e["key"] for e in manifest["competitions"]}
     assert {(c, s) for c, s, _, _ in told if s in ("rows", "zones")} == {(k, s) for k in keys for s in ("rows", "zones")}
-    assert {s for c, s, _, _ in told if c not in keys} == {"identities", "equivalences", "formation", "persons"}
+    assert {s for c, s, _, _ in told if c not in keys} == {"identities", "equivalences", "formation", "review", "persons"}
     assert all(seconds >= 0 and reused is False for _, _, seconds, reused in told)
 
 

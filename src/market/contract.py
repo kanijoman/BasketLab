@@ -56,6 +56,11 @@ class TalentFormationEntry(FileEntry):
     sexes: List[Literal["F", "M"]]
 
 
+class TalentReviewEntry(FileEntry):
+    """The sealed ``review`` file (#980): the links of FBCYL and FIBA the staff has still to decide, with their candidates in FEB and the words they share (read-only; nothing is linked from it)."""
+    wraps: List[Wrap]
+
+
 class TalentPersonsEntry(TypedDict):
     """The index person -> competitions (#1141): ``files`` are the ``shards`` sealed files (``players/``), in the order of their number; a person is in the one of the CRC-32 of his id modulo ``shards`` (``persons_publish.shard_of``) and
     each says ``{format, shard, persons: {person_id: [competition keys]}}``: the competitions where he has rows, so a profile opens only those."""
@@ -73,13 +78,14 @@ class TalentManifest(TypedDict):
     identities: NotRequired[TalentIdentitiesEntry]
     equivalences: NotRequired[TalentEquivalencesEntry]
     formation: NotRequired[TalentFormationEntry]
+    review: NotRequired[TalentReviewEntry]
     persons: NotRequired[TalentPersonsEntry]
     photos: NotRequired[TalentPersonsEntry]          # #1274: the photo of the persons whose most recent source is an external one, in shards as ``persons``: ``{format, shard, photos: {person_id: {media, key, type, sha, source, season, url, size}}, missing}``
     sources: NotRequired[List[SourceFreshness]]      # #1251: when the refresh of the archive that Talent publishes from last tried and last worked (FEB and FBCYL, as in ``web-data``, #1147)
 
 
-MODELS = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentPersonsEntry, TalentManifest)
-FILE_ENTRIES = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry)
+MODELS = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentReviewEntry, TalentPersonsEntry, TalentManifest)
+FILE_ENTRIES = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentReviewEntry)
 
 
 def validate_talent_manifest(manifest: Any) -> None:

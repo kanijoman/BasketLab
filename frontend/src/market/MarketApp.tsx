@@ -12,6 +12,7 @@
  *   *   → /
  */
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import ReviewQueuePage from './ReviewQueuePage'
 import talentMark from '@design/brand/talent-mark.svg'
 import BrandLogo from '@/components/BrandLogo'
 import ThemeControl from '@/components/ThemeControl'
@@ -38,6 +39,7 @@ function MainNav({ className = '' }: { className?: string }) {
       <NavLink to="/candidatos" className={linkClass}>Candidatos{list.length > 0 && <span className="ml-1 text-xs text-ink-faint">({list.length})</span>}</NavLink>
       <NavLink to={compareHref()} className={linkClass}>Comparar</NavLink>
       <NavLink to="/mi-equipo" className={linkClass}>Mi equipo</NavLink>
+      <NavLink to="/revision" className={linkClass}>Revisión</NavLink>
     </nav>
   )
 }
@@ -61,6 +63,7 @@ export default function MarketApp() {
           <Route path="/candidatos/informe" element={<CandidatesReportPage />} />
           <Route path="/comparar" element={<ComparePage />} />
           <Route path="/mi-equipo" element={<MyTeamPage />} />
+          <Route path="/revision" element={<ReviewQueuePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -101,7 +101,7 @@ def link_players(feb_rows: Iterable[Dict[str, Any]], players: Iterable[Dict[str,
         if len(strong) == 1:
             links.append({**base, "status": "linked", "feb": strong[0]["feb"], "shared": strong[0]["shared"]})
         elif fits:
-            links.append({**base, "status": "review", "feb": None, "shared": [], "candidates": sorted(fits, key=lambda f: (-len(f["shared"]), f["feb"]))[:_MAX_CANDIDATES]})
+            links.append({**base, "status": "review", "feb": None, "shared": [], "name": player.get("name"), "candidates": sorted(fits, key=lambda f: (-len(f["shared"]), f["feb"]))[:_MAX_CANDIDATES]})
     return links
 
 
@@ -329,5 +329,6 @@ def link_fbcyl(persons: Dict[str, Dict[str, List[str]]], players: Iterable[Dict[
             links.append({"external": str(player["id"]), "status": "linked", "feb": fits[0], "method": evidence[0], "shared": evidence[1]})
         else:
             candidates = [{"feb": c, "shared": _club_match(player.get("clubs", []), persons[c].get("clubs", []))} for c in fits]
-            links.append({"external": str(player["id"]), "status": "review", "feb": None, "method": REVIEW_METHOD, "shared": [], "candidates": candidates[:_MAX_CANDIDATES]})
+            links.append({"external": str(player["id"]), "status": "review", "feb": None, "method": REVIEW_METHOD, "shared": [], "name": player.get("name"), "clubs": list(player.get("clubs", [])),
+                          "candidates": candidates[:_MAX_CANDIDATES]})
     return links
