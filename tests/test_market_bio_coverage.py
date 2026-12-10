@@ -139,3 +139,35 @@ def test_the_same_input_in_any_order_gives_the_same_bytes_and_no_timestamp(feb_r
 def test_fbcyl_rows_without_bio_are_all_holes_not_an_error(fbcyl_rows):
     fields = coverage_report({"fb": attach_bio(fbcyl_rows, [], "2026")})["competitions"][0]["fields"]
     assert all(f["rows"] == 0 for f in fields.values())
+
+
+class TestExternalPhotos:
+    """The photo, for the persons whose most recent photo is an external one (#1314: only those can be measured; FEB serves its own by id and nobody knows it exists without a request)."""
+
+    def _rows(self, feb_rows):
+        first = {r["person_id"]: r for r in reversed(feb_rows)}                                # one row per person
+        return {"k": [{**first[p], "height": 190, "position": "Base", "birth": "2004-05-06", "nationality": "ESPAÑA", "minutes": 100} for p in sorted(first)[:3]]}
+
+    def test_without_photos_the_report_has_no_photo_section_as_before(self, feb_rows):
+        assert "photos" not in coverage_report(self._rows(feb_rows))
+
+    def test_the_share_published_and_the_persons_whose_external_photo_could_not_be_had(self, feb_rows):
+        rows = self._rows(feb_rows)
+        a, b, c = sorted({r["person_id"] for r in rows["k"]})[:3]
+        photos = {"expected": [a, b, c], "published": {a: {}}, "missing": {b: ["http://x/b.jpg"], c: ["http://x/c1.jpg", "http://x/c2.jpg"]}}
+        report = coverage_report(rows, photos=photos)
+        assert report["photos"]["expected"] == 3 and report["photos"]["published"] == 1 and report["photos"]["pct"] == 33.3
+        assert [g["person_id"] for g in report["photos"]["gaps"]] == sorted([b, c])
+        assert report["photos"]["gaps"][0]["urls"] == ["http://x/b.jpg"] and report["photos"]["gaps"][0]["name"]
+        assert report["gaps"] == []                                                         # a person with every field and no external photo is a gap of the photos, never of the bio
+
+    def test_nobody_expected_is_zero_percent_not_a_division_by_zero(self, feb_rows):
+        photos = coverage_report(self._rows(feb_rows), photos={"expected": [], "published": {}, "missing": {}})["photos"]
+        assert photos == {"expected": 0, "published": 0, "pct": 0.0, "gaps": []}
+
+    def test_the_photo_gaps_are_the_same_bytes_in_any_order(self, feb_rows):
+        rows = self._rows(feb_rows)
+        ids = sorted({r["person_id"] for r in rows["k"]})
+        one = {"expected": ids, "published": {}, "missing": {i: [f"u{i}"] for i in ids}}
+        two = {"expected": list(reversed(ids)), "published": {}, "missing": dict(reversed(list(one["missing"].items())))}
+        assert dump_report(coverage_report(rows, photos=one)) == dump_report(coverage_report(rows, photos=two))

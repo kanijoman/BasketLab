@@ -77,11 +77,13 @@ def main(argv=None) -> int:
     started = time.time()
     covered: dict = {}
     rows_sink = covered.update if args.coverage else None
+    photo_result: dict = {}
+    photo_sink = (lambda expected, photos, missing: photo_result.update(expected=expected, published=photos, missing=missing)) if args.coverage else None
     unknown = []
     stats = BuildStats("talent-data")
     manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links, decisions=decisions,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
-                                   on_unknown=unknown.extend, on_section=stats, on_rows=rows_sink,
+                                   on_unknown=unknown.extend, on_section=stats, on_rows=rows_sink, on_photos=photo_sink,
                                    sources=archive_freshness.archive_freshness() if args.archive_freshness else None, images=images)
     if images is not None:
         images.media.save_index()
@@ -92,7 +94,7 @@ def main(argv=None) -> int:
     if args.coverage:
         from src.market.bio_coverage import coverage_report, dump_report
 
-        Path(args.coverage).write_text(dump_report(coverage_report(covered)), encoding="utf-8")
+        Path(args.coverage).write_text(dump_report(coverage_report(covered, photos=photo_result or None)), encoding="utf-8")
     print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} FBCYL links, {sum(len(f) for f in decisions.values())} staff bio decisions, {time.time() - started:.0f} s")
     return 0
 
