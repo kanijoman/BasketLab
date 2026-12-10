@@ -1,0 +1,99 @@
+"""``run_identity_links.py`` with staff decisions and the audit (#1315): ``DIR/decisions/links.json`` is applied after the automatic links, ``--audit FILE`` writes what changed against the previous
+``links/<source>.json`` and which FEB ids look like one person, and an invalid decisions file stops the run without touching the links. Over the NCAA path (every automatic link is a ``review``)."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from src.market.roster_store import write_season
+
+ROOT = Path(__file__).resolve().parents[1]
+ARGS = ["--source", "ncaa", "--ext"]
+
+
+def feb(pid, name, birth, season="2024"):
+    return {"person_id": f"feb:{pid}", "name": name, "birth": birth, "season": season, "team_id": "1", "nationality": "ESPAÑA"}
+
+
+def ncaa(pid, name, years, season="2025"):
+    return {"person_id": f"ncaa:{pid}", "name": name, "years": years, "country": "ESP", "season": season, "team_id": "F:41", "sex": "F"}
+
+
+@pytest.fixture()
+def cli():
+    sys.path.insert(0, str(ROOT))
+    import run_identity_links
+
+    return run_identity_links
+
+
+@pytest.fixture()
+def ext(tmp_path):
+    write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "2006-02-09"), feb(2, "ARIADNA TERMIS CASAS", "2006-03-02")], teams=["1"])
+    write_season(tmp_path / "ncaa-rosters", "2025", [ncaa(7, "Silvia Gonzalez", 1)], teams=["F:41"])
+    return tmp_path
+
+
+def _decide(root, *entries):
+    (root / "decisions").mkdir(exist_ok=True)
+    (root / "decisions" / "links.json").write_text(json.dumps({"format": 1, "decisions": list(entries)}), encoding="utf-8")
+
+
+def _links(root, source="ncaa"):
+    return json.loads((root / "links" / f"{source}.json").read_text(encoding="utf-8"))["links"]
+
+
+STAFF = {"source": "ncaa", "external": "ncaa:7", "feb": "feb:1", "status": "linked", "reason": "Misma jugadora (club y año)", "by": "staff"}
+
+
+def test_a_staff_link_turns_the_review_into_a_link_and_the_audit_says_what_changed(cli, ext, tmp_path):
+    audit = tmp_path / "audit.json"
+    assert cli.main([*ARGS, str(ext)]) == 0 and _links(ext)[0]["status"] == "review"
+    _decide(ext, STAFF)
+    assert cli.main([*ARGS, str(ext), "--audit", str(audit)]) == 0
+    (link,) = _links(ext)
+    assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:1", "staff")
+    report = json.loads(audit.read_text(encoding="utf-8"))
+    assert report["source"] == "ncaa" and report["alerts"] == 0
+    assert [(c["external"], c["change"]) for c in report["changes"]] == [("ncaa:7", "linked")]
+    assert report["decisions"]["applied"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked"}]
+
+
+def test_a_rejection_of_the_candidate_leaves_the_review_without_it(cli, ext):
+    _decide(ext, {**STAFF, "status": "rejected", "reason": "Es otra Silvia"})
+    cli.main([*ARGS, str(ext)])
+    (link,) = _links(ext)
+    assert link["status"] == "review" and link["candidates"] == []
+
+
+def test_an_invalid_decisions_file_stops_the_run_and_leaves_the_links_as_they_were(cli, ext, capsys):
+    cli.main([*ARGS, str(ext)])
+    before = (ext / "links" / "ncaa.json").read_bytes()
+    _decide(ext, {**STAFF, "reason": ""})
+    assert cli.main([*ARGS, str(ext)]) == 2
+    assert (ext / "links" / "ncaa.json").read_bytes() == before and "decisions/links.json" in capsys.readouterr().err
+
+
+def test_the_alias_groups_of_the_rosters_are_in_the_audit(cli, ext, tmp_path):
+    write_season(ext / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023")], teams=["1"])
+    audit = tmp_path / "audit.json"
+    cli.main([*ARGS, str(ext), "--audit", str(audit)])
+    assert json.loads(audit.read_text(encoding="utf-8"))["aliases"] == [["feb:1", "feb:3"]]
+
+
+def test_a_second_run_changes_no_byte_of_the_links_or_the_audit(cli, ext, tmp_path):
+    _decide(ext, STAFF)
+    audit = tmp_path / "audit.json"
+    args = [*ARGS, str(ext), "--audit", str(audit)]
+    cli.main(args)
+    first = ((ext / "links" / "ncaa.json").read_bytes(), audit.read_bytes())
+    cli.main(args)
+    second = ((ext / "links" / "ncaa.json").read_bytes(), audit.read_bytes())
+    assert second[0] == first[0]
+    assert json.loads(second[1])["changes"] == []                 # nothing changed against the run before it: the audit of a repeated run is quiet
+
+
+def test_without_decisions_or_audit_nothing_else_is_written(cli, ext):
+    cli.main([*ARGS, str(ext)])
+    assert sorted(p.name for p in ext.iterdir()) == ["links", "ncaa-rosters", "rosters"]
