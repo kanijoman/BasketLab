@@ -115,7 +115,7 @@ def test_the_limit_cuts_the_gaps_and_the_order_ties_break_by_person_id(feb_rows)
 
 
 def test_no_rows_no_competitions_no_gaps_and_an_empty_competition_does_not_divide_by_zero():
-    assert coverage_report({}) == {"format": 1, "competitions": [], "gaps": []}
+    assert coverage_report({}) == {"format": 1, "competitions": [], "gaps": [], "position_review": {"steps": 2.0, "rows": 0, "persons": []}}
     entry = coverage_report({"k": []})["competitions"][0]
     assert entry["rows"] == 0 and all(f["pct"] == 0.0 and f["minutes_pct"] == 0.0 for f in entry["fields"].values())
 

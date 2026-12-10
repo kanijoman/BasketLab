@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
+from src.market.position_review import position_review
+
 FORMAT = 1
 FIELDS = ("position", "height", "birth", "nationality")
 DEFAULT_LIMIT = 100
@@ -79,7 +81,8 @@ def _photos(rows_by_key: Mapping[str, List[Mapping[str, Any]]], photos: Mapping[
 def coverage_report(rows_by_key: Mapping[str, Iterable[Mapping[str, Any]]], limit: int = DEFAULT_LIMIT, photos: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
     """``{"format", "competitions": [{key, rows, fields: {field: {rows, pct, minutes_pct}}}], "gaps": [{person_id, name, minutes, missing, competitions}]}``; competitions by key, gaps by minutes (seconds) then id."""
     materialised: Dict[str, List[Mapping[str, Any]]] = {key: list(rows) for key, rows in rows_by_key.items()}
-    report = {"format": FORMAT, "competitions": [_competition(key, materialised[key]) for key in sorted(materialised)], "gaps": _gaps(materialised, limit)}
+    report = {"format": FORMAT, "competitions": [_competition(key, materialised[key]) for key in sorted(materialised)], "gaps": _gaps(materialised, limit),
+              "position_review": position_review(materialised, limit)}
     return {**report, "photos": _photos(materialised, photos, limit)} if photos is not None else report
 
 
