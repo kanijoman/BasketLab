@@ -26,14 +26,14 @@ import PlayerPage from './PlayerPage'
 import SearchPage from './SearchPage'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
+  `rounded-lg px-2.5 py-1.5 text-sm sm:px-3 font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
 
 /** The main navigation (#1007): the search and the comparator, the one you are in marked (`aria-current`). The comparator link carries the comparison that was left. */
 function MainNav({ className = '' }: { className?: string }) {
   const { list } = useCandidates()
   useLocation()                          // the remembered comparison changes with the pages you visit: the link is read again on each one
   return (
-    <nav aria-label="Principal" className={`flex items-center gap-1 ${className}`}>
+    <nav aria-label="Principal" className={`flex flex-wrap items-center gap-1 ${className}`}>
       <NavLink to="/" end className={linkClass}>Buscar</NavLink>
       <NavLink to="/candidatos" className={linkClass}>Candidatos{list.length > 0 && <span className="ml-1 text-xs text-ink-faint">({list.length})</span>}</NavLink>
       <NavLink to={compareHref()} className={linkClass}>Comparar</NavLink>
