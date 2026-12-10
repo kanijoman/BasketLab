@@ -129,7 +129,7 @@ Stack: MongoDB + aggregation pipelines (sin SQL ni ORM) · pymongo síncrono · 
 - **API eliminada** (27/11/2026, #1199; antes #334): `src/api`, `run_api.py` y `?data=api` ya no existen; **sin Render ni alojamiento** en el repositorio.
 - **Competiciones** (#435, #724): un solo catálogo, `config/competitions.json`.
 - **Predictivo en el navegador** (épicas #841, #935): TS sobre `web-data`, siempre probabilidad condicional, nunca promesa; sin ascensos, descensos ni playoffs; sin pista neutral (el local declarado es el local, #1174); σ fija por familia y pista local aprendida del margen (medido, #1171, #1220); ratings sembrados por `teamCode` (#1168, DECISIONS).
-- **BasketLab Talent** (épica #872): app aparte en la misma plataforma; identidad anclada al `idPlayer` de FEB; escritura del staff decidida en #895.
+- **BasketLab Talent** (épica #872): app aparte, misma plataforma; identidad por el `idPlayer` de FEB; escritura del staff en #895; sin NCAA D2 (#1312).
 - **Local-first** (#326): la web lee la rama `web-data`; no hay API de respaldo (#1199).
 - **Producto** (26/10/2026): web multiusuario con niveles de acceso y app Android como cliente; el modelo se decide en #591 antes de cuentas (#153).
 
