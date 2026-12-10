@@ -192,7 +192,7 @@
       "zone_player:1949844:ala"
      ],
      "digests": {
-      "alerts": "fc2e3727f8fee5aaa113b3719387d9d342bfaef56a3889def3257e6bf8cb46ec",
+      "alerts": "3a7f24339ca25b5b8da537692b2ff137c8b849f050d8162f18f2d84f1f21754e",
       "analysis": "c3ac44905ba8f04358ca0a5b77511d00a592e045962b9293ccd4e29e52859c93",
       "snapshot": "468ebecc842c22860cff5ed343475a0d6892b3fddaf1f03e87a16f3730ccca4f"
      },
@@ -844,61 +844,61 @@
     "severity": "critical"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
    },
    {
-    "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+    "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
     "pf": 5,
     "player_id": "p1",
     "severity": "warning"
@@ -2962,7 +2962,7 @@
       },
       "id": "foul_trouble",
       "key": "foul:x:5",
-      "message": "Ana: 5 faltas personales, eliminada. Reorganizar el quinteto.",
+      "message": "Ana: 5 faltas personales, eliminado. Reorganizar el quinteto.",
       "proposal": [],
       "rearm_s": null,
       "severity": "warning"

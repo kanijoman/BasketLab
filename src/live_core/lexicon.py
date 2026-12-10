@@ -34,3 +34,8 @@ def object_pronoun(config: Any) -> str:
 def other(config: Any) -> str:
     """«otra» / «otro» (el cambio debe ser por otra/otro de formación)."""
     return "otra" if feminine(config) else "otro"
+
+
+def ending(config: Any) -> str:
+    """The ending of an adjective about a player: «a» / «o» (eliminad-a / eliminad-o, descalificad-a / descalificad-o)."""
+    return "a" if feminine(config) else "o"

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from .clock import game_seconds_left
+from .lexicon import ending
 
 FOUL_OUT = 5
 WARNING_CAP = 3
@@ -46,8 +47,9 @@ def evaluate_player_fouls(
     seconds_left: Optional[int] = None,
     min_left_s: int = 360,
     early_notice: bool = False,
+    config: Any = None,
 ) -> Optional[FoulAlert]:
-    """Return an alert for this player's foul count, or None (issue #241, R4: risk of elimination). The fifth foul is a warning that she is out (#1211).
+    """Return an alert for this player's foul count, or None (issue #241, R4: risk of elimination). The fifth foul is a warning that the player is out (#1211); its words agree with the gender of ``config`` (the neutral masculine without it).
 
     ``last_alerted_pf`` is the foul count already alerted: the same count never repeats. Four fouls (one from elimination)
     is always critical. Three fouls is a risk only while more than ``min_left_s`` of the game is left (with less the player
@@ -59,7 +61,7 @@ def evaluate_player_fouls(
     if pf > FOUL_OUT or pf <= last_alerted_pf:
         return None
     if pf == FOUL_OUT:      # #1211: the staff wants to be told that she is out (the lineup has to be rebuilt), once
-        return FoulAlert(player_id, pf, "warning", f"{name}: {pf} faltas personales, eliminada. Reorganizar el quinteto.")
+        return FoulAlert(player_id, pf, "warning", f"{name}: {pf} faltas personales, eliminad{ending(config)}. Reorganizar el quinteto.")
     if pf == CRITICAL_PF:
         return FoulAlert(
             player_id, pf, "critical",

@@ -5,6 +5,8 @@ The alerts said «jugadora» in men's competitions too (2ª FEB, 3ª FEB, Copa..
 in doubt (nothing said) the neutral, masculine.
 """
 import json
+
+import pytest
 from pathlib import Path
 
 
@@ -14,7 +16,7 @@ from src.live_core.lexicon import jugador, jugadores, pronoun, object_pronoun
 from src.live_core.package import PreparationPackage
 from src.live_core.rules_lineup import departure_note
 from src.live_core.session import LiveSession
-from tests.builders import OWN, RIVAL
+from tests.builders import OWN, RIVAL, Match
 from tests.test_live_core_players import RIVAL_TABLE, by_id, evaluate, player
 
 RECORDINGS = Path(__file__).parent / "recordings"
@@ -106,7 +108,7 @@ class TestPackages:
             out = session.play(t)["output"]
             if out:
                 text += json.dumps(out["alerts"], ensure_ascii=False).lower()
-        assert text and not any(word in text for word in ("jugadora", "atacarla", "sin ella"))
+        assert text and not any(word in text for word in ("jugadora", "atacarla", "sin ella", "eliminada", "descalificada"))
 
 
 class TestReport:
@@ -116,3 +118,30 @@ class TestReport:
         own = str(feb_game_doc["HEADER"]["TEAM"][0]["id"])
         assert build_report(feb_game_doc, own, config=RuleConfig(gender="F"))["gender"] == "F"
         assert build_report(feb_game_doc, own)["gender"] == ""
+
+
+class TestFoulAndSanctionAlerts:
+    """Feedback of the match Cultural y Deportiva Leonesa - Valladolid (men): the fifth foul said «eliminada». The alerts about fouls and sanctions agree with the gender too."""
+
+    @staticmethod
+    def fifth_foul(gender):
+        m = Match()
+        for i in range(5):
+            m.foul(OWN, "p1", at=100 + 10 * i, drawn_by="q1")
+        return [a for a in m.evaluate(config=RuleConfig(gender=gender)) if a.id == "foul_trouble"]
+
+    @staticmethod
+    def sanction(gender, team):
+        m = Match().foul(team, "p1", at=100, drawn_by="q1", kind="unsportsmanlike")
+        return [a for a in m.evaluate(config=RuleConfig(gender=gender)) if a.id == "disqualification_risk"]
+
+    @pytest.mark.parametrize("gender, word", [("F", "eliminada"), ("M", "eliminado"), ("", "eliminado")])
+    def test_the_fifth_foul_says_eliminated_in_the_gender_of_the_competition(self, gender, word):
+        [alert] = self.fifth_foul(gender)
+        assert f"{word}." in alert.message and (word != "eliminado" or "eliminada" not in alert.message)
+
+    @pytest.mark.parametrize("gender, word", [("F", "descalificada"), ("M", "descalificado"), ("", "descalificado")])
+    @pytest.mark.parametrize("team", [OWN, RIVAL])
+    def test_the_second_sanction_says_disqualified_in_the_gender_of_the_competition(self, gender, word, team):
+        [alert] = self.sanction(gender, team)
+        assert f"queda {word}" in alert.message
