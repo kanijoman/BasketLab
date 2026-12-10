@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as data from './data'
 import { resetTalentData, setTalentBase } from './data'
 import SearchPage from './SearchPage'
 import { LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
@@ -179,5 +180,19 @@ describe('the search page', () => {
     await screen.findByText(/encontrad/i)
     expect(screen.getAllByRole('group').map(g => g.getAttribute('aria-label')).filter(Boolean)).toEqual(['Sénior', 'Formación'])
     expect(within(screen.getByRole('group', { name: 'Sénior' })).getByRole('checkbox', { name: /Primera Nacional Femenina/ })).toBeInTheDocument()     // FBCYL has no category in the manifest
+  })
+
+  it('says beside the height and the position how far each can be trusted, in the table (#1316)', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const loaded = await real(key)
+      const trust = { height: 'verified', position: 'declared' } as const
+      return { ...loaded, rows: loaded.rows.map(r => (r.person_id === 'feb:10100' ? { ...r, bio_trust: trust } : r)) }
+    })
+    open('/?s=2025')
+    const row = (await screen.findByRole('link', { name: 'ANA PRUEBA UNO' })).closest('tr')!
+    expect(within(row).getByText('Verificado en varias fuentes')).toBeInTheDocument()
+    expect(within(row).getByText('Declarada por el club')).toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 })
