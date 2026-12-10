@@ -166,12 +166,12 @@ def _timed(on_section: OnSection, name: str, section: str, work: Callable[[], An
 
 def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Iterable[str], catalogue: Sequence[Mapping[str, Any]],
                         roster_rows: Iterable[Mapping[str, Any]] = (), external_bio: Optional[Mapping[str, Any]] = None, links: Optional[Mapping[str, str]] = None, decisions: Optional[Mapping[str, Mapping[str, Any]]] = None, on_competition: Optional[Callable[[CompetitionSeason, int, int], None]] = None,
-                        on_unknown: Optional[Callable[[List[str]], None]] = None, on_section: OnSection = None,
+                        on_unknown: Optional[Callable[[List[str]], None]] = None, on_section: OnSection = None, on_rows: Optional[Callable[[Dict[str, List[Dict[str, Any]]]], None]] = None,
                         sources: Optional[List[Dict[str, Any]]] = None, images: Optional[Any] = None) -> Dict[str, Any]:
     """Write the sealed file of every competition and season of ``names`` and ``index.json`` (returned). Files that are no longer referenced are removed.
 
     ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``decisions`` the staff overrides of the bio (``bio_decisions``, #1027); ``links`` the ``linked`` identity links ``{person id: FEB person id}`` of FBCYL (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
-    their competition nor their season (they are left out, never guessed); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``)."""
+    their competition nor their season (they are left out, never guessed); ``on_rows({competition key: rows})`` gets the published rows of every competition (the coverage report of the bio, #1314, reads them with no other source); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     roster = list(roster_rows)
@@ -199,6 +199,8 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
         rows_by_key[competition.key] = rows
         if on_competition:
             on_competition(competition, len(rows), len(members))
+    if on_rows:
+        on_rows(rows_by_key)
     identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, kept_identities, rows_by_key))
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
