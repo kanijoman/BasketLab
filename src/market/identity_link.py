@@ -99,7 +99,7 @@ def link_players(feb_rows: Iterable[Dict[str, Any]], players: Iterable[Dict[str,
         strong = [f for f in fits if len(f["shared"]) >= MIN_SHARED and "reason" not in f]
         base = {"external": str(player["id"]), "method": METHOD, "birth": str(player["birth"])}
         if len(strong) == 1:
-            links.append({**base, "status": "linked", "feb": strong[0]["feb"], "shared": strong[0]["shared"]})
+            links.append({**base, "status": "linked", "feb": strong[0]["feb"], "shared": strong[0]["shared"], "name": player.get("name")})     # the name stays: a rejection sends it to the queue (#980)
         elif fits:
             links.append({**base, "status": "review", "feb": None, "shared": [], "name": player.get("name"), "candidates": sorted(fits, key=lambda f: (-len(f["shared"]), f["feb"]))[:_MAX_CANDIDATES]})
     return links
@@ -326,7 +326,7 @@ def link_fbcyl(persons: Dict[str, Dict[str, List[str]]], players: Iterable[Dict[
             continue
         evidence = _evidence(player, persons[fits[0]], index["homonyms"]) if len(fits) == 1 else None
         if evidence:
-            links.append({"external": str(player["id"]), "status": "linked", "feb": fits[0], "method": evidence[0], "shared": evidence[1]})
+            links.append({"external": str(player["id"]), "status": "linked", "feb": fits[0], "method": evidence[0], "shared": evidence[1], "name": player.get("name"), "clubs": list(player.get("clubs", []))})
         else:
             candidates = [{"feb": c, "shared": _club_match(player.get("clubs", []), persons[c].get("clubs", []))} for c in fits]
             links.append({"external": str(player["id"]), "status": "review", "feb": None, "method": REVIEW_METHOD, "shared": [], "name": player.get("name"), "clubs": list(player.get("clubs", [])),

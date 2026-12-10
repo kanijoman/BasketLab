@@ -154,9 +154,15 @@ def _formation(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_
     return _modelled(out_dir, sealer, FORMATION, build_formation, kept, rows_by_key, entries)
 
 
-def _review(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], review_links: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+def review_document(rows_by_key: Mapping[str, List[Dict[str, Any]]], seasons: Mapping[str, str], review_links: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+    """The queue (#980) over the published rows: the rows carry no season (their competition has it), so each one gets its competition's season before the queue reads them."""
+    rows = [{**row, "season": seasons.get(key)} for key, group in rows_by_key.items() for row in group]
+    return review_queue(review_links, rows)
+
+
+def _review(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], review_links: Mapping[str, Any], seasons: Mapping[str, str]) -> Optional[Dict[str, Any]]:
     """The sealed ``review`` file (#980): the links the staff has still to decide, with their candidates (``review_queue``, read-only); ``None`` when nothing waits."""
-    document = review_queue(review_links, (row for group in rows_by_key.values() for row in group))
+    document = review_document(rows_by_key, seasons, review_links)
     if not document:
         return None
     plain = json.dumps(document, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
@@ -216,7 +222,7 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, kept_identities, rows_by_key))
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
-    review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, _read_previous_entry(out_dir, REVIEW), rows_by_key, review_links or {}))
+    review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, _read_previous_entry(out_dir, REVIEW), rows_by_key, review_links or {}, {e["key"]: str(e["season"]) for e in entries}))
     persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PERSONS), rows_by_key))     # #1141
     feb_persons = {str(r.get("linked_to") or r["person_id"]) for rows in rows_by_key.values() for r in rows} if images is not None else set()
     photos = _timed(on_section, "talent", PHOTOS, lambda: seal_photos(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PHOTOS), {p for p in feb_persons if p.startswith("feb:")},

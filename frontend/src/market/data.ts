@@ -195,9 +195,15 @@ export async function loadFormation(): Promise<FormationDocument | null> {
 /** The queue of the identity links the staff has still to decide (#980, read-only), or null when the publication has none: nothing waits. */
 export async function loadReviewQueue(): Promise<ReviewQueueDocument | null> {
   if (!(await talent.loadManifest()).review) return null
-  return talent.openSealed<ReviewQueueDocument>(async () => {
-    const manifest = await talent.loadManifest()
-    if (!manifest.review) throw new TalentDataUnavailable('Esta publicación no tiene la cola de revisión.')
-    return { manifest, wraps: manifest.review.wraps, text: await talent.fetchText(manifest.review.file) }
-  }, 'El fichero')
+  try {
+    return await talent.openSealed<ReviewQueueDocument>(async () => {
+      const manifest = await talent.loadManifest()
+      if (!manifest.review) throw new TalentDataUnavailable('Esta publicación no tiene la cola de revisión.')
+      return { manifest, wraps: manifest.review.wraps, text: await talent.fetchText(manifest.review.file) }
+    }, 'El fichero')
+  } catch (error) {
+    // the queue went away while the page was open (the publication moved on): that is an empty queue, not a failure
+    if (error instanceof TalentDataUnavailable && !(await talent.loadManifest()).review) return null
+    throw error
+  }
 }

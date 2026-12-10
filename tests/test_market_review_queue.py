@@ -6,6 +6,7 @@ The rows are the ones the publication really writes (a FEB person has the rows o
 import json
 
 from src.market.contract import validate_talent_manifest
+from src.market.publish import review_document
 from src.market.review_queue import FORMAT, read_review_links, review_queue
 from test_market_publish import connection  # noqa: F401  (the fixture of the real publication)
 
@@ -60,6 +61,16 @@ def test_the_queue_is_in_the_order_of_the_external_ids_whatever_the_order_of_the
 def test_nothing_to_review_is_no_queue_and_the_document_says_its_format():
     assert review_queue({"fiba": {"links": []}}, []) is None
     assert review_queue({"fiba": {"links": [_review("fiba:2", "X", [{"feb": "feb:2", "shared": []}])]}}, [])["format"] == FORMAT
+
+
+def test_a_person_who_changed_team_between_seasons_is_written_as_in_the_later_one_regression():
+    """The published rows carry no season (the competition has it): the queue must take it from each competition, or the latest team is a guess."""
+    links = {"fiba": {"links": [_review("fiba:9", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["LOPEZ"]}])]}}
+    without_season = lambda **kw: {k: v for k, v in _row("feb:1", "ANA LOPEZ", season="", **kw).items() if k != "season"}
+    rows_by_key = {"liga|2024": [without_season(team="900", team_name="CB VIEJO")], "liga|2025": [without_season(team="100", team_name="CB NUEVO")]}
+    doc = review_document(rows_by_key, {"liga|2024": "2024", "liga|2025": "2025"}, links)
+    cand = doc["sources"]["fiba"]["items"][0]["candidates"][0]
+    assert (cand["team"], cand["season"]) == ("CB NUEVO", "2025")
 
 
 def test_the_links_of_the_archive_are_read_per_source_and_a_missing_one_is_nobody(tmp_path):

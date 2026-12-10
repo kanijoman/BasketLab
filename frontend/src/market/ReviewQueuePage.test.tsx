@@ -1,15 +1,18 @@
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as data from './data'
 import { resetTalentData, setTalentBase } from './data'
 import ReviewQueuePage from './ReviewQueuePage'
 import type { ReviewQueueDocument } from './reviewQueue'
-import { serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import { readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import type { WebDataHost } from '@/test/webDataHost'
 
 /** The queue of the staff (#980), read-only: the publication of `talent-data` has it under `review` (a publication without one has no queue). */
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); resetTalentData(); setTalentBase(TALENT_BASE); serveTalentData() })
+let host: WebDataHost
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); resetTalentData(); setTalentBase(TALENT_BASE); host = serveTalentData() })
+afterEach(() => { vi.restoreAllMocks() })          // a spied loader must not answer the next test
 
 const open = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -62,4 +65,19 @@ describe('the review queue page (#980)', () => {
     await screen.findByRole('heading', { name: /FBCYL/ })
     expect(screen.queryByRole('button', { name: /confirmar|rechazar|enlazar|aceptar/i })).not.toBeInTheDocument()
   })
+
+  it('a queue that goes away while the page is open says there is nothing to review, it does not fail (regression)', async () => {
+    const manifest = JSON.parse(readTalent('index.json'))
+    const review = 'review.gone.json'
+    const withReview = JSON.stringify({ ...manifest, review: { file: review, bytes: 1, sha256: 'x', wraps: [] } })
+    const without = JSON.stringify(manifest)
+    // the publication moves on the moment the queue file is asked for: the manifest it serves after that has no queue
+    Object.defineProperty(host.override, 'index.json', { get: () => (host.requested.includes(review) ? without : withReview), enumerable: true, configurable: true })
+    host.override[review] = null
+    open()
+    // the queue is asked for twice (the publication moved on): the second read is the one that finds nothing
+    expect(await screen.findByText('No hay enlaces pendientes de revisión.', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })
+
