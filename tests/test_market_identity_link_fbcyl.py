@@ -216,6 +216,17 @@ class TestTheAnswer:
         link = link_of(feb_persons([game], genders=GENDERS), player)
         assert link["status"] == "review" and sorted(c["feb"] for c in link["candidates"]) == ["feb:100", "feb:101"]
 
+    def test_a_review_says_the_name_and_the_clubs_of_the_player_so_the_staff_can_recognise_her(self, sample, players):
+        player = players[0]
+        game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), "OTRO CLUB DISTINTO")])
+        link = link_of(feb_persons([game], genders=GENDERS), player)
+        assert link["status"] == "review" and link["name"] == player["name"] and link["clubs"] == player["clubs"]
+
+    def test_a_link_says_the_name_and_the_clubs_of_the_player_so_a_rejection_can_send_it_to_the_queue_regression(self, sample, players):
+        player = players[0]
+        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], genders=GENDERS), player)
+        assert link["status"] == "linked" and link["name"] == player["name"] and link["clubs"] == player["clubs"]
+
     def test_a_key_that_is_not_in_feb_has_no_link(self, sample, players):
         persons = feb_persons([feb_game(sample, [(100, feb_name(players[0]), players[0]["clubs"][0])])], genders=GENDERS)
         assert link_fbcyl(persons, players[5:6]) == []

@@ -47,6 +47,12 @@ def _write(tmp_path, *entries):
 
 
 class TestApply:
+    def test_a_rejected_link_goes_back_to_the_queue_with_the_name_the_staff_needs_regression(self, world):
+        """The queue (#980) shows who waits: a link the staff rejects was ``linked``, and it keeps the name of the player that the queue needs."""
+        links, known, two = world
+        out, _ = apply_link_decisions(links, [_d(two[0]["id"], "feb:1001")], "fiba", known)
+        assert out[0]["status"] == "review" and out[0]["name"] == two[0]["name"]
+
     def test_a_rejection_sends_the_automatic_link_back_to_review_without_the_rejected_person(self, world):
         links, known, two = world
         wrong = links[0]

@@ -62,6 +62,7 @@ export const PAGES: [string, string][] = [
   ['mi-equipo-vacio', '/mi-equipo'],
   ['candidatos-vacio', '/candidatos'],
   ['informe-fichajes-vacio', '/candidatos/informe'],
+  ['revision-vacia', '/revision'],
 ]
 
 /** Open a page and wait until it has stopped loading: the spinner is gone and the network is quiet. */

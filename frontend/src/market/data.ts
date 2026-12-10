@@ -3,6 +3,7 @@
 // a failure of one does not stop the other. The base is fixed here, not in an environment variable: the Vercel project of Talent needs none.
 import type { EquivalenceDocument } from './equivalence'
 import type { FormationDocument } from './formation'
+import type { ReviewQueueDocument } from './reviewQueue'
 import { DataUnavailable } from '@/datasource/resolve'
 import type { MediaRef } from '@/webdata/media'
 import { createSealedClient } from '@/webdata/sealedClient'
@@ -189,4 +190,20 @@ export async function loadFormation(): Promise<FormationDocument | null> {
     if (!manifest.formation) throw new TalentDataUnavailable('Esta publicación no tiene el índice de formación.')
     return { manifest, wraps: manifest.formation.wraps, text: await talent.fetchText(manifest.formation.file) }
   }, 'El fichero')
+}
+
+/** The queue of the identity links the staff has still to decide (#980, read-only), or null when the publication has none: nothing waits. */
+export async function loadReviewQueue(): Promise<ReviewQueueDocument | null> {
+  if (!(await talent.loadManifest()).review) return null
+  try {
+    return await talent.openSealed<ReviewQueueDocument>(async () => {
+      const manifest = await talent.loadManifest()
+      if (!manifest.review) throw new TalentDataUnavailable('Esta publicación no tiene la cola de revisión.')
+      return { manifest, wraps: manifest.review.wraps, text: await talent.fetchText(manifest.review.file) }
+    }, 'El fichero')
+  } catch (error) {
+    // the queue went away while the page was open (the publication moved on): that is an empty queue, not a failure
+    if (error instanceof TalentDataUnavailable && !(await talent.loadManifest()).review) return null
+    throw error
+  }
 }
