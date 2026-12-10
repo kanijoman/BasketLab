@@ -135,7 +135,7 @@ export default function PlayerPage() {
       <div ref={captureRef} className="space-y-4">
       <div className="flex items-center gap-4">
         <PlayerPhoto name={bio.name} src={photo ?? playerPhotoUrl(personId)} size={72} />
-        <PageHeader className="min-w-0 flex-1" title={bio.name} subtitle={`${main.team_name} · ${main.competition} · ${main.season_label}`} />
+        <PageHeader className="min-w-0 flex-1" title={bio.name} subtitle={`${main.team_name} · ${main.competition} · ${main.season_label}${bio.nameFrom === 'staff' ? ' · Nombre corregido por el staff' : ''}`} />
       </div>
       {failed.map(name => <p key={name} role="alert" className="text-sm text-bad">No se ha podido abrir {name}: la ficha puede estar incompleta.</p>)}
       <Card id="datos" title="Datos personales">

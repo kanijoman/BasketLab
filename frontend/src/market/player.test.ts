@@ -91,6 +91,13 @@ describe('the bio', () => {
     expect(bio.missing).toEqual(['nacimiento'])
   })
 
+  it('keeps where the name came from: a name the staff corrected says so, and any other says nothing (#1027)', async () => {
+    const base = personRows(await rowsOf(LF2_KEY), ANA)[0]
+    expect(bioOf([{ ...base, full_name: 'ANA CORREGIDA', bio_from: { full_name: 'staff' } }]).nameFrom).toBe('staff')
+    expect(bioOf([{ ...base, full_name: 'ANA CORREGIDA', bio_from: {} }]).nameFrom).toBeNull()
+    expect(bioOf([{ ...base, full_name: null, bio_from: { full_name: 'staff' } }]).nameFrom).toBeNull()                  // the name shown is the short one: nothing was corrected
+  })
+
   it('lists what is missing in the order of the page, and nothing when the person is complete or the publication has no trust yet', async () => {
     const base = personRows(await rowsOf(LF2_KEY), ANA)[0]
     const bare = { ...base, birth: null, height: null, position: null, position_group: null, nationality: null, bio_trust: undefined }

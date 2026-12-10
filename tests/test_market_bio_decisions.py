@@ -101,3 +101,19 @@ class TestFile:
         assert first == second
         assert [(d["person_id"], d["field"]) for d in json.loads(first)["decisions"]] == [("feb:1", "height"), ("feb:1", "position"), ("feb:2", "height")]
         assert first.endswith("\n") and "time" not in first
+
+
+class TestStrictFile:
+    @pytest.mark.parametrize("birth,valid", [("2004-02-29", True), ("2003-02-29", False), ("2004-02-31", False), ("2004-13-01", False), ("2004-04-30", True)])
+    def test_the_birth_must_be_a_real_calendar_date(self, tmp_path, birth, valid):
+        document = _decided(_decision(field="birth", value=birth))
+        if valid:
+            assert read_bio_decisions(_write(tmp_path, document))["feb:1"]["birth"]["value"] == birth
+        else:
+            with pytest.raises(ValueError):
+                read_bio_decisions(_write(tmp_path, document))
+
+    @pytest.mark.parametrize("document", [[], {"format": 1, "decisions": None}, {"format": 1, "decisions": {"a": 1}}, {"format": 1, "decisions": ["text"]}, "text"])
+    def test_a_file_with_the_wrong_shape_is_a_value_error_not_a_traceback(self, tmp_path, document):
+        with pytest.raises(ValueError):
+            read_bio_decisions(_write(tmp_path, document))

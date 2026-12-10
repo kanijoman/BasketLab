@@ -66,7 +66,11 @@ def alias_groups(roster_rows: Iterable[Mapping[str, Any]], together: Iterable[fr
 
 def alias_map(groups: Iterable[Iterable[str]]) -> Dict[str, List[str]]:
     """``{FEB id: the other ids of the same person}`` of ``alias_groups``."""
-    return {member: sorted(set(group) - {member}) for group in map(list, groups) for member in group}
+    out: Dict[str, Set[str]] = {}
+    for group in map(list, groups):
+        for member in group:
+            out.setdefault(member, set()).update(set(group) - {member})              # an id can be in two groups (spelled two ways in two seasons): it keeps the aliases of both
+    return {member: sorted(others) for member, others in out.items()}
 
 
 def co_appearing(games: Iterable[Mapping[str, Any]], ids: Iterable[str]) -> Set[frozenset]:

@@ -27,7 +27,9 @@ def _text(entry: Mapping[str, Any], key: str) -> str:
     return value.strip()
 
 
-def _check(entry: Mapping[str, Any]) -> Dict[str, Any]:
+def _check(entry: Any) -> Dict[str, Any]:
+    if not isinstance(entry, Mapping):
+        raise ValueError(f"a link decision is an object: {entry!r}")
     source, status, feb = _text(entry, "source"), _text(entry, "status"), _text(entry, "feb")
     if source not in SOURCES:
         raise ValueError(f"unknown source {source!r} (one of {', '.join(SOURCES)})")
@@ -46,7 +48,10 @@ def parse_link_decisions(entries: Iterable[Mapping[str, Any]]) -> List[Dict[str,
     """The validated decisions sorted by source, external id, FEB id; two ``linked`` for one external or one decision twice are an error."""
     checked = sorted((_check(e) for e in entries), key=lambda d: (d["source"], d["external"], d["feb"], d["status"]))
     seen_links, seen = set(), set()
+    statuses: Dict[Tuple[str, str, str], str] = {}
     for d in checked:
+        if statuses.setdefault((d["source"], d["external"], d["feb"]), d["status"]) != d["status"]:
+            raise ValueError(f"{d['external']} {d['feb']} is both linked and rejected")
         if d["status"] == "linked":
             if (d["source"], d["external"]) in seen_links:
                 raise ValueError(f"two staff links for {d['external']}")
@@ -62,9 +67,12 @@ def read_link_decisions(root: Union[str, Path, None]) -> List[Dict[str, Any]]:
     if not root or not (Path(root) / RELATIVE).exists():
         return []
     document = json.loads((Path(root) / RELATIVE).read_text(encoding="utf-8"))
-    if document.get("format") != FORMAT:
-        raise ValueError(f"{RELATIVE}: unknown format {document.get('format')!r}")
-    return parse_link_decisions(document.get("decisions", []))
+    if not isinstance(document, dict) or document.get("format") != FORMAT:
+        raise ValueError(f"{RELATIVE}: an object with format {FORMAT} is expected")
+    entries = document.get("decisions", [])
+    if not isinstance(entries, list):
+        raise ValueError(f"{RELATIVE}: decisions must be a list")
+    return parse_link_decisions(entries)
 
 
 def dump_link_decisions(entries: Iterable[Mapping[str, Any]]) -> str:

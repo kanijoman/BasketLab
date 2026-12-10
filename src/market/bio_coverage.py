@@ -3,8 +3,9 @@
 ``coverage_report`` says, per competition and season, how many rows (and how much of the court time) say position, height, birth and nationality, and lists the PERSONS with most minutes that
 still miss a field: the ones to fix with ``decisions/bio.json`` (``bio_decisions``, #1027) or with another linked source. A value counts only when it says something (``None``, ``""`` and ``0``
 are holes, as in the profile). A person is judged like the profile does (``bioOf``): a field is missing only when NO row of the person says it, and a FBCYL row linked to a FEB person counts under
-that person. Pure functions over the rows ``publish`` already builds (no Mongo, no keys); the text has no timestamp and a fixed order, so repeating it changes no byte. Photos are not in the rows
-(``photos_publish`` seals them apart) and are out of it.
+that person. Pure functions over the rows ``publish`` already builds (``run_talent_data.py --coverage`` runs WITH the publication, so it needs what the publication needs; the report itself reads nothing else); the text has
+no timestamp and a fixed order, so repeating it changes no byte. Photos are NOT covered yet: they are not in the rows (``photos_publish`` seals only the external ones apart, and FEB serves its photo by id with no way
+to know it exists without a request), so a person with every field and no photo is not a gap here (pending in #1314).
 """
 from __future__ import annotations
 

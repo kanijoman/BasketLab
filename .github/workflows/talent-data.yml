@@ -90,7 +90,7 @@ jobs:
         # back to basketlab-archive-ext (one writer per folder). Until FIBA has games in the archive there is nothing to link; a failing command does turn the run red (no silent publication without that bio)
         run: |
           if [ -d archive-ext/fiba ]; then
-            python run_identity_links.py --ext archive-ext --source fiba
+            python run_identity_links.py --ext archive-ext --source fiba --archive archive
           else
             echo "No FIBA games in the external archive yet: nothing to link"
           fi
@@ -100,7 +100,7 @@ jobs:
         # (one writer per folder). Until ACB has games in the archive there is nothing to link; a failing command does turn the run red.
         run: |
           if [ -d archive-ext/acb ]; then
-            python run_identity_links.py --ext archive-ext --source acb
+            python run_identity_links.py --ext archive-ext --source acb --archive archive
           else
             echo "No ACB games in the external archive yet: nothing to link"
           fi

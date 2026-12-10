@@ -37,7 +37,7 @@ def main(argv=None) -> int:
     parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1251)")
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
     parser.add_argument("--media", help="the store of images shared with Analytics (#1273: a clone of the web-media branch): the photo of the persons whose most recent source is an external one is kept there and published (#1274)")
-    parser.add_argument("--coverage", help="write the coverage report of the bio (position, height, birth, nationality per competition and the persons with most minutes that miss a field, #1314) to this file; it is not published")
+    parser.add_argument("--coverage", help="write the coverage report of the bio (position, height, birth, nationality per competition and the persons with most minutes that miss a field, #1314) to this file; it is not published; it runs with the publication, so it needs the same Mongo and keys")
     args = parser.parse_args(argv)
 
     from src.database.shared_handler import shared_handler

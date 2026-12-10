@@ -6,6 +6,7 @@ or duplicated decision fails loudly (a silently skipped correction would publish
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 from pathlib import Path
@@ -36,12 +37,19 @@ def _value(field: str, value: Any) -> Any:
         if canonical is None:
             raise ValueError(f"not a position (Base, Escolta, Alero, Ala-Pívot, Pívot): {value!r}")
         return canonical
-    if field == "birth" and not _ISO.match(value):
-        raise ValueError(f"birth must be YYYY-MM-DD: {value!r}")
+    if field == "birth":
+        try:
+            if not _ISO.match(value):
+                raise ValueError
+            datetime.date.fromisoformat(value)
+        except ValueError:
+            raise ValueError(f"birth must be a real date as YYYY-MM-DD: {value!r}") from None
     return " ".join(value.split())
 
 
-def _check(entry: Mapping[str, Any]) -> Dict[str, Any]:
+def _check(entry: Any) -> Dict[str, Any]:
+    if not isinstance(entry, Mapping):
+        raise ValueError(f"a decision is an object: {entry!r}")
     person, field = entry.get("person_id"), entry.get("field")
     if not isinstance(person, str) or not person:
         raise ValueError(f"a decision needs a person_id: {entry!r}")
@@ -73,9 +81,12 @@ def read_bio_decisions(root: Union[str, Path, None]) -> Decisions:
     if not path.exists():
         return {}
     document = json.loads(path.read_text(encoding="utf-8"))
-    if document.get("format") != FORMAT:
-        raise ValueError(f"{path}: unknown format {document.get('format')!r}")
-    return parse_decisions(document.get("decisions", []))
+    if not isinstance(document, dict) or document.get("format") != FORMAT:
+        raise ValueError(f"{path}: an object with format {FORMAT} is expected")
+    entries = document.get("decisions", [])
+    if not isinstance(entries, list):
+        raise ValueError(f"{path}: decisions must be a list")
+    return parse_decisions(entries)
 
 
 def dump_decisions(entries: Iterable[Mapping[str, Any]]) -> str:

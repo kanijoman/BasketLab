@@ -106,3 +106,10 @@ class TestReport:
         text = dump_audit(report)
         assert text.endswith("\n") and "time" not in text and json.loads(text) == report
         assert dump_audit(audit_report("fiba", [], [], {"applied": [], "orphans": [], "invalidated": []}))
+
+
+class TestAliasMapOfOverlappingGroups:
+    def test_an_id_in_two_groups_keeps_the_aliases_of_both(self):
+        """Rosters of different seasons can make [1, 2] and [2, 3] (id 2 spelled two ways): the aliases of 2 are 1 AND 3, so a decision that knew 3 is invalidated when 1 arrives (CodeRabbit, #1317)."""
+        assert alias_map([["feb:1", "feb:2"], ["feb:2", "feb:3"]]) == {"feb:1": ["feb:2"], "feb:2": ["feb:1", "feb:3"], "feb:3": ["feb:2"]}
+        assert alias_map([]) == {}

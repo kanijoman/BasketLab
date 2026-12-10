@@ -122,6 +122,24 @@ describe('the profile page', () => {
     vi.restoreAllMocks()
   })
 
+  it('says beside the team that the name was corrected by the staff, and only then (#1027)', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const loaded = await real(key)
+      return { ...loaded, rows: loaded.rows.map(r => (r.person_id === ANA || r.linked_to === ANA ? { ...r, full_name: 'ANA CORREGIDA POR EL STAFF', bio_from: { ...r.bio_from, full_name: 'staff' } } : r)) }
+    })
+    open(ANA)
+    expect(await screen.findByRole('heading', { level: 1, name: /ANA CORREGIDA POR EL STAFF/ })).toBeInTheDocument()
+    expect(screen.getByText(/Nombre corregido por el staff/)).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
+  it('does not say the name was corrected when nobody did', async () => {
+    open(ANA)
+    await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })
+    expect(screen.queryByText(/Nombre corregido por el staff/)).toBeNull()
+  })
+
   it('says «no data» for what a FBCYL player does not have (no bio) and never a zero', async () => {
     const fbcyl = (await loadCompetitionRows(FBCYL_KEY)).rows.find(r => !r.linked_to)!
     resetTalentData()

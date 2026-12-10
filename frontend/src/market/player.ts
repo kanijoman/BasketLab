@@ -47,6 +47,8 @@ export interface BioField<T> { value: T | null; from: string | null; /** How far
 
 export interface Bio {
   name: string
+  /** `'staff'` when the staff corrected the name (#1027); null for any other (including the short name, which nobody corrects). */
+  nameFrom: string | null
   birth: BioField<string>
   height: BioField<number>
   position: BioField<string>
@@ -69,11 +71,13 @@ export function bioOf(rows: SearchRow[]): Bio {
     const trust = row?.bio_trust?.[key]
     return row ? { value: read(row), from: row.bio_from?.[key] ?? null, ...(trust ? { trust } : {}) } : { value: null, from: null }
   }
+  const namedRow = ordered.find(r => r.full_name)
   const fine = field('position', r => r.position)
   const birth = field('birth', r => r.birth), height = field('height', r => r.height), nationality = field('nationality', r => r.nationality)
   const position = fine.value !== null ? fine : field('position', r => r.position_group)          // the coarse group (G/F/C) only when no row has the fine position
   return {
-    name: ordered.find(r => r.full_name)?.full_name ?? ordered[0]?.name ?? '',
+    name: namedRow?.full_name ?? ordered[0]?.name ?? '',
+    nameFrom: namedRow?.bio_from?.full_name ?? null,
     birth,
     height,
     position,

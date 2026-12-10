@@ -139,3 +139,19 @@ class TestFile:
         (tmp_path / "decisions").mkdir()
         (tmp_path / "decisions" / "links.json").write_text(first, encoding="utf-8")
         assert dump_link_decisions(read_link_decisions(tmp_path)) == first
+
+
+class TestStrictFile:
+    def test_linked_and_rejected_for_the_same_person_contradict_each_other(self, tmp_path):
+        with pytest.raises(ValueError):
+            read_link_decisions(_write(tmp_path, _d("fiba:1", "feb:1", status="linked"), _d("fiba:1", "feb:1", status="rejected")))
+
+    def test_rejecting_one_person_and_linking_another_for_the_same_external_is_fine(self, tmp_path):
+        assert len(read_link_decisions(_write(tmp_path, _d("fiba:1", "feb:1"), _d("fiba:1", "feb:2", status="linked")))) == 2
+
+    @pytest.mark.parametrize("document", [[], {"format": 1, "decisions": None}, {"format": 1, "decisions": {"a": 1}}, {"format": 1, "decisions": ["text"]}, "text"])
+    def test_a_file_with_the_wrong_shape_is_a_value_error_not_a_traceback(self, tmp_path, document):
+        (tmp_path / "decisions").mkdir(exist_ok=True)
+        (tmp_path / "decisions" / "links.json").write_text(json.dumps(document), encoding="utf-8")
+        with pytest.raises(ValueError):
+            read_link_decisions(tmp_path)
