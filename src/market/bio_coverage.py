@@ -4,13 +4,15 @@
 still miss a field: the ones to fix with ``decisions/bio.json`` (``bio_decisions``, #1027) or with another linked source. A value counts only when it says something (``None``, ``""`` and ``0``
 are holes, as in the profile). A person is judged like the profile does (``bioOf``): a field is missing only when NO row of the person says it, and a FBCYL row linked to a FEB person counts under
 that person. Pure functions over the rows ``publish`` already builds (``run_talent_data.py --coverage`` runs WITH the publication, so it needs what the publication needs; the report itself reads nothing else); the text has
-no timestamp and a fixed order, so repeating it changes no byte. Photos are NOT covered yet: they are not in the rows (``photos_publish`` seals only the external ones apart, and FEB serves its photo by id with no way
-to know it exists without a request), so a person with every field and no photo is not a gap here (pending in #1314).
+no timestamp and a fixed order, so repeating it changes no byte. Photos: only the EXTERNAL ones are measured (``photos`` section, with a store of images; ``photos_publish`` seals only those apart, and FEB serves its photo by id with no way
+to know it exists without a request), so the FEB photo is never a gap here (decision of the 11/12/2026 on #1314: only the external photos).
 """
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, Iterable, List, Mapping
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+
+from src.market.position_review import position_review
 
 FORMAT = 1
 FIELDS = ("position", "height", "birth", "nationality")
@@ -61,10 +63,27 @@ def _gaps(rows_by_key: Mapping[str, List[Mapping[str, Any]]], limit: int) -> Lis
     return out[:limit]
 
 
-def coverage_report(rows_by_key: Mapping[str, Iterable[Mapping[str, Any]]], limit: int = DEFAULT_LIMIT) -> Dict[str, Any]:
+def _photos(rows_by_key: Mapping[str, List[Mapping[str, Any]]], photos: Mapping[str, Any], limit: int) -> Dict[str, Any]:
+    """The external photos (#1314): of the persons whose most recent photo is an external one (``expected``), how many are published and whose candidate URLs could not be had, by minutes then id."""
+    expected, published, missing = sorted(set(photos.get("expected") or [])), set(photos.get("published") or {}), photos.get("missing") or {}
+    minutes: Dict[str, float] = {}
+    names: Dict[str, Tuple[float, str]] = {}
+    for rows in rows_by_key.values():
+        for row in rows:
+            who = str(row.get("linked_to") or row["person_id"])
+            minutes[who] = minutes.get(who, 0.0) + _minutes(row)
+            names[who] = max(names.get(who, (-1.0, "")), (_minutes(row), str(row.get("full_name") or row.get("name") or "")))
+    gaps = [{"person_id": p, "name": names.get(p, (0.0, ""))[1], "minutes": int(round(minutes.get(p, 0.0))), "urls": list(missing.get(p, []))} for p in expected if p not in published]
+    gaps.sort(key=lambda g: (-g["minutes"], g["person_id"]))
+    return {"expected": len(expected), "published": len(published & set(expected)), "pct": _pct(len(published & set(expected)), len(expected)), "gaps": gaps[:limit]}
+
+
+def coverage_report(rows_by_key: Mapping[str, Iterable[Mapping[str, Any]]], limit: int = DEFAULT_LIMIT, photos: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
     """``{"format", "competitions": [{key, rows, fields: {field: {rows, pct, minutes_pct}}}], "gaps": [{person_id, name, minutes, missing, competitions}]}``; competitions by key, gaps by minutes (seconds) then id."""
     materialised: Dict[str, List[Mapping[str, Any]]] = {key: list(rows) for key, rows in rows_by_key.items()}
-    return {"format": FORMAT, "competitions": [_competition(key, materialised[key]) for key in sorted(materialised)], "gaps": _gaps(materialised, limit)}
+    report = {"format": FORMAT, "competitions": [_competition(key, materialised[key]) for key in sorted(materialised)], "gaps": _gaps(materialised, limit),
+              "position_review": position_review(materialised, limit)}
+    return {**report, "photos": _photos(materialised, photos, limit)} if photos is not None else report
 
 
 def dump_report(report: Mapping[str, Any]) -> str:

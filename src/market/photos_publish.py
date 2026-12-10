@@ -69,23 +69,30 @@ def _previous(out_dir: Path, sealer: Any, scope: str, entry: Optional[Mapping[st
 
 
 def seal_photos(out_dir: Any, sealer: Any, scope: str, subdir: str, kept: Optional[Mapping[str, Any]], persons: Iterable[str], roster_rows: Iterable[Mapping[str, Any]],
-                external: Mapping[str, Sequence[Mapping[str, Any]]], source: Any, today: Optional[date] = None) -> Optional[Dict[str, Any]]:
+                external: Mapping[str, Sequence[Mapping[str, Any]]], source: Any, today: Optional[date] = None, on_result: Optional[Any] = None) -> Optional[Dict[str, Any]]:
     """The sealed shards of the photos of ``persons`` and their manifest entry ``{shards, files}``, or ``None`` when no external photo wins. ``source`` is the ``images_source.Source`` of the
-    network with the store of images (``source.media``); ``kept`` the entry of the last publication."""
+    network with the store of images (``source.media``); ``kept`` the entry of the last publication. ``on_result(expected, photos, missing)`` gets who should have an external photo, the photos
+    published and the candidate URLs that could not be had (the coverage report, #1314), also when nothing is published."""
     out_dir, today = Path(out_dir), today or date.today()
     latest, previous = _latest(roster_rows), _previous(out_dir, sealer, scope, kept)
     photos: Dict[str, Dict[str, Any]] = {}
     missing: Dict[str, List[str]] = {}
+    expected: List[str] = []
     for person in sorted(set(persons)):
         ordered = _ordered(latest.get(person, ""), external.get(person, []))
         if not ordered:
+            if any(str(c.get("season") or "") > latest.get(person, "") for c in external.get(person, [])):
+                expected.append(person)              # a more recent external source with no photo to give: a hole of the coverage (it publishes nothing: FEB's photo stays)
             continue
+        expected.append(person)
         (ref, size), url, absent = first_photo([u for u, _, _ in ordered], previous.get(person, {}), source, reread_today(person, today))
         if absent:
             missing[person] = absent
         if ref:
             _, where, season = next(o for o in ordered if o[0] == url)
             photos[person] = {**ref, "source": where, "season": season, "url": url, "size": size}
+    if on_result:
+        on_result(expected, photos, missing)
     if not photos:
         return None
     files = []

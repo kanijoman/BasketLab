@@ -254,3 +254,40 @@ def test_on_rows_hands_over_the_rows_of_every_competition_so_the_coverage_report
     assert sorted(seen) == sorted(e["key"] for e in manifest["competitions"])
     assert {k: len(rows) for k, rows in seen.items()} == {e["key"]: e["players"] for e in manifest["competitions"]}
     assert [c["rows"] for c in coverage_report(seen)["competitions"]] == [len(seen[k]) for k in sorted(seen)]
+
+
+def test_on_photos_hands_over_who_should_have_an_external_photo_and_who_has_it_1314(connection, tmp_path):
+    from src.local_data.images_source import Source
+    from src.local_data.media_store import MediaStore
+
+    class _Net(Source):
+        def get(self, url):
+            return None
+
+        def length(self, url):
+            return None
+
+    net = _Net()
+    net.media = MediaStore(tmp_path / "media", MASTER, "talent-data")
+    roster = [{"person_id": "feb:10100", "season": "2023", "team_id": "1", "name": "J0. ALPHA", "birth": None, "height": None}]
+    url = "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_197334"
+    seen = {}
+    _publish(connection, tmp_path / "out", roster_rows=roster, external_bio={"feb:10100": [{"source": "fiba", "season": "2025", "photo": url}]}, images=net,
+             on_photos=lambda expected, photos, missing: seen.update(expected=expected, photos=photos, missing=missing))
+    assert seen == {"expected": ["feb:10100"], "photos": {}, "missing": {"feb:10100": [url]}}
+    nothing = {}
+    _publish(connection, tmp_path / "plain", roster_rows=roster, on_photos=lambda *a: nothing.update(called=True))
+    assert nothing == {}                                                                      # without a store of images there is nothing to measure
+
+
+def test_the_entry_point_with_media_and_coverage_says_the_photos_too_1314(connection, tmp_path, monkeypatch):
+    import run_talent_data
+
+    monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    report = tmp_path / "coverage.json"
+    assert run_talent_data.main(["--out", str(tmp_path / "out"), "--collection", LF2, "--media", str(tmp_path / "media"), "--coverage", str(report)]) == 0
+    assert json.loads(report.read_text(encoding="utf-8"))["photos"] == {"expected": 0, "published": 0, "pct": 0.0, "gaps": []}
+    plain = tmp_path / "plain.json"
+    assert run_talent_data.main(["--out", str(tmp_path / "out2"), "--collection", LF2, "--coverage", str(plain)]) == 0
+    assert "photos" not in json.loads(plain.read_text(encoding="utf-8"))                         # no store of images, no photo measure
