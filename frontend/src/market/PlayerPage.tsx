@@ -12,6 +12,7 @@ import ExportButton from '@/components/ui/ExportButton'
 import DataTable from '@/components/ui/DataTable'
 import EmptyState from '@/components/ui/EmptyState'
 import { Field, Select } from '@/components/ui/Field'
+import FollowButton from './FollowButton'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
 import { loadCompetitionRows, loadIdentities, loadPersonCompetitions, loadPersonPhoto, loadTalentCompetitions } from './data'
@@ -24,6 +25,7 @@ import { ENOUGH_MINUTES } from './enoughMinutes'
 import PlayerEquivalence from './PlayerEquivalence'
 import PlayerFormation from './PlayerFormation'
 import PlayerRadar from './PlayerRadar'
+import { TRUST_LABEL } from './bioTrust'
 import PlayerZones from './PlayerZones'
 import { gamesWithoutMinutesNote } from './coverage'
 import { SimilarPlayers } from './SimilarPlayers'
@@ -34,12 +36,6 @@ const dash = <span className="text-ink-faint" title="Sin dato">—</span>
 const cell = (value: number | string | null | undefined) => (value === null || value === undefined || value === '' ? dash : value)
 const label = (r: SearchRow) => `${r.season_label} · ${r.competition} · ${r.team_name}`
 const keyOf = (r: SearchRow) => `${r.comp_key}|${r.team_id}`
-
-const TRUST_LABEL: Record<string, { text: string; title: string }> = {
-  verified: { text: 'Verificado en varias fuentes', title: 'Dos o más fuentes distintas dicen lo mismo' },
-  single: { text: 'Una sola fuente', title: 'Solo una fuente lo dice: conviene contrastarlo' },
-  declared: { text: 'Declarada por el club', title: 'FEB deja la posición a criterio del club y es poco fiable' },
-}
 
 function BioItem({ name, field, unit }: { name: string; field: BioField<string | number>; unit?: string }) {
   const trust = field.trust && field.trust !== 'staff' ? TRUST_LABEL[field.trust] : null
@@ -130,6 +126,7 @@ export default function PlayerPage() {
       <SectionNav />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Link to={`/comparar?j=${encodeURIComponent(personId)}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline"><Scale className="h-4 w-4" aria-hidden="true" />Comparar con otros jugadores</Link>
+        <FollowButton personId={personId} name={bio.name} size="md" />
         <ExportButton className="ml-auto" filename={`ficha-${bio.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`} pdfTitle={`Ficha de ${bio.name}`} captureRef={captureRef} />
       </div>
       <div ref={captureRef} className="space-y-4">

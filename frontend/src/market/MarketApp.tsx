@@ -5,7 +5,9 @@
  *   /                     → the search of players (B3 #879); it also says when no data is published yet
  *   /jugador/:personId    → the profile of a player (B4 #880)
  *   /comparar?j=a,b,c     → the comparator of two or three players (B5 #881)
- * The header has the main navigation (Buscar · Comparar · Mi equipo, #1007, #882).
+ * The header has the main navigation (Buscar · Candidatos · Comparar · Mi equipo, #1007, #882, #1319).
+ *   /candidatos            → the list of people the staff follows, with notes (#1319)
+ *   /candidatos/informe    → the report of signings of that list, exportable to PDF (#1320)
  *   /mi-equipo?c=&e=       → the squad of a team, its holes and the searches that would fill them (C1 #882)
  *   *   → /
  */
@@ -13,22 +15,27 @@ import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import talentMark from '@design/brand/talent-mark.svg'
 import BrandLogo from '@/components/BrandLogo'
 import ThemeControl from '@/components/ThemeControl'
+import CandidatesPage from './CandidatesPage'
+import CandidatesReportPage from './CandidatesReportPage'
 import ComparePage from './ComparePage'
 import DataFreshnessNotice from './DataFreshnessNotice'
 import MyTeamPage from './MyTeamPage'
+import { useCandidates } from './candidatesStore'
 import { compareHref } from './compareMemory'
 import PlayerPage from './PlayerPage'
 import SearchPage from './SearchPage'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
+  `rounded-lg px-2.5 py-1.5 text-sm sm:px-3 font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
 
 /** The main navigation (#1007): the search and the comparator, the one you are in marked (`aria-current`). The comparator link carries the comparison that was left. */
 function MainNav({ className = '' }: { className?: string }) {
+  const { list } = useCandidates()
   useLocation()                          // the remembered comparison changes with the pages you visit: the link is read again on each one
   return (
-    <nav aria-label="Principal" className={`flex items-center gap-1 ${className}`}>
+    <nav aria-label="Principal" className={`flex flex-wrap items-center gap-1 ${className}`}>
       <NavLink to="/" end className={linkClass}>Buscar</NavLink>
+      <NavLink to="/candidatos" className={linkClass}>Candidatos{list.length > 0 && <span className="ml-1 text-xs text-ink-faint">({list.length})</span>}</NavLink>
       <NavLink to={compareHref()} className={linkClass}>Comparar</NavLink>
       <NavLink to="/mi-equipo" className={linkClass}>Mi equipo</NavLink>
     </nav>
@@ -50,6 +57,8 @@ export default function MarketApp() {
         <Routes>
           <Route path="/" element={<SearchPage />} />
           <Route path="/jugador/:personId" element={<PlayerPage />} />
+          <Route path="/candidatos" element={<CandidatesPage />} />
+          <Route path="/candidatos/informe" element={<CandidatesReportPage />} />
           <Route path="/comparar" element={<ComparePage />} />
           <Route path="/mi-equipo" element={<MyTeamPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

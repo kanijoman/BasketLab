@@ -49,7 +49,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - 20/11/2026)**: la Liga Endesa desde 2019/20 está hecha de punta a punta y **pausada** —catálogo de ediciones, cliente (1 petición por segundo, presupuesto por ejecución), caja y jugada a jugada, biografía y tiros con coordenadas de las páginas de los jugadores, conversor al documento FEB, enlace con FEB por nombre y fecha de nacimiento (con el nombre de la ficha) y la fuente del refresco diario—;
 - **pendiente**: la primera carga acotada (2025/26 con presupuesto bajo, activar `active: true`), la evaluación legal de ACEB (el aviso legal prohíbe la cesión a terceros sin consentimiento; decisión del usuario de seguir y evaluarla con el equipo legal) y, como límite conocido, que un partido guardado sin la página de un jugador no recupera su biografía ni su mapa de tiros;
 - los códigos de jugada sin entender (9) se ignoran porque no cambian la caja.
-- **Fuentes externas por venir, en este orden**: NCAA D1 (#888; la D2 quedó fuera tras el spike #1312) y **después la Euroliga masculina y femenina (D6, #1037: spike de la API pública de la Euroliga en #1038 y localizar el feed de la femenina en #1039)**.
+- **Fuentes externas por venir, en este orden**: NCAA D1 (#888; la D2 quedó fuera tras el spike #1312) y **después la Euroliga masculina y femenina (aparcada el 11/12/2026: prioridad a Talent hasta abril, DECISIONS; D6, #1037: spike de la API pública de la Euroliga en #1038 y localizar el feed de la femenina en #1039)**.
 - **Decidido (13/11/2026)**: NCAA se publicará **por conferencia y temporada**, una competición por conferencia (criterio en #884 y #888), no como una lista plana de cientos de equipos y el resto.
 - Orden A→B→C→D→E.
 - El optimizador de quintetos sigue descartado (#138).
@@ -57,6 +57,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - **`web-data` solo publica la temporada actual y la anterior (19/11/2026, #991)**: el histórico completo queda en el archivo y en `talent-data`.
 - **Ficha de jugador (B4, #880)**: trayectoria, datos personales y radar de percentiles; las zonas de tiro, hechas en #994 (fichero propio por competición, tabla en la ficha; un mapa de la cancha queda como mejora).
 - **Comparador (B5, #881)**: 2 o 3 jugadores de cualquier liga, cada uno en su competición.
+- **Candidatos (#1319, 12/2026)**: lista de seguimiento por navegador con notas, descartados y orden; **informe de fichajes en PDF hecho (#1320)**; **encaje y equivalencias en lenguaje llano con «Cómo leerlo» hecho (#1321)**.
 - **Mi equipo (C1, #882)**: rotación, huecos de perfil de juego (ejes que nadie cubre; la posición es solo información) y búsquedas ya filtradas;
 - **Encaje (C2, #883)**: en la ficha, «Encaje con tu equipo» (el equipo recordado en «Mi equipo»): complementa (destaca, percentil 75 o más, en un hueco de la rotación), coincide (solo destaca donde ya destaca alguien, que se nombra) o es neutro;
 - a quién sustituiría (el más parecido de la rotación, parecido de 85 % o más, regla de los parecidos) y los huecos del equipo con y sin él, avisando del que se abre.
