@@ -81,6 +81,8 @@ def seal_photos(out_dir: Any, sealer: Any, scope: str, subdir: str, kept: Option
     for person in sorted(set(persons)):
         ordered = _ordered(latest.get(person, ""), external.get(person, []))
         if not ordered:
+            if any(str(c.get("season") or "") > latest.get(person, "") for c in external.get(person, [])):
+                expected.append(person)              # a more recent external source with no photo to give: a hole of the coverage (it publishes nothing: FEB's photo stays)
             continue
         expected.append(person)
         (ref, size), url, absent = first_photo([u for u, _, _ in ordered], previous.get(person, {}), source, reread_today(person, today))

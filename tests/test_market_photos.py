@@ -143,3 +143,21 @@ class TestTheResultForTheCoverageReport:
     def test_a_person_whose_photo_is_the_one_of_feb_is_not_expected(self, tmp_path, candidates):
         seen = self._run(tmp_path, _Net({FIBA_PHOTO}, MediaStore(tmp_path / "media", SECRET, "talent-data")), [{"person_id": PERSON, "season": "2025"}], candidates)
         assert seen == {"expected": [], "photos": {}, "missing": {}}
+
+
+class TestExpectedCountsASourceWithoutAPhoto:
+    """CodeRabbit on #1318: a person whose most recent source is external but gives no photo URL (an ACB bio without logo) is a hole of the coverage, not nobody."""
+
+    def _expected(self, tmp_path, roster_season, candidates):
+        seen = {}
+        seal_photos(tmp_path / "out", ScopedSealer(SECRET, open_access=False), "talent", "players/", None, [PERSON], [{"person_id": PERSON, "season": roster_season}], {PERSON: candidates},
+                    _Net(set(), MediaStore(tmp_path / "media", SECRET, "talent-data")), date(2026, 12, 5), on_result=lambda expected, photos, missing: seen.update(expected=expected, photos=photos, missing=missing))
+        return seen
+
+    def test_a_more_recent_external_source_with_no_photo_is_expected_and_has_no_url(self, tmp_path):
+        seen = self._expected(tmp_path, "2023", [{"source": "acb", "season": "2025"}])
+        assert seen == {"expected": [PERSON], "photos": {}, "missing": {}}
+
+    @pytest.mark.parametrize("roster_season, candidate_season", [("2025", "2025"), ("2026", "2025"), ("2023", "")])
+    def test_an_older_or_equal_source_or_one_without_season_is_not_a_hole(self, tmp_path, roster_season, candidate_season):
+        assert self._expected(tmp_path, roster_season, [{"source": "acb", "season": candidate_season}])["expected"] == []

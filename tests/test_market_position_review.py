@@ -116,3 +116,24 @@ def test_a_real_publication_runs_through_without_listing_anybody_for_lack_of_a_f
     collection.insert_many(build_games())
     rows = add_profiles(attach_bio(season_player_rows([("g", export_collection(collection, "LEAGUE"))]), [], "2025"))
     assert coverage_report({"LF2|2025": rows})["position_review"]["persons"] == []
+
+
+class TestCodeRabbitOn1318:
+    def test_a_recent_season_that_cannot_be_judged_hides_the_discrepancy_of_the_older_one(self, population):
+        """The latest season of a person speaks even when it has too few minutes to be eligible: the old discrepancy is not today's."""
+        old = _row("feb:9001", 1, season="2025", role=_role(4))
+        recent = _row("feb:9001", 1, eligible=False, role=None, minutes=60)
+        assert position_review({"LF2|2025": [old], "LF2|2026": [*population, recent]})["persons"] == []
+        assert [e["person_id"] for e in position_review({"LF2|2025": [old], "LF2|2026": [*population]})["persons"]] == ["feb:9001"]
+
+    def test_two_rows_of_a_transfer_with_the_same_minutes_give_the_same_answer_in_any_order(self, population):
+        a, b = _row("feb:9001", 1, role=_role(4), team_id="A"), _row("feb:9001", 1, team_id="B")
+        one = position_review({"LF2|2026": [*population, a, b]})
+        two = position_review({"LF2|2026": [*population, b, a]})
+        assert one == two
+
+    def test_the_line_is_clamped_to_the_scale_before_the_distance(self, population):
+        extreme = {"orb40": 10, "drb40": 10, "blk40": 10, "fg2a40": 10, "ast40": -10, "fg3a40": -10, "usage40": 0}
+        assert _review(population, _row("feb:9001", 4, role=extreme))["persons"] == []                       # a Pivot who plays far beyond a Pivot is a Pivot
+        (entry,) = _review(population, _row("feb:9002", 0, role=extreme))["persons"]
+        assert (entry["declared"], entry["plays_like"], entry["steps"]) == ("Base", "Pívot", 4.0)
