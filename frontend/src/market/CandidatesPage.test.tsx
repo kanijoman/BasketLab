@@ -159,4 +159,10 @@ describe('the page of candidates', () => {
     await userEvent.click(await screen.findByRole('link', { name: /ANA PRUEBA UNO/ }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/jugador/${encodeURIComponent(ANA)}`))
   })
+
+  it('links to the report of signings once there are candidates', async () => {
+    store([c(BEA)])
+    open()
+    expect(await screen.findByRole('link', { name: /Informe de fichajes/ })).toHaveAttribute('href', '/candidatos/informe')
+  })
 })

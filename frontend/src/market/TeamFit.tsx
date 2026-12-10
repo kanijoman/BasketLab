@@ -1,18 +1,17 @@
 // The fit of the player of the profile with the team of «Mi equipo» (C2, #883): complements, collides, whom he would replace and the holes of the team with and without him. The team is the one
 // remembered in this browser (`myTeamMemory.ts`); its rows are the ones of the search (same key and cache). The rules are in `fit.ts`; the percentiles are each player's in HIS competition.
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import Badge from '@/components/ui/Badge'
 import Card from '@/components/ui/Card'
 import Spinner from '@/components/ui/Spinner'
-import { loadCompetitionRows, loadEquivalences, loadTalentCompetitions, type TalentCompetitionEntry } from './data'
-import { historyOf, nodeOf } from './equivalence'
+import type { TalentCompetitionEntry } from './data'
+import { historyOf } from './equivalence'
 import { SUBSTITUTE_SIMILARITY, type Fit } from './fit'
 import { fitTranslated, type Translated } from './fitTranslated'
-import { COVER_PCT, MIN_ROTATION, AXES, squadOf, teamsOf } from './myTeam'
-import { recallTeam } from './myTeamMemory'
-import { toSearchRow, type SearchRow } from './search'
+import { COVER_PCT, MIN_ROTATION, AXES } from './myTeam'
+import type { SearchRow } from './search'
+import { useMyTeam } from './useMyTeam'
 
 const REASON = {
   'no-profile': 'Sin encaje: este jugador está sin perfil en esta competición.',
@@ -67,23 +66,17 @@ export function FitDetail({ fit, team }: { fit: Fit; team: string }) {
 }
 
 export default function TeamFit({ row, personRows, entries }: { row: SearchRow; personRows: SearchRow[]; entries: TalentCompetitionEntry[] }) {
-  const chosen = useMemo(recallTeam, [])
-  const manifest = useQuery({ queryKey: ['talent-competitions'], queryFn: loadTalentCompetitions })
-  const entry = chosen ? manifest.data?.find(e => e.key === chosen.comp) : undefined
-  const rows = useQuery({ queryKey: ['talent-rows', chosen?.comp], queryFn: () => loadCompetitionRows(chosen!.comp), enabled: Boolean(entry) })
-  const all = useMemo(() => (rows.data && entry ? rows.data.rows.map(r => toSearchRow(entry, r)) : []), [rows.data, entry])
-  const team = useMemo(() => teamsOf(all).find(t => t.team_id === chosen?.team), [all, chosen])
-  const equivalences = useQuery({ queryKey: ['talent-equivalences'], queryFn: loadEquivalences, retry: false })
+  const { chosen, entry, team, rotation, node, equivalences, loading } = useMyTeam()
   const history = useMemo(() => { const byKey = new Map(entries.map(e => [e.key, e])); return historyOf(personRows.flatMap(r => { const e = byKey.get(r.comp_key); return e ? [{ entry: e, row: r }] : [] })) }, [personRows, entries])
-  const result = useMemo(() => (chosen && team ? fitTranslated(squadOf(all, chosen.comp, chosen.team).rotation, row, chosen.comp, entry ? nodeOf(entry) : null, equivalences.data, history) : null),
-    [all, chosen, team, row, entry, equivalences.data, history])
+  const result = useMemo(() => (chosen && team ? fitTranslated(rotation, row, chosen.comp, node, equivalences.data, history) : null),
+    [rotation, chosen, team, row, node, equivalences.data, history])
   const fit = result?.fit ?? null
   const toMyTeam = <Link to="/mi-equipo" className="font-medium text-accent-text hover:underline">Mi equipo</Link>
   return (
     <Card id="encaje" title="Encaje con tu equipo">
       {!chosen && <p className="text-sm text-ink-muted">Elige tu equipo en {toMyTeam} para ver cómo encajaría este jugador.</p>}
-      {chosen && (manifest.isLoading || rows.isLoading) && <Spinner size="sm" label="Calculando el encaje" />}
-      {chosen && !manifest.isLoading && !rows.isLoading && !team && <p className="text-sm text-ink-muted">El equipo que elegiste ya no está en los datos publicados: elígelo de nuevo en {toMyTeam}.</p>}
+      {chosen && loading && <Spinner size="sm" label="Calculando el encaje" />}
+      {chosen && !loading && !team && <p className="text-sm text-ink-muted">El equipo que elegiste ya no está en los datos publicados: elígelo de nuevo en {toMyTeam}.</p>}
       {chosen && team && fit && (
         <>
           <p className="mb-2 text-xs text-ink-muted">Equipo: <span className="font-medium text-ink">{team.team_name}</span> ({entry?.season_label} · {entry?.competition_label ?? entry?.competition}) · {toMyTeam}</p>

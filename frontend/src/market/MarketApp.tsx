@@ -7,6 +7,7 @@
  *   /comparar?j=a,b,c     → the comparator of two or three players (B5 #881)
  * The header has the main navigation (Buscar · Candidatos · Comparar · Mi equipo, #1007, #882, #1319).
  *   /candidatos            → the list of people the staff follows, with notes (#1319)
+ *   /candidatos/informe    → the report of signings of that list, exportable to PDF (#1320)
  *   /mi-equipo?c=&e=       → the squad of a team, its holes and the searches that would fill them (C1 #882)
  *   *   → /
  */
@@ -15,6 +16,7 @@ import talentMark from '@design/brand/talent-mark.svg'
 import BrandLogo from '@/components/BrandLogo'
 import ThemeControl from '@/components/ThemeControl'
 import CandidatesPage from './CandidatesPage'
+import CandidatesReportPage from './CandidatesReportPage'
 import ComparePage from './ComparePage'
 import DataFreshnessNotice from './DataFreshnessNotice'
 import MyTeamPage from './MyTeamPage'
@@ -56,6 +58,7 @@ export default function MarketApp() {
           <Route path="/" element={<SearchPage />} />
           <Route path="/jugador/:personId" element={<PlayerPage />} />
           <Route path="/candidatos" element={<CandidatesPage />} />
+          <Route path="/candidatos/informe" element={<CandidatesReportPage />} />
           <Route path="/comparar" element={<ComparePage />} />
           <Route path="/mi-equipo" element={<MyTeamPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

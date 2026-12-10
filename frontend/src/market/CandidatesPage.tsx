@@ -3,7 +3,7 @@
 // read from the published data (`usePersonRows`, only the competitions where he plays): his name, position and how far it can be trusted, age, team and competition.
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Scale, Search, Trash2, UserCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileText, Scale, Search, Trash2, UserCheck } from 'lucide-react'
 import Badge from '@/components/ui/Badge'
 import Button, { IconButton } from '@/components/ui/Button'
 import Checkbox from '@/components/ui/Checkbox'
@@ -121,6 +121,7 @@ export default function CandidatesPage() {
               {hidden > 0 && ` · ${plural(hidden, 'descartado oculto', 'descartados ocultos')}`}
             </p>
             <Checkbox label="Ocultar descartados" checked={hideDiscarded} onChange={e => setHideDiscarded(e.target.checked)} />
+            <Link to="/candidatos/informe" className="btn-secondary inline-flex items-center gap-1.5 text-sm"><FileText className="h-4 w-4" aria-hidden="true" />Informe de fichajes</Link>
             {chosenHere.length >= 2 && (
               <Link to={`/comparar?j=${encodeURIComponent(chosenHere.join(','))}`} className="btn-primary ml-auto inline-flex items-center gap-1.5 text-sm"><Scale className="h-4 w-4" aria-hidden="true" />Comparar {chosenHere.length} jugadores</Link>
             )}
