@@ -92,6 +92,54 @@ describe('the profile page', () => {
     expect(host.requested.filter(f => files.includes(f))).toEqual([])
   })
 
+  it('says «Corregido por el staff» next to a field the staff decided, and the usual «de otra ficha» only for what came from another roster (#1027)', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const loaded = await real(key)
+      return { ...loaded, rows: loaded.rows.map(r => (r.person_id === ANA || r.linked_to === ANA ? { ...r, position: 'Pívot', bio_from: { ...r.bio_from, position: 'staff' } } : r)) }
+    })
+    open(ANA)
+    const label = await screen.findByText('Corregido por el staff')
+    expect(label.closest('div')!).toHaveTextContent(/Posición/)
+    expect(screen.queryByText('(de otra ficha)', { selector: 'span[title*="staff"]' })).toBeNull()
+    expect(screen.getAllByText('Corregido por el staff')).toHaveLength(1)
+    vi.restoreAllMocks()
+  })
+
+  it('says beside each datum how far it can be trusted, and which ones are missing (#1316)', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const loaded = await real(key)
+      const trust = { height: 'verified', position: 'declared', birth: 'single' } as const
+      return { ...loaded, rows: loaded.rows.map(r => (r.person_id === ANA || r.linked_to === ANA ? { ...r, nationality: null, nationalities: [], bio_trust: trust } : r)) }
+    })
+    open(ANA)
+    const datos = (await screen.findByRole('heading', { name: /Datos personales/ })).closest('section')!
+    expect(within(datos).getByText('Verificado en varias fuentes')).toBeInTheDocument()
+    expect(within(datos).getByText('Declarada por el club')).toBeInTheDocument()
+    expect(within(datos).getByText('Una sola fuente')).toBeInTheDocument()
+    expect(within(datos).getByRole('status')).toHaveTextContent('Datos incompletos: nacionalidad')
+    vi.restoreAllMocks()
+  })
+
+  it('says beside the team that the name was corrected by the staff, and only then (#1027)', async () => {
+    const real = data.loadCompetitionRows
+    vi.spyOn(data, 'loadCompetitionRows').mockImplementation(async key => {
+      const loaded = await real(key)
+      return { ...loaded, rows: loaded.rows.map(r => (r.person_id === ANA || r.linked_to === ANA ? { ...r, full_name: 'ANA CORREGIDA POR EL STAFF', bio_from: { ...r.bio_from, full_name: 'staff' } } : r)) }
+    })
+    open(ANA)
+    expect(await screen.findByRole('heading', { level: 1, name: /ANA CORREGIDA POR EL STAFF/ })).toBeInTheDocument()
+    expect(screen.getByText(/Nombre corregido por el staff/)).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
+  it('does not say the name was corrected when nobody did', async () => {
+    open(ANA)
+    await screen.findByRole('heading', { level: 1, name: /ANA PRUEBA UNO/ })
+    expect(screen.queryByText(/Nombre corregido por el staff/)).toBeNull()
+  })
+
   it('says «no data» for what a FBCYL player does not have (no bio) and never a zero', async () => {
     const fbcyl = (await loadCompetitionRows(FBCYL_KEY)).rows.find(r => !r.linked_to)!
     resetTalentData()

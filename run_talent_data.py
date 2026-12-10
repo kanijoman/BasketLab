@@ -6,6 +6,7 @@ Writes what BasketLab Talent reads (``src/market/publish``): one sealed file per
 """
 import argparse
 import os
+from pathlib import Path
 import sys
 import time
 
@@ -36,6 +37,7 @@ def main(argv=None) -> int:
     parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1251)")
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
     parser.add_argument("--media", help="the store of images shared with Analytics (#1273: a clone of the web-media branch): the photo of the persons whose most recent source is an external one is kept there and published (#1274)")
+    parser.add_argument("--coverage", help="write the coverage report of the bio (position, height, birth, nationality per competition and the persons with most minutes that miss a field, #1314) to this file; it is not published; it runs with the publication, so it needs the same Mongo and keys")
     args = parser.parse_args(argv)
 
     from src.database.shared_handler import shared_handler
@@ -58,6 +60,13 @@ def main(argv=None) -> int:
         return 2
     external = read_external_bio(args.ext) if args.ext else {}
     links = read_links(args.ext) if args.ext else {}
+    from src.market.bio_decisions import read_bio_decisions
+
+    try:
+        decisions = read_bio_decisions(args.ext)
+    except ValueError as error:
+        print(f"decisions/bio.json: {error}", file=sys.stderr)
+        return 2
     from src.local_data.images_source import Source
     from src.local_data.media_store import MediaStore
 
@@ -66,11 +75,13 @@ def main(argv=None) -> int:
         images = Source()
         images.media = MediaStore(args.media, sealer.master, "talent-data")
     started = time.time()
+    covered: dict = {}
+    rows_sink = covered.update if args.coverage else None
     unknown = []
     stats = BuildStats("talent-data")
-    manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links,
+    manifest = publish_talent_data(handler.connection, args.out, sealer, names, load_catalogue(DEFAULT_CATALOGUE), roster_rows=roster, external_bio=external, links=links, decisions=decisions,
                                    on_competition=lambda c, players, groups: print(f"{c.key}: {players} players, {groups} collections, {time.time() - started:.0f} s", flush=True),
-                                   on_unknown=unknown.extend, on_section=stats,
+                                   on_unknown=unknown.extend, on_section=stats, on_rows=rows_sink,
                                    sources=archive_freshness.archive_freshness() if args.archive_freshness else None, images=images)
     if images is not None:
         images.media.save_index()
@@ -78,7 +89,11 @@ def main(argv=None) -> int:
     if unknown:
         print(f"{len(unknown)} collections say neither their competition nor their season and are left out: {', '.join(unknown)}")
     size = sum(e["bytes"] for e in manifest["competitions"])
-    print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} FBCYL links, {time.time() - started:.0f} s")
+    if args.coverage:
+        from src.market.bio_coverage import coverage_report, dump_report
+
+        Path(args.coverage).write_text(dump_report(coverage_report(covered)), encoding="utf-8")
+    print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} FBCYL links, {sum(len(f) for f in decisions.values())} staff bio decisions, {time.time() - started:.0f} s")
     return 0
 
 

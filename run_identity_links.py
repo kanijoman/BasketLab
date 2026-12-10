@@ -43,6 +43,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--source", default="fiba")
     parser.add_argument("--archive", help="folder of the archive of FEB and FBCYL (for --source fbcyl; with --source ncaa it gives the sex of the FEB persons)")
     parser.add_argument("--catalogue", default=DEFAULT_CATALOGUE, help="the catalogue of competitions (sex of the FEB ones, category of the FBCYL ones)")
+    parser.add_argument("--audit", help="write the audit of the run (changes against the previous links, FEB ids that look like one person, what happened to the staff decisions, #1315) to this file")
     args = parser.parse_args(argv)
     root = Path(args.ext)
     if args.source == "fbcyl":
@@ -68,6 +69,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     else:
         links = link_players(read_rosters(root / "rosters"), external_players(_games(root / args.source)))
+    from src.market.link_audit import dump_audit
+    from src.market.link_run import settle
+
+    games = _archive_games(Path(args.archive), False) if args.archive and Path(args.archive).is_dir() else ()
+    try:
+        links, report = settle(root, args.source, links, games)
+    except ValueError as error:
+        print(f"decisions/links.json: {error}", file=sys.stderr)
+        return 2
+    if args.audit:
+        Path(args.audit).write_text(dump_audit(report), encoding="utf-8")
     out = root / "links"
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"{args.source}.json"
@@ -75,6 +87,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not target.is_file() or target.read_text(encoding="utf-8") != text:
         target.write_text(text, encoding="utf-8")
     print(f"{args.source}: {sum(1 for l in links if l['status'] == 'linked')} linked, {sum(1 for l in links if l['status'] == 'review')} to review")
+    if report["alerts"] or report["aliases"] or report["decisions"]["orphans"] or report["decisions"]["invalidated"]:
+        print(f"audit: {report['alerts']} links lost their state, {len(report['aliases'])} FEB alias groups, {len(report['decisions']['orphans'])} orphan and {len(report['decisions']['invalidated'])} invalidated decisions")
     return 0
 
 

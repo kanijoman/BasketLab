@@ -243,3 +243,14 @@ def test_the_entry_point_with_the_store_of_images_writes_its_index_there_1274(co
     index = json.loads((tmp_path / "media" / "index" / "talent-data.json").read_text(encoding="utf-8"))
     assert (index["writer"], index["images"]) == ("talent-data", {})
     assert "photos" not in _manifest(tmp_path / "out")
+
+
+def test_on_rows_hands_over_the_rows_of_every_competition_so_the_coverage_report_needs_no_other_read(connection, tmp_path):
+    """#1314: the coverage of the bio is computed over the very rows that are published, with no Mongo read and no key of its own."""
+    from src.market.bio_coverage import coverage_report
+
+    seen = {}
+    manifest = publish_talent_data(connection, tmp_path, ScopedSealer(MASTER, open_access=False), [LF2, CHALLENGE, FBCYL], CATALOGUE, on_rows=seen.update)
+    assert sorted(seen) == sorted(e["key"] for e in manifest["competitions"])
+    assert {k: len(rows) for k, rows in seen.items()} == {e["key"]: e["players"] for e in manifest["competitions"]}
+    assert [c["rows"] for c in coverage_report(seen)["competitions"]] == [len(seen[k]) for k in sorted(seen)]

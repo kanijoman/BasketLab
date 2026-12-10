@@ -71,14 +71,39 @@ describe('the bio', () => {
   it('takes each field from his latest row that says it and says where it came from when the roster of that row did not', async () => {
     const base = personRows(await rowsOf(LF2_KEY), ANA)[0]
     const rows: SearchRow[] = [
-      { ...base, season: '2023', height: 170, birth: '2004-05-06', position: 'Base', bio_from: {} },
-      { ...base, season: '2025', height: null, birth: '2004-05-06', position: null, bio_from: {} },
-      { ...base, season: '2024', height: 172, birth: null, position: 'Escolta', bio_from: { height: '2023:10' } },
+      { ...base, season: '2023', height: 170, birth: '2004-05-06', position: 'Base', bio_from: {}, bio_trust: {} },
+      { ...base, season: '2025', height: null, birth: '2004-05-06', position: null, bio_from: {}, bio_trust: {} },
+      { ...base, season: '2024', height: 172, birth: null, position: 'Escolta', bio_from: { height: '2023:10' }, bio_trust: {} },
     ]
     const bio = bioOf(rows)
     expect(bio.height).toEqual({ value: 172, from: '2023:10' })                     // the latest that has it is 2024, whose own roster said it was another team's
     expect(bio.position).toEqual({ value: 'Escolta', from: null })
     expect(bio.birth).toEqual({ value: '2004-05-06', from: null })
+  })
+
+  it('says how far each field can be trusted, from the row that gave it, and says nothing for a field nobody says (#1316)', async () => {
+    const base = personRows(await rowsOf(LF2_KEY), ANA)[0]
+    const bio = bioOf([{ ...base, height: 190, position: 'Pívot', birth: null, bio_from: {}, bio_trust: { height: 'verified', position: 'declared', nationality: 'single' } }])
+    expect(bio.height.trust).toBe('verified')
+    expect(bio.position.trust).toBe('declared')
+    expect(bio.nationality.trust).toBe('single')
+    expect(bio.birth).toEqual({ value: null, from: null })
+    expect(bio.missing).toEqual(['nacimiento'])
+  })
+
+  it('keeps where the name came from: a name the staff corrected says so, and any other says nothing (#1027)', async () => {
+    const base = personRows(await rowsOf(LF2_KEY), ANA)[0]
+    expect(bioOf([{ ...base, full_name: 'ANA CORREGIDA', bio_from: { full_name: 'staff' } }]).nameFrom).toBe('staff')
+    expect(bioOf([{ ...base, full_name: 'ANA CORREGIDA', bio_from: {} }]).nameFrom).toBeNull()
+    expect(bioOf([{ ...base, full_name: null, bio_from: { full_name: 'staff' } }]).nameFrom).toBeNull()                  // the name shown is the short one: nothing was corrected
+  })
+
+  it('lists what is missing in the order of the page, and nothing when the person is complete or the publication has no trust yet', async () => {
+    const base = personRows(await rowsOf(LF2_KEY), ANA)[0]
+    const bare = { ...base, birth: null, height: null, position: null, position_group: null, nationality: null, bio_trust: undefined }
+    expect(bioOf([bare as unknown as SearchRow]).missing).toEqual(['nacimiento', 'altura', 'posición', 'nacionalidad'])
+    expect(bioOf([{ ...base, birth: '2004-05-06', height: 180, position: 'Base', nationality: 'ESPAÑA', bio_trust: undefined } as unknown as SearchRow])).toMatchObject({ missing: [] })
+    expect(bioOf([{ ...base, position: null, position_group: 'G' }]).missing).not.toContain('posición')             // the coarse group says something
   })
 
   it('reports every nationality of his latest row (two passports are two nationalities) and flags a birth date the sources disagree on (#996)', async () => {

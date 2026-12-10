@@ -11,7 +11,8 @@ import re
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
-from src.market.bio import canonical_position, normalize_height, position_group, source_rank
+from src.market.bio import HEIGHT_CONFLICT_CM, canonical_position, normalize_height, position_group, source_rank
+from src.market.bio_decisions import apply_decisions
 from src.market.countries import country, nationalities
 from src.utils.sources import person_id
 
@@ -134,6 +135,25 @@ def _first(candidates: List[Dict[str, Any]], read: Any) -> Tuple[Any, Optional[D
     return None, None
 
 
+_READS = {"full_name": lambda r: r.get("name") or None, "birth": lambda r: r.get("birth") or None, "nationality": lambda r: country(r.get("nationality")),
+          "height": lambda r: normalize_height(r.get("height")), "position": lambda r: canonical_position(r.get("position"))}
+
+
+def _agrees(field: str, value: Any, other: Any) -> bool:
+    if other is None:
+        return False
+    return abs(other - value) <= HEIGHT_CONFLICT_CM if field == "height" else other == value
+
+
+def _trust(field: str, value: Any, ordered: List[Dict[str, Any]], read: Any) -> str:
+    """How far the chosen ``value`` can be trusted (#1316): ``verified`` when two or more DIFFERENT sources say it (the rosters of FEB of many seasons are one source: it repeats its height), ``declared`` for a
+    position only FEB says (FEB leaves it to the club), else ``single``. A decision of the staff replaces it with ``staff`` (``bio_decisions``)."""
+    sources = {c["source"] for c in ordered if _agrees(field, value, read(c["row"]))}
+    if len(sources) >= 2:
+        return "verified"
+    return "declared" if field == "position" and sources == {"feb"} else "single"
+
+
 def _bio_of(row: Mapping[str, Any], mine: List[Mapping[str, Any]], season: str, external: List[Mapping[str, Any]], borrowed: bool = False) -> Dict[str, Any]:
     """The bio of one row, FIELD BY FIELD (#910, #996): every source says it (FEB rosters of any season and team, linked external players) and the MOST RECENT season wins (``_order``,
     decision of 01/12/2026), because position and nationality change with the years; the height is the HIGHEST any source says (it never decreases); ``bio_from`` says where a value came from when it is not the roster of the row. The date of birth does not change: a different one
@@ -143,31 +163,33 @@ def _bio_of(row: Mapping[str, Any], mine: List[Mapping[str, Any]], season: str, 
     ordered = sorted(_candidates(mine, external), key=lambda c: _order(c, season, team))
     fields: Dict[str, Any] = {}
     origin: Dict[str, str] = {}
-    reads = {"full_name": lambda r: r.get("name") or None, "birth": lambda r: r.get("birth") or None, "nationality": lambda r: country(r.get("nationality")),
-             "height": lambda r: normalize_height(r.get("height")), "position": lambda r: canonical_position(r.get("position"))}
-    for field, read in reads.items():
+    trust: Dict[str, str] = {}
+    for field, read in _READS.items():
         fields[field], found = (_highest if field == "height" else _first)(ordered, read)
         if found is not None and field != "full_name" and (found["season"], found["team"]) != (season, team):
             origin[field] = _label(found)
+        if found is not None and field != "full_name":
+            trust[field] = _trust(field, fields[field], ordered, read)
     fields["position_group"], _ = _first(ordered, lambda r: position_group(r.get("position")))
     fields["nationalities"] = nationalities(c["row"].get("nationality") for c in ordered)
     fields["bio_conflict"] = ["birth"] if len({c["row"].get("birth") for c in ordered if c["row"].get("birth")}) > 1 else []
     same_season = [] if borrowed else [c for c in ordered if c["source"] == "feb" and c["season"] == season]
     fields["formacion"], _ = _first(same_season, lambda r: r.get("formacion"))
     fields["dorsal"], _ = _first(same_season, lambda r: r.get("dorsal"))
-    return {**fields, "bio_from": origin}
+    return {**fields, "bio_from": origin, "bio_trust": trust}
 
 
 def attach_bio(rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, Any]], season: str, external: Optional[Mapping[str, List[Mapping[str, Any]]]] = None,
-               linked: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
+               linked: Optional[Mapping[str, str]] = None, decisions: Optional[Mapping[str, Mapping[str, Any]]] = None) -> List[Dict[str, Any]]:
     """The rows with ``full_name`` and the bio of the FEB rosters (``roster_sweep``, every season) and of the linked external players (``external``, #979): birth date, height (cm), position, nationality(ies), formacion and shirt number.
 
     Each field is resolved on its own, by the closest season (``_bio_of``); what nobody says is None, never a guess (FBCYL has no roster). ``position_group`` (G/F/C) is the coarse position every source can say.
-    ``linked`` is ``{person id: FEB person id}`` of the ``linked`` identity links (#996): such a row says ``linked_to`` (its own ``person_id`` is not rewritten) and takes the bio of the FEB person; when two person ids of the rows share one FEB person none takes it and each lists the others in ``link_conflict``."""
+    ``linked`` is ``{person id: FEB person id}`` of the ``linked`` identity links (#996): such a row says ``linked_to`` (its own ``person_id`` is not rewritten) and takes the bio of the FEB person; when two person ids of the rows share one FEB person none takes it and each lists the others in ``link_conflict``.
+    ``decisions`` is ``{person id: {field: decision}}`` of the staff (``bio_decisions``, #1027): the decided fields beat every source, by the FEB person of a linked row first and then by the row's own id, and say ``staff`` in ``bio_from``."""
     by_person: Dict[str, List[Mapping[str, Any]]] = {}
     for r in roster:
         by_person.setdefault(r["person_id"], []).append(r)
-    external, linked = external or {}, linked or {}
+    external, linked, decisions = external or {}, linked or {}, decisions or {}
     rows = list(rows)
     clashes = _link_clashes(rows, linked)
     out = []
@@ -175,7 +197,9 @@ def attach_bio(rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, 
         clash = clashes.get(row["person_id"], [])
         feb = None if clash else linked.get(row["person_id"])
         who = feb or row["person_id"]
-        out.append({**row, **_bio_of(row, by_person.get(who, []), str(season), list(external.get(who, [])), borrowed=feb is not None), "linked_to": feb, "link_conflict": clash})
+        bio = _bio_of(row, by_person.get(who, []), str(season), list(external.get(who, [])), borrowed=feb is not None)
+        bio = apply_decisions(bio, {**decisions.get(row["person_id"], {}), **decisions.get(who, {})})
+        out.append({**row, **bio, "linked_to": feb, "link_conflict": clash})
     return out
 
 
