@@ -2,6 +2,7 @@
 // the address (shareable); the rules are in `search.ts`. It starts on the latest season published with its competitions.
 import { useEffect, useMemo, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
+import FollowButton from './FollowButton'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Search } from 'lucide-react'
@@ -37,6 +38,7 @@ function columns(many: boolean, metric: string, selection: Selection): ColumnDef
             <Checkbox label={<span className="sr-only">Comparar a {name}</span>} checked={checked} disabled={!checked && selection.ids.length >= MAX_COMPARED}
               title={!checked && selection.ids.length >= MAX_COMPARED ? `Máximo ${MAX_COMPARED} jugadores` : 'Elegir para comparar'} onChange={() => selection.onToggle(row.person_id)} />
             <Link to={`/jugador/${encodeURIComponent(row.person_id)}`} className="font-medium text-accent-text hover:underline">{name}</Link>
+            <FollowButton personId={row.person_id} name={name} />
           </span>
         )
       } },

@@ -636,6 +636,11 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 ### Talent: buscador en móvil y fichas de filtros (`FilterChips`, `activeFilters.ts`, #1008)
 - **Buscador (#1008)**: en el móvil los filtros se pliegan tras un botón «Filtros (n)» (quedan a la vista la temporada y el nombre; desde `sm` está todo), los filtros activos son fichas que se quitan con un clic y «Limpiar filtros» (`FilterChips`, reglas puras en `activeFilters.ts`: palabras del panel, orden fijo, el 0 cuenta como límite, el percentil se va con su métrica), la lista sale por minutos jugados (empate por nombre y equipo, no depende del orden de entrada) y «Comparar» es una acción de la fila junto al nombre, no una columna de datos.
 
+### Talent: lista de candidatos (`CandidatesPage`, `market/candidates.ts`, #1319)
+- **Candidatos (#1319, fase 2 del plan 2027)**: página `/candidatos` y botón «Seguir» (`FollowButton`) en el buscador y la ficha; `MainNav` suma «Candidatos (n)». La lista es de este navegador (`candidatesMemory.ts`, `localStorage` `talent-candidates`, `{v:1,list}` con `try/catch`; `candidatesStore.ts` la comparte entre componentes con `useSyncExternalStore` y el evento `storage`) hasta que haya cuentas (#896).
+- Reglas puras en `candidates.ts`: hasta 100 personas, nota de 280 caracteres (se recorta al salir del campo, no al teclear), estados «siguiendo» y «descartado», orden manual, la persona enlazada FBCYL↔FEB cuenta una vez (`canonicalCandidates`) y `parseCandidates` descarta lo inválido y los duplicados.
+- Los datos de cada fila salen de la publicación (`usePersonRows`, compartido con el comparador; etiquetas de fiabilidad en `bioTrust.ts`). El encaje con «Mi equipo» no se calcula en la lista: va en el informe (#1320, #1321).
+
 ### Talent: navegación (`MainNav`, `compareMemory.ts`, #1007)
 - **Navegación (#1007)**: la cabecera tiene `MainNav` (Buscar · Comparar, `NavLink` con `aria-current`; en el móvil va bajo la marca porque a 320 px no cabe a su lado) y el comparador recuerda su lista mientras la pestaña está abierta (`compareMemory.ts`, `sessionStorage` con `try/catch`: el enlace «Comparar» la trae de vuelta; la dirección sigue siendo la verdad).
 

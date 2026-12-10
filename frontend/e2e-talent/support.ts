@@ -60,6 +60,7 @@ export const PAGES: [string, string][] = [
   ['comparador-vacio', '/comparar'],
   ['mi-equipo', `/mi-equipo?c=${encodeURIComponent('feb|lf2|2025')}&e=101`],
   ['mi-equipo-vacio', '/mi-equipo'],
+  ['candidatos-vacio', '/candidatos'],
 ]
 
 /** Open a page and wait until it has stopped loading: the spinner is gone and the network is quiet. */

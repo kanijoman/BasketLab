@@ -4,10 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import MarketApp from './MarketApp'
+import { resetCandidatesStore } from './candidatesStore'
 import { resetTalentData, setTalentBase } from './data'
 import { serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 
-beforeEach(() => { resetTalentData(); setTalentBase(TALENT_BASE); serveTalentData().override['index.json'] = null })        // nothing published
+beforeEach(() => { localStorage.clear(); resetCandidatesStore(); resetTalentData(); setTalentBase(TALENT_BASE); serveTalentData().override['index.json'] = null })        // nothing published
 
 const at = (path: string) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}><MarketApp /></MemoryRouter></QueryClientProvider>)
 
@@ -33,6 +34,15 @@ describe('BasketLab Talent (shell, #877)', () => {
   it('opens the comparator at /comparar and the search does not swallow it (#881)', async () => {
     at('/comparar?j=feb%3A10100,feb%3A10200')
     expect(await screen.findByText(/Aún no hay datos de jugadores publicados/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: /Buscador de jugadores/ })).not.toBeInTheDocument()
+  })
+
+  it('opens the list of candidates at /candidatos and the navigation shows how many are followed (#1319)', async () => {
+    localStorage.setItem('talent-candidates', JSON.stringify({ v: 1, list: [{ id: 'feb:1', status: 'following', note: '' }, { id: 'feb:2', status: 'discarded', note: '' }] }))
+    at('/candidatos')
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(within(nav).getByRole('link', { name: /Candidatos/ })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: /Candidatos/ })).toHaveTextContent('(2)')
     expect(screen.queryByRole('heading', { level: 1, name: /Buscador de jugadores/ })).not.toBeInTheDocument()
   })
 
