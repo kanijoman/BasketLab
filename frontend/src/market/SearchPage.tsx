@@ -12,6 +12,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
 import { loadCompetitionRows, loadTalentCompetitions } from './data'
+import { TRUST_LABEL } from './bioTrust'
 import CompareBar from './CompareBar'
 import { MAX_COMPARED, toggleCompare } from './compare'
 import { recallCompare, rememberCompare } from './compareMemory'
@@ -22,6 +23,12 @@ import { applySearch, csvOf, defaultSearch, filtersFromParams, filtersToParams, 
 
 const dash = <span className="text-ink-faint" title="Sin dato">—</span>
 const cell = (value: number | string | null | undefined) => (value === null || value === undefined || value === '' ? dash : value)
+/** A datum with how far it can be trusted under it (#1316), the same words as the profile; a datum nobody says is the dash. */
+const withTrust = (value: number | string | null | undefined, trust?: string) => {
+  if (value === null || value === undefined || value === '') return dash
+  const label = trust ? TRUST_LABEL[trust] : undefined
+  return label ? <span className="block">{value}<span className="block text-xs text-ink-muted" title={label.title}>{label.text}</span></span> : value
+}
 
 interface Selection { ids: string[]; onToggle: (id: string) => void }
 
@@ -45,8 +52,8 @@ function columns(many: boolean, metric: string, selection: Selection): ColumnDef
     { id: 'team', header: 'Equipo', accessorFn: r => r.team_name, size: 170 },
     ...(many ? [{ id: 'competition', header: 'Competición', accessorFn: (r: SearchRow) => r.competition, size: 150 }] : []),
     { id: 'age', header: 'Edad (31/12)', accessorFn: r => r.age ?? undefined, sortUndefined: 'last', cell: c => cell(c.row.original.age), size: 90 },
-    { id: 'height', header: 'Altura', accessorFn: r => r.height ?? undefined, sortUndefined: 'last', cell: c => cell(c.row.original.height), size: 80 },
-    { id: 'position', header: 'Posición', accessorFn: r => r.position ?? r.position_group ?? undefined, sortUndefined: 'last', cell: c => cell(c.row.original.position ?? c.row.original.position_group), size: 110 },
+    { id: 'height', header: 'Altura', accessorFn: r => r.height ?? undefined, sortUndefined: 'last', cell: c => withTrust(c.row.original.height, c.row.original.bio_trust?.height), size: 80 },
+    { id: 'position', header: 'Posición', accessorFn: r => r.position ?? r.position_group ?? undefined, sortUndefined: 'last', cell: c => withTrust(c.row.original.position ?? c.row.original.position_group, c.row.original.position ? c.row.original.bio_trust?.position : undefined), size: 110 },
     { id: 'games', header: 'PJ', accessorFn: r => r.games, size: 55 },
     { id: 'minutes', header: 'Min', accessorFn: r => Math.round(r.minutes / 60), size: 65 },
     { id: 'pts40', header: 'Pts/40', accessorFn: r => r.per40?.pts ?? undefined, sortUndefined: 'last', cell: c => cell(c.row.original.per40?.pts.toFixed(1)), size: 75 },
