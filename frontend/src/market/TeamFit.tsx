@@ -11,6 +11,7 @@ import { SUBSTITUTE_SIMILARITY, type Fit } from './fit'
 import { fitTranslated, type Translated } from './fitTranslated'
 import { COVER_PCT, MIN_ROTATION, AXES } from './myTeam'
 import type { SearchRow } from './search'
+import HowToRead from './HowToRead'
 import { useMyTeam } from './useMyTeam'
 
 const REASON = {
@@ -39,8 +40,8 @@ export function Translation({ t, fit, steady, indicative }: { t: Translated; fit
   return (
     <p className="text-xs text-ink-muted">
       {indicative && <><Badge tone="warn" title="La validación del modelo no cumplió el criterio de publicación">Orientativo</Badge>{' '}</>}
-      Sus percentiles se han traducido a {placeOf(t.to)} (el centro de un margen del 80 %, a partir de {t.seasons === 2 ? 'la media de sus dos últimas temporadas' : 'su última temporada'} en {placeOf(t.from)}).
-      {standing.length > 0 && (steady.length ? <> Se mantienen incluso en el extremo bajo del margen: {names(steady)}.</> : ' Ninguno de los ejes del veredicto se mantiene en el extremo bajo del margen: es una estimación frágil.')}
+      Es una estimación de cómo rendiría en {placeOf(t.to)}, a partir de {t.seasons === 2 ? 'la media de sus dos últimas temporadas' : 'su última temporada'} en {placeOf(t.from)}; se ha tomado el centro de un margen del 80 %.
+      {standing.length > 0 && (steady.length ? <> Aun en el caso menos favorable del margen seguiría destacando en {names(steady)}.</> : <> <Badge tone="warn">Estimación poco fiable</Badge> En el caso menos favorable del margen no destacaría en ninguno de esos rasgos.</>)}
     </p>
   )
 }
@@ -83,11 +84,16 @@ export default function TeamFit({ row, personRows, entries }: { row: SearchRow; 
           <FitDetail fit={fit} team={team.team_name} />
           {result?.translated && !fit.reason && <div className="mt-3"><Translation t={result.translated} fit={fit} steady={result.steady} indicative={result.indicative} /></div>}
           <p className="mt-3 text-xs text-ink-muted">
-            {result?.translated ? 'Los jugadores del equipo van con sus percentiles; el del candidato es el traducido.' : `Los percentiles son los de cada jugador en su competición, sin traducir de una a otra${row.comp_key !== chosen.comp ? ': este jugador compite en otra, así que el encaje es orientativo' : ''}.`}
+            {result?.translated ? 'Los jugadores del equipo van con sus percentiles; el del candidato es el estimado.' : `Los percentiles son los de cada jugador en su competición${row.comp_key !== chosen.comp ? ': este jugador compite en otra y no hay equivalencia publicada entre las dos, así que no se ha podido estimar cómo rendiría en la de tu equipo y el encaje es orientativo' : ''}.`}
             El perfil que se juzga es el de la temporada elegida arriba. Es información para el staff, no una orden de fichar.
           </p>
         </>
       )}
+      <HowToRead>
+        <p>Un percentil 80 significa que juega mejor que 8 de cada 10 jugadores de su competición; el 50 es la mitad. Se mide siempre dentro de su competición.</p>
+        <p>«Complementa»: a tu equipo le falta ese rasgo y él lo tiene alto. «Coincide»: ya tienes a alguien que lo aporta. «Neutro»: no destaca en ningún rasgo.</p>
+        <p>Si viene de otra competición, la cifra es una estimación con un margen, no una promesa; cuando es poco fiable lo dice. Es una ayuda para la conversación, no es una orden de fichar.</p>
+      </HowToRead>
     </Card>
   )
 }

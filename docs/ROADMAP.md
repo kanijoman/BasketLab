@@ -57,7 +57,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - **`web-data` solo publica la temporada actual y la anterior (19/11/2026, #991)**: el histórico completo queda en el archivo y en `talent-data`.
 - **Ficha de jugador (B4, #880)**: trayectoria, datos personales y radar de percentiles; las zonas de tiro, hechas en #994 (fichero propio por competición, tabla en la ficha; un mapa de la cancha queda como mejora).
 - **Comparador (B5, #881)**: 2 o 3 jugadores de cualquier liga, cada uno en su competición.
-- **Candidatos (#1319, 12/2026)**: lista de seguimiento por navegador con notas, descartados y orden; **informe de fichajes en PDF hecho (#1320)**; sigue el encaje legible (#1321).
+- **Candidatos (#1319, 12/2026)**: lista de seguimiento por navegador con notas, descartados y orden; **informe de fichajes en PDF hecho (#1320)**; **encaje y equivalencias en lenguaje llano con «Cómo leerlo» hecho (#1321)**.
 - **Mi equipo (C1, #882)**: rotación, huecos de perfil de juego (ejes que nadie cubre; la posición es solo información) y búsquedas ya filtradas;
 - **Encaje (C2, #883)**: en la ficha, «Encaje con tu equipo» (el equipo recordado en «Mi equipo»): complementa (destaca, percentil 75 o más, en un hueco de la rotación), coincide (solo destaca donde ya destaca alguien, que se nombra) o es neutro;
 - a quién sustituiría (el más parecido de la rotación, parecido de 85 % o más, regla de los parecidos) y los huecos del equipo con y sin él, avisando del que se abre.

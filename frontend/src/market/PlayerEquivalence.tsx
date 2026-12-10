@@ -9,6 +9,7 @@ import { Field, Select } from '@/components/ui/Field'
 import Spinner from '@/components/ui/Spinner'
 import { loadEquivalences, type TalentCompetitionEntry } from './data'
 import { estimateFromDocument, historyOf, origin, targetsOf, type EquivalenceDocument, type EstimateOrigin } from './equivalence'
+import HowToRead from './HowToRead'
 import { RADAR_AXES } from './player'
 import type { SearchRow } from './search'
 
@@ -71,6 +72,11 @@ export default function PlayerEquivalence({ rows, entries }: { rows: SearchRow[]
       {equivalences.isError && <p className="text-sm text-ink-muted">No se han podido abrir las equivalencias entre competiciones.</p>}
       {equivalences.isSuccess && !equivalences.data && <p className="text-sm text-ink-muted">Esta publicación todavía no tiene equivalencias entre competiciones.</p>}
       {equivalences.data && <EquivalenceView doc={equivalences.data} history={history} />}
+      <HowToRead>
+        <p>Es lo que se esperaría de él en otra competición, a partir de lo que ha hecho en la suya. Cada eje se da con un margen del 80 %: de cada diez jugadores como él, unos ocho quedarían dentro. El margen ancho quiere decir que la estimación es poco fiable.</p>
+        <p>Un percentil 80 significa que juega mejor que 8 de cada 10 jugadores de esa competición. Es una estimación, no es una promesa.</p>
+        <p>Si no hay estimación, la tarjeta dice por qué: su competición no está conectada con las demás o aún no tiene una temporada con minutos suficientes.</p>
+      </HowToRead>
     </Card>
   )
 }

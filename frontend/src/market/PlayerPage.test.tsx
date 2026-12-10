@@ -311,6 +311,24 @@ describe('the fit with my team (C2, #883)', () => {
     expect(await within(card).findByRole('list', { name: 'Huecos del equipo' })).toBeInTheDocument()
   })
 
+  // #1321: a sporting director reads it without asking: what the figure means, how reliable it is, and how to read the card
+  it('has a folded «Cómo leerlo» in the fit card that explains the percentile in plain words and says it is not an order to sign', async () => {
+    choose('102')
+    open(ANA)
+    const card = (await screen.findByRole('heading', { name: 'Encaje con tu equipo' })).closest('section')!
+    const help = within(card).getByText('Cómo leerlo').closest('details')!
+    expect(help).not.toHaveAttribute('open')
+    expect(help).toHaveTextContent(/80 significa que juega mejor que 8 de cada 10 jugadores de su competición/)
+    expect(help).toHaveTextContent(/no es una orden de fichar/)
+  })
+
+  it('says in the card of equivalences what the range means and has its own «Cómo leerlo»', async () => {
+    open(ANA)
+    const card = (await screen.findByRole('heading', { name: /En otra competición/ })).closest('section')!
+    expect(within(card).getByText('Cómo leerlo').closest('details')).toHaveTextContent(/margen del 80 %/)
+    expect(within(card).getByText('Cómo leerlo').closest('details')).toHaveTextContent(/no es una promesa/)
+  })
+
   it('says that the publication has no equivalences yet instead of leaving the card empty', async () => {
     open(ANA)
     const card = (await screen.findByRole('heading', { name: /En otra competición/ })).closest('section')!

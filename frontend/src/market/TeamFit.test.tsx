@@ -21,4 +21,20 @@ describe('the note about the translated percentiles (#1181)', () => {
     show(false)
     expect(screen.queryByText('Orientativo')).not.toBeInTheDocument()
   })
+
+  // #1321: the uncertainty is a label, not a loose number
+  it('labels the estimate «Estimación poco fiable» when no axis of the verdict holds at the low end of the range', () => {
+    const strong = { ...row, eligible: true, pct: { ...row.pct!, pts: 90 } } as SearchRow
+    const rotation = Array.from({ length: 5 }, (_, i) => ({ ...row, eligible: true, person_id: `feb:${i + 2}`, pct: { pts: 10, ast: 10, orb: 10, drb: 10, stl: 10, blk: 10, efg: 10, tov: 10 } })) as SearchRow[]
+    render(<MemoryRouter><Translation t={{ ...t, row: strong }} fit={fitIn(rotation, strong)} steady={[]} indicative={false} /></MemoryRouter>)
+    expect(screen.getByText('Estimación poco fiable')).toBeInTheDocument()
+  })
+
+  it('says «Aun en el caso menos favorable» when the verdict holds at the low end', () => {
+    const strong = { ...row, eligible: true, pct: { ...row.pct!, pts: 90 } } as SearchRow
+    const rotation = Array.from({ length: 5 }, (_, i) => ({ ...row, eligible: true, person_id: `feb:${i + 2}`, pct: { pts: 10, ast: 10, orb: 10, drb: 10, stl: 10, blk: 10, efg: 10, tov: 10 } })) as SearchRow[]
+    render(<MemoryRouter><Translation t={{ ...t, row: strong }} fit={fitIn(rotation, strong)} steady={['pts']} indicative={false} /></MemoryRouter>)
+    expect(screen.getByText(/Aun en el caso menos favorable/)).toBeInTheDocument()
+    expect(screen.queryByText('Estimación poco fiable')).not.toBeInTheDocument()
+  })
 })
