@@ -7,6 +7,7 @@
 //    does not change the answer;
 //  - a FBCYL player whose identity link is `linked` (#996) is the FEB person: her rows say `linked_to`, are part of his trajectory and give him the bio they inherit; one without link is alone, and has no bio.
 import type { SearchRow } from './search'
+import type { BioTrust } from './data'
 
 /** The rows of a person: his own and those of FBCYL whose player is linked to him (`linked_to`, #996). */
 export const personRows = (all: SearchRow[], personId: string): SearchRow[] => all.filter(r => r.person_id === personId || r.linked_to === personId)
@@ -42,7 +43,7 @@ export function trajectory(rows: SearchRow[]): SeasonOfPlayer[] {
 }
 
 /** A bio field: its value (null when nobody says it) and, when the roster of the row that gave it did not say it, where it came from (`season:team`). */
-export interface BioField<T> { value: T | null; from: string | null }
+export interface BioField<T> { value: T | null; from: string | null; /** How far the datum can be trusted (#1316); absent when nobody says it or the publication has no trust. */ trust?: BioTrust }
 
 export interface Bio {
   name: string
@@ -54,6 +55,8 @@ export interface Bio {
   nationalities: string[]
   /** The sources disagree on the date of birth, which never changes: worth a look. */
   birthConflict: boolean
+  /** What nobody says, named as the page does and in its order (#1316). */
+  missing: string[]
 }
 
 const latest = (rows: SearchRow[]) => [...rows].sort((a, b) => Number(b.season) - Number(a.season) || a.team_id.localeCompare(b.team_id))
@@ -63,17 +66,21 @@ export function bioOf(rows: SearchRow[]): Bio {
   const ordered = latest(rows)
   const field = <T,>(key: 'birth' | 'height' | 'position' | 'nationality', read: (r: SearchRow) => T | null): BioField<T> => {
     const row = ordered.find(r => read(r) !== null && read(r) !== undefined)
-    return row ? { value: read(row), from: row.bio_from?.[key] ?? null } : { value: null, from: null }
+    const trust = row?.bio_trust?.[key]
+    return row ? { value: read(row), from: row.bio_from?.[key] ?? null, ...(trust ? { trust } : {}) } : { value: null, from: null }
   }
   const fine = field('position', r => r.position)
+  const birth = field('birth', r => r.birth), height = field('height', r => r.height), nationality = field('nationality', r => r.nationality)
+  const position = fine.value !== null ? fine : field('position', r => r.position_group)          // the coarse group (G/F/C) only when no row has the fine position
   return {
     name: ordered.find(r => r.full_name)?.full_name ?? ordered[0]?.name ?? '',
-    birth: field('birth', r => r.birth),
-    height: field('height', r => r.height),
-    position: fine.value !== null ? fine : field('position', r => r.position_group),          // the coarse group (G/F/C) only when no row has the fine position
-    nationality: field('nationality', r => r.nationality),
+    birth,
+    height,
+    position,
+    nationality,
     nationalities: ordered.find(r => r.nationalities?.length)?.nationalities ?? [],
     birthConflict: ordered.some(r => r.bio_conflict?.includes('birth')),
+    missing: ([['nacimiento', birth], ['altura', height], ['posición', position], ['nacionalidad', nationality]] as const).filter(([, f]) => f.value === null).map(([name]) => name),
   }
 }
 

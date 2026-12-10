@@ -35,16 +35,24 @@ const cell = (value: number | string | null | undefined) => (value === null || v
 const label = (r: SearchRow) => `${r.season_label} · ${r.competition} · ${r.team_name}`
 const keyOf = (r: SearchRow) => `${r.comp_key}|${r.team_id}`
 
+const TRUST_LABEL: Record<string, { text: string; title: string }> = {
+  verified: { text: 'Verificado en varias fuentes', title: 'Dos o más fuentes distintas dicen lo mismo' },
+  single: { text: 'Una sola fuente', title: 'Solo una fuente lo dice: conviene contrastarlo' },
+  declared: { text: 'Declarada por el club', title: 'FEB deja la posición a criterio del club y es poco fiable' },
+}
+
 function BioItem({ name, field, unit }: { name: string; field: BioField<string | number>; unit?: string }) {
+  const trust = field.trust && field.trust !== 'staff' ? TRUST_LABEL[field.trust] : null
   return (
     <div>
       <dt className="text-xs text-ink-muted">{name}</dt>
       <dd className="text-sm font-medium text-ink">
         {field.value === null ? dash : `${field.value}${unit ?? ''}`}
-        {field.from === 'staff'
+        {field.from === 'staff' || field.trust === 'staff'
           ? <span className="ml-1 text-xs font-normal text-ink-muted" title="Dato decidido por el staff de BasketLab, por encima de cualquier fuente">Corregido por el staff</span>
           : field.from && <span className="ml-1 text-xs font-normal text-ink-muted" title={`Dato de otra temporada o equipo (${field.from})`}>(de otra ficha)</span>}
       </dd>
+      {trust && field.value !== null && <dd className="text-xs font-normal text-ink-muted" title={trust.title}>{trust.text}</dd>}
     </div>
   )
 }
@@ -138,6 +146,7 @@ export default function PlayerPage() {
           <BioItem name="Posición" field={bio.position} />
           <BioItem name={bio.nationalities.length > 1 ? 'Nacionalidades' : 'Nacionalidad'} field={{ value: bio.nationalities.length ? bio.nationalities.join(' · ') : bio.nationality.value, from: bio.nationality.from }} />
         </dl>
+        {bio.missing.length > 0 && <p role="status" className="mt-3 text-xs text-ink-muted">Datos incompletos: {bio.missing.join(', ')}.</p>}
         {bio.birthConflict && <p role="status" className="mt-3 text-xs text-warn">Las fuentes no coinciden en la fecha de nacimiento: conviene revisarla.</p>}
       </Card>
       <Card id="trayectoria" title="Trayectoria y desglose por competición" padding="none">

@@ -89,10 +89,11 @@ def apply_decisions(bio: Dict[str, Any], decided: Optional[Mapping[str, Mapping[
     """``bio`` (what ``_bio_of`` made) with the decided fields replaced and labelled ``staff`` in ``bio_from``; the position also sets the coarse ``position_group`` and a decided nationality leads ``nationalities``."""
     if not decided:
         return bio
-    out = {**bio, "bio_from": dict(bio["bio_from"])}
+    out = {**bio, "bio_from": dict(bio["bio_from"]), "bio_trust": dict(bio.get("bio_trust", {}))}
     for field, decision in decided.items():
         out[field] = decision["value"]
         out["bio_from"][field] = STAFF
+        out["bio_trust"][field] = STAFF
     if "position" in decided:
         out["position_group"] = position_group(decided["position"]["value"])
     if "nationality" in decided:

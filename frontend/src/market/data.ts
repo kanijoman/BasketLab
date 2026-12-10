@@ -41,6 +41,8 @@ export interface TalentRow {
   birth: string | null; height: number | null; position: string | null; position_group: 'G' | 'F' | 'C' | null; nationality: string | null; formacion: boolean | null; dorsal: number | null
   /** Height, position, birth date or nationality that the roster of the row did not say and another team or season of the same person did: `{ height: '2024:10' }` (`season:team` of a FEB roster, `source:season` of an external one). */
   bio_from: Record<string, string>
+  /** How far each field of the bio can be trusted (#1316): `verified` (two or more different sources agree), `single` (one source), `declared` (the position FEB leaves to the club) or `staff` (decided by the staff). A field nobody says is not there; a publication from before #1316 has none. */
+  bio_trust?: Record<string, BioTrust>
   /** Every different nationality of the person, the closest season first (`nationality` is the first); a date of birth the sources disagree on is `['birth']` in `bio_conflict` (#996). */
   nationalities: string[]
   bio_conflict: string[]
@@ -51,6 +53,9 @@ export interface TalentRow {
   role: TalentRole | null
   pct: TalentPercentiles | null
 }
+
+/** How far a datum of the bio can be trusted (#1316). */
+export type BioTrust = 'verified' | 'single' | 'declared' | 'staff'
 
 export interface TalentCompetition {
   format: number
