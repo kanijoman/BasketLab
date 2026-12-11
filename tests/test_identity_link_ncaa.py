@@ -1,4 +1,4 @@
-"""The link of the NCAA players with FEB (#1293): by name, country, age by year of college and continuity of seasons, always to ``review`` (never ``linked`` without the staff).
+"""The link of the NCAA players with FEB (#1293): by name, country, age by year of college and continuity of seasons, ``linked`` (#1329) only with a single candidate, its country AND its age; otherwise ``review`` for the staff.
 
 The NCAA games carry no birth: the proofs come from the roster of ESPN (year of college, birth country) and from the FEB rosters (birth, nationality, seasons). Real cases of the archive:
 Ariadna Termis (ESP, NCAA 2025) and Silvia Gonzalez (a homonym of a boy and of a girl of FEB: only one of them is her).
@@ -46,20 +46,29 @@ FEB = {
 }
 
 
-class TestTheLinkIsAlwaysAReview:
-    def test_a_player_with_the_name_the_country_and_the_age_of_one_person_is_a_review_with_her_as_the_candidate(self):
+class TestTheStrongEvidenceLinksTheRestIsAReview:
+    def test_a_player_with_the_name_the_country_and_the_age_of_one_person_is_linked_to_her(self):
         [link] = link_ncaa(FEB, [player(1, "Silvia Gonzalez", years=1)])
-        assert link["status"] == "review" and link["feb"] is None and link["method"] == "name+origin+age"
-        assert link["candidates"] == [{"feb": "feb:2", "shared": ["name", "country", "age", "continuity"]}] and link["external"] == "ncaa:1"
+        assert (link["status"], link["feb"], link["method"], link["external"]) == ("linked", "feb:2", "name+origin+age", "ncaa:1")
+        assert link["shared"] == ["name", "country", "age", "continuity"] and link["name"] == "Silvia Gonzalez"
+
+    def test_the_continuity_adds_but_is_not_required(self):
+        persons = {"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09", seasons=(2015,))}
+        [link] = link_ncaa(persons, [player(1, "Silvia Gonzalez")])
+        assert link["status"] == "linked" and "continuity" not in link["shared"]
+
+    def test_without_the_country_the_age_alone_is_a_review(self):
+        [link] = link_ncaa(FEB, [player(1, "Silvia Gonzalez", country=None)])
+        assert link["status"] == "review" and link["feb"] is None and link["candidates"] == [{"feb": "feb:2", "shared": ["name", "age", "continuity"]}]
 
     def test_the_homonym_of_the_other_sex_and_given_name_is_not_a_candidate_regression(self):
         """Silvia Gonzalez of the NCAA (real case, 2025): FBCYL's initial would have offered Sergio too."""
         [link] = link_ncaa(FEB, [player(1, "Silvia Gonzalez")])
-        assert [c["feb"] for c in link["candidates"]] == ["feb:2"]
+        assert link["status"] == "linked" and link["feb"] == "feb:2"                  # Sergio is no candidate, so she has a single one
 
-    def test_nobody_is_ever_linked_whatever_the_proofs(self):
-        links = link_ncaa(FEB, [player(1, "Silvia Gonzalez"), player(2, "Ariadna Termis", years=1)])
-        assert links and all(l["status"] == "review" and l["feb"] is None for l in links)
+    def test_the_one_that_is_the_only_candidate_of_two_players_is_linked_to_neither(self):
+        links = link_ncaa(FEB, [player(1, "Silvia Gonzalez"), player(2, "Silvia Gonzalez Navarro")])
+        assert [(l["status"], l["feb"]) for l in links] == [("review", None), ("review", None)]
 
 
 class TestWhatRulesAPersonOut:
