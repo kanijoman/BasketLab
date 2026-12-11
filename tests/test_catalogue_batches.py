@@ -117,7 +117,8 @@ class TestTheNcaaSeasonIsActivatedTheSameWay:
         before_feb = [e for e in data["competitions"] if e.get("league", "feb") != "ncaa"]
         assert self.run(path, "--season", "2025", "--league", "ncaa") == 0
         ncaa = self.ncaa(path)
-        assert len(ncaa) == 62 and all(e["active"] for e in ncaa) and {e["season_value"] for e in ncaa} == {"2025"}
+        assert all(e["active"] == (e["season_value"] == "2025") for e in ncaa)               # the season asked for, and no other (the 2026/27 stays paused)
+        assert sum(e["season_value"] == "2025" for e in ncaa) == 62
         assert [e for e in json.loads(path.read_text(encoding="utf-8"))["competitions"] if e.get("league", "feb") != "ncaa"] == before_feb
 
     def test_a_second_run_changes_not_a_byte_and_the_catalogue_still_validates(self, tmp_path):
@@ -130,4 +131,6 @@ class TestTheNcaaSeasonIsActivatedTheSameWay:
 
     def test_the_real_catalogue_has_the_ncaa_season_active_and_nothing_else_of_ncaa(self):
         real = [e for e in load_catalogue(ROOT / DEFAULT_CATALOGUE) if e["league"] == "ncaa"]
-        assert len(real) == 62 and all(e["active"] and e["season_value"] == "2025" for e in real)
+        by_season = {season: [e for e in real if e["season_value"] == season] for season in ("2025", "2026")}
+        assert len(real) == 62 + 64 and [len(v) for v in by_season.values()] == [62, 64]     # 2025/26 kept and 2026/27 added (#1333)
+        assert all(e["active"] for e in real)
