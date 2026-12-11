@@ -7,6 +7,7 @@ from pathlib import Path
 import mongomock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from db_helpers import new_mock_db  # noqa: E402
 from ncaa_helpers import fixture  # noqa: E402
 from src.external.ncaa_canonical import to_canonical  # noqa: E402
 from src.external.ncaa_page import parse_summary  # noqa: E402
@@ -19,7 +20,7 @@ ENTRY = {"league": "ncaa", "competition": "D1 Men", "season_value": "2026", "sea
 
 def _archive(tmp_path, reliable=(True, False), source="ncaa", name=SEC):
     root = tmp_path / "archive-ext"
-    db = mongomock.MongoClient()["BASKETBALL"]
+    db = new_mock_db("BASKETBALL")
     game = to_canonical(parse_summary(fixture("game_mens_401829197")), ENTRY, {})
     db[name].insert_many([{**game, "_id": f"{game['_id']}-{i}", "_reliable": ok} for i, ok in enumerate(reliable)])
     dump_archive(db, root / source, light=lambda n: False)
@@ -28,18 +29,18 @@ def _archive(tmp_path, reliable=(True, False), source="ncaa", name=SEC):
 
 def test_only_the_games_that_reconcile_with_their_box_reach_the_rows(tmp_path):
     root = _archive(tmp_path)
-    db = mongomock.MongoClient()["BASKETBALL"]
+    db = new_mock_db("BASKETBALL")
     assert restore_external(root, db) == [SEC] and db[SEC].count_documents({}) == 1 and db[SEC].find_one()["_reliable"] is True
 
 
 def test_a_collection_with_no_reliable_game_and_a_source_without_archive_are_not_names(tmp_path):
-    db = mongomock.MongoClient()["BASKETBALL"]
+    db = new_mock_db("BASKETBALL")
     assert restore_external(_archive(tmp_path, reliable=(False,)), db) == [] and restore_external(tmp_path / "nothing", db) == []
 
 
 def test_restoring_twice_gives_the_same_names_and_games(tmp_path):
     root = _archive(tmp_path)
-    db = mongomock.MongoClient()["BASKETBALL"]
+    db = new_mock_db("BASKETBALL")
     assert restore_external(root, db) == restore_external(root, db) == [SEC] and db[SEC].count_documents({}) == 1
 
 
