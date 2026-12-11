@@ -6,6 +6,7 @@ with the same name that does not contradict any of them. Pure functions.
 """
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 
 from src.market.countries import FIBA_CODES, nationalities
@@ -106,15 +107,16 @@ def _evidence(player: Mapping[str, Any], person: Mapping[str, Any]) -> Optional[
 
 
 def link_ncaa(persons: Mapping[str, Dict[str, Any]], players: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """The links of the NCAA ``players`` (``ncaa_players``) to the FEB ``persons`` (``with_roster_facts``), sorted by external id. Every one is ``review`` (the staff decides): the candidates, the ones with
-    more proofs first. A player with no candidate is not in the answer."""
+    """The links of the NCAA ``players`` (``ncaa_players``) to the FEB ``persons`` (``with_roster_facts``), sorted by external id. ``linked`` (#1329): a single candidate FEB person with the country AND the age
+    of the player in common (the continuity of the seasons adds but is not required) who is not the single candidate of another player; the rest is ``review`` (the staff decides): the candidates, the ones
+    with more proofs first. A player with no candidate is not in the answer."""
     by_given: Dict[str, List[str]] = {}
     for pid, data in persons.items():
         for full in data.get("full_names", []):
             words = _tokens(full)
             if len(words) >= 2:
                 by_given.setdefault(words[0], []).append(pid)
-    links: List[Dict[str, Any]] = []
+    candidates: List[Any] = []
     for player in sorted(players, key=lambda p: str(p["id"])):
         found: Dict[str, List[str]] = {}
         for name in player["names"]:
@@ -125,6 +127,14 @@ def link_ncaa(persons: Mapping[str, Dict[str, Any]], players: Iterable[Dict[str,
                     if evidence:
                         found[pid] = evidence
         if found:
-            ranked = sorted(found.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:MAX_CANDIDATES]
-            links.append({"external": str(player["id"]), "status": "review", "feb": None, "method": METHOD, "shared": [], "candidates": [{"feb": pid, "shared": ev} for pid, ev in ranked]})
+            candidates.append((player, sorted(found.items(), key=lambda kv: (-len(kv[1]), kv[0]))))
+    claimed = Counter(ranked[0][0] for _, ranked in candidates if len(ranked) == 1)             # the players that have a person as their only candidate
+    links: List[Dict[str, Any]] = []
+    for player, ranked in candidates:
+        base = {"external": str(player["id"]), "method": METHOD}
+        pid, evidence = ranked[0]
+        if len(ranked) == 1 and {"country", "age"} <= set(evidence) and claimed[pid] == 1:
+            links.append({**base, "status": "linked", "feb": pid, "shared": evidence, "name": player["names"][0]})       # the name stays: a rejection sends it to the queue (#980)
+        else:
+            links.append({**base, "status": "review", "feb": None, "shared": [], "candidates": [{"feb": p, "shared": ev} for p, ev in ranked[:MAX_CANDIDATES]]})
     return links

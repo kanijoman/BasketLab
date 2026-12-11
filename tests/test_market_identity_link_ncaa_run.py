@@ -1,4 +1,4 @@
-"""``run_identity_links.py --source ncaa --ext DIR`` (#1293): the NCAA rosters of ``DIR/ncaa-rosters/`` and the FEB rosters of ``DIR/rosters/`` give ``DIR/links/ncaa.json``, ALWAYS with ``review`` (the staff
+"""``run_identity_links.py --source ncaa --ext DIR`` (#1293, #1329): the NCAA rosters of ``DIR/ncaa-rosters/`` and the FEB rosters of ``DIR/rosters/`` give ``DIR/links/ncaa.json``; with strong evidence (a single candidate, its country AND its age) it is ``linked``, the rest ``review`` (the staff
 confirms: the queue of #980 is deferred, so the candidates are published as suggestions and nobody is ``linked``).
 """
 import json
@@ -35,13 +35,49 @@ def ext(tmp_path):
     return tmp_path
 
 
-def test_the_candidates_are_written_as_reviews_and_nobody_is_linked(cli, ext, capsys):
+def links(ext):
+    return {l["external"]: l for l in json.loads((ext / "links" / "ncaa.json").read_text(encoding="utf-8"))["links"]}
+
+
+def test_a_single_candidate_with_country_and_age_is_linked_regression(cli, ext, capsys):
+    """#1329: the strong evidence links by itself (before, everything was ``review`` and nobody was linked)."""
     assert cli.main(["--source", "ncaa", "--ext", str(ext)]) == 0
-    doc = json.loads((ext / "links" / "ncaa.json").read_text(encoding="utf-8"))
-    assert doc["source"] == "ncaa" and [l["external"] for l in doc["links"]] == ["ncaa:7"]
-    [link] = doc["links"]
+    [link] = links(ext).values()
+    assert link["external"] == "ncaa:7" and link["status"] == "linked" and link["feb"] == "feb:1" and {"country", "age"} <= set(link["shared"]) and link["name"]
+    assert "1 linked, 0 to review" in capsys.readouterr().out
+
+
+def test_a_single_candidate_without_the_age_is_a_review(cli, tmp_path):
+    write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "")], teams=["1"])
+    write_season(tmp_path / "ncaa-rosters", "2025", [ncaa(7, "Silvia Gonzalez", 1)], teams=["F:41"])
+    cli.main(["--source", "ncaa", "--ext", str(tmp_path)])
+    [link] = links(tmp_path).values()
     assert link["status"] == "review" and link["feb"] is None and [c["feb"] for c in link["candidates"]] == ["feb:1"]
-    assert "0 linked, 1 to review" in capsys.readouterr().out
+
+
+def test_two_candidates_are_a_review_even_with_the_evidence(cli, tmp_path):
+    write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "2006-02-09"), feb(2, "SILVIA GONZALEZ PEREZ", "2006-05-01")], teams=["1"])
+    write_season(tmp_path / "ncaa-rosters", "2025", [ncaa(7, "Silvia Gonzalez", 1)], teams=["F:41"])
+    cli.main(["--source", "ncaa", "--ext", str(tmp_path)])
+    [link] = links(tmp_path).values()
+    assert link["status"] == "review" and sorted(c["feb"] for c in link["candidates"]) == ["feb:1", "feb:2"]
+
+
+def test_a_person_that_is_the_only_candidate_of_two_players_links_neither(cli, tmp_path):
+    write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "2006-02-09")], teams=["1"])
+    write_season(tmp_path / "ncaa-rosters", "2025", [ncaa(7, "Silvia Gonzalez", 1), ncaa(9, "Silvia Gonzalez N", 1)], teams=["F:41"])
+    cli.main(["--source", "ncaa", "--ext", str(tmp_path)])
+    found = links(tmp_path)
+    assert {l["status"] for l in found.values()} == {"review"} and len(found) == 2 and all([c["feb"] for c in l["candidates"]] == ["feb:1"] for l in found.values())
+
+
+def test_a_second_run_of_the_linked_changes_no_byte_and_lends_the_bio_of_the_link(cli, ext):
+    from src.market.external_bio import read_person_links
+
+    cli.main(["--source", "ncaa", "--ext", str(ext)])
+    first = (ext / "links" / "ncaa.json").read_bytes()
+    cli.main(["--source", "ncaa", "--ext", str(ext)])
+    assert (ext / "links" / "ncaa.json").read_bytes() == first and read_person_links(ext, "ncaa") == {"ncaa:7": "feb:1"}
 
 
 def test_a_second_run_changes_no_byte(cli, ext):
@@ -58,10 +94,12 @@ def test_without_the_rosters_of_the_ncaa_it_is_an_error_not_an_empty_file(cli, t
     assert not (tmp_path / "links" / "ncaa.json").exists() and "ncaa-rosters" in capsys.readouterr().out
 
 
-def test_a_review_of_the_ncaa_lends_no_bio_until_the_staff_confirms_it(cli, ext):
+def test_a_review_of_the_ncaa_lends_no_bio_until_the_staff_confirms_it(cli, tmp_path):
     """#1293: the bio an external source lends is read from the ``linked`` links only; the candidates of the NCAA are suggestions."""
     from src.market.external_bio import linked_persons, read_person_links
 
-    cli.main(["--source", "ncaa", "--ext", str(ext)])
-    document = json.loads((ext / "links" / "ncaa.json").read_text(encoding="utf-8"))
-    assert document["links"] and linked_persons(document) == {} and read_person_links(ext, "ncaa") == {}
+    write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "2006-02-09"), feb(2, "SILVIA GONZALEZ PEREZ", "2006-05-01")], teams=["1"])
+    write_season(tmp_path / "ncaa-rosters", "2025", [ncaa(7, "Silvia Gonzalez", 1)], teams=["F:41"])
+    cli.main(["--source", "ncaa", "--ext", str(tmp_path)])
+    document = json.loads((tmp_path / "links" / "ncaa.json").read_text(encoding="utf-8"))
+    assert document["links"] and linked_persons(document) == {} and read_person_links(tmp_path, "ncaa") == {}

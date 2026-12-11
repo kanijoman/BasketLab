@@ -1,5 +1,5 @@
 """``run_identity_links.py`` with staff decisions and the audit (#1315): ``DIR/decisions/links.json`` is applied after the automatic links, ``--audit FILE`` writes what changed against the previous
-``links/<source>.json`` and which FEB ids look like one person, and an invalid decisions file stops the run without touching the links. Over the NCAA path (every automatic link is a ``review``)."""
+``links/<source>.json`` and which FEB ids look like one person, and an invalid decisions file stops the run without touching the links. Over the NCAA path, with a player whose country says nothing (the United States): her automatic link is a ``review`` (#1329: with country and age it would already be ``linked``)."""
 import json
 import sys
 from pathlib import Path
@@ -17,7 +17,7 @@ def feb(pid, name, birth, season="2024"):
 
 
 def ncaa(pid, name, years, season="2025"):
-    return {"person_id": f"ncaa:{pid}", "name": name, "years": years, "country": "ESP", "season": season, "team_id": "F:41", "sex": "F"}
+    return {"person_id": f"ncaa:{pid}", "name": name, "years": years, "country": "USA", "season": season, "team_id": "F:41", "sex": "F"}
 
 
 @pytest.fixture()
