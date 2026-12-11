@@ -16,7 +16,7 @@ import FollowButton from './FollowButton'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
 import { loadCompetitionRows, loadIdentities, loadPersonCompetitions, loadPersonPhoto, loadTalentCompetitions } from './data'
-import { bioOf, personRows, radarAxes, trajectory, type BioField } from './player'
+import { bioOf, linkedOrigin, personRows, radarAxes, trajectory, type BioField } from './player'
 import PlayerPhoto from '@/components/ui/PlayerPhoto'
 import { playerPhotoUrl } from '@/lib/playerPhoto'
 import { imageDataUrl } from '@/webdata/media'
@@ -118,7 +118,7 @@ export default function PlayerPage() {
   const options = [...seasons].reverse().flatMap(s => s.rows)
   const main = seasons[seasons.length - 1].main
   const row = options.find(r => keyOf(r) === picked) ?? main
-  const lines: Line[] = seasons.flatMap(s => s.rows.map(r => ({ ...r, change: r === s.main ? s.change : null, origin: r.person_id !== personId ? 'Enlazada de FBCYL' : null })))
+  const lines: Line[] = seasons.flatMap(s => s.rows.map(r => ({ ...r, change: r === s.main ? s.change : null, origin: r.person_id !== personId ? linkedOrigin(r.person_id) : null })))
   const axes = radarAxes(row)
   return (
     <Shell>

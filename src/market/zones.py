@@ -6,11 +6,12 @@ that keeps the file small; the keys are ``<person_id>|<team_id>``, those of the 
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from src.live_core.zones import ZONES
 from src.shotcharts.owned_shots import OwnedShot, iter_owned_shots
-from src.utils.collection_utils import is_fbcyl
+from src.market.competitions import EXTERNAL_TALENT
+from src.utils.collection_utils import is_fbcyl, source_of
 from src.utils.sources import person_id
 
 ZONE_ORDER = tuple(ZONES)
@@ -27,14 +28,14 @@ def _add(counts: List[int], shot: OwnedShot) -> None:
         counts[2 * i] += 1
 
 
-def zone_table(shots: Iterable[OwnedShot], fbcyl: bool) -> Dict[str, Any]:
+def zone_table(shots: Iterable[OwnedShot], fbcyl: bool, source: Optional[str] = None) -> Dict[str, Any]:
     """``{league: [20], players: {person_id|team_id: [20]}}`` of the shots (a zone the engine does not know is left out, never guessed)."""
     league = [0] * WIDTH
     players: Dict[str, List[int]] = {}
     for shot in shots:
         _add(league, shot)
         if shot[1] is not None and shot[5] in _INDEX:
-            person = person_id("fbcyl" if fbcyl else "feb", shot[1])
+            person = str(shot[1]) if source in EXTERNAL_TALENT else person_id("fbcyl" if fbcyl else "feb", shot[1])          # an external id already carries its prefix
             _add(players.setdefault(f"{person}|{shot[0]}", [0] * WIDTH), shot)
     return {"league": league, "players": {k: players[k] for k in sorted(players)}}
 
@@ -53,4 +54,4 @@ def merge_tables(tables: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
 
 def competition_zones(connection: Any, collections: Iterable[str]) -> Dict[str, Any]:
     """The table of a competition and season: its collections (groups and phases) added up."""
-    return merge_tables([zone_table(iter_owned_shots(connection.get_collection(name), is_fbcyl(name)), is_fbcyl(name)) for name in collections])
+    return merge_tables([zone_table(iter_owned_shots(connection.get_collection(name), is_fbcyl(name)), is_fbcyl(name), source_of(name)) for name in collections])

@@ -20,7 +20,7 @@ class TalentZonesEntry(FileEntry):
 class TalentCompetitionEntry(FileEntry):
     """The sealed rows of a competition and season (``players/``): one row per player, team and competition; the groups and phases of the competition are inside."""
     key: str
-    league: Literal["feb", "fbcyl"]
+    league: Literal["feb", "fbcyl", "fiba", "ncaa"]          # #1330: the games of FIBA and NCAA are competitions of Talent
     competition: str
     season: str
     season_label: str
