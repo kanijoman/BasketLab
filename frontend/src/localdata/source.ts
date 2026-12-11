@@ -151,7 +151,8 @@ function playerTable(data: Competition, filters: PlayerTableFilter): PlayerStat[
  *  published, or the comparison cannot be answered here: a stretch with no date). */
 export async function localTeamComparison(collection: string, by: ComparisonKind, range?: { from?: string; to?: string }): Promise<TeamComparison | null> {
   const data = await loadCompetition(collection)
-  return data ? compareTeams(data.team_rows, by, range) : null
+  const comparison = data ? compareTeams(data.team_rows, by, range) : null
+  return comparison && { ...comparison, team: await listed(collection, comparison.team, r => r.team_id), opponent: await listed(collection, comparison.opponent, r => r.team_id) }
 }
 
 /** The rows of every collection, or `null` if one of them is not published (merging only some of the phases would be a wrong answer). */
@@ -228,10 +229,16 @@ async function pbpTable<T>(collection: string, table: (derived: Derived) => T): 
   return derived ? table(derived) : null
 }
 
-export const localPointsByOrigin = (collection: string): Promise<OriginRow[] | null> => pbpTable(collection, pointsByOrigin)
-export const localByPeriod = (collection: string): Promise<PeriodRow[] | null> => pbpTable(collection, byPeriod)
-export const localSituations = (collection: string): Promise<SituationRow[] | null> => pbpTable(collection, situations)
-export const localTimeoutEffects = (collection: string): Promise<TimeoutRow[] | null> => pbpTable(collection, timeoutEffects)
+/** A pbp table of the teams the competition lists (#1331: a conference leaves out the visitors of other conferences, as the team table does). */
+async function listedPbpTable<T extends { team_id: unknown }>(collection: string, table: (derived: Derived) => T[]): Promise<T[] | null> {
+  const rows = await pbpTable(collection, table)
+  return rows && listed(collection, rows, row => row.team_id)
+}
+
+export const localPointsByOrigin = (collection: string): Promise<OriginRow[] | null> => listedPbpTable(collection, pointsByOrigin)
+export const localByPeriod = (collection: string): Promise<PeriodRow[] | null> => listedPbpTable(collection, byPeriod)
+export const localSituations = (collection: string): Promise<SituationRow[] | null> => listedPbpTable(collection, situations)
+export const localTimeoutEffects = (collection: string): Promise<TimeoutRow[] | null> => listedPbpTable(collection, timeoutEffects)
 export const localDerivedCoverage = (collection: string): Promise<DerivedCoverage | null> => pbpTable(collection, derivedCoverage)
 
 /** A file of the publication that is read once per competition and kept; `null` if it is not published, the access error for a reader without the key (#684, #685). */
@@ -291,7 +298,12 @@ export async function localPlayerConsistency(collection: string): Promise<CVMap 
 /** The rival-adjusted figures of the teams (issue #710), as `GET /teams/{collection}/rival-adjusted` answers them, computed when the competition was published; `null` to use the API. */
 export async function localRivalAdjusted(collection: string): Promise<RivalAdjustedResult | null> {
   const published = await loadOnce(rivalAdjustedLoads, collection, loadWebRivalAdjusted)
-  return published ? (published.teams as unknown as RivalAdjustedResult) : null
+  if (!published) return null
+  const teams = published.teams as unknown as RivalAdjustedResult
+  const data = await membersOf(collection).then(members => (members ? loadCompetition(collection) : null))      // published by name: the members' names come from the rows (#1331)
+  if (!data) return teams
+  const names = new Set((await listed(collection, data.team_rows, row => row.team_id)).map(row => row.team_name))
+  return Object.fromEntries(Object.entries(teams).filter(([name]) => names.has(name))) as unknown as RivalAdjustedResult
 }
 
 /** Partidos (issue #677): the list of the matches of a competition, as `GET /matches/{collection}`; `null` to use the API. */

@@ -20,8 +20,9 @@ def player_game_fields() -> Dict:
     return {
         "player_id": "$BOXSCORE.TEAM.PLAYER.id",
         "player_name": "$BOXSCORE.TEAM.PLAYER.name",
-        "team_name": "$BOXSCORE.TEAM.TOTAL.name",
-        "team_id": "$BOXSCORE.TEAM.TOTAL.id",
+        # FEB keeps the team in its TOTAL; the external sources only in the box of the team (#1331)
+        "team_name": {"$ifNull": ["$BOXSCORE.TEAM.TOTAL.name", "$BOXSCORE.TEAM.name"]},
+        "team_id": {"$ifNull": ["$BOXSCORE.TEAM.TOTAL.id", "$BOXSCORE.TEAM.id"]},
         "date": "$parsedDate",
         # minutes: keep raw seconds from FEB min field; conversion happens in Stage 7
         "minutes": {"$toInt": {"$ifNull": ["$BOXSCORE.TEAM.PLAYER.min", "0"]}},
