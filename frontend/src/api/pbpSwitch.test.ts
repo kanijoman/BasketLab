@@ -7,7 +7,7 @@ import vectors from '../../../tests/local_vectors/pbp_feb.json'
 import { DataUnavailable } from '@/datasource/resolve'
 
 // Issue #676: Análisis PBP is its own dataset (`pbp`): on, the five tables are summed on the device from the published DERIVED; off, or when it is not published, the API.
-vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebDerived: vi.fn() }))
+vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebDerived: vi.fn(), loadWebMembers: vi.fn().mockResolvedValue(null) }))
 
 const COLLECTION = 'L_F_-2_2025_2026_Liga_Regular_B'
 let calls: string[]
