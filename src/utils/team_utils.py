@@ -13,6 +13,9 @@ _TEAM_PROJECTION_FEB = {
     "BOXSCORE.TEAM.TOTAL.teamCode": 1,
     "BOXSCORE.TEAM.TOTAL.name": 1,
     "BOXSCORE.TEAM.TOTAL.id": 1,
+    "BOXSCORE.TEAM.teamCode": 1,
+    "BOXSCORE.TEAM.name": 1,
+    "BOXSCORE.TEAM.id": 1,
     "HEADER.TEAM.teamCode": 1,
     "HEADER.TEAM.name": 1,
     "HEADER.TEAM.id": 1,
@@ -52,7 +55,9 @@ def _collect_feb_teams(documents: List[Dict], teams_dict: Dict) -> None:
                 if not (isinstance(team, dict) and "TOTAL" in team):
                     continue
                 td = team["TOTAL"]
-                code, name, tid = td.get("teamCode", ""), td.get("name", ""), td.get("id", "")
+                tid = td.get("id") or team.get("id", "")
+                code = td.get("teamCode") or team.get("teamCode") or (str(tid) if tid else "")      # the external sources put the team in its box, and NCAA has no code (#1331)
+                name = td.get("name") or team.get("name", "")
                 if code and name and code not in teams_dict:
                     teams_dict[code] = {"name": name, "code": code, "id": tid, "team_index": None}
         elif "HEADER" in doc and "TEAM" in doc["HEADER"]:

@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
-import { localPlayerStats, localTeamNames, localTeamStats, resetLocalData } from './source'
-import { loadWebMembers, loadWebRows, WebDataUnavailable } from '@/webdata/client'
+import { localByPeriod, localPlayerStats, localPointsByOrigin, localRivalAdjusted, localSituations, localTeamComparison, localTimeoutEffects, localTeamNames, localTeamStats, resetLocalData } from './source'
+import { loadWebDerived, loadWebMembers, loadWebRivalAdjusted, loadWebRows, WebDataUnavailable } from '@/webdata/client'
+import pbpVectors from '../../../tests/local_vectors/pbp_feb.json'
 import teams from '../../../tests/local_vectors/team_stats_feb.json'
 import players from '../../../tests/local_vectors/players_feb.json'
 import fbcylTeams from '../../../tests/local_vectors/team_stats_fbcyl.json'
 import fbcylPlayers from '../../../tests/local_vectors/players_fbcyl.json'
 
 // The published rows come from `webdata/client`; here they are not published unless a test says so (the manual export `local-data/` is the fallback).
-vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebRows: vi.fn(), loadWebMembers: vi.fn() }))
+vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebRows: vi.fn(), loadWebMembers: vi.fn(), loadWebDerived: vi.fn(), loadWebRivalAdjusted: vi.fn() }))
 
 // The local data source (issue #327, step 2): the web reads the exported files instead of the API when `?data=local` is on, and says so
 // (null) whenever it cannot answer, so that the caller falls back to the API instead of showing an empty table.
@@ -159,5 +160,39 @@ describe('the teams a conference lists (issue #1103)', () => {
     vi.mocked(loadWebRows).mockResolvedValue(ROWS as never)
     vi.mocked(loadWebMembers).mockRejectedValue(new WebDataUnavailable('no manifest'))
     expect((await localTeamStats(FEB, {}))?.team_stats).toHaveLength(4)
+  })
+})
+
+// Issue #1331: the fix of #1103 reached the team table, the names and the players but not the other readers of the same competition: a conference lists only its members in the comparisons, the
+// play-by-play tables and the rival-adjusted figures too (the rows of the visitors stay in what is summed, they are only not listed).
+describe('every list of a conference shows only its members (issue #1331)', () => {
+  const ROWS = { format: 1, collection: FEB, league: 'feb', games: 12, team_rows: teams.rows, player_rows: players.rows }
+  const MEMBERS = new Set(['101', '102'])
+  const ids = (rows: Array<{ team_id?: unknown }> | null | undefined) => [...new Set((rows ?? []).map(r => String(r.team_id)))].sort()
+  beforeEach(() => {
+    serve()
+    vi.mocked(loadWebRows).mockResolvedValue(ROWS as never)
+    vi.mocked(loadWebMembers).mockResolvedValue(MEMBERS)
+    vi.mocked(loadWebDerived).mockResolvedValue(pbpVectors.derived as never)
+  })
+
+  it('the comparison lists the members, as a team and as the rival of the team', async () => {
+    const comparison = await localTeamComparison(FEB, 'venue')
+    expect(ids(comparison?.team)).toEqual(['101', '102'])
+    expect(ids(comparison?.opponent)).toEqual(['101', '102'])
+  })
+
+  it.each([['origin', localPointsByOrigin], ['periods', localByPeriod], ['situations', localSituations], ['timeouts', localTimeoutEffects]] as const)('the %s table of the play by play lists the members', async (_name, read) => {
+    const all = ids((pbpVectors.expected as unknown as Record<string, Array<{ team_id: unknown }>>)[_name])
+    expect(all.length).toBeGreaterThan(2)                          // the vector has teams that are not members
+    expect(ids((await read(FEB)) as Array<{ team_id: unknown }>)).toEqual(all.filter(id => MEMBERS.has(id)))
+  })
+
+  it('the rival-adjusted figures list the members, by their name', async () => {
+    const names = [...new Set(teams.rows.map(r => r.team_name))]
+    const published = { format: 1, collection: FEB, league: 'feb', teams: Object.fromEntries(names.map(n => [n, { games: 1 }])) }
+    vi.mocked(loadWebRivalAdjusted).mockResolvedValue(published as never)
+    const listed = await localRivalAdjusted(FEB)
+    expect(Object.keys(listed ?? {}).sort()).toEqual(['ALPHA', 'BRAVO'])
   })
 })

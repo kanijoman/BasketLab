@@ -7,7 +7,7 @@ import { DataUnavailable } from '@/datasource/resolve'
 
 // Issue #710: the rival-adjusted figures are their own dataset (`rival-adjusted`): on, the answer of the endpoint computed when the competition was published; off, or when it
 // is not published, the API.
-vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebRivalAdjusted: vi.fn() }))
+vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebRivalAdjusted: vi.fn(), loadWebMembers: vi.fn().mockResolvedValue(null) }))
 
 const COLLECTION = 'L_F_-2_2025_2026_Liga_Regular_B'
 const MAP = { ALPHA: { ortg: { raw_avg: 100, adj_avg: 101.5, adj: 1.5, sos: 99, n: 6 } } }

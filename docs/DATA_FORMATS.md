@@ -35,6 +35,7 @@ Claves raíz: `HEADER, SCOREBOARD, TEAMSTATS, TICKER, OVERVIEW, PLAYBYPLAY, BANN
 
 ### BOXSCORE
 - **`BOXSCORE.TEAM[2]`**: `id`, `name`, `TOTAL` (strings: `p1m/p1a/p2m/p2a/p3m/p3a/fgm/fga/ro/rd/assist/st/to/bs/pf/pts`; `to` **excluye** pérdidas de equipo y `ro/rd/rt` **excluyen los rebotes de equipo**; los campos `fastb`, `ptsto`, `secpts`, `bench`, `paint` existen pero vienen siempre a `None`, ver «PDF oficial»)
+  - El equipo de una fila de jugadora (`team_id`, `team_name`) y el descubrimiento de equipos leen el `TOTAL` de FEB y, si no lo trae, la caja del equipo (`BOXSCORE.TEAM[i].id/name`): las fuentes externas no escriben `id` ni `name` en el `TOTAL` y NCAA no tiene `teamCode` (el código es su id). Las listas de una conferencia NCAA (equipos, jugadoras, comparativas, tablas PBP, ajuste por rival, posesiones) solo muestran a sus `members`, por `team_id`.
   - `PLAYER[]` (`id`, `no` dorsal, `name`, `min` **en segundos**, `pts`, `pf`, `inn`, mismos contadores, `games_played` añadido).
 
 ### DERIVED (calculado por BasketLab)
