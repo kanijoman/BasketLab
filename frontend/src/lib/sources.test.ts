@@ -12,7 +12,7 @@ describe('the sources', () => {
 
   it('are the ones of the file, and the leagues of Talent are the sources that publish it', () => {
     expect(SOURCES).toEqual(registry.sources)
-    expect(TALENT_LEAGUES).toEqual(['feb', 'fbcyl'])
+    expect(TALENT_LEAGUES).toEqual(['feb', 'fbcyl', 'ncaa', 'fiba'])
     expect(can('fbcyl', 'live_rosters')).toBe(false)
     expect(() => can('nba', 'talent')).toThrow()
   })

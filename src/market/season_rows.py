@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from src.market.bio import HEIGHT_CONFLICT_CM, canonical_position, normalize_height, position_group, source_rank
 from src.market.bio_decisions import apply_decisions
+from src.market.competitions import EXTERNAL_TALENT
 from src.market.countries import country, nationalities
 from src.utils.sources import person_id
 
@@ -48,6 +49,8 @@ def _whole(value: float) -> Any:
 
 
 def _person(row: Mapping[str, Any], league: str) -> str:
+    if league in EXTERNAL_TALENT:
+        return str(row["player_id"])          # the canonical documents of an external source already carry the prefix of their ids (``ncaa:401``, #884)
     fbcyl = league == "fbcyl"          # the same rule as the zones (``zones.zone_table``): the two tables of a competition name a player the same way
     return person_id("fbcyl" if fbcyl else "feb", row["player_uuid"] if fbcyl else row["player_id"])
 

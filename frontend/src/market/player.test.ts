@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { loadCompetitionRows, loadTalentCompetitions, resetTalentData, setTalentBase, type TalentCompetitionEntry } from './data'
-import { bioOf, personRows, radarAxes, RADAR_AXES, trajectory } from './player'
+import { bioOf, linkedOrigin, personRows, radarAxes, RADAR_AXES, trajectory } from './player'
 import { toSearchRow, type SearchRow } from './search'
 import { FBCYL_KEY, LF2_KEY, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 
@@ -148,5 +148,14 @@ describe('the radar', () => {
   it('has no values for a row without profile and does not read them as zero', async () => {
     const row = personRows(await rowsOf(LF2_KEY), ANA)[0]
     expect(radarAxes({ ...row, pct: null }).every(a => a.value === null)).toBe(true)
+  })
+})
+
+describe('where a linked row comes from (#1330)', () => {
+  it('names the source of the id of the row, whichever source it is', () => {
+    expect([ANA, 'fbcyl:u1', 'ncaa:401', 'fiba:77'].map(linkedOrigin)).toEqual(['Enlazada de FEB', 'Enlazada de FBCYL', 'Enlazada de NCAA', 'Enlazada de FIBA'])
+  })
+  it('does not invent a source for an id nobody knows', () => {
+    expect(linkedOrigin('nope:1')).toBe('Enlazada de otra fuente')
   })
 })

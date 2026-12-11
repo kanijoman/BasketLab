@@ -29,7 +29,7 @@ export interface TalentRow {
   full_name: string | null
   team_id: string
   team_name: string
-  league: 'feb' | 'fbcyl'
+  league: 'feb' | 'fbcyl' | 'fiba' | 'ncaa'
   groups: string[]
   games: number
   /** The games of the player in which the box of his team has no minutes: they are not his games, and are said apart (#1182). Absent in publications from before it. */
@@ -47,7 +47,7 @@ export interface TalentRow {
   /** Every different nationality of the person, the closest season first (`nationality` is the first); a date of birth the sources disagree on is `['birth']` in `bio_conflict` (#996). */
   nationalities: string[]
   bio_conflict: string[]
-  /** The FEB person (`feb:<id>`) this row IS when the identity link of its player is `linked` (#996); `person_id` is not rewritten. Only FBCYL rows say it. */
+  /** The FEB person (`feb:<id>`) this row IS when the identity link of its player is `linked` (#996); `person_id` is not rewritten. Only the rows of the sources linked to FEB (FBCYL, FIBA, NCAA) say it. */
   linked_to: string | null
   eligible: boolean
   per40: TalentRates | null
@@ -60,7 +60,7 @@ export type BioTrust = 'verified' | 'single' | 'declared' | 'staff'
 
 export interface TalentCompetition {
   format: number
-  competition: { key: string; league: 'feb' | 'fbcyl'; competition: string; season: string; season_label: string; groups: string[]; gender?: 'F' | 'M'; level?: number }
+  competition: { key: string; league: 'feb' | 'fbcyl' | 'fiba' | 'ncaa'; competition: string; season: string; season_label: string; groups: string[]; gender?: 'F' | 'M'; level?: number }
   rows: TalentRow[]
 }
 
@@ -95,7 +95,7 @@ export const loadCompetitionRows = (key: string): Promise<TalentCompetition> =>
     return { manifest, wraps: entry.wraps, text: await talent.fetchText(entry.file) }
   }, 'El fichero')
 
-/** Who is who across leagues (#996): `links` maps a FBCYL person to the FEB person she IS; `by_feb` says which FBCYL competitions hold rows of a FEB person, so his profile opens only those. */
+/** Who is who across leagues (#996): `links` maps a FBCYL, FIBA or NCAA person (#1330) to the FEB person she IS; `by_feb` says which of those competitions hold rows of a FEB person, so his profile opens only those. */
 export interface TalentIdentities { format: number; links: Record<string, string>; by_feb: Record<string, string[]> }
 
 const NO_IDENTITIES: TalentIdentities = { format: 1, links: {}, by_feb: {} }

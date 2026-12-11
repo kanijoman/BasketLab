@@ -7,8 +7,8 @@
   "sources": {
     "feb": {"label": "FEB", "person_prefix": "feb", "can": {"talent": true, "live_rosters": true}},
     "fbcyl": {"label": "FBCYL", "person_prefix": "fbcyl", "can": {"talent": true, "live_rosters": false}},
-    "ncaa": {"label": "NCAA", "person_prefix": "ncaa", "can": {"talent": false, "live_rosters": false}},
-    "fiba": {"label": "FIBA", "person_prefix": "fiba", "can": {"talent": false, "live_rosters": false}},
+    "ncaa": {"label": "NCAA", "person_prefix": "ncaa", "can": {"talent": true, "live_rosters": false}},
+    "fiba": {"label": "FIBA", "person_prefix": "fiba", "can": {"talent": true, "live_rosters": false}},
     "euroleague": {"label": "Euroliga", "person_prefix": "euroleague", "can": {"talent": false, "live_rosters": false}},
     "acb": {"label": "ACB", "person_prefix": "acb", "can": {"talent": false, "live_rosters": false}}
   }

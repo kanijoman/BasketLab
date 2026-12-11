@@ -13,7 +13,7 @@ export interface TalentZonesEntry extends FileEntry {
 /** The sealed rows of a competition and season (``players/``): one row per player, team and competition; the groups and phases of the competition are inside. */
 export interface TalentCompetitionEntry extends FileEntry {
   key: string
-  league: 'feb' | 'fbcyl'
+  league: 'feb' | 'fbcyl' | 'fiba' | 'ncaa'
   competition: string
   season: string
   season_label: string

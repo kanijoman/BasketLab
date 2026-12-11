@@ -8,9 +8,13 @@
 //  - a FBCYL player whose identity link is `linked` (#996) is the FEB person: her rows say `linked_to`, are part of his trajectory and give him the bio they inherit; one without link is alone, and has no bio.
 import type { SearchRow } from './search'
 import type { BioTrust } from './data'
+import { SOURCES, sourceOfPerson } from '@/lib/sources'
 
 /** The rows of a person: his own and those of FBCYL whose player is linked to him (`linked_to`, #996). */
 export const personRows = (all: SearchRow[], personId: string): SearchRow[] => all.filter(r => r.person_id === personId || r.linked_to === personId)
+
+/** Where a row that is not his own comes from, in the words of the trajectory: the source of the id of the row (FBCYL, FIBA, NCAA, #996, #1330). */
+export const linkedOrigin = (personId: string): string => `Enlazada de ${SOURCES[sourceOfPerson(personId) ?? '']?.label ?? 'otra fuente'}`
 
 export interface SeasonOfPlayer {
   season: string

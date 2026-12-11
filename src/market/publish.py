@@ -22,7 +22,7 @@ from src.local_data.export import export_collection
 from src.local_data.publication import read_manifest, remove_unreferenced, write_if_changed
 from src.local_data.team_reports import seal_file
 from src.market.advanced import add_advanced, team_context
-from src.market.competitions import CompetitionSeason, competitions_of
+from src.market.competitions import EXTERNAL_TALENT, CompetitionSeason, competitions_of
 from src.market.contract import TALENT_SCHEMA
 from src.market.equivalence_publish import build_document
 from src.market.formation_publish import build_document as build_formation
@@ -64,6 +64,9 @@ def _attributes(competition: CompetitionSeason, catalogue: Sequence[Mapping[str,
         entry = next((e for e in catalogue if e.get("league") == "fbcyl" and f"{e['fbcyl']['category']}-{e['fbcyl'].get('territory', '0')}" == key), None)
         gender = ((entry or {}).get("fbcyl") or {}).get("gender")
         return {**({"gender": gender} if gender in ("F", "M") else {}), **_category(category_facts(entry) if entry else {})}
+    if competition.league in EXTERNAL_TALENT:                 # #1330: the entry of the catalogue that is this competition (its conferences share gender and division)
+        entry = next((e for e in catalogue if e.get("league") == competition.league and f"{e['league']}|{_norm(e['competition'])}|{e['season_value']}" == competition.key), None)
+        return {**({"gender": entry["gender"]} if (entry or {}).get("gender") in ("F", "M") else {}), **_category(category_facts(entry) if entry else {})}
     from src.services.competition_catalogue import package_catalog
 
     chosen = next((c for c in package_catalog([dict(e, packages=e.get("packages", True)) for e in catalogue if e.get("league", "feb") == "feb"])

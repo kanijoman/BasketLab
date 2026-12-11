@@ -13,13 +13,16 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
+from src.utils.collection_utils import source_of
+
+EXTERNAL_TALENT = ("fiba", "ncaa")          # the external sources whose games are competitions of Talent (#1330)
 _NAME = re.compile(r"^(?P<competition>.+?)_(?P<start>20\d\d)_(?P<end>20\d\d)_(?P<group>.*)$")
 
 
 @dataclass(frozen=True)
 class CompetitionSeason:
     key: str
-    league: str                 # "feb" | "fbcyl"
+    league: str                 # "feb" | "fbcyl" | "fiba" | "ncaa"
     competition: str            # the label to show
     season: str                 # the year the season starts in: "2025" for 2025/2026
     season_label: str
@@ -53,6 +56,23 @@ def _fbcyl_index(catalogue: Iterable[Mapping[str, Any]]) -> Dict[str, Tuple[Comp
     return index
 
 
+def _external_index(catalogue: Iterable[Mapping[str, Any]]) -> Dict[str, Tuple[CompetitionSeason, str]]:
+    """``{collection name: (competition, group label)}`` of the FIBA and NCAA entries of the catalogue, paused ones too (#1330). Their collections have no metadata, the catalogue is the only thing that
+    says what they are: the competition is the entry (``D1 Men`` and ``D1 Women`` are two) and a conference of the NCAA is its GROUP, like the groups of a FEB competition."""
+    from src.database import get_collection_name
+    from src.services.competition_catalogue import display_season
+
+    index: Dict[str, Tuple[CompetitionSeason, str]] = {}
+    for entry in catalogue:
+        league = entry.get("league")
+        if league not in EXTERNAL_TALENT:
+            continue
+        season = str(entry["season_value"])
+        competition = CompetitionSeason(f"{league}|{_norm(entry['competition'])}|{season}", league, f"{league.upper()} {entry['competition']}", season, display_season(entry.get("season_label") or season))
+        index[get_collection_name(f"{league.upper()}_{entry['competition']}", season, entry.get("conference") or "")] = (competition, entry.get("conference") or "")
+    return index
+
+
 def _feb(collection: str, meta: Optional[Mapping[str, Any]]) -> Optional[Tuple[CompetitionSeason, str]]:
     meta = meta or {}
     named = _NAME.match(collection)
@@ -68,11 +88,17 @@ def _feb(collection: str, meta: Optional[Mapping[str, Any]]) -> Optional[Tuple[C
 def competitions_of(collections: Iterable[str], metas: Mapping[str, Mapping[str, Any]], catalogue: Iterable[Mapping[str, Any]]
                     ) -> Tuple[Dict[CompetitionSeason, List[Member]], List[str]]:
     """``({competition: [member, ...]}, unknown)``: both sorted (by key and by collection), so the order of the collections never changes a file."""
-    fbcyl = _fbcyl_index(catalogue)
+    catalogue = list(catalogue)
+    fbcyl, external = _fbcyl_index(catalogue), _external_index(catalogue)
     found: Dict[CompetitionSeason, List[Member]] = {}
     unknown: List[str] = []
     for collection in sorted(set(collections)):
-        hit = fbcyl.get(collection) if collection.startswith("FBCYL_") else _feb(collection, metas.get(collection))
+        if collection.startswith("FBCYL_"):
+            hit = fbcyl.get(collection)
+        elif source_of(collection):
+            hit = external.get(collection)
+        else:
+            hit = _feb(collection, metas.get(collection))
         if hit is None:
             unknown.append(collection)
             continue

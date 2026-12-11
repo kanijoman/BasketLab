@@ -22,10 +22,10 @@ def read_external_bio(root):
 
 
 def read_links(root):
-    """``{FBCYL person id: FEB person id}`` of the ``linked`` links of ``links/fbcyl.json`` of the external archive at ``root`` (#996)."""
-    from src.market.external_bio import read_person_links
+    """``{external person id: FEB person id}`` of the ``linked`` links of every source whose rows are published: FBCYL (#996), FIBA and NCAA (#1330), from ``links/<source>.json`` of the archive at ``root``."""
+    from src.market.external_rows import read_row_links
 
-    return read_person_links(root, "fbcyl")
+    return read_row_links(root)
 
 
 def read_review(root):
@@ -59,6 +59,10 @@ def main(argv=None) -> int:
     handler = shared_handler()
     db = handler.connection.client["BASKETBALL"]
     names = args.collection or sorted(set(feb_collection_names(db)) | set(fbcyl_collection_names(db)))
+    if args.ext and not args.collection:
+        from src.market.external_rows import restore_external
+
+        names = sorted(set(names) | set(restore_external(args.ext, db)))          # #1330: the reliable games of FIBA and NCAA are competitions of Talent
     try:
         sealer = make_sealer({"mode": "scoped", "open": not args.closed}, os.environ)
         roster = read_rosters(args.rosters) if args.rosters else []

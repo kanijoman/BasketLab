@@ -199,6 +199,12 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
     - `python run_roster_sweep.py --out DIR [--seasons 2025,2024] [--budget N]`; workflow `talent-rosters.yml`)
   - `publish` (un fichero sellado por competición y temporada para el alcance `talent` —y `abierto` en la beta— con el hash en el nombre, más `index.json`; `python run_talent_data.py --out DIR [--rosters DIR] [--closed]`). Workflow propio `talent-data.yml` (rama `talent-data`, grupo de concurrencia propio: dos escritores en la rama de `web-data` competirían).
 
+- **Filas de FIBA y NCAA en Talent (#1330, `external_rows`)**: las temporadas de FIBA y NCAA son competiciones como las de FEB, no una sección aparte (`sources.json`: `talent: true`; la `league` del contrato de `talent-data` es `feb | fbcyl | fiba | ncaa`).
+  - `competitions_of` las lee **del catálogo** (sus colecciones no tienen `COLLECTION_META`): la competición es la entrada (`NCAA D1 Men` y `NCAA D1 Women` son dos) y una conferencia de la NCAA es un **grupo** de su división; una colección que el catálogo no conoce va a `unknown`.
+  - `run_talent_data.py --ext` restaura `fiba/` y `ncaa/` del archivo externo en la base de la ejecución **sin los partidos `_reliable: false`** (los que no cuadran con su caja, como en `web-data-ext`) y publica sus colecciones.
+  - El id de una jugadora ya lleva su prefijo (`ncaa:401`, `fiba:77`): se usa tal cual, también en las zonas. Las filas dicen `linked_to` cuando su enlace (`links/<fuente>.json`, `read_row_links`: FBCYL, FIBA y NCAA) es `linked`, `identities` las lista y la ficha las suma a la trayectoria de la persona de FEB («Enlazada de NCAA»).
+  - No entran en `equivalences` ni en `formation` (solo competiciones sénior de FEB); la cola de revisión sigue con FBCYL y FIBA (NCAA, pendiente).
+
 #### Formato canónico de fuentes externas (`canonical`, #884)
 - **`canonical` (#884, D0)**: el formato canónico de las fuentes externas —ACB, FIBA y NCAA se convierten al documento FEB en la ingesta—: `_league` es la fuente, todo id lleva su prefijo (`ncaa:401`; los de FEB son dígitos y nunca llevan), la duración del partido depende de la fuente (NCAA masculina, 2 mitades de 20 min; el resto, 4 cuartos de 10; cada prórroga, 5) y `validate_game` lista lo que está mal sin tocar el documento (ids sin prefijo en la cabecera, la caja o la jugada a jugada, equipos de la caja que no son los de la cabecera, hora de inicio, periodos de menos).
 
