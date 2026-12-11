@@ -66,7 +66,8 @@ def _attributes(competition: CompetitionSeason, catalogue: Sequence[Mapping[str,
         return {**({"gender": gender} if gender in ("F", "M") else {}), **_category(category_facts(entry) if entry else {})}
     if competition.league in EXTERNAL_TALENT:                 # #1330: the entry of the catalogue that is this competition (its conferences share gender and division)
         entry = next((e for e in catalogue if e.get("league") == competition.league and f"{e['league']}|{_norm(e['competition'])}|{e['season_value']}" == competition.key), None)
-        return {**({"gender": entry["gender"]} if (entry or {}).get("gender") in ("F", "M") else {}), **_category(category_facts(entry) if entry else {})}
+        facts = {k: v for k, v in (category_facts(entry) if entry else {}).items() if not (k == "label" and competition.league == "ncaa")}          # the label of an NCAA entry names ONE conference, the competition is the whole division
+        return {**({"gender": entry["gender"]} if (entry or {}).get("gender") in ("F", "M") else {}), **_category(facts)}
     from src.services.competition_catalogue import package_catalog
 
     chosen = next((c for c in package_catalog([dict(e, packages=e.get("packages", True)) for e in catalogue if e.get("league", "feb") == "feb"])

@@ -3,11 +3,11 @@ because the external collections have no ``COLLECTION_META``. A conference of th
 from src.market.competitions import competitions_of
 
 CATALOGUE = [
-    {"league": "ncaa", "competition": "D1 Men", "season_value": "2026", "season_label": "2026/2027", "division": "D1", "gender": "M", "conference": "SEC", "ncaa": {"conference_id": "23"}},
+    {"league": "ncaa", "competition": "D1 Men", "season_value": "2026", "season_label": "2026/2027", "division": "D1", "gender": "M", "conference": "SEC", "label": "NCAA D1 Men · Southeastern Conference", "ncaa": {"conference_id": "23"}},
     {"league": "ncaa", "competition": "D1 Men", "season_value": "2026", "season_label": "2026/2027", "division": "D1", "gender": "M", "conference": "ACC", "ncaa": {"conference_id": "2"}},
     {"league": "ncaa", "competition": "D1 Women", "season_value": "2026", "season_label": "2026/2027", "division": "D1", "gender": "F", "conference": "SEC", "ncaa": {"conference_id": "23"}},
     {"league": "ncaa", "competition": "D1 Men", "season_value": "2025", "season_label": "2025/2026", "division": "D1", "gender": "M", "conference": "SEC", "ncaa": {"conference_id": "23"}},
-    {"league": "fiba", "competition": "U18 EuroBasket", "season_value": "2026", "season_label": "2026", "division": "U18", "gender": "F", "fiba": {"event": "x"}},
+    {"league": "fiba", "competition": "U18 EuroBasket", "season_value": "2026", "season_label": "2026", "division": "U18", "gender": "F", "label": "FIBA U18 EuroBasket", "fiba": {"event": "x"}},
 ]
 NAMES = ["NCAA_D1_Men_2026_SEC", "NCAA_D1_Men_2026_ACC", "NCAA_D1_Women_2026_SEC", "NCAA_D1_Men_2025_SEC", "FIBA_U18_EuroBasket_2026_"]
 
@@ -106,3 +106,22 @@ def test_the_shots_of_an_external_player_are_keyed_by_his_own_id_not_prefixed_tw
 
     shot = ("ncaa:59", "ncaa:401", 0.0, 0.0, True, ZONE_ORDER[0])          # (team, player, x, y, made, zone)
     assert list(zone_table([shot], fbcyl=False, source="ncaa")["players"]) == ["ncaa:401|ncaa:59"]
+
+
+def test_a_fiba_event_keeps_its_year_and_a_club_season_keeps_both_1339():
+    """CodeRabbit on #1339: an event of 2026 is «2026», not «2026/2027» (the season of the clubs is the one that spans two years)."""
+    found, _ = competitions_of(NAMES, {}, CATALOGUE)
+    labels = {c.key: c.season_label for c in found}
+    assert labels["fiba|u18eurobasket|2026"] == "2026" and labels["ncaa|d1men|2026"] == "2026/2027"
+
+
+def test_the_label_of_one_conference_is_never_the_name_of_the_whole_division_1339(connection, tmp_path):
+    """CodeRabbit on #1339: the entry found for ``ncaa|d1men|2026`` is that of ONE conference, whose label names it; the competition says «NCAA D1 Men» by itself. FIBA keeps its own label."""
+    manifest = _publish(connection, tmp_path)
+    (entry,) = manifest["competitions"]
+    assert "competition_label" not in entry and entry["competition"] == "NCAA D1 Men"
+    from src.market.publish import _attributes
+    from src.market.competitions import competitions_of as found_of
+
+    (fiba,) = [c for c in found_of(["FIBA_U18_EuroBasket_2026_"], {}, CATALOGUE)[0]]
+    assert _attributes(fiba, CATALOGUE)["competition_label"] == "FIBA U18 EuroBasket"

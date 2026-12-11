@@ -60,15 +60,13 @@ def _external_index(catalogue: Iterable[Mapping[str, Any]]) -> Dict[str, Tuple[C
     """``{collection name: (competition, group label)}`` of the FIBA and NCAA entries of the catalogue, paused ones too (#1330). Their collections have no metadata, the catalogue is the only thing that
     says what they are: the competition is the entry (``D1 Men`` and ``D1 Women`` are two) and a conference of the NCAA is its GROUP, like the groups of a FEB competition."""
     from src.database import get_collection_name
-    from src.services.competition_catalogue import display_season
-
     index: Dict[str, Tuple[CompetitionSeason, str]] = {}
     for entry in catalogue:
         league = entry.get("league")
         if league not in EXTERNAL_TALENT:
             continue
         season = str(entry["season_value"])
-        competition = CompetitionSeason(f"{league}|{_norm(entry['competition'])}|{season}", league, f"{league.upper()} {entry['competition']}", season, display_season(entry.get("season_label") or season))
+        competition = CompetitionSeason(f"{league}|{_norm(entry['competition'])}|{season}", league, f"{league.upper()} {entry['competition']}", season, entry.get("season_label") or season)          # an event of FIBA is «2026», not a season of two years
         index[get_collection_name(f"{league.upper()}_{entry['competition']}", season, entry.get("conference") or "")] = (competition, entry.get("conference") or "")
     return index
 
