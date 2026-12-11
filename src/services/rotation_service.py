@@ -330,7 +330,7 @@ class RotationService:
         if is_fbcyl:
             moves = game.get("moves")
             return bool(moves)
-        lines = game.get("PLAYBYPLAY", {}).get("LINES")
+        lines = (game.get("PLAYBYPLAY") or {}).get("LINES")
         return bool(lines)
 
     def _accumulate_player_minutes(
