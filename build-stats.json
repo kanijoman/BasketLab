@@ -1,0 +1,410 @@
+{
+ "publication": "web-data-ext",
+ "seconds": 250.2,
+ "sections": {
+  "assist_connections": {
+   "seconds": 1.3,
+   "computed": 63,
+   "reused": 85
+  },
+  "consistency": {
+   "seconds": 0.7,
+   "computed": 63,
+   "reused": 85
+  },
+  "derived": {
+   "seconds": 2.2,
+   "computed": 148,
+   "reused": 0
+  },
+  "images": {
+   "seconds": 144.2,
+   "computed": 148,
+   "reused": 0
+  },
+  "inout": {
+   "seconds": 34.8,
+   "computed": 63,
+   "reused": 85
+  },
+  "lineups": {
+   "seconds": 38.2,
+   "computed": 63,
+   "reused": 85
+  },
+  "matches": {
+   "seconds": 5.4,
+   "computed": 63,
+   "reused": 85
+  },
+  "possession_csv": {
+   "seconds": 4.9,
+   "computed": 63,
+   "reused": 85
+  },
+  "possessions": {
+   "seconds": 25.8,
+   "computed": 63,
+   "reused": 85
+  },
+  "reports": {
+   "seconds": 2.0,
+   "computed": 63,
+   "reused": 85
+  },
+  "rival_adjusted": {
+   "seconds": 0.4,
+   "computed": 63,
+   "reused": 85
+  },
+  "rotations": {
+   "seconds": 40.6,
+   "computed": 63,
+   "reused": 85
+  },
+  "rows": {
+   "seconds": 9.7,
+   "computed": 148,
+   "reused": 0
+  },
+  "shots": {
+   "seconds": 2.0,
+   "computed": 63,
+   "reused": 85
+  }
+ },
+ "competitions": {
+  "FIBA_EuroBasket_2025_": 1.0,
+  "FIBA_EuroBasket_Women_2025_": 1.0,
+  "FIBA_EuroLeague_Women_2026_": 2.0,
+  "FIBA_U16_EuroBasket_2024_": 0.1,
+  "FIBA_U16_EuroBasket_2025_": 0.5,
+  "FIBA_U16_EuroBasket_2026_": 2.6,
+  "FIBA_U16_EuroBasket_Women_2024_": 0.1,
+  "FIBA_U16_EuroBasket_Women_2025_": 0.2,
+  "FIBA_U16_EuroBasket_Women_2026_": 1.5,
+  "FIBA_U18_EuroBasket_2024_": 0.1,
+  "FIBA_U18_EuroBasket_2025_": 0.6,
+  "FIBA_U18_EuroBasket_2026_": 1.5,
+  "FIBA_U18_EuroBasket_Women_2024_": 0.8,
+  "FIBA_U18_EuroBasket_Women_2025_": 0.1,
+  "FIBA_U18_EuroBasket_Women_2026_": 1.1,
+  "FIBA_U19_World_Cup_2025_": 0.1,
+  "FIBA_U19_World_Cup_Women_2025_": 0.5,
+  "FIBA_U20_EuroBasket_2024_": 0.1,
+  "FIBA_U20_EuroBasket_2025_": 0.5,
+  "FIBA_U20_EuroBasket_2026_": 1.4,
+  "FIBA_U20_EuroBasket_Women_2024_": 0.5,
+  "FIBA_U20_EuroBasket_Women_2025_": 0.1,
+  "FIBA_U20_EuroBasket_Women_2026_": 1.5,
+  "NCAA_D1_Men_2025_A-10": 0.2,
+  "NCAA_D1_Men_2025_ACC": 0.3,
+  "NCAA_D1_Men_2025_Am_East": 0.1,
+  "NCAA_D1_Men_2025_American": 0.2,
+  "NCAA_D1_Men_2025_Atlantic_Sun": 0.2,
+  "NCAA_D1_Men_2025_Big_12": 0.3,
+  "NCAA_D1_Men_2025_Big_East": 0.2,
+  "NCAA_D1_Men_2025_Big_Sky": 0.1,
+  "NCAA_D1_Men_2025_Big_South": 0.1,
+  "NCAA_D1_Men_2025_Big_Ten": 0.3,
+  "NCAA_D1_Men_2025_Big_West": 0.2,
+  "NCAA_D1_Men_2025_CAA": 0.3,
+  "NCAA_D1_Men_2025_CUSA": 0.2,
+  "NCAA_D1_Men_2025_Horizon": 0.2,
+  "NCAA_D1_Men_2025_Ivy": 0.1,
+  "NCAA_D1_Men_2025_MAC": 0.2,
+  "NCAA_D1_Men_2025_MEAC": 0.1,
+  "NCAA_D1_Men_2025_MVC": 0.3,
+  "NCAA_D1_Men_2025_Metro": 0.2,
+  "NCAA_D1_Men_2025_Mountain_West": 0.2,
+  "NCAA_D1_Men_2025_NEC": 0.1,
+  "NCAA_D1_Men_2025_OVC": 0.1,
+  "NCAA_D1_Men_2025_Patriot": 0.2,
+  "NCAA_D1_Men_2025_SEC": 0.3,
+  "NCAA_D1_Men_2025_SWAC": 0.1,
+  "NCAA_D1_Men_2025_SoCon": 0.1,
+  "NCAA_D1_Men_2025_Southland": 0.2,
+  "NCAA_D1_Men_2025_Summit": 0.1,
+  "NCAA_D1_Men_2025_Sun_Belt": 0.2,
+  "NCAA_D1_Men_2025_UAC": 0.1,
+  "NCAA_D1_Men_2025_WCC": 0.2,
+  "NCAA_D1_Men_2026_A10": 14.0,
+  "NCAA_D1_Men_2026_ACC": 10.4,
+  "NCAA_D1_Men_2026_Am_East": 1.4,
+  "NCAA_D1_Men_2026_American": 6.6,
+  "NCAA_D1_Men_2026_Atlantic_Sun": 3.4,
+  "NCAA_D1_Men_2026_Big_12": 7.6,
+  "NCAA_D1_Men_2026_Big_East": 11.0,
+  "NCAA_D1_Men_2026_Big_Sky": 7.0,
+  "NCAA_D1_Men_2026_Big_South": 1.7,
+  "NCAA_D1_Men_2026_Big_Ten": 11.4,
+  "NCAA_D1_Men_2026_Big_West": 1.6,
+  "NCAA_D1_Men_2026_CAA": 4.4,
+  "NCAA_D1_Men_2026_CUSA": 7.2,
+  "NCAA_D1_Men_2026_Horizon": 1.0,
+  "NCAA_D1_Men_2026_Ivy": 6.0,
+  "NCAA_D1_Men_2026_MAC": 6.1,
+  "NCAA_D1_Men_2026_MEAC": 5.0,
+  "NCAA_D1_Men_2026_MVC": 4.5,
+  "NCAA_D1_Men_2026_Metro": 3.7,
+  "NCAA_D1_Men_2026_Mountain_West": 3.6,
+  "NCAA_D1_Men_2026_NEC": 1.5,
+  "NCAA_D1_Men_2026_OVC": 3.1,
+  "NCAA_D1_Men_2026_Pac-12": 3.3,
+  "NCAA_D1_Men_2026_Patriot": 2.7,
+  "NCAA_D1_Men_2026_SEC": 5.6,
+  "NCAA_D1_Men_2026_SWAC": 1.0,
+  "NCAA_D1_Men_2026_SoCon": 7.2,
+  "NCAA_D1_Men_2026_Southland": 9.4,
+  "NCAA_D1_Men_2026_Summit": 3.6,
+  "NCAA_D1_Men_2026_Sun_Belt": 1.8,
+  "NCAA_D1_Men_2026_UAC": 4.0,
+  "NCAA_D1_Men_2026_WCC": 7.5,
+  "NCAA_D1_Women_2025_A-10": 0.2,
+  "NCAA_D1_Women_2025_ACC": 0.3,
+  "NCAA_D1_Women_2025_Am_East": 0.1,
+  "NCAA_D1_Women_2025_American": 0.2,
+  "NCAA_D1_Women_2025_Atlantic_Sun": 0.2,
+  "NCAA_D1_Women_2025_Big_12": 0.3,
+  "NCAA_D1_Women_2025_Big_East": 0.2,
+  "NCAA_D1_Women_2025_Big_Sky": 0.2,
+  "NCAA_D1_Women_2025_Big_South": 0.1,
+  "NCAA_D1_Women_2025_Big_Ten": 0.3,
+  "NCAA_D1_Women_2025_Big_West": 0.2,
+  "NCAA_D1_Women_2025_CAA": 0.2,
+  "NCAA_D1_Women_2025_CUSA": 0.2,
+  "NCAA_D1_Women_2025_Horizon": 0.2,
+  "NCAA_D1_Women_2025_Ivy": 0.1,
+  "NCAA_D1_Women_2025_MAC": 0.2,
+  "NCAA_D1_Women_2025_MEAC": 0.1,
+  "NCAA_D1_Women_2025_MVC": 0.2,
+  "NCAA_D1_Women_2025_Metro": 0.2,
+  "NCAA_D1_Women_2025_Mountain_West": 0.2,
+  "NCAA_D1_Women_2025_NEC": 0.1,
+  "NCAA_D1_Women_2025_OVC": 0.1,
+  "NCAA_D1_Women_2025_Patriot": 0.1,
+  "NCAA_D1_Women_2025_SEC": 0.3,
+  "NCAA_D1_Women_2025_SWAC": 0.2,
+  "NCAA_D1_Women_2025_SoCon": 0.1,
+  "NCAA_D1_Women_2025_Southland": 0.2,
+  "NCAA_D1_Women_2025_Summit": 0.1,
+  "NCAA_D1_Women_2025_Sun_Belt": 0.2,
+  "NCAA_D1_Women_2025_UAC": 0.1,
+  "NCAA_D1_Women_2025_WCC": 0.2,
+  "NCAA_D1_Women_2026_A10": 4.4,
+  "NCAA_D1_Women_2026_ACC": 4.6,
+  "NCAA_D1_Women_2026_Am_East": 9.0,
+  "NCAA_D1_Women_2026_American": 6.2,
+  "NCAA_D1_Women_2026_Atlantic_Sun": 3.2,
+  "NCAA_D1_Women_2026_Big_12": 7.0,
+  "NCAA_D1_Women_2026_Big_East": 5.6,
+  "NCAA_D1_Women_2026_Big_Sky": 1.6,
+  "NCAA_D1_Women_2026_Big_South": 1.8,
+  "NCAA_D1_Women_2026_Big_Ten": 11.9,
+  "NCAA_D1_Women_2026_Big_West": 6.6,
+  "NCAA_D1_Women_2026_CAA": 1.0,
+  "NCAA_D1_Women_2026_CUSA": 2.0,
+  "NCAA_D1_Women_2026_Horizon": 3.0,
+  "NCAA_D1_Women_2026_Ivy": 2.5,
+  "NCAA_D1_Women_2026_MAC": 4.2,
+  "NCAA_D1_Women_2026_MEAC": 2.9,
+  "NCAA_D1_Women_2026_MVC": 4.1,
+  "NCAA_D1_Women_2026_Metro": 1.4,
+  "NCAA_D1_Women_2026_Mountain_West": 2.0,
+  "NCAA_D1_Women_2026_NEC": 1.7,
+  "NCAA_D1_Women_2026_OVC": 1.9,
+  "NCAA_D1_Women_2026_Pac-12": 3.1,
+  "NCAA_D1_Women_2026_Patriot": 2.6,
+  "NCAA_D1_Women_2026_SEC": 3.9,
+  "NCAA_D1_Women_2026_SWAC": 2.9,
+  "NCAA_D1_Women_2026_Southland": 4.2,
+  "NCAA_D1_Women_2026_Summit": 3.0,
+  "NCAA_D1_Women_2026_Sun_Belt": 2.8,
+  "NCAA_D1_Women_2026_UAC": 1.2,
+  "NCAA_D1_Women_2026_WCC": 2.4
+ },
+ "slowest": [
+  {
+   "competition": "NCAA_D1_Men_2026_CUSA",
+   "section": "images",
+   "seconds": 6.6
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_Big_East",
+   "section": "images",
+   "seconds": 6.5
+  },
+  {
+   "competition": "NCAA_D1_Women_2026_Am_East",
+   "section": "images",
+   "seconds": 5.6
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_Big_Ten",
+   "section": "images",
+   "seconds": 5.3
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_Southland",
+   "section": "images",
+   "seconds": 4.9
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_ACC",
+   "section": "images",
+   "seconds": 4.3
+  },
+  {
+   "competition": "NCAA_D1_Women_2026_Big_Ten",
+   "section": "images",
+   "seconds": 3.9
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_WCC",
+   "section": "images",
+   "seconds": 3.7
+  },
+  {
+   "competition": "NCAA_D1_Women_2026_American",
+   "section": "images",
+   "seconds": 3.6
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_SoCon",
+   "section": "images",
+   "seconds": 3.3
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_MAC",
+   "section": "images",
+   "seconds": 3.3
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_Big_12",
+   "section": "images",
+   "seconds": 3.2
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_A10",
+   "section": "rotations",
+   "seconds": 2.9
+  },
+  {
+   "competition": "NCAA_D1_Women_2026_Big_West",
+   "section": "images",
+   "seconds": 2.9
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_Atlantic_Sun",
+   "section": "images",
+   "seconds": 2.8
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_American",
+   "section": "images",
+   "seconds": 2.8
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_A10",
+   "section": "images",
+   "seconds": 2.6
+  },
+  {
+   "competition": "FIBA_U16_EuroBasket_2026_",
+   "section": "images",
+   "seconds": 2.5
+  },
+  {
+   "competition": "NCAA_D1_Men_2026_A10",
+   "section": "possessions",
+   "seconds": 2.5
+  },
+  {
+   "competition": "NCAA_D1_Women_2026_MVC",
+   "section": "images",
+   "seconds": 2.5
+  }
+ ],
+ "size": {
+  "files": 6394,
+  "bytes": 191756728,
+  "folders": {
+   ".": {
+    "files": 2,
+    "bytes": 193717
+   },
+   "assist_connections": {
+    "files": 148,
+    "bytes": 2886180
+   },
+   "calendar": {
+    "files": 65,
+    "bytes": 164370
+   },
+   "competitions": {
+    "files": 148,
+    "bytes": 1057434
+   },
+   "consistency": {
+    "files": 148,
+    "bytes": 4567708
+   },
+   "derived": {
+    "files": 148,
+    "bytes": 7568848
+   },
+   "frontend": {
+    "files": 1,
+    "bytes": 45
+   },
+   "images": {
+    "files": 1384,
+    "bytes": 2117424
+   },
+   "inout": {
+    "files": 148,
+    "bytes": 8461756
+   },
+   "lineups": {
+    "files": 148,
+    "bytes": 85257772
+   },
+   "matches": {
+    "files": 148,
+    "bytes": 7755536
+   },
+   "possession_csv": {
+    "files": 148,
+    "bytes": 23415696
+   },
+   "possessions": {
+    "files": 148,
+    "bytes": 3177200
+   },
+   "ratings": {
+    "files": 125,
+    "bytes": 912622
+   },
+   "reports": {
+    "files": 2916,
+    "bytes": 17401062
+   },
+   "rival_adjusted": {
+    "files": 148,
+    "bytes": 573828
+   },
+   "rotations": {
+    "files": 148,
+    "bytes": 1069812
+   },
+   "rows": {
+    "files": 148,
+    "bytes": 12760936
+   },
+   "shots": {
+    "files": 125,
+    "bytes": 12414782
+   }
+  }
+ }
+}
