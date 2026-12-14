@@ -72,3 +72,13 @@ def test_a_failing_gender_lookup_does_not_stop_the_report(db, docs):  # noqa: F8
         raise RuntimeError("no catalog")
     service = ScoutingRivalService(db, stats=FakeStats(), report_service=FakeReport(), games=lambda handler, collection: iter(docs), gender_of=broken)
     assert service.build(COLLECTION, A)["gender"] == ""
+
+
+def test_the_zone_the_rival_shoots_well_from_has_no_gendered_word_regression():
+    """#1347: «Es peligroso desde …. No dejarle tirar cómodo.» said about a team of a women's competition: the text agrees with both genders."""
+    from src.live_prep.scouting_report import ScoutingConfig, _zone_keys
+    row = {"label": "el centro del arco", "conceded_fga": 0, "conceded_rating": "average", "conceded_delta_pp": 0.0,
+           "own_fga": 60, "own_rating": "above", "own_delta_pp": 9.0, "own_fg_pct": 41.0, "league_fg_pct": 35.0}
+    [key] = _zone_keys([row], ScoutingConfig())
+    assert "peligroso" not in key["text"] and "cómodo" not in key["text"] and "cómoda" not in key["text"]
+    assert "centro del arco" in key["text"] and "41 %" in key["text"]

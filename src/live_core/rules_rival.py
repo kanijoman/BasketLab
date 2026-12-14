@@ -9,11 +9,12 @@ from .advice_types import Advice, RuleContext
 from .profiles import DEFAULT_IMPACT_LEAGUE, IMPACT_METRICS
 from .zones import DEFAULT_FAMILY_SHARE, default_family_pps, family_totals
 from .clock import GAME_SECONDS
+from .lexicon import comfortable
 
 
 # metric -> (Spanish noun for the message, tactical response)
 _TEXT = {
-    "pts": ("pts", "Ayudas, doblar o no dejarle tirar cómodo."),
+    "pts": ("pts", "Ayudas, doblar o no dejarle tirar {comfortable}."),
     "orb": ("rebotes ofensivos", "Bloquear el rebote y reforzar el balance defensivo."),
     "stl": ("robos", "Cuidar el pase y el bote: está recuperando balones."),
     "ast": ("asistencias", "Cortar las líneas de pase y presionar al organizador."),
@@ -45,6 +46,7 @@ def rival_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
             if observed < minimum[metric] or observed - expected < cfg.rival_sigma * math.sqrt(max(expected, 1.0)):
                 continue
             noun, response = _TEXT[metric]
+            response = response.format(comfortable=comfortable(cfg))
             out.append(Advice(
                 key=f"rival_hot:{pid}:{metric}", id="rival_hot_player", severity="warning", category="rival",
                 message=(f"Rival {p['name'].strip()}: {observed} {noun} en {p['minutes'] // 60} min "

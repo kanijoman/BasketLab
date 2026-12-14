@@ -131,11 +131,22 @@ def _origin(f: Facts) -> str:
     return f"de {f['drop_net']:+d} a {f['drop_net'] - f['drop']:+d}, {when}"
 
 
+def _conceded_run_text(f: Facts) -> str:
+    """The biggest fall of the window. When the window closed above where the fall ended it says where it closed (#1348: «Parcial en contra: -12» in a quarter that closed -10 was read as
+    the result of the quarter). A fall that starts from a tie is a deficit, not a run: «Llegó a ir -12 (...) y acabó en -10»; one that starts from a lead is still a run, with the close added."""
+    low, final = f["drop_net"] - f["drop"], f["own"]["pts"] - f["rival"]["pts"]
+    if final <= low:
+        return f"Parcial en contra: {-f['drop']:+d} ({_origin(f)})"
+    if f["drop_net"] <= 0:
+        return f"Llegó a ir {low:+d} ({_origin(f)}) y acabó en {final:+d}"
+    return f"Parcial en contra: {-f['drop']:+d} ({_origin(f)}); acabó en {final:+d}"
+
+
 def _collapse(f: Facts) -> Optional[Tuple[str, str]]:
     if f["drop"] >= f["cfg"].summary_collapse_drop:
         if f["drop_to"] == f["rise_from"] and _comeback(f) is not None:
             return None         # the fall that started the comeback is already in it (issue #516): the key is our run, not the rival's
-        return f"Parcial en contra: {-f['drop']:+d} ({_origin(f)})", "Parar el parcial antes: tiempo muerto o cambio de defensa"
+        return _conceded_run_text(f), "Parar el parcial antes: tiempo muerto o cambio de defensa"
     return None
 
 
