@@ -145,3 +145,22 @@ class TestFoulAndSanctionAlerts:
     def test_the_second_sanction_says_disqualified_in_the_gender_of_the_competition(self, gender, word, team):
         [alert] = self.sanction(gender, team)
         assert f"queda {word}" in alert.message
+
+
+class TestTheTacticAboutAHotScorer:
+    """#1347 (feedback 0.12.0, FBCYL women's league): «no dejarle tirar cómodo» in a women's competition."""
+
+    @staticmethod
+    def message(gender):
+        from tests.test_live_core_rival_alerts import BASELINES, rival_snap
+        advices = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, rival_baselines=BASELINES, config=RuleConfig(gender=gender)).evaluate(rival_snap(pts=17))
+        return next(a.message for a in advices if a.id == "rival_hot_player")
+
+    def test_it_agrees_with_the_gender_of_the_competition(self):
+        assert "tirar cómoda." in self.message("F") and "cómodo" not in self.message("F")
+        assert "tirar cómodo." in self.message("M") and "tirar cómodo." in self.message("")      # in doubt, the neutral masculine
+
+
+def test_the_comfortable_ending_follows_the_gender():
+    from src.live_core.lexicon import comfortable
+    assert (comfortable(RuleConfig(gender="F")), comfortable(RuleConfig(gender="M")), comfortable(RuleConfig())) == ("cómoda", "cómodo", "cómodo")

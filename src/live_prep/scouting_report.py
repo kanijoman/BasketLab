@@ -215,7 +215,7 @@ def _zone_keys(rows: List[Dict[str, Any]], cfg: ScoutingConfig) -> List[Dict[str
     if strong:
         r = max(strong, key=lambda r: r["own_delta_pp"])
         out.append({"area": "ataque", "action": "neutralize",
-                    "text": f"Es peligroso desde {r['label']}: {r['own_fg_pct']:.0f} % (liga {r['league_fg_pct']:.0f} %, {r['own_fga']} tiros). No dejarle tirar cómodo."})
+                    "text": f"Peligro desde {r['label']}: {r['own_fg_pct']:.0f} % (liga {r['league_fg_pct']:.0f} %, {r['own_fga']} tiros). No dejarles tirar con comodidad."})
     return out
 
 

@@ -39,3 +39,8 @@ def other(config: Any) -> str:
 def ending(config: Any) -> str:
     """The ending of an adjective about a player: «a» / «o» (eliminad-a / eliminad-o, descalificad-a / descalificad-o)."""
     return "a" if feminine(config) else "o"
+
+
+def comfortable(config: Any) -> str:
+    """«cómoda» / «cómodo» (no dejarla tirar cómoda)."""
+    return "cómod" + ending(config)
