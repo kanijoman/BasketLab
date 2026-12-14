@@ -5,7 +5,7 @@
  *   /                     → the search of players (B3 #879); it also says when no data is published yet
  *   /jugador/:personId    → the profile of a player (B4 #880)
  *   /comparar?j=a,b,c     → the comparator of two or three players (B5 #881)
- * The header has the main navigation (Buscar · Candidatos · Comparar · Mi equipo, #1007, #882, #1319).
+ * The header has the main navigation (Buscar · Candidatos · Comparar · Mi equipo, #1007, #882, #1319) and, when the server has its routes, the session of the staff (#988).
  *   /candidatos            → the list of people the staff follows, with notes (#1319)
  *   /candidatos/informe    → the report of signings of that list, exportable to PDF (#1320)
  *   /mi-equipo?c=&e=       → the squad of a team, its holes and the searches that would fill them (C1 #882)
@@ -25,6 +25,7 @@ import { useCandidates } from './candidatesStore'
 import { compareHref } from './compareMemory'
 import PlayerPage from './PlayerPage'
 import SearchPage from './SearchPage'
+import SessionControl, { AccessDeniedNotice } from './SessionControl'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-2.5 py-1.5 text-sm sm:px-3 font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
@@ -52,10 +53,11 @@ export default function MarketApp() {
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-2">
         <BrandLogo product="Talent" markSrc={talentMark} />
         <MainNav className="order-3 w-full sm:order-2 sm:ml-3 sm:w-auto" />
-        <div className="order-2 ml-auto sm:order-3"><ThemeControl /></div>
+        <div className="order-2 ml-auto flex items-center gap-2 sm:order-3"><SessionControl /><ThemeControl /></div>
       </header>
       <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus:outline-none">
         <DataFreshnessNotice />
+        <AccessDeniedNotice />
         <Routes>
           <Route path="/" element={<SearchPage />} />
           <Route path="/jugador/:personId" element={<PlayerPage />} />

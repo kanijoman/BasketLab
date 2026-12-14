@@ -27,6 +27,10 @@ Jobs y scripts: `MONGODB_CONNECTION_STRING` (o `src/database/db_credentials.txt`
 ## Despliegue de la web (Vercel) y CI (ci.yml)
 La web se despliega sola en Vercel (integración nativa de GitHub, con una vista previa por PR).
 
+### Variables de las cuentas de Talent (épica #1360; las acciones externas completas, en #989)
+- En el proyecto **`basketlab-talent`** de Vercel (las funciones de `frontend/api/talent` existen también en Analytics y allí responden 404 al no tener estas variables): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con la URI de redirección `https://<host>/api/talent/callback`), `SESSION_SECRET` (≥ 32 caracteres aleatorios; rotarlo cierra todas las sesiones), `DATABASE_URL` (Neon, UE) y `TALENT_ADMIN_EMAILS` (emails separados por comas de los administradores del proyecto; solo valen con un email del que Google es autoritativo: `gmail.com` o el dominio de Workspace). Opcional: `TALENT_PUBLIC_ORIGIN` (origen público si el de la petición no es el registrado). Sin alguna de las cuatro primeras la autenticación queda inerte.
+- Las vistas previas de PR necesitan su propia URI de redirección y una base separada (no compartir la de producción).
+
 ### Dos proyectos de Vercel: Analytics y basketlab-talent (#877)
 
 **Dos proyectos de Vercel sobre el mismo repositorio (#877)**: la web de Analytics (comando de build por defecto) y **`basketlab-talent`** (`https://basketlab-talent.vercel.app`; directorio raíz `frontend`, comando de build `npm run build:market` o `vite build --mode market`, directorio de salida `dist`, **sin variables de entorno**: `VITE_DATA_BASE` es opcional y por defecto lee la rama `web-data`, y `VITE_API_BASE` solo es del respaldo de la API, que Talent no usa). Ambos se despliegan al integrar; `ci.yml` construye los dos.
