@@ -1,26 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { axeViolations } from './axe'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { COLLECTION, servePublication } from './publication'
 
 // The simulation of the league (issue #850) in a real browser against the REAL publication of the exporter (tests/local_vectors/web_data), served in place of the `web-data` branch: the fixture
 // league has four teams, twelve games played and six to play. It checks the flow (a cut line is drawn, remembered across a reload and removed), that nothing scrolls sideways on a phone and the
 // accessibility of the page in both themes.
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '../../tests/local_vectors/web_data')
-const C = 'L_F_-2_2025_2026_Liga_Regular_B'
-const RAW = /^https:\/\/raw\.githubusercontent\.com\/kanijoman\/BasketLab\/web-data\/(.*)$/
-
-async function servePublication(page: Page) {
-  await page.route(RAW, route => {
-    const file = RAW.exec(route.request().url())![1]
-    try {
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(join(DIR, file)) })
-    } catch {
-      return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
-    }
-  })
-}
+const C = COLLECTION
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
