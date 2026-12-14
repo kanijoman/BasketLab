@@ -77,7 +77,9 @@ def run_certificate_step(tmp_path, signing_mode, printed_sha, expected_sha):
     assert "SIGNING_MODE" in step["env"], "the step must know how the bundle was signed"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    (bin_dir / "keytool").write_text(f"#!/bin/sh\necho '\t SHA256: {printed_sha}'\n", encoding="utf-8")
+    fake = bin_dir / "keytool"
+    fake.write_text(f"#!/bin/sh\necho '\t SHA256: {printed_sha}'\n", encoding="utf-8")
+    fake.chmod(0o755)
     env = {**os.environ, "PATH": f"{bin_dir.as_posix()}{os.pathsep}{os.environ['PATH']}", "RUNNER_TEMP": tmp_path.as_posix(),
            "APP_VERSION_NAME": "0.0.0", "EXPECTED_SHA256": expected_sha, "SIGNING_MODE": signing_mode}
     return subprocess.run([bash, "-c", step["run"]], env=env, capture_output=True, text=True)
@@ -90,5 +92,6 @@ def test_a_bundle_signed_with_a_debug_key_is_not_compared_with_the_upload_key_re
 
 
 def test_the_bundle_signed_with_the_release_key_is_still_compared_with_the_upload_key(tmp_path):
-    assert run_certificate_step(tmp_path, "release-key", "AA:BB", "CC:DD").returncode == 1
+    mismatch = run_certificate_step(tmp_path, "release-key", "AA:BB", "CC:DD")
+    assert mismatch.returncode == 1 and "AABB" in mismatch.stdout + mismatch.stderr    # it failed because it read the fingerprint and it differs
     assert run_certificate_step(tmp_path, "release-key", "AA:BB", "aa:bb").returncode == 0
