@@ -1,0 +1,70 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import SessionControl, { AccessDeniedNotice } from './SessionControl'
+
+const reply = (status: number, body?: unknown, type = 'application/json') => () => Promise.resolve(new Response(body === undefined ? null : typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': type } }))
+const serve = (session: () => Promise<Response>) => {
+  const calls: Array<[string, string]> = []
+  vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+    calls.push([init?.method ?? 'GET', url])
+    return url === '/api/talent/logout' ? Promise.resolve(Response.json({ ok: true })) : session()
+  }))
+  return calls
+}
+const show = (ui = <SessionControl go={() => undefined} />, path = '/') => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>)
+afterEach(() => vi.unstubAllGlobals())
+
+describe('the session control of Talent (#988)', () => {
+  it.each([
+    ['the routes do not exist (404)', reply(404, 'Not found', 'text/plain')],
+    ['the host answers the page of the app (200 HTML: a preview with no functions)', reply(200, '<!doctype html><html></html>', 'text/html')],
+    ['the network fails', () => Promise.reject(new Error('offline'))],
+  ])('draws nothing when %s: the reading is open and nothing changes for anyone', async (_name, session) => {
+    serve(session)
+    const { container } = show()
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('without a session it offers «Entrar», which goes to the login of the server', async () => {
+    serve(reply(401, { error: 'no_session' }))
+    const go = vi.fn()
+    show(<SessionControl go={go} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }))
+    expect(go).toHaveBeenCalledWith('/api/talent/login')
+  })
+
+  it('with a session it says the club and the role, and «Salir» closes it and goes back to «Entrar»', async () => {
+    let signedIn = true
+    const calls = serve(() => (signedIn ? reply(200, { personId: 'p', clubId: 'c', clubName: 'Club A', role: 'analista', projectAdmin: false })() : reply(401, {})()))
+    show()
+    expect(await screen.findByText('Club A · Analista')).toBeInTheDocument()
+    signedIn = false
+    await userEvent.click(screen.getByRole('button', { name: 'Salir' }))
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(calls).toContainEqual(['POST', '/api/talent/logout'])
+  })
+
+  it('the administrator of the project has no club and says so; a person with no club left is told they have no access', async () => {
+    serve(reply(200, { personId: 'p', clubId: null, clubName: null, role: null, projectAdmin: true }))
+    const first = show()
+    expect(await screen.findByText('Administrador del proyecto')).toBeInTheDocument()
+    first.unmount()
+    serve(reply(403, { error: 'forbidden' }))
+    show()
+    expect(await screen.findByText('Sin acceso')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+  })
+
+  it('the notice of a denied login explains it and is not shown otherwise', () => {
+    show(<AccessDeniedNotice />, '/?acceso=denegado')
+    expect(screen.getByRole('status')).toHaveTextContent(/no tiene acceso.*invitaci/i)
+    document.body.innerHTML = ''
+    show(<AccessDeniedNotice />, '/')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})

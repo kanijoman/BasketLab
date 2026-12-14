@@ -28,6 +28,10 @@ export class TalentStore implements AccessStore {
     return club
   }
 
+  async getClub(id: string): Promise<Club | null> {
+    return (await this.sql.query<Club>('SELECT id, name FROM clubs WHERE id = $1', [id])).rows[0] ?? null
+  }
+
   async listClubs(): Promise<Club[]> {
     return (await this.sql.query<Club>('SELECT id, name FROM clubs ORDER BY name, id')).rows
   }
