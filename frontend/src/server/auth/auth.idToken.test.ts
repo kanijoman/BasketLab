@@ -14,7 +14,7 @@ const check = (token: string, over: Partial<{ nonce: string; nowSec: number; aud
 
 describe('the ID token of Google (#985)', () => {
   it('a good token gives the person: the sub is the key and the email an attribute', async () => {
-    expect(await check(await issuer.sign(GOOD))).toEqual({ ok: true, identity: { sub: '1100', email: 'Ana@Club.es', name: 'Ana', issuer: 'https://accounts.google.com' } })
+    expect(await check(await issuer.sign(GOOD))).toEqual({ ok: true, identity: { sub: '1100', email: 'Ana@Club.es', name: 'Ana', issuer: 'https://accounts.google.com', emailAuthoritative: false } })
     expect((await check(await issuer.sign({ ...GOOD, iss: 'accounts.google.com' }))).ok).toBe(true)         // Google uses both spellings
   })
 
@@ -40,6 +40,16 @@ describe('the ID token of Google (#985)', () => {
     expect(await check(await issuer.sign(GOOD, { alg: 'none' }))).toEqual({ ok: false, reason: 'alg' })
     expect(await check(await issuer.sign(GOOD, { alg: 'HS256' }))).toEqual({ ok: false, reason: 'alg' })
     expect(await check(await issuer.sign(GOOD, { kid: 'unknown' }))).toEqual({ ok: false, reason: 'key' })
+  })
+
+  it('Google is authoritative for the email of gmail.com and of a Workspace domain (the hd claim of that same domain); for any other it only says it was verified once (review of #1361)', async () => {
+    const authoritative = async (over: Record<string, unknown>) => { const r = await check(await issuer.sign({ ...GOOD, ...over })); return r.ok && r.identity.emailAuthoritative }
+    expect(await authoritative({ email: 'ana@gmail.com' })).toBe(true)
+    expect(await authoritative({ email: 'Ana@GMAIL.com' })).toBe(true)
+    expect(await authoritative({ email: 'ana@club.es', hd: 'club.es' })).toBe(true)
+    expect(await authoritative({ email: 'ana@club.es', hd: 'otro.es' })).toBe(false)                          // an hd that is not the domain of the email proves nothing
+    expect(await authoritative({ email: 'ana@club.es' })).toBe(false)
+    expect(await authoritative({ email: 'ana@evilgmail.com' })).toBe(false)
   })
 
   it('garbage is a format error, never an exception', async () => {

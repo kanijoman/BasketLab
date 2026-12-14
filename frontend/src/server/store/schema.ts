@@ -7,6 +7,7 @@ export const SCHEMA = [
      role text NOT NULL CHECK (role IN ('lector','analista','admin')), created_sec bigint NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS memberships_club ON memberships (club_id)`,
   `CREATE TABLE IF NOT EXISTS invitations (id text PRIMARY KEY, club_id text NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, email text NOT NULL,
-     role text NOT NULL CHECK (role IN ('lector','analista','admin')), created_sec bigint NOT NULL, used_sec bigint)`,
+     role text NOT NULL CHECK (role IN ('lector','analista','admin')), created_sec bigint NOT NULL, used_sec bigint,
+     used_by text REFERENCES persons(id) ON DELETE CASCADE)`,
   `CREATE INDEX IF NOT EXISTS invitations_email ON invitations (email)`,
 ]
