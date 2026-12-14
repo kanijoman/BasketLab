@@ -1,34 +1,17 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { axeViolations } from './axe'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { COLLECTION, servePublication } from './publication'
 
 // The preview of the match (issue #849) in a real browser against the REAL publication of the exporter (tests/local_vectors/web_data), served in place of the `web-data` branch: choose a team, see its
 // calendar of matches to play, choose one, and read the forecast. The publication is the small league of the fixtures (12 games): enough for the forecast, too few scenarios to describe the game
 // (the page says so), so what is drawn in full is in `previa-completa.spec.ts` (a competition of 39 games); this one checks that the page works and fits a phone.
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '../../tests/local_vectors/web_data')
-const C = 'L_F_-2_2025_2026_Liga_Regular_B'
-const RAW = /^https:\/\/raw\.githubusercontent\.com\/kanijoman\/BasketLab\/web-data\/(.*)$/
-
-async function servePublication(page: Page) {
-  await page.route(RAW, route => {
-    const file = RAW.exec(route.request().url())![1]
-    try {
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(join(DIR, file)) })
-    } catch {
-      return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
-    }
-  })
-}
+const C = COLLECTION
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('e2e-started')) { localStorage.clear(); sessionStorage.setItem('e2e-started', '1') }
   })
   await servePublication(page)
-  // The fixture league has all its matches in the past by now, and the page picks the next match from the clock (#1342): freeze it before the calendar.
-  await page.clock.setFixedTime(new Date('2026-12-04T10:00:00Z'))
 })
 
 test('choose a team, see its calendar, choose the match and read the forecast, on a phone', async ({ page }) => {
