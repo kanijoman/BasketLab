@@ -161,18 +161,19 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
     previous = _previous(folder)
     # a failed run does not change what the archive holds: the status keeps the counts of the last good one (the freshness of the web must not say the source has fewer games)
     status: Dict[str, Any] = {"source": source, "state": "failed", "ok": False, "finished": _stamp(now), "last_ok": previous.get("last_ok"),
-                              **{key: previous[key] for key in ("competitions", "games", "unreliable") if key in previous}}
+                              **{key: previous[key] for key in ("competitions", "games", "unreliable", "loaded") if key in previous}}
     restored = False
     try:
         if (folder / MANIFEST).is_file():
             load_archive(folder, db)
         restored = True
         since, rejected, totals = _since(previous, window_days), [], {"new": 0, "updated": 0}
+        loaded = set(previous.get("loaded") or [])
         for name, entry in collections.items():
             rejudged = _rejudge(db[name]) + _derive_missing(db[name])
-            # a competition with no game stored (added to the catalogue after the source was loaded, #1356) is asked from the start of the season: ``since`` is the source's, not its own
+            # a competition no complete run has loaded whole (added to the catalogue after the source was loaded, #1356, #1358) is asked from the start of the season: ``since`` is the source's, not its own
             known = frozenset(doc["_id"] for doc in db[name].find(_known_filter(SOURCES[source]), {"_id": 1}))
-            counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) or db[name].find_one({}, {"_id": 1}) is None else since, known), entry["gender"], rejected)
+            counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) or name not in loaded else since, known), entry["gender"], rejected)
             totals = {k: totals[k] + counts[k] + (rejudged if k == "updated" else 0) for k in totals}
         getattr(SOURCES[source], "share", lambda _db, _collections: 0)(db, collections)          # a game of two conferences also goes to the competition of the other one (NCAA, #1354): no request
         getattr(SOURCES[source], "finish", lambda: None)()           # the end of the run: a source may fail it for what it saw in all the entries (NCAA, #1086)
@@ -186,7 +187,7 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
         stored = [d for name in collections for d in db[name].find({}, {"_reliable": 1})]
         notes = list(getattr(SOURCES[source], "notes", []))
         partial = getattr(SOURCES[source], "complete", True) is False        # it stopped for its budget (#888): what it read is kept, but the date the next run starts from does not move
-        status.update({"state": "ok", "ok": True, "last_ok": status["last_ok"] if partial else _stamp(now), "window_days": window_days, **({"partial": True} if partial else {}), "competitions": list(collections), "games": len(stored), **totals,
+        status.update({"state": "ok", "ok": True, "last_ok": status["last_ok"] if partial else _stamp(now), "window_days": window_days, **({"partial": True} if partial else {}), "competitions": list(collections), "loaded": sorted(loaded | set(collections)) if not partial else sorted(loaded & set(collections)), "games": len(stored), **totals,
                        "unreliable": sum(1 for d in stored if not d.get("_reliable")), "rejected": rejected[:_REASONS], "rejected_total": len(rejected),
                        **({"notes": notes[:_NOTES], "notes_total": len(notes)} if notes else {})})
     folder.mkdir(parents=True, exist_ok=True)

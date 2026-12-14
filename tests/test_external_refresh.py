@@ -260,6 +260,23 @@ class TestGamesStoredBeforeAFieldExisted:
         asked = dict(source.asked[-2:])
         assert asked["FIBA later"] is None and asked["FIBA test"] is not None
 
+    def test_a_competition_with_some_games_but_never_loaded_whole_is_asked_from_the_start_regression(self, tmp_path, db):
+        """Bug (#1358): the competitions added in the catalogue after the source was loaded are not EMPTY, they hold the few games of the days since the last run, so #1356 did not reach them (the 12/12 load of
+        NCAA 2026/27 read 0 games). The status says which competitions a complete run has loaded whole (``loaded``); the others are asked from the start of the season, once."""
+        source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
+        self._run(tmp_path, source, db)
+        status_file = tmp_path / "out" / "fiba" / "status.json"
+        status = json.loads(status_file.read_text(encoding="utf-8"))
+        assert status["loaded"] == [name for name in external_collections(_catalogue(tmp_path, "fiba"))]
+        self._run(tmp_path, source, db, day=1)
+        assert source.asked[-1][1] is not None                                       # loaded whole: back to the window
+        del status["loaded"]                                                         # a status written before the field existed: nothing is known to be whole
+        status_file.write_text(json.dumps(status), encoding="utf-8")
+        self._run(tmp_path, source, db, day=2)
+        assert source.asked[-1][1] is None
+        self._run(tmp_path, source, db, day=3)
+        assert source.asked[-1][1] is not None
+
     def test_a_source_without_the_filter_keeps_asking_from_its_window(self, tmp_path, db):
         source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
         self._run(tmp_path, source, db)
