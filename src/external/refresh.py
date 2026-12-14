@@ -173,6 +173,7 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
             known = frozenset(doc["_id"] for doc in db[name].find(_known_filter(SOURCES[source]), {"_id": 1}))
             counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) else since, known), entry["gender"], rejected)
             totals = {k: totals[k] + counts[k] + (rejudged if k == "updated" else 0) for k in totals}
+        getattr(SOURCES[source], "share", lambda _db, _collections: 0)(db, collections)          # a game of two conferences also goes to the competition of the other one (NCAA, #1354): no request
         getattr(SOURCES[source], "finish", lambda: None)()           # the end of the run: a source may fail it for what it saw in all the entries (NCAA, #1086)
         _save_schedule(SOURCES[source], folder, collections)          # after the games: the calendar spends what is left of the budget
         _dump(db, folder, source, collections, catalogue)

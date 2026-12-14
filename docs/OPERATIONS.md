@@ -225,7 +225,7 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 
 ### NCAA: una conferencia lista solo sus equipos, members (#1103)
 
-- **Una conferencia lista solo sus equipos (#1103, 26/11/2026)**: la competición de una conferencia guarda los partidos cuyo local es de ella, así que los equipos de otras conferencias que fueron de visitante estaban en las tablas y selectores con 0 partidos de local y 1-2 de visitante (139 equipos en la SEC, de los que 16 eran suyos).
+- **Una conferencia lista solo sus equipos (#1103, 26/11/2026)**: (desde #1354 la competición guarda también los partidos de sus equipos como visitante contra otras conferencias, copiados del dueño sin peticiones; el archivo crece ≈ 36 %, y una conferencia ya muestra a todos sus equipos con partidos) la competición de una conferencia guardaba los partidos cuyo local es de ella, así que los equipos de otras conferencias que fueron de visitante estaban en las tablas y selectores con 0 partidos de local y 1-2 de visitante (139 equipos en la SEC, de los que 16 eran suyos).
 - `publish_external` calcula los **`members`** de cada competición (`conference_members`: los ids de los equipos cuyo `conference_id` es el de la conferencia; los que no son D1 no tienen) y los pone en la entrada de `rows` del manifiesto (contrato `RowsEntry.members`, solo NCAA).
   - la web (`loadWebMembers`) **lista solo esos** en la tabla de equipos y su rival, los nombres de los selectores y de los informes, la tabla de jugadores y la de posesiones.
 - **Las filas no se tocan**: lo que un miembro hizo contra ellos sigue contando en sus cifras.
