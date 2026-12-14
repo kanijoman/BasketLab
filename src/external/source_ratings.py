@@ -1,6 +1,6 @@
 """The ratings of a whole season of a source (#1101, point 3; decision of 01/12/2026): the Kalman ratings (``live_prep.team_rating``) of every game of the competitions of one source, sex and
-season, which ``web-data-ext`` publishes already computed for each of them. The NCAA publishes one competition per conference and each keeps only the games whose HOME team belongs to it: alone, a
-conference sees a median 83 % of the games of its teams and cannot weigh one conference against another.
+season, which ``web-data-ext`` publishes already computed for each of them. The NCAA publishes one competition per conference and each kept only the games whose HOME team belongs to it: alone, a
+conference saw a median 83 % of the games of its teams (before #1354, which keeps a cross-conference game in both) and cannot weigh one conference against another.
 
 The games are those the web has rows of: both teams Division I (a team that is not has no row) and a final score. They are played in order (the date of the header, then the ``_id``, as
 ``forecast/gameLog`` sorts them), the home team first; a game kept by two competitions counts once. The headers are read, never the play-by-play.

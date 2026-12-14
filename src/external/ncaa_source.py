@@ -3,8 +3,8 @@
 For each entry of the catalogue (a conference, a season and a sex) it reads the scoreboards of the days of the season, keeps the FINISHED games that belong to its conference the archive does not have
 yet and asks for each one, handing over the canonical document (``ncaa_canonical``).
 
-* **Which conference owns a game** (decided on 23/11/2026): a game between two conferences is stored ONCE, in the competition of the HOME team; when the home team is not Division I, in the one of the
-  visitor; a game with no Division I team belongs to nobody. The game is kept complete: its teams, the box of both and every play, with the conference each team played in that day.
+* **Which conference owns a game** (decided on 23/11/2026): a game between two conferences is ASKED FOR once, by the HOME team's conference; when the home team is not Division I, by the visitor's; a game
+  with no Division I team belongs to nobody. Since #1354 the owner's copy is also kept, with no request, by the competition of the other conference (``ncaa_share``, ``share``). The game is kept complete: its teams, the box of both and every play, with the conference each team played in that day.
 * **The days**: the first time the whole season (from 25 October to 20 April, never beyond today); later ones from the date the refresh gives (the last good run minus the rewrite window). The scoreboard of
   a day is read ONCE per run for every conference of the same sex.
 * **A budget of requests per run** (the client's): the first load of a season is thousands of games, so it goes by batches. When it is spent the source stops, keeps what it had and says it is NOT
@@ -22,6 +22,7 @@ from typing import AbstractSet, Any, Callable, Dict, Iterable, Iterator, List, O
 from src.external.ncaa_canonical import to_canonical
 from src.external.ncaa_client import NcaaBudgetExhausted, NcaaClient, NcaaFetchError, NcaaNotFound
 from src.external.ncaa_page import NcaaPageError
+from src.external.ncaa_share import share_between_conferences
 from src.market.canonical import source_id
 
 DEFAULT_BUDGET = 1200                          # requests per run: ~20 minutes at one request a second
@@ -50,6 +51,11 @@ class NcaaSource:
         """The conference whose competition keeps the game: the one of the home team, or the visitor's when the home team is not Division I; ``None`` when neither is."""
         by_side = sorted(game["teams"], key=lambda t: not t["home"])          # the home team first
         return next((t["conference_id"] for t in by_side if t["conference_id"]), None)
+
+    @staticmethod
+    def share(db: Any, collections: Dict[str, Dict[str, Any]]) -> int:
+        """After the games of every entry: a game between two conferences is also kept by the competition of the other one (#1354), copied from the owner's with no request."""
+        return share_between_conferences(db, collections)
 
     def _stop(self, error: Exception) -> None:
         if self.complete:                       # once per run: the entries after the first one only repeat it (#1073)
