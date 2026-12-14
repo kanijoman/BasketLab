@@ -27,6 +27,8 @@ test.beforeEach(async ({ page }) => {
     if (!sessionStorage.getItem('e2e-started')) { localStorage.clear(); sessionStorage.setItem('e2e-started', '1') }
   })
   await servePublication(page)
+  // The fixture league has all its matches in the past by now, and the page picks the next match from the clock (#1342): freeze it before the calendar.
+  await page.clock.setFixedTime(new Date('2026-12-04T10:00:00Z'))
 })
 
 test('choose a team, see its calendar, choose the match and read the forecast, on a phone', async ({ page }) => {
