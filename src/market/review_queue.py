@@ -1,4 +1,4 @@
-"""The review queue of the identity links, read-only (#980): the players of the external sources whose link the automatic rules did not decide (``status`` ``review``), each with its candidates in FEB
+"""The review queue of the identity links, read-only (#980): the players of the external sources (FBCYL, FIBA and NCAA, #1338) whose link the automatic rules did not decide (``status`` ``review``), each with its candidates in FEB
 and the words they share. ``talent-data`` publishes it as ``review`` so the staff can see what waits; nothing here links or decides (the decisions are ``decisions/links.json``, #1027).
 
 ``review_queue(links, rows)`` is pure: ``links`` is ``{source: links/<source>.json document}`` and ``rows`` the published rows. A FEB person is written as in his latest row (season, then team);
@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 FORMAT = 1
-SOURCES = ("fbcyl", "fiba")
+SOURCES = ("fbcyl", "fiba", "ncaa")
 
 
 def _people(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:

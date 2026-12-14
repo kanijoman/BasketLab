@@ -59,6 +59,18 @@ describe('the review queue page (#980)', () => {
     expect(within(fiba).getByRole('row', { name: /ANA LÓPEZ/ })).toHaveTextContent('Fecha de nacimiento y nombre')
   })
 
+  it('lists the NCAA players too, with what the rule saw in Spanish and not the words of the code (#1338)', async () => {
+    const ncaa = { items: [{ external: 'ncaa:7', name: 'Silvia Gonzalez', birth: null, clubs: [], method: 'name+origin+age',
+      candidates: [{ feb: 'feb:2', name: 'SILVIA GONZALEZ NAVARRO', birth: '2005-02-09', team: 'CB ALFA', season: '2025', shared: ['name', 'country', 'age', 'continuity'] }] }] }
+    vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ ...queue, sources: { ...queue.sources, ncaa } })
+    open()
+    const section = (await screen.findByRole('heading', { name: /NCAA/ })).closest('section')!
+    const row = within(section).getByRole('row', { name: /Silvia Gonzalez/ })
+    expect(row).toHaveTextContent('Nombre, país de origen y edad')
+    expect(row).toHaveTextContent('en común: nombre, país, edad, continuidad de temporadas')
+    expect(row).not.toHaveTextContent(/continuity|country/)
+  })
+
   it('is read-only: it decides nothing, so it offers no button to confirm or to reject a link', async () => {
     vi.spyOn(data, 'loadReviewQueue').mockResolvedValue(queue)
     open()

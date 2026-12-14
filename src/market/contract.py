@@ -57,7 +57,7 @@ class TalentFormationEntry(FileEntry):
 
 
 class TalentReviewEntry(FileEntry):
-    """The sealed ``review`` file (#980): the links of FBCYL and FIBA the staff has still to decide, with their candidates in FEB and the words they share (read-only; nothing is linked from it)."""
+    """The sealed ``review`` file (#980): the links of FBCYL, FIBA and NCAA the staff has still to decide, with their candidates in FEB and the words they share (read-only; nothing is linked from it)."""
     wraps: List[Wrap]
 
 
