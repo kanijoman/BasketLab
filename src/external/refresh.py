@@ -170,8 +170,9 @@ def refresh_source(source: str, catalogue: List[Dict[str, Any]], db: Any, out_ro
         since, rejected, totals = _since(previous, window_days), [], {"new": 0, "updated": 0}
         for name, entry in collections.items():
             rejudged = _rejudge(db[name]) + _derive_missing(db[name])
+            # a competition with no game stored (added to the catalogue after the source was loaded, #1356) is asked from the start of the season: ``since`` is the source's, not its own
             known = frozenset(doc["_id"] for doc in db[name].find(_known_filter(SOURCES[source]), {"_id": 1}))
-            counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) else since, known), entry["gender"], rejected)
+            counts = _merge(db[name], SOURCES[source].fetch(entry, None if _has_stale(db[name], SOURCES[source]) or db[name].find_one({}, {"_id": 1}) is None else since, known), entry["gender"], rejected)
             totals = {k: totals[k] + counts[k] + (rejudged if k == "updated" else 0) for k in totals}
         getattr(SOURCES[source], "share", lambda _db, _collections: 0)(db, collections)          # a game of two conferences also goes to the competition of the other one (NCAA, #1354): no request
         getattr(SOURCES[source], "finish", lambda: None)()           # the end of the run: a source may fail it for what it saw in all the entries (NCAA, #1086)

@@ -248,6 +248,18 @@ class TestGamesStoredBeforeAFieldExisted:
         self._run(tmp_path, source, db, day=2)
         assert source.asked[-1][1] is not None                                       # nothing is left to rebuild: back to the window of the last good run
 
+    def test_a_competition_added_later_is_asked_from_the_start_of_the_season_regression(self, tmp_path, db):
+        """Bug (#1356): ``since`` is the last good run of the SOURCE, so the competitions added to the catalogue afterwards (NCAA 2026/27, 11/12/2026) only asked for what happened since that run and
+        kept a handful of games of the whole season. A competition with no game stored is asked from the start; the others keep the window."""
+        source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
+        self._run(tmp_path, source, db)
+        entries = [{"competition": f"FIBA {n}", "season_label": "2026/2027", "season_value": "2026", "league": "fiba", "division": "Top", "gender": "M", "fiba": {"event": f"fiba-{n}-2026"}} for n in ("test", "later")]
+        path = tmp_path / "two.json"
+        path.write_text(json.dumps({"competitions": entries}), encoding="utf-8")
+        refresh_source("fiba", load_catalogue(path), db, tmp_path / "out", NOW + timedelta(days=1))
+        asked = dict(source.asked[-2:])
+        assert asked["FIBA later"] is None and asked["FIBA test"] is not None
+
     def test_a_source_without_the_filter_keeps_asking_from_its_window(self, tmp_path, db):
         source = FixtureSource("fiba", docs=FixtureSource("fiba").docs[:2])
         self._run(tmp_path, source, db)
