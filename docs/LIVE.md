@@ -569,7 +569,7 @@ Umbrales **provisionales** en `RuleConfig`.
 - **C3** `period_summary` · `period_summary` (`rules_summary.py`) · Texto y propuesta (sigue):
   - hasta **3 claves** (las primeras que se cumplen de: **remontada** (#402, #419: **dentro del periodo resumido**: el punto más bajo del neto desde que empezó —el marcador de salida cuenta— ≥ `summary_comeback_deficit` 8 por debajo de cero y ≥ `summary_comeback_recovery` 8 recuperados hasta el final;
   - el descanso lo mide sobre la 1.ª parte entera, «Remontada en la 1.ª parte: de -10 a +6»;
-  - un déficit de un cuarto anterior ya no se cuenta), su complementario **parcial en contra** (caída del marcador neto ≥ `summary_collapse_drop` 10 desde su mejor punto dentro del periodo;
+  - un déficit de un cuarto anterior ya no se cuenta), su complementario **parcial en contra** (caída del marcador neto ≥ `summary_collapse_drop` 10 desde su mejor punto dentro del periodo; #1348: si el periodo cerró por encima de donde acabó la caída, el texto lo dice: desde un empate, «Llegó a ir -12 (…) y acabó en -10» (es una desventaja, no un parcial); desde una ventaja, «Parcial en contra: -14 (…); acabó en -8» (`rules_summary._conceded_run_text`);
   - ajuste «parar el parcial antes»), pérdidas, rebotes ofensivos del rival, anotadora rival ≥ 8, tiros libres, triples, triples del rival, tiro de campo, faltas de equipo y, si queda hueco, **parcial del cuarto** ≥ `summary_period_net` 8;
   - umbrales provisionales) y 1-2 ajustes, que van **como propuestas** y no en el mensaje (#421).
   - Un periodo tranquilo dice «Sin claves destacadas». **Ritmo (#419, `summary_pace.py`)**:
