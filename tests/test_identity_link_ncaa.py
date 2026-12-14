@@ -131,3 +131,9 @@ class TestTheInputsOfTheLink:
         facts = with_roster_facts(base, rows)["feb:1"]
         assert facts["seasons"] == [2023, 2024] and facts["nationalities"] == ["ESPAÑA"]                         # «ESP» and «ESPAÑA» are one nationality
         assert with_roster_facts(base, [])["feb:1"]["seasons"] == []
+
+
+def test_a_review_says_who_the_player_is_so_the_queue_can_show_her_regression():
+    """#1338: the review of an NCAA player had only an external id, so the queue of the staff listed «ncaa:123» with nothing to recognise her by."""
+    [link] = link_ncaa(FEB, [player(1, "Silvia Gonzalez", country=None)])
+    assert link["status"] == "review" and link["name"] == "Silvia Gonzalez"

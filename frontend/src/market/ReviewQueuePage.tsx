@@ -1,4 +1,4 @@
-// The review queue of the identity links (#980), read-only: the players of FBCYL and FIBA that no automatic rule decided, each with its candidates in FEB and the words they share. The staff
+// The review queue of the identity links (#980), read-only: the players of FBCYL, FIBA and NCAA that no automatic rule decided, each with its candidates in FEB and the words they share. The staff
 // decides outside this page (`decisions/links.json`, #1027); nothing here links a player, so there is no button to do it. The rules are in `src/market/review_queue.py`.
 import { useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -8,7 +8,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
 import { loadReviewQueue } from './data'
-import { REVIEW_METHOD_LABEL, REVIEW_SOURCES, type ReviewItem } from './reviewQueue'
+import { REVIEW_METHOD_LABEL, REVIEW_SHARED_LABEL, REVIEW_SOURCES, type ReviewItem } from './reviewQueue'
 
 const dash = <span className="text-ink-faint" title="Sin dato">—</span>
 
@@ -25,7 +25,7 @@ const columns: ColumnDef<ReviewItem, unknown>[] = [
           <li key={cand.feb}>
             <span className="font-medium">{cand.name ?? cand.feb}</span>
             <span className="block text-xs text-ink-muted">{cand.team ?? 'sin fila publicada'}{cand.season ? ` · ${cand.season}` : ''}</span>
-            <span className="block text-xs text-ink-muted">{cand.shared.length ? `en común: ${cand.shared.join(', ')}` : 'sin palabras en común'}</span>
+            <span className="block text-xs text-ink-muted">{cand.shared.length ? `en común: ${cand.shared.map(w => REVIEW_SHARED_LABEL[w] ?? w).join(', ')}` : 'sin palabras en común'}</span>
           </li>
         ))}
       </ul>

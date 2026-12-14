@@ -136,5 +136,5 @@ def link_ncaa(persons: Mapping[str, Dict[str, Any]], players: Iterable[Dict[str,
         if len(ranked) == 1 and {"country", "age"} <= set(evidence) and claimed[pid] == 1:
             links.append({**base, "status": "linked", "feb": pid, "shared": evidence, "name": player["names"][0]})       # the name stays: a rejection sends it to the queue (#980)
         else:
-            links.append({**base, "status": "review", "feb": None, "shared": [], "candidates": [{"feb": p, "shared": ev} for p, ev in ranked[:MAX_CANDIDATES]]})
+            links.append({**base, "status": "review", "feb": None, "shared": [], "name": player["names"][0], "candidates": [{"feb": p, "shared": ev} for p, ev in ranked[:MAX_CANDIDATES]]})
     return links

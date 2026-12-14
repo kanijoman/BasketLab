@@ -90,3 +90,18 @@ def test_the_publication_writes_the_queue_sealed_and_says_it_in_the_manifest(con
     doc = _open(tmp_path, manifest["review"])
     assert doc["sources"]["fbcyl"]["items"][0]["name"] == "ZZ ARMONÍA"
     assert "review" not in _publish(connection, tmp_path / "plain", names=(LF2, FBCYL))
+
+
+def test_the_ncaa_players_waiting_are_in_the_queue_after_fiba_and_their_links_are_read_from_the_archive_regression(tmp_path):
+    """#1338: after #1329 and #1330 the NCAA links are published but ``SOURCES`` listed FBCYL and FIBA only: the NCAA reviews were never seen."""
+    ncaa = {"links": [{"external": "ncaa:7", "status": "review", "feb": None, "method": "name+origin+age", "name": "Silvia Gonzalez", "shared": [],
+                       "candidates": [{"feb": "feb:2", "shared": ["name", "age", "continuity"]}]}]}
+    links = {"ncaa": ncaa, "fiba": {"links": [_review("fiba:2", "LUCÍA DÍAZ", [{"feb": "feb:2", "shared": ["DIAZ"]}])]}}
+    doc = review_queue(links, [_row("feb:2", "SILVIA GONZALEZ NAVARRO", "2025")])
+    assert list(doc["sources"]) == ["fiba", "ncaa"]
+    item = doc["sources"]["ncaa"]["items"][0]
+    assert (item["external"], item["name"], item["method"]) == ("ncaa:7", "Silvia Gonzalez", "name+origin+age")
+    assert item["candidates"][0]["name"] == "SILVIA GONZALEZ NAVARRO" and item["candidates"][0]["shared"] == ["name", "age", "continuity"]
+    (tmp_path / "links").mkdir()
+    (tmp_path / "links" / "ncaa.json").write_text(json.dumps(ncaa), encoding="utf-8")
+    assert read_review_links(tmp_path) == {"ncaa": ncaa}
