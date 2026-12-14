@@ -73,6 +73,9 @@ Hook opcional, que activa el usuario (un agente no se concede a sí mismo permis
 Para evitar avisos de permiso en lo habitual se puede añadir `permissions.allow` con los comandos de solo lectura y de test (`git status/diff/log/fetch`, `gh issue|pr|run list|view`, `gh pr checks`, `python -m pytest`, `ruff check`, `python scripts/pre_pr.py`, `python scripts/red_proof.py`), por ejemplo con la skill `fewer-permission-prompts`.
 
 ## Mapa de tests (≈ 254 archivos, 4.746 tests backend, cobertura 84 % medida el 23/10/2026; frontend 23 archivos / 146 tests)
+### Cuentas del staff de Talent (#985, `frontend/src/server/auth/auth.*.test.ts`)
+- Vitest con `// @vitest-environment node` (Web Crypto real, sin jsdom). Los tokens de ID se firman en el test con un **par RSA real** (`src/test/authKeys.ts`: `makeIssuer`, mismo `kid`, otra clave, `alg` `none`/HS256, carga manipulada) para probar el verificador contra lo que recibirá. Esquinas: expiración exacta al segundo, `email_verified` como texto `"true"`, audiencia en lista, `state` falsificado o repetido tras 10 minutos, token de login usado como sesión, secreto corto, basura sin excepción, persona quitada del club con la misma cookie (invariante 4), invitación caducada/usada/otro email (invariante 5).
+
 ### Backend: servicios, seguridad y memoria (mongomock; sin API desde #1199)
 - Servicios y BD con `mongomock` (sin red ni Mongo real): `test_services.py`, `test_rotation_service.py` (**#757**: las jugadoras significativas con umbrales relativos al número de partidos del equipo —al inicio de temporada un equipo con 4 partidos no se quedaba con 3 jugadoras de 12—, fronteras inclusivas, división por cero y el estado de un equipo tras 4 partidos), `test_repository_*`, `test_pipeline_builder.py`, `test_indexes.py`.
   - `nav.test.ts` (`/admin` redirige al inicio y la página no se importa)
