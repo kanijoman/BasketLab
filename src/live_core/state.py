@@ -8,6 +8,7 @@ already on court (since tip-off in period 1).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional, Tuple
 
@@ -25,6 +26,14 @@ PLAYER_STAT_KEYS = ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", 
 _PLAYER_KINDS = {"sub_in", "sub_out", "fg2", "fg3", "ft", "rebound", "turnover", "steal",
                  "assist", "block", "foul"}
 _PLAYS_ON_COURT = {"fg2", "fg3", "ft", "rebound", "turnover", "steal", "assist", "block"}   # what only someone on court does (not a foul, not a substitution)
+_TEAM_FOULS_RE = re.compile(r"Faltas de equipo:\s*\d+")
+
+
+def _team_fouls_of_period(text: str, period: int, count: int) -> str:
+    """The text of a foul with its «Faltas de equipo: n» replaced by the team fouls of the period (the ones that tell when the bonus starts)."""
+    return _TEAM_FOULS_RE.sub(f"Faltas de equipo en {'el cuarto' if period <= 4 else 'la prórroga'}: {count}", text, count=1)
+
+
 _TEAM_FOUL_TYPES = {"personal", "unsportsmanlike", "technical"}
 # What a box score shows of a player and can change with one action (``last_stat``, #593), in the order the keys are reported.
 _LAST_KEYS = ("pts",) + PLAYER_STAT_KEYS + ("pf", "on_court")
@@ -363,6 +372,8 @@ class LiveGame:
         if team is not None and ev.foul_type in _TEAM_FOUL_TYPES:
             team.fouls_by_period[ev.period] = team.fouls_by_period.get(ev.period, 0) + 1
             team.fouls_game += 1
+            if self.last_event and self.last_event["text"]:      # #1346: the line says the team fouls of its period (the feed's own count is the game's or a fixed 0)
+                self.last_event["text"] = _team_fouls_of_period(self.last_event["text"], ev.period, team.fouls_by_period[ev.period])
 
     def set_clock(self, period: int, remaining: int) -> None:
         """Advance the clock from the live header (never moves backwards)."""
