@@ -162,17 +162,19 @@ jobs:
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle "dist-aab/basketlab-live-${APP_VERSION_NAME}.aab"
 
       # the certificate of the bundle must be the upload key that Play Console knows. ANDROID_KEY_SHA256 (a repository variable) is optional
+      # only a bundle signed with the release key is compared: Dependabot gets no secrets, so its bundle carries the throw-away key (#1344)
       - name: Certificate of the bundle
         env:
           EXPECTED_SHA256: ${{ vars.ANDROID_KEY_SHA256 }}
+          SIGNING_MODE: ${{ steps.build.outputs.signing-mode }}
         run: |
           keytool -printcert -jarfile "dist-aab/basketlab-live-${APP_VERSION_NAME}.aab" | tee "$RUNNER_TEMP/cert.txt"
-          if [ -n "$EXPECTED_SHA256" ]; then
+          if [ -n "$EXPECTED_SHA256" ] && [ "$SIGNING_MODE" = "release-key" ]; then
             expected=$(echo "$EXPECTED_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')
             found=$(grep -m1 'SHA256:' "$RUNNER_TEMP/cert.txt" | sed 's/.*SHA256: *//' | tr -d ': ' | tr 'a-f' 'A-F')
             if [ "$found" != "$expected" ]; then echo "::error::The certificate of the bundle ($found) is not the expected one"; exit 1; fi
           else
-            echo "::notice::ANDROID_KEY_SHA256 is not set: the certificate was printed but not compared"
+            echo "::notice::The certificate was printed but not compared (ANDROID_KEY_SHA256 not set, or the bundle is not signed with the release key: $SIGNING_MODE)"
           fi
 
       - uses: actions/upload-artifact@v7

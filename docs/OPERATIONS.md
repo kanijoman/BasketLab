@@ -716,7 +716,7 @@ Solo desde Google Play (pruebas internas: el enlace de testers o la ficha de la 
    - No se puede cambiar después: la única forma de tener otra firma sería otra app con otro nombre de paquete (`es.basketlab.live` es el actual).
    - **Consecuencia**: un APK antiguo de GitHub y la app de Play tienen **firmas distintas**: un dispositivo no puede pasar de uno a otro sin desinstalar (y perder los datos locales). Como el APK ya no se publica (#1283), el único canal es Play.
    - **Guardar bien el keystore**: copia permanente en dos sitios, con su contraseña y el alias `basketlab`.
-   - La variable de repositorio `ANDROID_KEY_SHA256` ya está registrada con su huella, así que el CI comprueba la clave de subida de cada bundle.
+   - La variable de repositorio `ANDROID_KEY_SHA256` ya está registrada con su huella, así que el CI comprueba la clave de subida de cada bundle firmado con la clave de release (los PRs de Dependabot no reciben secretos: su bundle lleva la clave de depuración y no se compara, #1344).
 2. Ficha: nombre, descripción corta y larga, icono 512×512, gráfico de funciones 1024×500, capturas de teléfono y tablet, categoría y correo de contacto.
 3. **Política de privacidad con URL pública** (#834, hecha: la página `/privacidad` de la web de Vercel, p. ej. `https://<dominio de la web>/privacidad`; **la dirección forma parte de la ficha, no cambiarla**).
    - Formulario de **Seguridad de los datos**: la app **no recoge ni envía datos del usuario** (la valoración de las alertas, los equipos de interés, los ajustes, los paquetes y las invitaciones quedan en el dispositivo); solo lee datos públicos de GitHub, de la FEB y de los servicios de la FBCYL (la lista exacta la guarda `PrivacyPage.test.tsx`).

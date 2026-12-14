@@ -61,3 +61,37 @@ def test_the_builds_say_that_the_crests_were_restored_so_that_fetch_logos_asks_n
     assert build["env"]["LOGOS_CACHED"] == "${{ steps.logos.outputs.cache-hit }}"
     sync = next(s for s in ACTION["runs"]["steps"] if "cap:sync" in s.get("run", ""))
     assert sync["env"]["LOGOS_CACHED"] == "${{ steps.logos.outputs.cache-hit }}"
+
+
+def run_certificate_step(tmp_path, signing_mode, printed_sha, expected_sha):
+    """Runs the real script of the step «Certificate of the bundle» with a fake ``keytool`` that prints ``printed_sha``."""
+    import os
+    import shutil
+    import subprocess
+
+    bash = shutil.which("bash")
+    if bash is None:
+        import pytest
+        pytest.skip("bash is not available")
+    step = next(s for s in JOBS["aab"]["steps"] if s.get("name") == "Certificate of the bundle")
+    assert "SIGNING_MODE" in step["env"], "the step must know how the bundle was signed"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    fake = bin_dir / "keytool"
+    fake.write_text(f"#!/bin/sh\necho '\t SHA256: {printed_sha}'\n", encoding="utf-8")
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": f"{bin_dir.as_posix()}{os.pathsep}{os.environ['PATH']}", "RUNNER_TEMP": tmp_path.as_posix(),
+           "APP_VERSION_NAME": "0.0.0", "EXPECTED_SHA256": expected_sha, "SIGNING_MODE": signing_mode}
+    return subprocess.run([bash, "-c", step["run"]], env=env, capture_output=True, text=True)
+
+
+def test_a_bundle_signed_with_a_debug_key_is_not_compared_with_the_upload_key_regression(tmp_path):
+    """#1344: Dependabot gets no secrets, so its bundle is signed with the throw-away key while the repository variable with the upload fingerprint is still there: the step failed the pull request."""
+    done = run_certificate_step(tmp_path, "debug-key", "AA:BB", "CC:DD")
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_the_bundle_signed_with_the_release_key_is_still_compared_with_the_upload_key(tmp_path):
+    mismatch = run_certificate_step(tmp_path, "release-key", "AA:BB", "CC:DD")
+    assert mismatch.returncode == 1 and "AABB" in mismatch.stdout + mismatch.stderr    # it failed because it read the fingerprint and it differs
+    assert run_certificate_step(tmp_path, "release-key", "AA:BB", "aa:bb").returncode == 0
