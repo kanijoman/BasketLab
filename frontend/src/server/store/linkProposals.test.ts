@@ -99,6 +99,18 @@ describe('moderation of the proposals (#898)', () => {
     expect((await store.proposals.appliedDecisions()).map(d => d.feb)).toEqual(['feb:101'])
   })
 
+  it('two clubs rejecting the same pair: the second cannot be applied (the file would repeat a decision and the run would stop)', async () => {
+    const a = await member(ana, 'Club A')
+    const b = await member(bea, 'Club B')
+    const adminId = await admin()
+    const rejected = { ...link, status: 'rejected' as const }
+    const one = (await store.proposals.propose(a.club.id, a.personId, rejected, NOW)) as { ok: true; id: string }
+    const twin = (await store.proposals.propose(b.club.id, b.personId, rejected, NOW + 1)) as { ok: true; id: string }
+    expect(await store.proposals.resolve(one.id, adminId, 'applied', NOW + 10)).toEqual({ ok: true })
+    expect(await store.proposals.resolve(twin.id, adminId, 'applied', NOW + 11)).toEqual({ ok: false, reason: 'conflict' })
+    expect(await store.proposals.appliedDecisions()).toHaveLength(1)
+  })
+
   it('the applied decisions are sorted and do not depend on the order they were applied in (the file never changes a byte on a repeat)', async () => {
     const a = await member(ana, 'Club A')
     const adminId = await admin()

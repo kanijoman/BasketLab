@@ -63,13 +63,20 @@ export function ProposalsPanel() {
   } })
   const [problem, setProblem] = useState<string | null>(null)
   const resolve = useMutation({
+    onMutate: () => setProblem(null),
     mutationFn: async ({ id, state }: { id: string; state: 'applied' | 'dismissed' }) => send(`/api/talent/link-proposals/${encodeURIComponent(id)}`, 'PATCH', { state }),
     onSuccess: code => {
       setProblem(code === 200 ? null : code === 409 ? 'Esa decisión contradice otra ya aplicada (la misma jugadora con otro enlace, o el mismo par aceptado y rechazado).' : 'No se ha podido resolver. Prueba de nuevo.')
       void client.invalidateQueries({ queryKey: KEY })
     },
+    onError: () => {                                                    // the network failed: the server may have applied it, so read the list again
+      setProblem('No se ha podido resolver. Prueba de nuevo.')
+      void client.invalidateQueries({ queryKey: KEY })
+    },
   })
-  if (!listed || !proposals.data) return null
+  if (!listed) return null
+  if (proposals.isError) return <p role="alert" className="text-sm text-bad">No se han podido cargar las propuestas. <Button size="sm" variant="ghost" onClick={() => void proposals.refetch()}>Reintentar</Button></p>
+  if (!proposals.data) return null
   const items = proposals.data
   if (items.length === 0 && !moderating) return null
   return (

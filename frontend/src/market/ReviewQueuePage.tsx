@@ -13,7 +13,7 @@ import { REVIEW_METHOD_LABEL, REVIEW_SHARED_LABEL, REVIEW_SOURCES, type ReviewIt
 
 const dash = <span className="text-ink-faint" title="Sin dato">—</span>
 
-const columns = (source: ReviewSource): ColumnDef<ReviewItem, unknown>[] => [
+const buildColumns = (source: ReviewSource): ColumnDef<ReviewItem, unknown>[] => [
   { id: 'player', header: 'Jugador', accessorFn: i => i.name ?? i.external, cell: c => <span className="font-medium">{c.row.original.name ?? c.row.original.external}</span>, size: 200 },
   { id: 'birth', header: 'Nacimiento', accessorFn: i => i.birth ?? '', cell: c => c.row.original.birth ?? dash, size: 110 },
   { id: 'clubs', header: 'Club', accessorFn: i => i.clubs.join(' · '), cell: c => (c.row.original.clubs.length ? c.row.original.clubs.join(' · ') : dash), size: 200 },
@@ -35,6 +35,9 @@ const columns = (source: ReviewSource): ColumnDef<ReviewItem, unknown>[] => [
   },
 ]
 
+/** One array of columns per source, built once: a new `cell` function on every render would remount the controls of the staff and lose what they were typing. */
+const COLUMNS = Object.fromEntries(REVIEW_SOURCES.map(([key]) => [key, buildColumns(key)])) as Record<ReviewSource, ColumnDef<ReviewItem, unknown>[]>
+
 export default function ReviewQueuePage() {
   const queue = useQuery({ queryKey: ['talent-review'], queryFn: loadReviewQueue })
   if (queue.isLoading) return <div className="flex justify-center p-12"><Spinner size="lg" label="Cargando la cola de revisión" /></div>
@@ -51,7 +54,7 @@ export default function ReviewQueuePage() {
           <h2 id={`review-${group.key}`} className="text-lg font-semibold">
             {group.label}: {group.items.length} {group.items.length === 1 ? 'jugador por revisar' : 'jugadores por revisar'}
           </h2>
-          <DataTable columns={columns(group.key)} data={group.items} searchable={false} ariaLabel={`Enlaces pendientes de ${group.label}`} emptyMessage="Ningún enlace pendiente." />
+          <DataTable columns={COLUMNS[group.key]} data={group.items} searchable={false} ariaLabel={`Enlaces pendientes de ${group.label}`} emptyMessage="Ningún enlace pendiente." />
         </section>
       ))}
       <ProposalsPanel />

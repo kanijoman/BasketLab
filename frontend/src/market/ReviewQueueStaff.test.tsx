@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -109,6 +109,37 @@ describe('moderating the proposals (#898)', () => {
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Aplicar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/contradice/i)
+  })
+
+  it('a network failure while applying is said, and the list is read again (the server may have applied it)', async () => {
+    const server = serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending()] })
+    const base = fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? Promise.reject(new Error('offline')) : base(url, init))))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Aplicar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no se ha podido resolver/i)
+    expect(server.calls.filter(c => c[0] === 'GET' && c[1] === '/api/talent/link-proposals').length).toBeGreaterThan(1)
+  })
+
+  it('a failure loading the proposals is not shown as an empty list', async () => {
+    serve({ clubName: null, role: null, projectAdmin: true })
+    const base = fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (url === '/api/talent/link-proposals' ? Promise.resolve(new Response('x', { status: 500 })) : base(url, init))))
+    open()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no se han podido cargar las propuestas/i)
+    expect(screen.queryByText(/no hay propuestas pendientes/i)).not.toBeInTheDocument()
+  })
+
+  it('the reason being typed survives a refresh of the queue (the columns keep their identity)', async () => {
+    serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter><ReviewQueuePage /></MemoryRouter></QueryClientProvider>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'a medias')
+    const more = { ...queue.sources.fbcyl!.items[0], external: 'fbcyl:uuid-2', name: 'OTRA JUGADORA' }
+    act(() => client.setQueryData(['talent-review'], { ...queue, sources: { fbcyl: { items: [queue.sources.fbcyl!.items[0], more] } } }))
+    await screen.findByText('OTRA JUGADORA')
+    expect(screen.getByRole('textbox', { name: /motivo/i })).toHaveValue('a medias')
   })
 
   it('nobody else gets the moderation buttons', async () => {

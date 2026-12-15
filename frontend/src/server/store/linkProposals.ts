@@ -35,14 +35,14 @@ export class ProposalStore {
     return (await this.sql.query<Row>(`${SELECT} WHERE l.state = 'pending' ORDER BY l.created_sec, l.id`)).rows.map(toProposal)
   }
 
-  /** Apply or dismiss a pending proposal. Applying is refused (``conflict``) when the pipeline would refuse the file: the external already has a staff link, or the pair has the opposite decision applied. */
+  /** Apply or dismiss a pending proposal. Applying is refused (``conflict``) when the pipeline would refuse the file: the external already has a staff link, or the pair already has a decision applied (the same or the opposite). Known limit: the aliases a decision acknowledges (``aliases`` of links.json) are not captured yet. */
   async resolve(id: string, personId: string, state: 'applied' | 'dismissed', nowSec: number): Promise<{ ok: true } | { ok: false; reason: 'not_pending' | 'conflict' }> {
     return this.sql.transaction(async tx => {
       const row = (await tx.query<{ source: string; external: string; feb: string; status: LinkStatus }>(`SELECT source, external, feb, status FROM link_proposals WHERE id = $1 AND state = 'pending' FOR UPDATE`, [id])).rows[0]
       if (!row) return { ok: false, reason: 'not_pending' } as const
       if (state === 'applied') {
         const clash = await tx.query(
-          `SELECT 1 FROM link_proposals WHERE state = 'applied' AND source = $1 AND external = $2 AND ((status = 'linked' AND $4 = 'linked') OR (feb = $3 AND status <> $4)) LIMIT 1`, [row.source, row.external, row.feb, row.status])
+          `SELECT 1 FROM link_proposals WHERE state = 'applied' AND source = $1 AND external = $2 AND ((status = 'linked' AND $4 = 'linked') OR feb = $3) LIMIT 1`, [row.source, row.external, row.feb, row.status])
         if (clash.rows.length) return { ok: false, reason: 'conflict' } as const
       }
       await tx.query(`UPDATE link_proposals SET state = $2, resolved_by = $3, resolved_sec = $4 WHERE id = $1`, [id, state, personId, nowSec])
