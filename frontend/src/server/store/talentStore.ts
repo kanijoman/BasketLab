@@ -117,6 +117,18 @@ export class TalentStore implements AccessStore {
     return { club, members: await this.listMembers(clubId), invitations }
   }
 
+  /** One more hit on a bucket in its window; the number of hits so far, this one included (one atomic statement: concurrent requests cannot both read the same count). A new window sweeps the ones older than a day. */
+  async hit(bucket: string, windowStart: number, nowSec: number): Promise<number> {
+    const { rows } = await this.sql.query<{ hits: number }>(
+      'INSERT INTO rate_limits (bucket, window_start, hits) VALUES ($1, $2, 1) ON CONFLICT (bucket, window_start) DO UPDATE SET hits = rate_limits.hits + 1 RETURNING hits', [bucket, windowStart])
+    if (rows[0].hits === 1) await this.sql.query('DELETE FROM rate_limits WHERE window_start < $1', [nowSec - 86_400])
+    return Number(rows[0].hits)
+  }
+
+  async rateLimitRows(): Promise<Array<{ bucket: string; window_start: string; hits: number }>> {
+    return (await this.sql.query<{ bucket: string; window_start: string; hits: number }>('SELECT bucket, window_start, hits FROM rate_limits ORDER BY bucket, window_start')).rows
+  }
+
   /** The whole database as JSON, for the cold backup (decision 3 of #895: export complete). ONE statement: one snapshot, so no membership is exported without its person. */
   async exportAll(): Promise<Record<string, Array<Record<string, unknown>>>> {
     const table = (name: string, order: string) => `'${name}', (SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY ${order}), '[]'::jsonb) FROM ${name} t)`

@@ -17,6 +17,9 @@ export const SCHEMA = [
   `ALTER TABLE link_proposals ADD COLUMN IF NOT EXISTS aliases jsonb`,                      // #1370: the FEB ids of the same person the proposal acknowledges (null = none; the column came later)
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_pending ON link_proposals (club_id, source, external, feb, status) WHERE state = 'pending'`,
   // What the pipeline would refuse in links.json cannot exist even if two moderations commit at once (the check of ``resolve`` reads only what is committed): one decision per pair, one staff link per external.
+  // Rate limit (#1363): hits per bucket (route and a hash of the client) and fixed window; old windows are deleted as new ones start. Not part of the cold backup (it is not data of the staff).
+  `CREATE TABLE IF NOT EXISTS rate_limits (bucket text NOT NULL, window_start bigint NOT NULL, hits integer NOT NULL, PRIMARY KEY (bucket, window_start))`,
+  `CREATE INDEX IF NOT EXISTS rate_limits_window ON rate_limits (window_start)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_pair ON link_proposals (source, external, feb) WHERE state = 'applied'`,
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_link ON link_proposals (source, external) WHERE state = 'applied' AND status = 'linked'`,
 ]
