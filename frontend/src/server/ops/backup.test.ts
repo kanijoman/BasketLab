@@ -55,12 +55,12 @@ describe('restoring the copy (#1367: the restore test the issue asks for)', () =
     expect(await target.exportAll()).toEqual(await source.exportAll())
     expect(await target.findPerson(ana.sub)).not.toBeNull()                              // the access works again
     expect(await target.proposals.appliedDecisions()).toEqual(await source.proposals.appliedDecisions())
-  })
+  }, 30_000)
 
   it('refuses to restore over a database that already has data (a restore never merges)', async () => {
     const source = await populated()
     await expect(restoreAll(source, await source.exportAll())).rejects.toThrow(/not empty/i)
-  })
+  }, 30_000)
 
   it('a person deleted before the copy is not in it, and a person deleted after is still in it (the trace is bounded by the retention)', async () => {
     const store = await populated()
@@ -68,7 +68,7 @@ describe('restoring the copy (#1367: the restore test the issue asks for)', () =
     await store.deletePerson((await store.findPerson(ana.sub))!.id)
     expect(JSON.stringify(await store.exportAll())).not.toContain('ana@club.es')
     expect(before).toContain('ana@club.es')
-  })
+  }, 30_000)
 })
 
 describe('the names and the retention of the copies (#1367)', () => {

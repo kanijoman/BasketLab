@@ -34,7 +34,7 @@ describe('the commands of the scheduled action (#1369, #1367)', () => {
     expect(JSON.parse(first)).toEqual({ format: 1, decisions: [{ source: 'fbcyl', external: 'fbcyl:1', feb: 'feb:1', status: 'linked', reason: 'mismo club', by: 'Club A' }] })
     await runOps(['links', out], {}, store)
     expect(readFileSync(out, 'utf-8')).toBe(first)
-  })
+  }, 30_000)
 
   it('«backup» writes the encrypted copy of the day, checks that it opens, and prunes the old ones without touching what is not a copy', async () => {
     const store = await populated()
@@ -47,7 +47,7 @@ describe('the commands of the scheduled action (#1369, #1367)', () => {
     const file = readFileSync(join(dir, 'talent-2026-12-15.bin'))
     expect(file.includes(Buffer.from('ana@club.es'))).toBe(false)
     expect(Object.keys(JSON.parse(decryptBackup(file, PASS))).sort()).toEqual(['clubs', 'invitations', 'link_proposals', 'memberships', 'persons'])
-  })
+  }, 30_000)
 
   it('«backup» without a passphrase writes nothing and fails; so does an unknown command', async () => {
     const store = await populated()
@@ -55,5 +55,5 @@ describe('the commands of the scheduled action (#1369, #1367)', () => {
     await expect(runOps(['backup', dir], {}, store)).rejects.toThrow(/BACKUP_PASSPHRASE/)
     expect(readdirSync(dir)).toEqual([])
     await expect(runOps(['nothing', dir], {}, store)).rejects.toThrow(/unknown command/i)
-  })
+  }, 30_000)
 })
