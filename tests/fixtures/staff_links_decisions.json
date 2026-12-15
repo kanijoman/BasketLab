@@ -16,6 +16,18 @@
    "status": "rejected",
    "reason": "otra fecha de nacimiento: año distinto",
    "by": "Club B"
+  },
+  {
+   "source": "fbcyl",
+   "external": "fbcyl:c",
+   "feb": "feb:3",
+   "status": "linked",
+   "reason": "misma persona con dos ids",
+   "by": "Club A",
+   "aliases": [
+    "feb:4",
+    "feb:9"
+   ]
   }
  ]
 }

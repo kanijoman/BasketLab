@@ -12,13 +12,16 @@ export interface Guards {
 }
 
 const MAX_REASON = 500
+const MAX_ALIASES = 100                                                                                  // the pipeline makes no limit on an alias group: the cap is only a bound on the body, and a list is never truncated
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 /** The decision of a request body, or null when the pipeline would not accept it (the same rules as ``link_decisions.parse_link_decisions``). */
 export function parseDecision(body: Record<string, unknown> | null): LinkDecision | null {
   const [source, external, feb, status, reason] = [text(body?.source), text(body?.external), text(body?.feb), text(body?.status), text(body?.reason)]
-  if (!(LINK_SOURCES as readonly string[]).includes(source) || !external || !/^feb:.+/.test(feb) || (status !== 'linked' && status !== 'rejected') || !reason || reason.length > MAX_REASON) return null
-  return { source: source as LinkDecision['source'], external, feb, status, reason }
+  const aliases = body?.aliases === undefined ? [] : body.aliases
+  const validAliases = Array.isArray(aliases) && aliases.length <= MAX_ALIASES && aliases.every(a => typeof a === 'string' && /^feb:.+/.test(a))
+  if (!(LINK_SOURCES as readonly string[]).includes(source) || !external || !/^feb:.+/.test(feb) || (status !== 'linked' && status !== 'rejected') || !reason || reason.length > MAX_REASON || !validAliases) return null
+  return { source: source as LinkDecision['source'], external, feb, status, reason, ...((aliases as string[]).length ? { aliases: aliases as string[] } : {}) }
 }
 
 export async function proposals(request: Request, deps: TalentDeps, guards: Guards): Promise<Response> {

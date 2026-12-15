@@ -9,7 +9,7 @@ import { canModerate, canPropose, useTalentSession } from './talentSession'
 import type { ReviewCandidate, ReviewItem, ReviewSource } from './reviewQueue'
 
 const KEY = ['talent-proposals']
-interface Proposal { id: string; clubName: string; source: string; external: string; feb: string; status: 'linked' | 'rejected'; reason: string; state: 'pending' | 'applied' | 'dismissed'; proposedBy: string | null }
+interface Proposal { id: string; clubName: string; source: string; external: string; feb: string; status: 'linked' | 'rejected'; reason: string; state: 'pending' | 'applied' | 'dismissed'; proposedBy: string | null; aliases?: string[] }
 const STATE_LABEL = { pending: 'Pendiente', applied: 'Aplicada', dismissed: 'Descartada' }
 const STATUS_LABEL = { linked: 'Es la misma persona', rejected: 'No es la misma persona' }
 
@@ -21,11 +21,12 @@ async function send(url: string, method: string, body: unknown): Promise<number>
 export function ProposeControl({ source, item, candidate }: { source: ReviewSource; item: ReviewItem; candidate: ReviewCandidate }) {
   const session = useTalentSession()
   const client = useQueryClient()
+  const aliases = [...(candidate.aliases ?? [])].sort()
   const [status, setStatus] = useState<'linked' | 'rejected' | null>(null)
   const [reason, setReason] = useState('')
   const [done, setDone] = useState(false)
   const propose = useMutation({
-    mutationFn: () => send('/api/talent/link-proposals', 'POST', { source, external: item.external, feb: candidate.feb, status, reason: reason.trim() }),
+    mutationFn: () => send('/api/talent/link-proposals', 'POST', { source, external: item.external, feb: candidate.feb, status, reason: reason.trim(), ...(aliases.length ? { aliases } : {}) }),
     onSuccess: code => { if (code === 201) { setDone(true); setStatus(null); setReason(''); void client.invalidateQueries({ queryKey: KEY }) } },
   })
   if (!canPropose(session)) return null
@@ -40,6 +41,7 @@ export function ProposeControl({ source, item, candidate }: { source: ReviewSour
       </div>
       {status && (
         <div className="space-y-2">
+          {aliases.length > 0 && <p className="text-xs text-ink-muted">Esta persona figura con otros ids de FEB: {aliases.join(', ')}. La propuesta los reconoce.</p>}
           <Field label={`Motivo (${status === 'linked' ? 'es esta persona' : 'no es esta persona'})`}>
             <Input value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
           </Field>
@@ -89,6 +91,7 @@ export function ProposalsPanel() {
           <li key={p.id} className="rounded-lg border border-line p-3 text-sm">
             <span className="font-medium">{p.external}</span> → {p.feb} · {STATUS_LABEL[p.status]}
             <span className="block text-xs text-ink-muted">{p.clubName} · {STATE_LABEL[p.state]} · {p.reason}</span>
+            {p.aliases && p.aliases.length > 0 && <span className="block text-xs text-ink-muted">Reconoce los ids: {p.aliases.join(', ')}</span>}
             {moderating && p.state === 'pending' && (
               <span className="mt-2 flex gap-2">
                 <Button size="sm" onClick={() => resolve.mutate({ id: p.id, state: 'applied' })}>Aplicar</Button>

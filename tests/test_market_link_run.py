@@ -82,6 +82,29 @@ def test_the_alias_groups_of_the_rosters_are_in_the_audit(cli, ext, tmp_path):
     assert json.loads(audit.read_text(encoding="utf-8"))["aliases"] == [["feb:1", "feb:3"]]
 
 
+def test_a_candidate_with_alias_ids_carries_them_so_the_staff_can_acknowledge_them_and_the_decision_then_applies(cli, ext, tmp_path):
+    """#1370: the staff proposes from the queue, which shows what the links say; a decision on a person with an alias that does not list it is ``invalidated``. The links now carry the aliases of each candidate."""
+    write_season(ext / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023")], teams=["1"])
+    cli.main([*ARGS, str(ext)])
+    candidates = _links(ext)[0]["candidates"]
+    assert [(c["feb"], c.get("aliases")) for c in candidates] == [("feb:1", ["feb:3"]), ("feb:3", ["feb:1"])]        # both ids of the one person are candidates
+    first = (ext / "links" / "ncaa.json").read_bytes()
+    cli.main([*ARGS, str(ext)])
+    assert (ext / "links" / "ncaa.json").read_bytes() == first                                    # a repeat changes no byte
+    audit = tmp_path / "audit.json"
+    _decide(ext, STAFF)                                                                          # it does not acknowledge the alias: invalidated, reported
+    cli.main([*ARGS, str(ext), "--audit", str(audit)])
+    assert json.loads(audit.read_text(encoding="utf-8"))["decisions"]["invalidated"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked", "aliases": ["feb:3"]}]
+    _decide(ext, {**STAFF, "aliases": candidates[0]["aliases"]})                    # the one the queue showed: applied
+    cli.main([*ARGS, str(ext), "--audit", str(audit)])
+    assert _links(ext)[0]["status"] == "linked"
+
+
+def test_a_candidate_without_aliases_has_no_aliases_key(cli, ext):
+    cli.main([*ARGS, str(ext)])
+    assert all("aliases" not in c for c in _links(ext)[0]["candidates"])
+
+
 def test_a_second_run_changes_no_byte_of_the_links_or_the_audit(cli, ext, tmp_path):
     _decide(ext, STAFF)
     audit = tmp_path / "audit.json"

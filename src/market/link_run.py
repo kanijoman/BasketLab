@@ -20,6 +20,15 @@ def _known_feb(links: Iterable[Dict[str, Any]], rosters: Iterable[Dict[str, Any]
     return known
 
 
+def _with_aliases(links: List[Dict[str, Any]], aliases: Dict[str, List[str]]) -> List[Dict[str, Any]]:
+    """The review candidates that have FEB aliases carry them (``aliases``: the other ids of the same person), so the staff acknowledges them in the decision it proposes (#1370); the others are untouched."""
+    out = []
+    for link in links:
+        candidates = [{**c, "aliases": aliases[c["feb"]]} if aliases.get(c.get("feb")) else c for c in link.get("candidates") or []]
+        out.append({**link, "candidates": candidates} if link.get("candidates") else link)
+    return out
+
+
 def settle(root: Path, source: str, links: List[Dict[str, Any]], games: Iterable[Dict[str, Any]] = ()) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """``(links with the staff decisions on top, audit report)``. An invalid ``decisions/links.json`` raises ``ValueError`` before anything is written."""
     decisions = read_link_decisions(root)
@@ -28,7 +37,9 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], games: Iterable
     if groups:
         together = co_appearing(games, {m for g in groups for m in g})
         groups = alias_groups(rosters, together)
-    settled, outcome = apply_link_decisions(links, decisions, source, _known_feb(links, rosters), alias_map(groups))
+    aliases = alias_map(groups)
+    settled, outcome = apply_link_decisions(links, decisions, source, _known_feb(links, rosters), aliases)
+    settled = _with_aliases(settled, aliases)
     target = root / "links" / f"{source}.json"
     previous = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else None
     return settled, audit_report(source, link_changes(previous, {"links": settled}), groups, outcome)

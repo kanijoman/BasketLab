@@ -60,6 +60,28 @@ describe('proposing a link from the review queue (#980)', () => {
     expect(await screen.findByText(/propuesta enviada/i)).toBeInTheDocument()
   })
 
+  it('a candidate whose person has other FEB ids says so and the proposal acknowledges them (#1370)', async () => {
+    const server = serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
+    const item = queue.sources.fbcyl!.items[0]
+    vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ ...queue, sources: { fbcyl: { items: [{ ...item, candidates: [{ ...item.candidates[0], aliases: ['feb:104', 'feb:103'] }] }] } } })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }))
+    expect(screen.getByText(/otros ids de FEB: feb:103, feb:104/i)).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'misma persona')
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
+    await waitFor(() => expect(server.calls).toContainEqual(['POST', '/api/talent/link-proposals', expect.objectContaining({ feb: 'feb:101', aliases: ['feb:103', 'feb:104'] })]))
+  })
+
+  it('a candidate without aliases sends none', async () => {
+    const server = serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'motivo')
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
+    await waitFor(() => expect(server.calls.some(c => c[0] === 'POST')).toBe(true))
+    expect(server.calls.find(c => c[0] === 'POST')![2]).not.toHaveProperty('aliases')
+  })
+
   it('rejecting a candidate sends the opposite status, and a proposal without a reason is not sent', async () => {
     const server = serve({ clubName: 'Club A', role: 'admin', projectAdmin: false })
     open()
@@ -102,6 +124,12 @@ describe('moderating the proposals (#898)', () => {
     await waitFor(() => expect(within(panel).queryByText(/Club A/)).not.toBeInTheDocument())
     await userEvent.click(within(panel).getByRole('button', { name: 'Descartar' }))
     await waitFor(() => expect(server.calls).toContainEqual(['PATCH', '/api/talent/link-proposals/p2', { state: 'dismissed' }]))
+  })
+
+  it('the moderator sees the aliases a proposal acknowledges before applying it (#1370)', async () => {
+    serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending({ aliases: ['feb:104'] })] })
+    open()
+    expect(await screen.findByText(/reconoce los ids: feb:104/i)).toBeInTheDocument()
   })
 
   it('a conflict (the pipeline would refuse it) is said in words', async () => {

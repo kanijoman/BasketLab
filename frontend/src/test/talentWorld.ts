@@ -15,7 +15,7 @@ export interface World {
   store: TalentStore
   clock: { now: number }
   adminEmails: string[]
-  call: (method: string, path: string, init?: { cookie?: string; body?: unknown; origin?: string | null }) => Promise<Response>
+  call: (method: string, path: string, init?: { cookie?: string; body?: unknown; origin?: string | null; ip?: string }) => Promise<Response>
   signIn: (who: Who, over?: { tokenFails?: boolean; wrongNonce?: boolean }) => Promise<{ response: Response; cookie: string | null }>
 }
 
@@ -54,6 +54,7 @@ export async function makeWorld(opts: { configured?: boolean } = {}): Promise<Wo
   const call: World['call'] = (method, path, init = {}) => {
     const headers: Record<string, string> = {}
     if (init.cookie) headers.cookie = init.cookie
+    if (init.ip) headers['x-forwarded-for'] = init.ip
     if (init.origin !== null) headers.origin = init.origin ?? ORIGIN
     if (init.body !== undefined) headers['content-type'] = 'application/json'
     return handleTalent(new Request(`${ORIGIN}${path}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), opts.configured === false ? null : deps)

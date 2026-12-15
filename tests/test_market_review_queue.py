@@ -30,6 +30,13 @@ def test_each_review_says_its_player_and_each_candidate_with_the_name_team_and_s
                     "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ SEGUNDA", "birth": "2004-05-06", "team": "CB OTRO", "season": "2025", "shared": ["LOPEZ"]}]}
 
 
+def test_a_candidate_with_aliases_says_them_and_one_without_has_no_key(tmp_path):
+    """#1370: the other FEB ids of the same person travel with the candidate, so a proposal can acknowledge them."""
+    links = {"fiba": {"links": [_review("fiba:9", "ANA LÓPEZ", [{"feb": "feb:1", "shared": [], "aliases": ["feb:8"]}, {"feb": "feb:2", "shared": []}])]}}
+    first, second = review_queue(links, [_row("feb:1", "ANA", "2025"), _row("feb:2", "ANA B", "2025")])["sources"]["fiba"]["items"][0]["candidates"]
+    assert first["aliases"] == ["feb:8"] and "aliases" not in second
+
+
 def test_a_candidate_that_has_no_published_row_keeps_its_id_and_says_no_name():
     links = {"fbcyl": {"links": [_review("fbcyl:x", "MARTA RUIZ", [{"feb": "feb:404", "shared": ["RUIZ"]}], clubs=["CB A"])]}}
     cand = review_queue(links, [])["sources"]["fbcyl"]["items"][0]["candidates"][0]

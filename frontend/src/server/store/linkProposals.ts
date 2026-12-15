@@ -6,23 +6,24 @@ import type { Sql } from './sql'
 export const LINK_SOURCES = ['fiba', 'acb', 'fbcyl', 'ncaa'] as const
 export type LinkSource = (typeof LINK_SOURCES)[number]
 export type LinkStatus = 'linked' | 'rejected'
-export interface LinkDecision { source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string }
-export interface LinkProposal extends LinkDecision { id: string; clubId: string; clubName: string; state: 'pending' | 'applied' | 'dismissed'; proposedBy: string | null; createdSec: number }
+export interface LinkDecision { source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string; aliases?: string[] }
+export interface LinkProposal extends LinkDecision { id: string; clubId: string; clubName: string; state: 'pending' | 'applied' | 'dismissed'; proposedBy: string | null; createdSec: number; aliases: string[] }
 export interface AppliedDecision extends LinkDecision { by: string }
 
-interface Row { id: string; club_id: string; club_name: string; source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string; state: LinkProposal['state']; email: string | null; created_sec: string }
-const SELECT = `SELECT l.id, l.club_id, c.name AS club_name, l.source, l.external, l.feb, l.status, l.reason, l.state, p.email, l.created_sec
+interface Row { id: string; club_id: string; club_name: string; source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string; state: LinkProposal['state']; email: string | null; created_sec: string; aliases: string[] | null }
+const SELECT = `SELECT l.id, l.club_id, c.name AS club_name, l.source, l.external, l.feb, l.status, l.reason, l.state, p.email, l.created_sec, l.aliases
   FROM link_proposals l JOIN clubs c ON c.id = l.club_id LEFT JOIN persons p ON p.id = l.proposed_by`
-const toProposal = (r: Row): LinkProposal => ({ id: r.id, clubId: r.club_id, clubName: r.club_name, source: r.source, external: r.external, feb: r.feb, status: r.status, reason: r.reason, state: r.state, proposedBy: r.email, createdSec: Number(r.created_sec) })
+const toProposal = (r: Row): LinkProposal => ({ id: r.id, clubId: r.club_id, clubName: r.club_name, source: r.source, external: r.external, feb: r.feb, status: r.status, reason: r.reason, state: r.state, proposedBy: r.email, createdSec: Number(r.created_sec), aliases: r.aliases ?? [] })
 
 export class ProposalStore {
   constructor(private readonly sql: Sql) {}
 
   async propose(clubId: string, personId: string, d: LinkDecision, nowSec: number): Promise<{ ok: true; id: string } | { ok: false; reason: 'duplicate' }> {
     const id = crypto.randomUUID()
+    const aliases = [...new Set(d.aliases ?? [])].sort()
     const inserted = await this.sql.query(
-      `INSERT INTO link_proposals (id, club_id, source, external, feb, status, reason, proposed_by, created_sec) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT DO NOTHING RETURNING id`, [id, clubId, d.source, d.external, d.feb, d.status, d.reason, personId, nowSec])
+      `INSERT INTO link_proposals (id, club_id, source, external, feb, status, reason, proposed_by, created_sec, aliases) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
+       ON CONFLICT DO NOTHING RETURNING id`, [id, clubId, d.source, d.external, d.feb, d.status, d.reason, personId, nowSec, aliases.length ? JSON.stringify(aliases) : null])
     return inserted.rows.length ? { ok: true, id } : { ok: false, reason: 'duplicate' }
   }
 
@@ -61,9 +62,9 @@ export class ProposalStore {
 
   /** The applied decisions as ``decisions/links.json`` wants them: sorted by source, external, FEB id and status, the club as author, no timestamps. */
   async appliedDecisions(): Promise<AppliedDecision[]> {
-    const { rows } = await this.sql.query<{ source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string; club_name: string }>(
-      `SELECT l.source, l.external, l.feb, l.status, l.reason, c.name AS club_name FROM link_proposals l JOIN clubs c ON c.id = l.club_id
+    const { rows } = await this.sql.query<{ source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string; club_name: string; aliases: string[] | null }>(
+      `SELECT l.source, l.external, l.feb, l.status, l.reason, c.name AS club_name, l.aliases FROM link_proposals l JOIN clubs c ON c.id = l.club_id
        WHERE l.state = 'applied' ORDER BY l.source, l.external, l.feb, l.status`)
-    return rows.map(r => ({ source: r.source, external: r.external, feb: r.feb, status: r.status, reason: r.reason, by: r.club_name }))
+    return rows.map(r => ({ source: r.source, external: r.external, feb: r.feb, status: r.status, reason: r.reason, by: r.club_name, ...(r.aliases?.length ? { aliases: r.aliases } : {}) }))
   }
 }

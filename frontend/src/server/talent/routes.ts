@@ -8,6 +8,7 @@ import { SESSION_TTL_SECONDS, signSession } from '../auth/session'
 import type { TalentStore } from '../store/talentStore'
 import { exchangeCode, googleKeys } from './google'
 import { decisions, moderate, proposals } from './linkRoutes'
+import { limited } from './rateLimit'
 import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http'
 
 export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string }
@@ -105,11 +106,11 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
   const method = request.method
   const only = (allowed: string, run: () => Promise<Response>) => (method === allowed ? run() : Promise.resolve(json(405, { error: 'method' })))
   if (rest.length === 0) {
-    if (route === 'login' && !id) return only('GET', () => login(deps, origin))
-    if (route === 'callback' && !id) return only('GET', () => callback(request, deps, origin))
+    if (route === 'login' && !id) return only('GET', async () => (await limited(request, deps, 'login')) ?? login(deps, origin))
+    if (route === 'callback' && !id) return only('GET', async () => (await limited(request, deps, 'callback')) ?? callback(request, deps, origin))
     if (route === 'logout' && !id) return only('POST', async () => json(200, { ok: true }, new Headers({ 'set-cookie': cookieLine(SESSION_COOKIE, '', 0, origin) })))
     if (route === 'session' && !id) return only('GET', () => session(request, deps))
-    if (route === 'invitations' && !id) return only('POST', () => invite(request, deps))
+    if (route === 'invitations' && !id) return only('POST', async () => (await limited(request, deps, 'invitations')) ?? invite(request, deps))
     if (route === 'clubs' && !id) return only('POST', () => createClub(request, deps))
     if (route === 'members' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, { members: await deps.store.listMembers(a.clubId) }) })
     if (route === 'members' && id) return method === 'PATCH' || method === 'DELETE' ? member(request, deps, decodeURIComponent(id)) : json(405, { error: 'method' })

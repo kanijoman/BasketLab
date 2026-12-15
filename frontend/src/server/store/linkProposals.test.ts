@@ -66,6 +66,32 @@ describe('proposals of identity links (#980)', () => {
   })
 })
 
+describe('the aliases a proposal acknowledges (#1370)', () => {
+  it('travel from the proposal to the applied decision, sorted, only when there are some', async () => {
+    const a = await member(ana, 'Club A')
+    const adminId = await admin()
+    const withAliases = (await store.proposals.propose(a.club.id, a.personId, { ...link, aliases: ['feb:9', 'feb:4', 'feb:9'] }, NOW)) as { id: string }
+    const plain = (await store.proposals.propose(a.club.id, a.personId, { ...link, external: 'fbcyl:uuid-2', feb: 'feb:7' }, NOW + 1)) as { id: string }
+    expect((await store.proposals.listPending()).find(p => p.id === withAliases.id)?.aliases).toEqual(['feb:4', 'feb:9'])
+    await store.proposals.resolve(withAliases.id, adminId, 'applied', NOW + 5)
+    await store.proposals.resolve(plain.id, adminId, 'applied', NOW + 5)
+    const [first, second] = await store.proposals.appliedDecisions()
+    expect(first).toMatchObject({ external: 'fbcyl:uuid-1', aliases: ['feb:4', 'feb:9'] })
+    expect(second).not.toHaveProperty('aliases')
+  })
+
+  it('a copy made before the aliases existed restores (the column is empty, not an error)', async () => {
+    const a = await member(ana, 'Club A')
+    await store.proposals.propose(a.club.id, a.personId, link, NOW)
+    const dump = await store.exportAll()
+    for (const row of dump.link_proposals) delete row.aliases
+    const target = new TalentStore(await memorySql())
+    await target.migrate()
+    await target.restore(dump)
+    expect((await target.proposals.listPending())[0].aliases).toEqual([])
+  })
+})
+
 describe('the database itself refuses what the pipeline would refuse (review of #1371: two moderations at once)', () => {
   it('two applied decisions for one pair, or two applied links for one external, cannot both exist even if the check of the code is skipped', async () => {
     const sql = await memorySql()

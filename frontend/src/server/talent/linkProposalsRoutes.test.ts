@@ -17,7 +17,7 @@ async function joined(who: Person, clubName: string, role: 'lector' | 'analista'
   await w.store.invite(club.id, who.email, role, w.clock.now - 10)
   return ((await w.signIn(who)).cookie ?? '')
 }
-interface Body { proposals: Array<{ id: string }>; format?: number; decisions?: unknown[] }
+interface Body { proposals: Array<{ id: string; aliases?: string[] }>; format?: number; decisions?: unknown[] }
 const body = async (r: Response) => (await r.json()) as Body
 const propose = (cookie: string, over: Record<string, unknown> = {}) => w.call('POST', '/api/talent/link-proposals', { cookie, body: { ...proposal, ...over } })
 
@@ -38,6 +38,17 @@ describe('proposals of identity links (#980)', () => {
     expect((await propose(cookie)).status).toBe(201)
     expect((await propose(cookie)).status).toBe(409)
     for (const bad of [{ source: 'nba' }, { status: 'maybe' }, { feb: 'fbcyl:101' }, { feb: 'feb:' }, { reason: '  ' }, { external: '' }, { reason: 'x'.repeat(501) }]) expect((await propose(cookie, bad)).status, JSON.stringify(bad)).toBe(400)
+  })
+
+  it('a proposal may acknowledge the FEB aliases the queue showed (#1370); anything else is invalid', async () => {
+    const cookie = await joined(ana, 'Club A')
+    expect((await propose(cookie, { aliases: ['feb:4', 'feb:9'] })).status).toBe(201)
+    const listed = await body(await w.call('GET', '/api/talent/link-proposals', { cookie }))
+    expect(listed.proposals[0]).toMatchObject({ aliases: ['feb:4', 'feb:9'] })
+    expect((await propose(cookie, { external: 'fbcyl:many', aliases: Array.from({ length: 30 }, (_, i) => `feb:${i}`) })).status).toBe(201)     // a big group of ids is the queue's list, not an error
+    for (const bad of [{ aliases: 'feb:4' }, { aliases: ['fbcyl:4'] }, { aliases: [4] }, { aliases: Array.from({ length: 101 }, (_, i) => `feb:${i}`) }]) {
+      expect((await propose(cookie, { ...bad, external: `fbcyl:${JSON.stringify(bad).length}` })).status, JSON.stringify(bad)).toBe(400)
+    }
   })
 
   it('the club comes from the session: a club id in the body is ignored and a club never sees the proposals of another', async () => {
