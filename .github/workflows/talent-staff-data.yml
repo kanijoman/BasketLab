@@ -1,0 +1,112 @@
+name: Talent staff data
+
+# What the staff writes in Talent (database of the accounts, epic #1360) reaches the pipeline and the cold backup from here, daily and by hand. It READS the database with a role that can only SELECT
+# (secret DATABASE_URL_READONLY: if it leaks nothing can be written) and writes two things in the private repository `basketlab-archive-ext` (secret ARCHIVE_EXT_DEPLOY_KEY):
+#   - `decisions/links.json` (#1369): the identity-link decisions the administrator of the project applied; `Talent data` reads it when it regenerates the links (the staff always wins). Sorted, no
+#     timestamp: repeating the run changes no byte and then there is no commit. This job is its ONLY writer.
+#   - `backups/talent-YYYY-MM-DD.bin` (#1367) on its OWN branch `staff-backups`: the whole database, AES-256-GCM encrypted with BACKUP_PASSPHRASE before it leaves the runner (it holds emails and Google
+#     subs). 30 days plus the first of each of the last 12 months are kept. The branch is REWRITTEN as a single commit every day (`scripts/publish_staff_backups.sh`), so an expired copy is not reachable
+#     from any history: a person deleted by the RGPD disappears from the copies when these expire (12 months at most). This job is its ONLY writer; `main` is not touched by the copies.
+# Without DATABASE_URL_READONLY (accounts not set up) the job does nothing and stays green. It runs at 06:30 UTC so that `Talent rosters` (07:00) and `Talent data` after it see the new decisions.
+# Code: `frontend/src/server/ops`. Setup of the role and the secrets, and how to restore: docs/OPERATIONS.md.
+
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: talent-staff-data
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Export the staff data
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the configuration
+        id: config
+        run: |
+          if [ -z "$DATABASE_URL_READONLY" ]; then
+            echo "::notice::DATABASE_URL_READONLY is not set: the accounts of Talent are not set up, nothing to export"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::BACKUP_PASSPHRASE is not set: a copy is never written in the clear"
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.config.outputs.ready == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        if: steps.config.outputs.ready == 'true'
+        working-directory: frontend
+        run: npm ci
+      - name: Clone the external archive
+        if: steps.config.outputs.ready == 'true'
+        uses: ./.github/actions/clone-archive-ext
+        with:
+          deploy-key: ${{ secrets.ARCHIVE_EXT_DEPLOY_KEY }}
+      - name: Clone the branch of the copies
+        # the copies kept so far; a first run has no branch yet
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
+          git clone -q --depth 1 --branch staff-backups "git@github.com:${OWNER}/basketlab-archive-ext.git" backups-work || mkdir -p backups-work/backups
+      - name: Export the decisions and the copy
+        if: steps.config.outputs.ready == 'true'
+        working-directory: frontend
+        run: |
+          mkdir -p ../archive-ext/decisions
+          npm run --silent ops:staff -- links ../archive-ext/decisions/links.json
+          npm run --silent ops:staff -- backup ../backups-work/backups
+      - name: Publish the copies
+        # one commit, forced: the removed copies leave the history (see the header)
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
+          bash scripts/publish_staff_backups.sh backups-work "git@github.com:${OWNER}/basketlab-archive-ext.git" staff-backups
+      - name: Save the staff data
+        # nothing changed means no commit (the decisions change only when the administrator applies one)
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          cd archive-ext
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A decisions                                                                          # only the file this job writes changes in a clean clone
+          if git diff --cached --quiet; then
+            echo "Nothing changed: the staff data stays as it is"
+            exit 0
+          fi
+          git commit -q -m "Staff data $(date -u +%Y-%m-%dT%H:%MZ)"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
+          # other jobs write to this same repository (each one its own folder, so nothing conflicts): integrate what they wrote and push again, a few times (#1068)
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase -q origin main && git push -q origin HEAD; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            echo "push attempt $attempt of 5 failed: another job wrote to the repository; integrating it and trying again"
+            sleep $((attempt * ${PUSH_RETRY_PAUSE:-5}))
+          done
+          echo "::error::the archive could not be pushed after 5 attempts"
+          exit 1

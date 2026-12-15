@@ -37,6 +37,15 @@ export class ProposalStore {
 
   /** Apply or dismiss a pending proposal. Applying is refused (``conflict``) when the pipeline would refuse the file: the external already has a staff link, or the pair already has a decision applied (the same or the opposite). Known limit: the aliases a decision acknowledges (``aliases`` of links.json) are not captured yet. */
   async resolve(id: string, personId: string, state: 'applied' | 'dismissed', nowSec: number): Promise<{ ok: true } | { ok: false; reason: 'not_pending' | 'conflict' }> {
+    try {
+      return await this.resolveIn(id, personId, state, nowSec)
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') return { ok: false, reason: 'conflict' }       // another moderation committed the clash first: the unique indexes of the schema caught it
+      throw error
+    }
+  }
+
+  private resolveIn(id: string, personId: string, state: 'applied' | 'dismissed', nowSec: number): Promise<{ ok: true } | { ok: false; reason: 'not_pending' | 'conflict' }> {
     return this.sql.transaction(async tx => {
       const row = (await tx.query<{ source: string; external: string; feb: string; status: LinkStatus }>(`SELECT source, external, feb, status FROM link_proposals WHERE id = $1 AND state = 'pending' FOR UPDATE`, [id])).rows[0]
       if (!row) return { ok: false, reason: 'not_pending' } as const

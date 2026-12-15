@@ -15,4 +15,7 @@ export const SCHEMA = [
      status text NOT NULL CHECK (status IN ('linked','rejected')), reason text NOT NULL, proposed_by text REFERENCES persons(id) ON DELETE SET NULL, created_sec bigint NOT NULL,
      state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','applied','dismissed')), resolved_by text REFERENCES persons(id) ON DELETE SET NULL, resolved_sec bigint)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_pending ON link_proposals (club_id, source, external, feb, status) WHERE state = 'pending'`,
+  // What the pipeline would refuse in links.json cannot exist even if two moderations commit at once (the check of ``resolve`` reads only what is committed): one decision per pair, one staff link per external.
+  `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_pair ON link_proposals (source, external, feb) WHERE state = 'applied'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_link ON link_proposals (source, external) WHERE state = 'applied' AND status = 'linked'`,
 ]

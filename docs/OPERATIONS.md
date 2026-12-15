@@ -48,11 +48,26 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 3. Copia la cadena de conexión (`postgresql://…`).
 4. En Vercel, proyecto `basketlab-talent`: variable `DATABASE_URL` con esa cadena (sin ella, la autenticación queda inerte).
 5. No hay migración manual: cada instancia de la función ejecuta `store.migrate()` al arrancar, con el esquema idempotente de `frontend/src/server/store/schema.ts` (`productionDeps`).
-- Copia en frío: `TalentStore.exportAll()` devuelve toda la base en JSON; hoy ninguna ruta ni acción programada lo llama (solo `export` del club, para su admin), así que la copia periódica está pendiente.
+- Copia en frío y decisiones: las hace `talent-staff-data.yml`, ver [la sección de abajo](#datos-del-staff-decisiones-de-enlaces-y-copia-en-frío-1369-1367).
 
 #### SESSION_SECRET y TALENT_ADMIN_EMAILS
 - **SESSION_SECRET**: genera ≥ 32 caracteres aleatorios (p. ej., `openssl rand -base64 32`). Cambiar este valor cierra todas las sesiones activas. Guárdalo en Vercel, proyecto `basketlab-talent`.
 - **TALENT_ADMIN_EMAILS**: emails separados por comas de los administradores del proyecto (crear clubes e invitar a su primer admin y moderar las propuestas de enlaces, #898). Solo valen si Google es autoritativo para ese email: `gmail.com` o el dominio del claim `hd` de Workspace (`idToken.ts`); cualquier otro dominio no hereda administración.
+
+#### Datos del staff: decisiones de enlaces y copia en frío (#1369, #1367)
+`talent-staff-data.yml` (diaria a las 06:30 UTC, antes de `Talent rosters` y `Talent data`, y a mano) **lee** la base con un rol de solo `SELECT` y escribe en `basketlab-archive-ext` (`ARCHIVE_EXT_DEPLOY_KEY`), siendo el **único escritor** de dos rutas: `decisions/links.json` (las decisiones aplicadas por el administrador del proyecto; ordenado y sin marcas de tiempo, repetir no cambia un byte; `Talent data` lo aplica al regenerar los enlaces) y `backups/talent-AAAA-MM-DD.bin` **en su propia rama `staff-backups`**. Sin `DATABASE_URL_READONLY` no hace nada y queda en verde.
+- **Copia**: toda la base en JSON (`exportAll`, una instantánea) **cifrada antes de salir del runner** (AES-256-GCM, clave derivada con scrypt de `BACKUP_PASSPHRASE`, ≥ 16 caracteres; la copia lleva emails y `sub`). Tras escribirla, la abre y comprueba que tiene todas las tablas: una copia que no se abre falla ese día, no el día que hace falta. **Retención**: 30 días más la primera de cada uno de los últimos 12 meses; nada que no sea `talent-*.bin` se toca. **Destino** (decisión del 15/12/2026): un repositorio privado de GitHub, que **no acredita región UE**; por eso solo guarda texto cifrado y la clave vive en los secretos y fuera de GitHub. Si un día se exige región UE para la copia, el cambio es un bucket en la UE (el script de la acción es lo único que cambia).
+- **La rama se reescribe entera cada día** como un único commit (`scripts/publish_staff_backups.sh`, push forzado a `staff-backups`; `main` no se toca): así una copia caducada no sigue alcanzable en commits antiguos. La rama **no debe protegerse contra force-push**. Queda el residuo de que GitHub conserva objetos huérfanos un tiempo antes de recogerlos, inaccesibles por rama (cifrados con la misma clave).
+- **RGPD**: `deletePerson` borra a la persona de la base al instante; en las copias ya hechas sigue, cifrada, hasta que caducan, **12 meses como máximo** (la mensual más vieja). Las copias no se editan. Hay que decirlo en la política de privacidad antes de abrir a clubes reales.
+- **Preparar el rol de solo lectura (una vez, en la consola SQL de Neon)**:
+  ```sql
+  CREATE ROLE basketlab_ro LOGIN PASSWORD '<contraseña larga>';
+  GRANT USAGE ON SCHEMA public TO basketlab_ro;
+  GRANT SELECT ON ALL TABLES IN SCHEMA public TO basketlab_ro;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO basketlab_ro;
+  ```
+  Su cadena de conexión (con `sslmode=require`) es el secreto `DATABASE_URL_READONLY` del repositorio; `BACKUP_PASSPHRASE` es otro secreto (guárdala también fuera de GitHub: sin ella las copias no se abren). Un secreto filtrado de lectura no escribe nada.
+- **Restaurar** (base nueva y vacía con el esquema: arrancar las funciones una vez la migra): descifrar con `decryptBackup` (`frontend/src/server/ops/backup.ts`) y cargar con `TalentStore.restore(dump)`, que se niega a mezclar con una base que ya tiene datos. El test `backup.test.ts` hace ese recorrido entero sobre PGlite.
 
 #### Vistas previas de PR
 - Variables del entorno **Preview** de Vercel con su propia `DATABASE_URL` (base separada de producción) y su URI de redirección en el cliente de Google (una por host de vista previa; no se ha comprobado si Google admite comodines). Sin esas variables, las rutas responden 404 y la web solo lee los datos estáticos.
@@ -168,7 +183,7 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 - NCAA (#1293): `python run_identity_links.py --source ncaa --ext DIR [--archive DIR_ARCHIVO]` lee las plantillas de ESPN de `DIR/ncaa-rosters/` (`run_ncaa_roster_sweep.py`: curso y país de nacimiento) y las de FEB de `DIR/rosters/` (con `--archive`, el sexo de sus competiciones) y escribe `links/ncaa.json`: `linked` con un único candidato con país y edad (#1329), el resto `review` (sin plantillas de la NCAA termina con error y no escribe nada). Criterio en [ARCHITECTURE](ARCHITECTURE.md). `talent-data.yml` lo ejecuta en el paso «Link the NCAA players» (solo si hay plantillas de la NCAA en `archive-ext/ncaa-rosters/`; archivo derivado del run, nunca se escribe de vuelta).
 - FBCYL (#978): `python run_identity_links.py --source fbcyl --archive DIR_ARCHIVO --ext DIR` (los partidos de FEB y FBCYL del archivo privado, las plantillas de FEB de `DIR/rosters/` y el catálogo, `--catalogue`, para el sexo y la categoría) escribe `links/fbcyl.json`; sobre el archivo del 10/12/2026: 640 personas de FBCYL enlazadas (228 por club, 331 por nombre completo y nacimiento y 81 por nombre único, #1327) y 93 a revisión.
 - **Consumo (#979):** `talent-data.yml` regenera `links/fiba.json` en cada ejecución (paso «Link the external players», tras bajar el archivo externo y antes de construir; es un fichero derivado de esa ejecución y **no se escribe de vuelta** a `basketlab-archive-ext`, que sigue con un escritor por carpeta; sin partidos de FIBA aún, el paso no hace nada) y `run_talent_data.py --ext archive-ext` da a las filas de FEB la biografía de FIBA de los jugadores **`linked`** (nacimiento, altura y nacionalidad; por campo gana la temporada más reciente de cualquier fuente, decisión del 01/12/2026; `bio_from` dice de dónde salió);
-  - los `review` no se usan hasta que el staff los resuelva (#980): propone el club en `/revision`, aplica el administrador del proyecto y `GET /api/talent/link-decisions` da el `decisions/links.json` resultante; copiarlo a `basketlab-archive-ext` es hoy manual (acción programada pendiente).
+  - los `review` no se usan hasta que el staff los resuelva (#980): propone el club en `/revision`, aplica el administrador del proyecto y `GET /api/talent/link-decisions` da el `decisions/links.json` resultante; lo lleva a `basketlab-archive-ext` la acción `talent-staff-data.yml` (#1369).
 
 ### Zonas de tiro, enlaces de FBCYL y recuadre de lo no fiable (#994, #996, #887)
 

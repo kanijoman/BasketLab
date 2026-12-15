@@ -124,4 +124,14 @@ export class TalentStore implements AccessStore {
       `SELECT jsonb_build_object(${[table('clubs', 't.id'), table('invitations', 't.id'), table('link_proposals', 't.id'), table('memberships', 't.person_id'), table('persons', 't.id')].join(', ')}) AS dump`)
     return rows[0].dump
   }
+
+  /** Restore a cold backup (``exportAll``) into an EMPTY database, in one transaction and in the order of the foreign keys; it never merges with what is there. */
+  async restore(dump: Record<string, Array<Record<string, unknown>>>): Promise<void> {
+    await this.sql.transaction(async tx => {
+      if ((await tx.query('SELECT 1 FROM clubs UNION ALL SELECT 1 FROM persons LIMIT 1')).rows.length) throw new Error('the database is not empty: a restore never merges')
+      for (const table of ['clubs', 'persons', 'memberships', 'invitations', 'link_proposals']) {
+        await tx.query(`INSERT INTO ${table} SELECT * FROM jsonb_populate_recordset(NULL::${table}, $1::jsonb)`, [JSON.stringify(dump[table] ?? [])])
+      }
+    })
+  }
 }

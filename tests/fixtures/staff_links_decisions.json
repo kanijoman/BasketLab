@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "decisions": [
+  {
+   "source": "fbcyl",
+   "external": "fbcyl:a",
+   "feb": "feb:1",
+   "status": "linked",
+   "reason": "mismo club y año de nacimiento",
+   "by": "Club A"
+  },
+  {
+   "source": "fbcyl",
+   "external": "fbcyl:b",
+   "feb": "feb:2",
+   "status": "rejected",
+   "reason": "otra fecha de nacimiento: año distinto",
+   "by": "Club B"
+  }
+ ]
+}

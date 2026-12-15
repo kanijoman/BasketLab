@@ -19,7 +19,7 @@ BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="the scripts of the steps are bash")
 
 # (workflow, job, step, the folder it commits, what the expression ``matrix.source`` is replaced with)
-STEPS = [("archive-ext-refresh", "refresh", "Save the archive of the source", "ncaa"), ("talent-rosters", None, "Save the rosters", "rosters")]
+STEPS = [("archive-ext-refresh", "refresh", "Save the archive of the source", "ncaa"), ("talent-rosters", None, "Save the rosters", "rosters"), ("talent-staff-data", None, "Save the staff data", "decisions")]
 
 
 def script_of(workflow: str, job, step: str, folder: str) -> str:
@@ -83,7 +83,7 @@ def test_a_job_whose_clone_is_behind_integrates_what_the_other_wrote_and_pushes(
     other_job_writes(repo, "fiba")
     done = run_step(repo, script)
     assert done.returncode == 0, done.stderr
-    assert remote_files(repo) == ["README", "fiba/status.json", f"{folder}/status.json"]
+    assert remote_files(repo) == sorted(["README", "fiba/status.json", f"{folder}/status.json"])
 
 
 @pytest.mark.parametrize("workflow,job,step,folder", STEPS)
@@ -111,7 +111,7 @@ def test_two_writes_in_a_row_both_end_up_in_the_archive(repo, workflow, job, ste
     other_job_writes(repo, "fiba")
     other_job_writes(repo, "acb")
     assert run_step(repo, script).returncode == 0
-    assert remote_files(repo) == ["README", "acb/status.json", "fiba/status.json", f"{folder}/status.json"]
+    assert remote_files(repo) == sorted(["README", "acb/status.json", "fiba/status.json", f"{folder}/status.json"])
 
 
 @pytest.mark.parametrize("workflow,job,step,folder", STEPS)
