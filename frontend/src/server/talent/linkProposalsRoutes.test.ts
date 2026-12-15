@@ -17,7 +17,8 @@ async function joined(who: Person, clubName: string, role: 'lector' | 'analista'
   await w.store.invite(club.id, who.email, role, w.clock.now - 10)
   return ((await w.signIn(who)).cookie ?? '')
 }
-const body = async (r: Response) => (await r.json()) as Record<string, any>
+interface Body { proposals: Array<{ id: string }>; format?: number; decisions?: unknown[] }
+const body = async (r: Response) => (await r.json()) as Body
 const propose = (cookie: string, over: Record<string, unknown> = {}) => w.call('POST', '/api/talent/link-proposals', { cookie, body: { ...proposal, ...over } })
 
 describe('proposals of identity links (#980)', () => {

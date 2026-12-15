@@ -2,41 +2,19 @@
  * The session of the staff in the header of Talent (#988, epic #1360): «Entrar» when there is none, the club and the role with «Salir» when there is one. Reading stays open and static: this only
  * enables writing. It draws NOTHING when the routes of the server are not there (a host with no functions or no configuration answers 404 or the page itself): nobody sees a button that cannot work.
  */
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import Button from '@/components/ui/Button'
 import { TONE_PANEL } from '@/components/ui/tone'
-
-type SessionState =
-  | { status: 'unavailable' }
-  | { status: 'anonymous' }
-  | { status: 'no-access' }
-  | { status: 'in'; label: string }
-
-const ROLE_NAME: Record<string, string> = { lector: 'Lector', analista: 'Analista', admin: 'Administrador' }
-const KEY = ['talent-session']
-
-async function readSession(): Promise<SessionState> {
-  try {
-    const response = await fetch('/api/talent/session', { credentials: 'same-origin' })
-    if (response.status === 401) return { status: 'anonymous' }
-    if (response.status === 403) return { status: 'no-access' }
-    if (!response.ok || !(response.headers.get('content-type') ?? '').includes('json')) return { status: 'unavailable' }
-    const body = (await response.json()) as { clubName?: string | null; role?: string | null; projectAdmin?: boolean }
-    if (body.projectAdmin && !body.clubName) return { status: 'in', label: 'Administrador del proyecto' }
-    return { status: 'in', label: `${body.clubName ?? 'Sin club'} · ${ROLE_NAME[body.role ?? ''] ?? 'Lector'}` }
-  } catch {
-    return { status: 'unavailable' }
-  }
-}
+import { SESSION_KEY, useTalentSession } from './talentSession'
 
 export default function SessionControl({ go = (url: string) => window.location.assign(url) }: { go?: (url: string) => void }) {
   const client = useQueryClient()
-  const { data } = useQuery({ queryKey: KEY, queryFn: readSession, staleTime: 60_000, retry: false })
+  const data = useTalentSession()
   if (!data || data.status === 'unavailable') return null
   const leave = async () => {
     await fetch('/api/talent/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined)
-    await client.invalidateQueries({ queryKey: KEY })
+    await client.invalidateQueries({ queryKey: SESSION_KEY })
   }
   if (data.status === 'anonymous') return <Button size="sm" variant="secondary" onClick={() => go('/api/talent/login')}>Entrar</Button>
   return (
