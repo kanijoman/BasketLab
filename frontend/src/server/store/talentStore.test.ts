@@ -132,7 +132,7 @@ describe('the store of the staff (#986)', () => {
   it('the full export has the four tables, from one statement (one snapshot)', async () => {
     await member(ana, 'Club A')
     const dump = await store.exportAll()
-    expect(Object.keys(dump).sort()).toEqual(['clubs', 'invitations', 'memberships', 'persons'])
+    expect(Object.keys(dump).sort()).toEqual(['clubs', 'invitations', 'link_proposals', 'memberships', 'persons'])
     expect(dump.memberships).toHaveLength(1)
   })
 })

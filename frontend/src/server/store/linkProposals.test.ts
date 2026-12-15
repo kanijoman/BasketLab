@@ -1,0 +1,110 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from 'vitest'
+import { memorySql } from '../../test/pgliteSql'
+import { TalentStore } from './talentStore'
+
+/** The proposals of identity links (#980) and their moderation (#898): an analyst PROPOSES, the administrator of the project APPLIES; what is applied is what the pipeline reads (`decisions/links.json`). */
+const NOW = 1_800_000_000
+const ana = { sub: 'g-ana', email: 'ana@club.es', name: 'Ana', emailAuthoritative: true }
+const bea = { sub: 'g-bea', email: 'bea@otro.es', name: 'Bea', emailAuthoritative: true }
+const owner = { sub: 'g-owner', email: 'owner@basketlab.es', name: 'Owner', emailAuthoritative: true }
+
+let store: TalentStore
+beforeEach(async () => {
+  store = new TalentStore(await memorySql())
+  await store.migrate()
+})
+
+async function member(identity: typeof ana, clubName: string) {
+  const club = (await store.listClubs()).find(c => c.name === clubName) ?? (await store.createClub(clubName))
+  await store.invite(club.id, identity.email, 'analista', NOW)
+  await store.joinWithInvitation(identity, NOW + 60)
+  return { club, personId: (await store.findPerson(identity.sub))!.id }
+}
+async function admin() {
+  await store.ensureProjectAdmin(owner, [owner.email], NOW)
+  return (await store.findPerson(owner.sub))!.id
+}
+const link = { source: 'fbcyl' as const, external: 'fbcyl:uuid-1', feb: 'feb:101', status: 'linked' as const, reason: 'mismo club y fecha de nacimiento' }
+
+describe('proposals of identity links (#980)', () => {
+  it('an analyst proposes and the club sees it pending, with who proposed it', async () => {
+    const a = await member(ana, 'Club A')
+    const proposed = await store.proposals.propose(a.club.id, a.personId, link, NOW + 100)
+    expect(proposed).toMatchObject({ ok: true })
+    expect(await store.proposals.listForClub(a.club.id)).toEqual([expect.objectContaining({ ...link, state: 'pending', proposedBy: 'ana@club.es', clubName: 'Club A' })])
+  })
+
+  it('the same pending proposal twice is refused (no double click doubles the queue) but a different one is accepted', async () => {
+    const a = await member(ana, 'Club A')
+    await store.proposals.propose(a.club.id, a.personId, link, NOW)
+    expect(await store.proposals.propose(a.club.id, a.personId, link, NOW + 1)).toEqual({ ok: false, reason: 'duplicate' })
+    expect((await store.proposals.propose(a.club.id, a.personId, { ...link, feb: 'feb:102' }, NOW + 2)).ok).toBe(true)
+  })
+
+  it('a club sees only its proposals and the administrator of the project sees all of them (invariant 3 of #895)', async () => {
+    const a = await member(ana, 'Club A')
+    const b = await member(bea, 'Club B')
+    await store.proposals.propose(a.club.id, a.personId, link, NOW)
+    await store.proposals.propose(b.club.id, b.personId, { ...link, external: 'fbcyl:uuid-2' }, NOW + 1)
+    expect((await store.proposals.listForClub(a.club.id)).map(p => p.external)).toEqual(['fbcyl:uuid-1'])
+    expect((await store.proposals.listPending()).map(p => p.external)).toEqual(['fbcyl:uuid-1', 'fbcyl:uuid-2'])
+  })
+
+  it('a removed person leaves their proposals anonymous (RGPD): the proposal stays, the email does not', async () => {
+    const a = await member(ana, 'Club A')
+    await store.proposals.propose(a.club.id, a.personId, link, NOW)
+    await store.deletePerson(a.personId)
+    expect(await store.proposals.listForClub(a.club.id)).toEqual([expect.objectContaining({ proposedBy: null })])
+    expect(JSON.stringify(await store.exportAll())).not.toMatch(/ana@club\.es/)
+  })
+
+  it('the cold backup includes the proposals', async () => {
+    const a = await member(ana, 'Club A')
+    await store.proposals.propose(a.club.id, a.personId, link, NOW)
+    expect((await store.exportAll()).link_proposals).toHaveLength(1)
+  })
+})
+
+describe('moderation of the proposals (#898)', () => {
+  it('applying a proposal takes it out of the pending ones and puts it in the decisions, with the club as author (no personal data)', async () => {
+    const a = await member(ana, 'Club A')
+    const adminId = await admin()
+    const { id } = (await store.proposals.propose(a.club.id, a.personId, link, NOW)) as { ok: true; id: string }
+    expect(await store.proposals.resolve(id, adminId, 'applied', NOW + 10)).toEqual({ ok: true })
+    expect(await store.proposals.listPending()).toEqual([])
+    expect(await store.proposals.appliedDecisions()).toEqual([{ source: 'fbcyl', external: 'fbcyl:uuid-1', feb: 'feb:101', status: 'linked', reason: link.reason, by: 'Club A' }])
+  })
+
+  it('a dismissed proposal is not a decision, and a resolved one cannot be resolved again', async () => {
+    const a = await member(ana, 'Club A')
+    const adminId = await admin()
+    const { id } = (await store.proposals.propose(a.club.id, a.personId, link, NOW)) as { ok: true; id: string }
+    expect(await store.proposals.resolve(id, adminId, 'dismissed', NOW + 10)).toEqual({ ok: true })
+    expect(await store.proposals.appliedDecisions()).toEqual([])
+    expect(await store.proposals.resolve(id, adminId, 'applied', NOW + 20)).toEqual({ ok: false, reason: 'not_pending' })
+    expect(await store.proposals.resolve('nope', adminId, 'applied', NOW + 20)).toEqual({ ok: false, reason: 'not_pending' })
+  })
+
+  it('what the pipeline would refuse is refused here: two links for one external, or one pair linked and rejected', async () => {
+    const a = await member(ana, 'Club A')
+    const b = await member(bea, 'Club B')
+    const adminId = await admin()
+    const one = (await store.proposals.propose(a.club.id, a.personId, link, NOW)) as { ok: true; id: string }
+    const another = (await store.proposals.propose(b.club.id, b.personId, { ...link, feb: 'feb:102' }, NOW + 1)) as { ok: true; id: string }
+    const opposite = (await store.proposals.propose(b.club.id, b.personId, { ...link, status: 'rejected' }, NOW + 2)) as { ok: true; id: string }
+    await store.proposals.resolve(one.id, adminId, 'applied', NOW + 10)
+    expect(await store.proposals.resolve(another.id, adminId, 'applied', NOW + 11)).toEqual({ ok: false, reason: 'conflict' })
+    expect(await store.proposals.resolve(opposite.id, adminId, 'applied', NOW + 12)).toEqual({ ok: false, reason: 'conflict' })
+    expect((await store.proposals.appliedDecisions()).map(d => d.feb)).toEqual(['feb:101'])
+  })
+
+  it('the applied decisions are sorted and do not depend on the order they were applied in (the file never changes a byte on a repeat)', async () => {
+    const a = await member(ana, 'Club A')
+    const adminId = await admin()
+    const ids: string[] = []
+    for (const [i, external] of ['fbcyl:b', 'fbcyl:a'].entries()) ids.push(((await store.proposals.propose(a.club.id, a.personId, { ...link, external }, NOW + i)) as { id: string }).id)
+    for (const id of ids) await store.proposals.resolve(id, adminId, 'applied', NOW + 50)
+    expect((await store.proposals.appliedDecisions()).map(d => d.external)).toEqual(['fbcyl:a', 'fbcyl:b'])
+  })
+})
