@@ -7,6 +7,7 @@ import { finishLogin, startLogin } from '../auth/login'
 import { SESSION_TTL_SECONDS, signSession } from '../auth/session'
 import type { TalentStore } from '../store/talentStore'
 import { exchangeCode, googleKeys } from './google'
+import { decisions, moderate, proposals } from './linkRoutes'
 import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http'
 
 export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string }
@@ -92,6 +93,7 @@ async function createClub(request: Request, deps: TalentDeps): Promise<Response>
   return json(201, { id: club.id })
 }
 
+const guards = { authorize, ofClub }
 const WRITES = new Set(['POST', 'PATCH', 'DELETE'])
 
 export async function handleTalent(request: Request, deps: TalentDeps | null): Promise<Response> {
@@ -111,6 +113,9 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
     if (route === 'clubs' && !id) return only('POST', () => createClub(request, deps))
     if (route === 'members' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, { members: await deps.store.listMembers(a.clubId) }) })
     if (route === 'members' && id) return method === 'PATCH' || method === 'DELETE' ? member(request, deps, decodeURIComponent(id)) : json(405, { error: 'method' })
+    if (route === 'link-proposals' && !id) return method === 'GET' || method === 'POST' ? proposals(request, deps, guards) : json(405, { error: 'method' })
+    if (route === 'link-proposals' && id) return only('PATCH', () => moderate(request, deps, guards, decodeURIComponent(id)))
+    if (route === 'link-decisions' && !id) return only('GET', () => decisions(request, deps, guards))
     if (route === 'export' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, await deps.store.exportClub(a.clubId)) })
   }
   return new Response('Not found', { status: 404 })

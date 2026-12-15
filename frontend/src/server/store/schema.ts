@@ -10,4 +10,9 @@ export const SCHEMA = [
      role text NOT NULL CHECK (role IN ('lector','analista','admin')), created_sec bigint NOT NULL, used_sec bigint,
      used_by text REFERENCES persons(id) ON DELETE CASCADE)`,
   `CREATE INDEX IF NOT EXISTS invitations_email ON invitations (email)`,
+  // Proposals of identity links (#980, #898): an analyst proposes, the administrator of the project applies. The people are SET NULL on delete: a removed person leaves the proposal anonymous (RGPD).
+  `CREATE TABLE IF NOT EXISTS link_proposals (id text PRIMARY KEY, club_id text NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, source text NOT NULL, external text NOT NULL, feb text NOT NULL,
+     status text NOT NULL CHECK (status IN ('linked','rejected')), reason text NOT NULL, proposed_by text REFERENCES persons(id) ON DELETE SET NULL, created_sec bigint NOT NULL,
+     state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','applied','dismissed')), resolved_by text REFERENCES persons(id) ON DELETE SET NULL, resolved_sec bigint)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_pending ON link_proposals (club_id, source, external, feb, status) WHERE state = 'pending'`,
 ]

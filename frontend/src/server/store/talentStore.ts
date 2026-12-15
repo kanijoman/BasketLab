@@ -3,6 +3,7 @@
 import type { AccessStore, Role, StoredPerson } from '../auth/access'
 import { acceptInvitation } from '../auth/invitation'
 import type { Identity } from '../auth/idToken'
+import { ProposalStore } from './linkProposals'
 import { SCHEMA } from './schema'
 import type { Sql } from './sql'
 
@@ -16,7 +17,8 @@ const lower = (email: string) => email.trim().toLowerCase()
 const newId = () => crypto.randomUUID()
 
 export class TalentStore implements AccessStore {
-  constructor(private readonly sql: Sql) {}
+  readonly proposals: ProposalStore
+  constructor(private readonly sql: Sql) { this.proposals = new ProposalStore(sql) }
 
   async migrate(): Promise<void> {
     for (const statement of SCHEMA) await this.sql.query(statement)
@@ -119,7 +121,7 @@ export class TalentStore implements AccessStore {
   async exportAll(): Promise<Record<string, Array<Record<string, unknown>>>> {
     const table = (name: string, order: string) => `'${name}', (SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY ${order}), '[]'::jsonb) FROM ${name} t)`
     const { rows } = await this.sql.query<{ dump: Record<string, Array<Record<string, unknown>>> }>(
-      `SELECT jsonb_build_object(${[table('clubs', 't.id'), table('invitations', 't.id'), table('memberships', 't.person_id'), table('persons', 't.id')].join(', ')}) AS dump`)
+      `SELECT jsonb_build_object(${[table('clubs', 't.id'), table('invitations', 't.id'), table('link_proposals', 't.id'), table('memberships', 't.person_id'), table('persons', 't.id')].join(', ')}) AS dump`)
     return rows[0].dump
   }
 }

@@ -71,7 +71,7 @@ describe('the review queue page (#980)', () => {
     expect(row).not.toHaveTextContent(/continuity|country/)
   })
 
-  it('is read-only: it decides nothing, so it offers no button to confirm or to reject a link', async () => {
+  it('without a session it offers no button to confirm or to reject a link (the reading is open, the writing needs an account)', async () => {
     vi.spyOn(data, 'loadReviewQueue').mockResolvedValue(queue)
     open()
     await screen.findByRole('heading', { name: /FBCYL/ })
