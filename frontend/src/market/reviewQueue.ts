@@ -10,6 +10,8 @@ export interface ReviewCandidate {
   season: string | null
   /** The words the candidate and the player share (a club for FBCYL, the surnames for FIBA). */
   shared: string[]
+  /** The other FEB ids of the same person (#1370): the decision the staff proposes acknowledges them. */
+  aliases?: string[]
 }
 
 export interface ReviewItem {

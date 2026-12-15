@@ -30,7 +30,8 @@ def _people(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
 
 def _candidate(candidate: Mapping[str, Any], people: Mapping[str, Dict[str, Any]]) -> Dict[str, Any]:
     known = people.get(str(candidate["feb"]), {"name": None, "birth": None, "team": None, "season": None})
-    return {"feb": candidate["feb"], **known, "shared": list(candidate.get("shared") or [])}
+    aliases = sorted(str(a) for a in candidate.get("aliases") or [])           # the other FEB ids of the same person (#1370): the staff acknowledges them in its decision
+    return {"feb": candidate["feb"], **known, "shared": list(candidate.get("shared") or []), **({"aliases": aliases} if aliases else {})}
 
 
 def _item(link: Mapping[str, Any], people: Mapping[str, Dict[str, Any]]) -> Dict[str, Any]:

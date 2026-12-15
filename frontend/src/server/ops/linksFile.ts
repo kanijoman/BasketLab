@@ -9,6 +9,6 @@ export function linksFileText(decisions: AppliedDecision[]): string {
     for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1
     return 0
   })
-  const ordered = sorted.map(d => ({ source: d.source, external: d.external, feb: d.feb, status: d.status, reason: d.reason, by: d.by }))
+  const ordered = sorted.map(d => ({ source: d.source, external: d.external, feb: d.feb, status: d.status, reason: d.reason, by: d.by, ...(d.aliases?.length ? { aliases: [...new Set(d.aliases)].sort() } : {}) }))
   return `${JSON.stringify({ format: 1, decisions: ordered }, null, 1)}\n`
 }
