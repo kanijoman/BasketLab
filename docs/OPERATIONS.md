@@ -31,6 +31,36 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 - En el proyecto **`basketlab-talent`** de Vercel (las funciones de `frontend/api/talent` existen también en Analytics y allí responden 404 al no tener estas variables): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con la URI de redirección `https://<host>/api/talent/callback`), `SESSION_SECRET` (≥ 32 caracteres aleatorios; rotarlo cierra todas las sesiones), `DATABASE_URL` (Neon, UE) y `TALENT_ADMIN_EMAILS` (emails separados por comas de los administradores del proyecto; solo valen con un email del que Google es autoritativo: `gmail.com` o el dominio de Workspace). Opcional: `TALENT_PUBLIC_ORIGIN` (origen público si el de la petición no es el registrado). Sin alguna de las cuatro primeras la autenticación queda inerte.
 - Las vistas previas de PR necesitan su propia URI de redirección y una base separada (no compartir la de producción).
 
+#### Crear el cliente OAuth de Google
+1. Ve a [Google Cloud Console](https://console.cloud.google.com); crea o abre el proyecto de BasketLab.
+2. Habilita la API de Google Identity (`OAuth 2.0 ID Token Verifier` y `Google Identity`).
+3. Desde *Credenciales* → *Crear credencial* → *ID de cliente de OAuth*:
+   - Tipo: **Aplicación web**.
+   - **URIs de redirección autorizadas** (añade todas las que uses):
+     - Producción: `https://basketlab-talent.vercel.app/api/talent/callback`
+     - Preview (rama o deploy de Vercel): `https://<preview-url>/api/talent/callback` (una por rama activa; al retirar la rama, retira la URI)
+   - Guarda `Client ID` y `Client secret`.
+4. En el proyecto `basketlab-talent` de Vercel: añade las variables `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
+
+#### Neon: base de datos en la UE (plan gratuito)
+1. Ve a [Neon Console](https://console.neon.tech).
+2. Crea un proyecto en la **región UE** (p. ej., Frankfurt `eu-central-1`).
+3. Crea una rama (database connection) llamada `main`.
+4. Desde *Connection string* copia la URI `postgresql://…` y guárdala.
+5. En Vercel, proyecto `basketlab-talent`: crea la variable `DATABASE_URL` con la URI de Neon.
+6. En el primer deploy, la función Vercel corre `frontend/src/server/store/schema.ts` (tabla de clubes, personas, membresías, invitaciones) de forma idempotente.
+7. Para probar localmente o en las vistas previas: crea una rama Neon adicional (p. ej., `preview`) y pasa su `DATABASE_URL` a las variables de preview en Vercel.
+
+#### SESSION_SECRET y TALENT_ADMIN_EMAILS
+- **SESSION_SECRET**: genera ≥ 32 caracteres aleatorios (p. ej., `openssl rand -base64 32`). Cambiar este valor cierra todas las sesiones activas. Guárdalo en Vercel, proyecto `basketlab-talent`.
+- **TALENT_ADMIN_EMAILS**: lista de emails (separados por comas, sin espacios) de los administradores del proyecto global que pueden crear clubes, aceptar/rechazar correcciones de identidad y moderar. Ej.: `admin@gmail.com,otro@workspace.example.com`. Solo funcionan con emails que Google considere autoritativos (`gmail.com`, `googlegroups.com` o dominios de Google Workspace verificados).
+
+#### Vercel Preview: URI de redirección separada
+- Si tienes ramas activas de PR (vistas previas en Vercel):
+  - Crea una rama Neon aparte (p. ej., `preview`), con su propia `DATABASE_URL`.
+  - Añade en Vercel, en las variables de **Preview** (aplica solo a deploys de PR), `DATABASE_URL` = URI de la rama `preview` de Neon.
+  - Añade en Google Cloud Console la URI de redirección `https://<preview-domain>.vercel.app/api/talent/callback`.
+
 ### Dos proyectos de Vercel: Analytics y basketlab-talent (#877)
 
 **Dos proyectos de Vercel sobre el mismo repositorio (#877)**: la web de Analytics (comando de build por defecto) y **`basketlab-talent`** (`https://basketlab-talent.vercel.app`; directorio raíz `frontend`, comando de build `npm run build:market` o `vite build --mode market`, directorio de salida `dist`, **sin variables de entorno**: `VITE_DATA_BASE` es opcional y por defecto lee la rama `web-data`, y `VITE_API_BASE` solo es del respaldo de la API, que Talent no usa). Ambos se despliegan al integrar; `ci.yml` construye los dos.
