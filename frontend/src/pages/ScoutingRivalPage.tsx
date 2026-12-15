@@ -177,7 +177,9 @@ export default function ScoutingRivalPage() {
   }, [col, rival])
 
   const sameTeam = rival !== '' && rival === own
-  const ready = Boolean(rival) && !sameTeam && scopesOf === rival                // it waits to know whether the scouting is published (instant when it is off)
+  const isKnown = scopesOf === rival                                            // it waits to know whether the scouting is published (instant when it is off)
+  const unpublished = Boolean(rival) && !sameTeam && isKnown && scopes.length === 0 // the scouting is published only where a club of interest plays (NCAA never): not a matter of time (#1364)
+  const ready = Boolean(rival) && !sameTeam && isKnown && !unpublished
   const running = phase.kind === 'running'
 
   // The published scouting is the rival's; the matchup (it depends on a pair of teams) is computed on the device from the season rows of the two teams (issue #751) and added to it.
@@ -195,7 +197,7 @@ export default function ScoutingRivalPage() {
           return
         }
       }
-      setPhase({ kind: 'error', message: 'El scouting de este equipo todavía no está publicado. Prueba con otro equipo o vuelve más tarde.' })        // the files are the source: nothing is generated on a server
+      setPhase({ kind: 'error', message: 'No se ha podido leer el scouting publicado de este equipo. Prueba con otro equipo.' })        // the files are the source: nothing is generated on a server
     } catch (e) {
       if (e instanceof ScopedAccessError) setPhase({ kind: 'locked' })
       else setPhase({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
@@ -242,6 +244,11 @@ export default function ScoutingRivalPage() {
                 </Field>
               </div>
               {sameTeam && <p className="text-xs text-warn">El equipo a analizar y el nuestro deben ser distintos.</p>}
+              {unpublished && (
+                <p className="text-sm text-warn">
+                  Esta competición no tiene scouting publicado: solo se publica donde juega un club de interés del staff. Prueba con otra competición.
+                </p>
+              )}
               {scopes.length > 1 && (
                 <SegmentedControl label="Partidos a analizar" size="md" value={scope}
                   onChange={next => { if (running) return; setScope(next); if (phase.kind === 'done' && phase.jobId === null) void generate(next) }}

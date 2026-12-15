@@ -548,6 +548,7 @@ Comprobación tras el primer run: `https://raw.githubusercontent.com/kanijoman/B
 - **Medido con datos reales: 322 s para las cuatro competiciones, 114 ficheros (58 de liga, 28 de copa, 28 agrupados), 0,86 MB sellados y 7,3 KB cada uno**; 28 de los 58 equipos tienen partidos de Copa.
 - Cada equipo tiene `liga`, y `copa` y `todo` si jugó la Copa; la página deja elegir qué ver (Liga por defecto, como Multifase).
 - Ampliarlo a toda la temporada senior (~300 equipos, 50-70 min de cómputo) pide repartirlo en un job por competición en paralelo.
+- **Competiciones sin scouting (#1364)**: donde no juega un club de interés (toda la NCAA) no hay ficheros; la página lo dice al elegir el equipo («Esta competición no tiene scouting publicado») y no ofrece generar, en vez de prometer que llegará.
 - **Límites**: sin comparativa con nuestro equipo (con «Nuestro equipo» elegido la página genera el informe en el servidor, como siempre) y sin PDF publicado (medido: 0,18 s y 38 KB por PDF de scouting, 0,10 s y 7 KB por PDF de informe; queda para un seguimiento corto porque exige sellado binario y su descarga).
 
 ### Correcciones tardías de FEB: recheck_days

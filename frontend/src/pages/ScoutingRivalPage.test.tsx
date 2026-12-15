@@ -261,12 +261,15 @@ describe('ScoutingRivalPage: published scouting by scope (issue #638)', () => {
     expect(await screen.findByText('Comparativa: Equipo A frente a Equipo B')).toBeInTheDocument()
   })
 
-  it('a rival with nothing published says so: nothing is generated on a server', async () => {
+  it('a rival with nothing published says so as soon as it is chosen, without promising it will come (issue #1364: NCAA has no scouting)', async () => {
     scouting.getScoutingScopes.mockResolvedValue([])
     renderPage()
-    await choose('2', '1')
-    fireEvent.click(screen.getByRole('button', { name: /generar informe/i }))
-    expect(await screen.findByText(/todavía no está publicado/i)).toBeInTheDocument()
+    await screen.findAllByRole('option', { name: 'Equipo B' })
+    fireEvent.change(screen.getByLabelText(/equipo a analizar/i), { target: { value: '2' } })
+    expect(await screen.findByText(/no tiene scouting publicado/i)).toBeInTheDocument()
+    expect(screen.queryByText(/vuelve más tarde/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /generar informe/i })).toBeDisabled()
+    expect(scouting.getPublishedScouting).not.toHaveBeenCalled()
   })
 
   it('without a key it asks for an invitation, and the one pasted unlocks it without leaving the page', async () => {
