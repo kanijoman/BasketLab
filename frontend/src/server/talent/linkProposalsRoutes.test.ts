@@ -45,7 +45,8 @@ describe('proposals of identity links (#980)', () => {
     expect((await propose(cookie, { aliases: ['feb:4', 'feb:9'] })).status).toBe(201)
     const listed = await body(await w.call('GET', '/api/talent/link-proposals', { cookie }))
     expect(listed.proposals[0]).toMatchObject({ aliases: ['feb:4', 'feb:9'] })
-    for (const bad of [{ aliases: 'feb:4' }, { aliases: ['fbcyl:4'] }, { aliases: [4] }, { aliases: Array.from({ length: 21 }, (_, i) => `feb:${i}`) }]) {
+    expect((await propose(cookie, { external: 'fbcyl:many', aliases: Array.from({ length: 30 }, (_, i) => `feb:${i}`) })).status).toBe(201)     // a big group of ids is the queue's list, not an error
+    for (const bad of [{ aliases: 'feb:4' }, { aliases: ['fbcyl:4'] }, { aliases: [4] }, { aliases: Array.from({ length: 101 }, (_, i) => `feb:${i}`) }]) {
       expect((await propose(cookie, { ...bad, external: `fbcyl:${JSON.stringify(bad).length}` })).status, JSON.stringify(bad)).toBe(400)
     }
   })

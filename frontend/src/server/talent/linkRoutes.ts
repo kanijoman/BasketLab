@@ -12,7 +12,7 @@ export interface Guards {
 }
 
 const MAX_REASON = 500
-const MAX_ALIASES = 20
+const MAX_ALIASES = 100                                                                                  // the pipeline makes no limit on an alias group: the cap is only a bound on the body, and a list is never truncated
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 /** The decision of a request body, or null when the pipeline would not accept it (the same rules as ``link_decisions.parse_link_decisions``). */
