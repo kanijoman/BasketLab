@@ -31,9 +31,35 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 - En el proyecto **`basketlab-talent`** de Vercel (las funciones de `frontend/api/talent` existen también en Analytics y allí responden 404 al no tener estas variables): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con la URI de redirección `https://<host>/api/talent/callback`), `SESSION_SECRET` (≥ 32 caracteres aleatorios; rotarlo cierra todas las sesiones), `DATABASE_URL` (Neon, UE) y `TALENT_ADMIN_EMAILS` (emails separados por comas de los administradores del proyecto; solo valen con un email del que Google es autoritativo: `gmail.com` o el dominio de Workspace). Opcional: `TALENT_PUBLIC_ORIGIN` (origen público si el de la petición no es el registrado). Sin alguna de las cuatro primeras la autenticación queda inerte.
 - Las vistas previas de PR necesitan su propia URI de redirección y una base separada (no compartir la de producción).
 
+#### Crear el cliente OAuth de Google
+1. Ve a [Google Cloud Console](https://console.cloud.google.com); crea o abre el proyecto de BasketLab.
+2. Desde *Credenciales* → *Crear credencial* → *ID de cliente de OAuth*:
+   - Tipo: **Aplicación web**.
+   - **URIs de redirección autorizadas**: la ruta es siempre `<origen>/api/talent/callback` (`routes.ts`), una por origen que uses:
+     - Producción: `https://basketlab-talent.vercel.app/api/talent/callback`
+     - Cada vista previa que se pruebe: `https://<host-de-la-vista-previa>/api/talent/callback`.
+   - Guarda el ID de cliente y el secreto.
+3. En el proyecto `basketlab-talent` de Vercel: variables `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
+- El código pide un ID token OIDC con PKCE; Google puede pedir antes configurar la pantalla de consentimiento (paso de la consola de Google, no del repositorio).
+
+#### Neon: base de datos en la UE (plan gratuito)
+1. Ve a [Neon Console](https://console.neon.tech).
+2. Crea un proyecto en una **región de la UE** y comprueba que el plan gratuito cubre el volumen previsto (< 50 MB, < 100 usuarios, #895): es lo que queda por confirmar de la decisión de producto.
+3. Copia la cadena de conexión (`postgresql://…`).
+4. En Vercel, proyecto `basketlab-talent`: variable `DATABASE_URL` con esa cadena (sin ella, la autenticación queda inerte).
+5. No hay migración manual: cada instancia de la función ejecuta `store.migrate()` al arrancar, con el esquema idempotente de `frontend/src/server/store/schema.ts` (`productionDeps`).
+- Copia en frío: `TalentStore.exportAll()` devuelve toda la base en JSON; hoy ninguna ruta ni acción programada lo llama (solo `export` del club, para su admin), así que la copia periódica está pendiente.
+
+#### SESSION_SECRET y TALENT_ADMIN_EMAILS
+- **SESSION_SECRET**: genera ≥ 32 caracteres aleatorios (p. ej., `openssl rand -base64 32`). Cambiar este valor cierra todas las sesiones activas. Guárdalo en Vercel, proyecto `basketlab-talent`.
+- **TALENT_ADMIN_EMAILS**: emails separados por comas de los administradores del proyecto (hoy: crear clubes e invitar a su primer admin; la moderación de correcciones es #898, aún sin rutas). Solo valen si Google es autoritativo para ese email: `gmail.com` o el dominio del claim `hd` de Workspace (`idToken.ts`); cualquier otro dominio no hereda administración.
+
+#### Vistas previas de PR
+- Variables del entorno **Preview** de Vercel con su propia `DATABASE_URL` (base separada de producción) y su URI de redirección en el cliente de Google (una por host de vista previa; no se ha comprobado si Google admite comodines). Sin esas variables, las rutas responden 404 y la web solo lee los datos estáticos.
+
 ### Dos proyectos de Vercel: Analytics y basketlab-talent (#877)
 
-**Dos proyectos de Vercel sobre el mismo repositorio (#877)**: la web de Analytics (comando de build por defecto) y **`basketlab-talent`** (`https://basketlab-talent.vercel.app`; directorio raíz `frontend`, comando de build `npm run build:market` o `vite build --mode market`, directorio de salida `dist`, **sin variables de entorno**: `VITE_DATA_BASE` es opcional y por defecto lee la rama `web-data`, y `VITE_API_BASE` solo es del respaldo de la API, que Talent no usa). Ambos se despliegan al integrar; `ci.yml` construye los dos.
+**Dos proyectos de Vercel sobre el mismo repositorio (#877)**: la web de Analytics (comando de build por defecto) y **`basketlab-talent`** (`https://basketlab-talent.vercel.app`; directorio raíz `frontend`, comando de build `npm run build:market` o `vite build --mode market`, directorio de salida `dist`; **la web no necesita variables** (las de las cuentas, arriba, son solo de las funciones): `VITE_DATA_BASE` es opcional y por defecto lee la rama `web-data`, y `VITE_API_BASE` solo es del respaldo de la API, que Talent no usa). Ambos se despliegan al integrar; `ci.yml` construye los dos.
 
 ### Qué hace ci.yml (tests, sin despliegue)
 
