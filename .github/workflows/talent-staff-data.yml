@@ -4,8 +4,9 @@ name: Talent staff data
 # (secret DATABASE_URL_READONLY: if it leaks nothing can be written) and writes two things in the private repository `basketlab-archive-ext` (secret ARCHIVE_EXT_DEPLOY_KEY):
 #   - `decisions/links.json` (#1369): the identity-link decisions the administrator of the project applied; `Talent data` reads it when it regenerates the links (the staff always wins). Sorted, no
 #     timestamp: repeating the run changes no byte and then there is no commit. This job is its ONLY writer.
-#   - `backups/talent-YYYY-MM-DD.bin` (#1367): the whole database, AES-256-GCM encrypted with BACKUP_PASSPHRASE before it leaves the runner (it holds emails and Google subs). 30 days plus the first of
-#     each of the last 12 months are kept; a person deleted by the RGPD disappears from the copies when these expire (12 months at most). This job is its ONLY writer.
+#   - `backups/talent-YYYY-MM-DD.bin` (#1367) on its OWN branch `staff-backups`: the whole database, AES-256-GCM encrypted with BACKUP_PASSPHRASE before it leaves the runner (it holds emails and Google
+#     subs). 30 days plus the first of each of the last 12 months are kept. The branch is REWRITTEN as a single commit every day (`scripts/publish_staff_backups.sh`), so an expired copy is not reachable
+#     from any history: a person deleted by the RGPD disappears from the copies when these expire (12 months at most). This job is its ONLY writer; `main` is not touched by the copies.
 # Without DATABASE_URL_READONLY (accounts not set up) the job does nothing and stays green. It runs at 06:30 UTC so that `Talent rosters` (07:00) and `Talent data` after it see the new decisions.
 # Code: `frontend/src/server/ops`. Setup of the role and the secrets, and how to restore: docs/OPERATIONS.md.
 
@@ -59,15 +60,31 @@ jobs:
         uses: ./.github/actions/clone-archive-ext
         with:
           deploy-key: ${{ secrets.ARCHIVE_EXT_DEPLOY_KEY }}
+      - name: Clone the branch of the copies
+        # the copies kept so far; a first run has no branch yet
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
+          git clone -q --depth 1 --branch staff-backups "git@github.com:${OWNER}/basketlab-archive-ext.git" backups-work || mkdir -p backups-work/backups
       - name: Export the decisions and the copy
         if: steps.config.outputs.ready == 'true'
         working-directory: frontend
         run: |
           mkdir -p ../archive-ext/decisions
           npm run --silent ops:staff -- links ../archive-ext/decisions/links.json
-          npm run --silent ops:staff -- backup ../archive-ext/backups
+          npm run --silent ops:staff -- backup ../backups-work/backups
+      - name: Publish the copies
+        # one commit, forced: the removed copies leave the history (see the header)
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
+          bash scripts/publish_staff_backups.sh backups-work "git@github.com:${OWNER}/basketlab-archive-ext.git" staff-backups
       - name: Save the staff data
-        # nothing changed means no commit; the copy is new every day, so on a normal day there is one
+        # nothing changed means no commit (the decisions change only when the administrator applies one)
         if: steps.config.outputs.ready == 'true'
         env:
           OWNER: ${{ github.repository_owner }}
@@ -75,7 +92,7 @@ jobs:
           cd archive-ext
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in decisions/links.json backups; do [ -e "$path" ] && git add -A "$path"; done      # `backups` also records the copies the retention removed
+          git add -A decisions                                                                          # only the file this job writes changes in a clean clone
           if git diff --cached --quiet; then
             echo "Nothing changed: the staff data stays as it is"
             exit 0

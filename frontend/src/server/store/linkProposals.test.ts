@@ -66,6 +66,33 @@ describe('proposals of identity links (#980)', () => {
   })
 })
 
+describe('the database itself refuses what the pipeline would refuse (review of #1371: two moderations at once)', () => {
+  it('two applied decisions for one pair, or two applied links for one external, cannot both exist even if the check of the code is skipped', async () => {
+    const sql = await memorySql()
+    const raw = new TalentStore(sql)
+    await raw.migrate()
+    const club = await raw.createClub('Club A', NOW)
+    const insert = (id: string, feb: string, status: string) => sql.query(
+      `INSERT INTO link_proposals (id, club_id, source, external, feb, status, reason, created_sec, state) VALUES ($1, $2, 'fbcyl', 'fbcyl:1', $3, $4, 'x', 1, 'applied')`, [id, club.id, feb, status])
+    await insert('a', 'feb:1', 'linked')
+    await expect(insert('b', 'feb:2', 'linked')).rejects.toThrow()                  // a second staff link for the external
+    await expect(insert('c', 'feb:1', 'rejected')).rejects.toThrow()                // the same pair, linked and rejected
+    await expect(insert('d', 'feb:1', 'linked')).rejects.toThrow()                  // the same decision twice
+    await insert('e', 'feb:3', 'rejected')                                           // a rejection of ANOTHER candidate is fine
+  })
+
+  it('a conflict the check did not see (another moderation committed in between) is a conflict, not an error', async () => {
+    const a = await member(ana, 'Club A')
+    const b = await member(bea, 'Club B')
+    const adminId = await admin()
+    const one = (await store.proposals.propose(a.club.id, a.personId, link, NOW)) as { id: string }
+    const two = (await store.proposals.propose(b.club.id, b.personId, { ...link, feb: 'feb:2' }, NOW + 1)) as { id: string }
+    const results = await Promise.all([store.proposals.resolve(one.id, adminId, 'applied', NOW + 5), store.proposals.resolve(two.id, adminId, 'applied', NOW + 5)])
+    expect(results.filter(r => r.ok)).toHaveLength(1)
+    expect(await store.proposals.appliedDecisions()).toHaveLength(1)
+  })
+})
+
 describe('moderation of the proposals (#898)', () => {
   it('applying a proposal takes it out of the pending ones and puts it in the decisions, with the club as author (no personal data)', async () => {
     const a = await member(ana, 'Club A')

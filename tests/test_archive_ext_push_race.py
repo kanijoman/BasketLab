@@ -19,7 +19,7 @@ BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="the scripts of the steps are bash")
 
 # (workflow, job, step, the folder it commits, what the expression ``matrix.source`` is replaced with)
-STEPS = [("archive-ext-refresh", "refresh", "Save the archive of the source", "ncaa"), ("talent-rosters", None, "Save the rosters", "rosters"), ("talent-staff-data", None, "Save the staff data", "backups")]
+STEPS = [("archive-ext-refresh", "refresh", "Save the archive of the source", "ncaa"), ("talent-rosters", None, "Save the rosters", "rosters"), ("talent-staff-data", None, "Save the staff data", "decisions")]
 
 
 def script_of(workflow: str, job, step: str, folder: str) -> str:
