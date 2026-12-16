@@ -101,9 +101,10 @@ def _year(season: Any) -> int:
 
 
 def _candidates(mine: List[Mapping[str, Any]], external: List[Mapping[str, Any]]) -> List[Dict[str, Any]]:
-    """What the sources say of one person, all alike: the FEB roster rows (source ``feb``, with their team) and the external candidates (``external_bio``, one per season, no team)."""
+    """What the sources say of one person, all alike: the FEB roster rows (source ``feb``, with their team) and the external candidates (``external_bio``, one per season, no team; an NCAA roster
+    row, ``ncaa_bio``, says its team, #1350)."""
     out = [{"source": "feb", "season": str(r.get("season")), "team": str(r["team_id"]), "row": r} for r in mine]
-    out += [{"source": str(c.get("source") or ""), "season": str(c["season"]) if c.get("season") else None, "team": None, "row": c} for c in external]
+    out += [{"source": str(c.get("source") or ""), "season": str(c["season"]) if c.get("season") else None, "team": str(c["team"]) if c.get("team") else None, "row": c} for c in external]
     return out
 
 

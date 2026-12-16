@@ -14,7 +14,8 @@ from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Tuple
 from src.market.bio import normalize_height
 
 SOURCE = "fiba"
-SOURCES = ("fiba", "acb")                           # the external sources that lend bio (the order of ``bio.SOURCE_PRIORITY`` decides who wins where two say a field)
+SOURCES = ("fiba", "acb", "ncaa")                   # the external sources that lend bio (the order of ``bio.SOURCE_PRIORITY`` decides who wins where two say a field)
+NCAA_ROSTERS = "ncaa-rosters"                       # the NCAA lends from ESPN's rosters (``ncaa_roster_sweep``, #1350), not from its games, which carry no bio
 FIELDS = ("birth", "height", "nationality", "position")          # a source that does not say a field (FIBA has no position) simply has none
 
 
@@ -72,9 +73,41 @@ def read_games(folder: Path) -> Iterator[Dict[str, Any]]:
                     yield json.loads(line)
 
 
+def ncaa_bio(rosters: Iterable[Mapping[str, Any]], persons: Mapping[str, str]) -> Dict[str, List[Dict[str, Any]]]:
+    """``{person id: [{source, season, team, height, position, nationality}]}`` of the rows of the NCAA rosters (#1350), one candidate per roster row: under the player's OWN id (an NCAA row with no link,
+    or whose link clashes, shows what ESPN says of her; ``team`` is the one of her Talent rows, so her own roster is not «from another record») and, when ``persons`` links her, under the FEB person,
+    with height, position and ESPN's photo of her (the most recent source wins, photo included, decision of 01/12/2026) only: ESPN's country is where she was BORN, not a passport, so it never becomes a nationality of a FEB person. A field ESPN does not say is left out."""
+    from src.external.player_photos import own_photo
+    from src.market.canonical import source_id
+
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    for row in sorted(rosters, key=lambda r: (str(r["person_id"]), str(r.get("season") or ""), str(r.get("team_id") or ""))):
+        pid = str(row["person_id"])
+        team = source_id("ncaa", str(row["team_id"]).split(":")[-1]) if row.get("team_id") else None
+        said = {k: v for k, v in (("height", row.get("height_cm")), ("position", row.get("position"))) if v}
+        base = {"source": "ncaa", "season": str(row["season"]) if row.get("season") else None, "team": team}
+        if said or row.get("country"):
+            out.setdefault(pid, []).append({**base, **said, **({"nationality": row["country"]} if row.get("country") else {})})
+        if said and pid in persons:
+            out.setdefault(persons[pid], []).append({**base, **said, "photo": own_photo("ncaa", str(row.get("sex") or ""), pid)})
+    return out
+
+
+def read_ncaa_bio(root: Any) -> Dict[str, List[Dict[str, Any]]]:
+    """``ncaa_bio`` of the external archive at ``root``: its ``ncaa-rosters/`` and the ``linked`` links of ``links/ncaa.json`` (no rosters: no bio; no links: each player only her own)."""
+    from src.market.roster_store import read_rosters
+
+    root = Path(root)
+    if not (root / NCAA_ROSTERS).is_dir():
+        return {}
+    return ncaa_bio(read_rosters(root / NCAA_ROSTERS), read_person_links(root, "ncaa"))
+
+
 def read_external_bio(root: Any, source: str = SOURCE) -> Dict[str, List[Dict[str, Any]]]:
     """``external_bio`` of the external archive at ``root``: its ``links/<source>.json`` and its ``<source>/`` games. Missing links or games are no bio, not an error (the links file is written by the
     workflow before the build); one that cannot be read raises, so a broken file is not published as 'no bio'."""
+    if source == "ncaa":
+        return read_ncaa_bio(root)
     root = Path(root)
     path = root / "links" / f"{source}.json"
     if not path.is_file() or not (root / source).is_dir():
