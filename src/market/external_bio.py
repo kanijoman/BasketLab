@@ -88,7 +88,7 @@ def ncaa_bio(rosters: Iterable[Mapping[str, Any]], persons: Mapping[str, str]) -
         base = {"source": "ncaa", "season": str(row["season"]) if row.get("season") else None, "team": team}
         if said or row.get("country"):
             out.setdefault(pid, []).append({**base, **said, **({"nationality": row["country"]} if row.get("country") else {})})
-        if said and pid in persons:
+        if pid in persons:                          # the photo needs only her id: a row with no height or position still lends it (review of #1373)
             out.setdefault(persons[pid], []).append({**base, **said, "photo": own_photo("ncaa", str(row.get("sex") or ""), pid)})
     return out
 

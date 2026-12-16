@@ -122,3 +122,21 @@ class TestPhoto:
         """The most recent source wins, photo included (decision of 01/12/2026), as FIBA and ACB lend theirs (#1232): ESPN serves it by the id of the player."""
         bio = ncaa_bio(_sweep(tmp_path), {EL_ALFY: "feb:1"})
         assert bio["feb:1"][0]["photo"].endswith("/womens-college-basketball/players/full/5125264.png")
+
+    def test_the_photo_comes_even_when_espn_says_neither_height_nor_position(self, tmp_path):
+        """Review of #1373: the photo only needs the id of the player, so a roster row with no height and no position still lends it."""
+        class Bare(Espn):
+            def roster(self, sex, team, year):
+                return [dict(p, height_cm=None, position=None) for p in ROSTER]
+
+        sweep_ncaa_rosters(Bare(), tmp_path / "ncaa-rosters", [2025])
+        bio = ncaa_bio(read_rosters(tmp_path / "ncaa-rosters"), {EL_ALFY: "feb:1"})
+        assert [set(c) - {"source", "season", "team"} for c in bio["feb:1"]] == [{"photo"}]
+
+
+class TestPositionAndGroup:
+    def test_the_group_is_the_one_of_the_chosen_position_regression(self, tmp_path):
+        """Review of #1373: FEB says Pívot (2023) and ESPN only the group G (2025, more recent): the row said «Pívot» but its group was G, so the search for centres left her out."""
+        links = {ARNOLD: "feb:1"}
+        bio = attach_bio([_ncaa_row(ARNOLD, "KK Arnold")], [_feb_roster(position="Pívot")], "2025", external=ncaa_bio(_sweep(tmp_path), links), linked=links)[0]
+        assert (bio["position"], bio["position_group"]) == ("Pívot", "C")

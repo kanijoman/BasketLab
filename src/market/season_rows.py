@@ -174,7 +174,7 @@ def _bio_of(row: Mapping[str, Any], mine: List[Mapping[str, Any]], season: str, 
             origin[field] = _label(found)
         if found is not None and field != "full_name":
             trust[field] = _trust(field, fields[field], ordered, read)
-    fields["position_group"], _ = _first(ordered, lambda r: position_group(r.get("position")))
+    fields["position_group"] = position_group(fields["position"]) if fields["position"] else _first(ordered, lambda r: position_group(r.get("position")))[0]       # the group of the chosen position; a source that only says G/F/C fills it when none says one (review of #1373)
     fields["nationalities"] = nationalities(c["row"].get("nationality") for c in ordered)
     fields["bio_conflict"] = ["birth"] if len({c["row"].get("birth") for c in ordered if c["row"].get("birth")}) > 1 else []
     same_season = [] if borrowed else [c for c in ordered if c["source"] == "feb" and c["season"] == season]
