@@ -64477,12 +64477,6 @@
 "size": 13681,
 "type": "jpeg"
 },
-"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_349870": {
-"media": "m/17f5ff364567d9b31d044cf9ea563bb6.bin",
-"sha": "a50ade34e86b5cc95740719ce05bf09e5718e482d1a5dba82f1713184cc25cee",
-"size": 12033,
-"type": "jpeg"
-},
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_350723": {
 "media": "m/941b4cfcaa9ce6469b24223990ef86fd.bin",
 "sha": "149a55ebd34d292de6016b51f4fbbed8c83ac8d884dd33043611ab856bec83d7",
@@ -65885,12 +65879,6 @@
 "media": "m/18e1879100c0ff1ea801f0aedf1715f5.bin",
 "sha": "d297764272a2c0e36c00648fbed2e56c3965ca7f02d6da746192a821ebfb7e3f",
 "size": 18637,
-"type": "jpeg"
-},
-"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_373792": {
-"media": "m/4ecb20d6793ecff5c7e3ed6aa07df476.bin",
-"sha": "c18b32d2495f4dc178603c08bc2aac600a701bfc124dcb65a5c42f75a3a29086",
-"size": 13156,
 "type": "jpeg"
 },
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_373836": {
@@ -70507,6 +70495,12 @@
 "size": 4895,
 "type": "jpeg"
 },
+"https://imagenes.feb.es/foto.aspx?c=2642069": {
+"media": "m/002dba9c917d41dc35fdc7c58ae02548.bin",
+"sha": "5b0d8bea7a4242704a85d8b1ec6638e9d6a766bdd11124886425a22947125638",
+"size": 5017,
+"type": "jpeg"
+},
 "https://imagenes.feb.es/foto.aspx?c=2642306": {
 "media": "m/983cfe8e2ff7d5c63789e6e16df7fb50.bin",
 "sha": "335800bb0d28f25fa7c601917f3ff3b51f3d228d0d198a8543306b23acd067c7",
@@ -70673,6 +70667,12 @@
 "media": "m/df05ba7774a8beb3672f1118e6337fd4.bin",
 "sha": "8be4227be2fa06cea16773f1380d4807f3f6ec5b715c88bcccfe4e1c595a7512",
 "size": 277391,
+"type": "jpeg"
+},
+"https://imagenes.feb.es/foto.aspx?c=2734882": {
+"media": "m/467fa62a760f7e876b4933ffa569f67c.bin",
+"sha": "356da0d33507bc05ba31cea6787a62f24aeaab124378861a8d0668f4bc1af378",
+"size": 7303,
 "type": "jpeg"
 },
 "https://imagenes.feb.es/foto.aspx?c=2735493": {
@@ -70943,12 +70943,6 @@
 "media": "m/7031cd6cc6e4f08d85e994da0d94f956.bin",
 "sha": "99168e9b6a391bdd0330ccb257713f0655efce5f0dc5278c3155386bdfe15a2e",
 "size": 100643,
-"type": "jpeg"
-},
-"https://imagenes.feb.es/foto.aspx?c=2881116": {
-"media": "m/982b8c4b7648b7ba587ba359612b3915.bin",
-"sha": "37f62ba21284edd1dd387e5accb9dff29d6f4f3e87110636d52bec039c216b32",
-"size": 225052,
 "type": "jpeg"
 },
 "https://imagenes.feb.es/foto.aspx?c=2881205": {
