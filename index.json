@@ -1,0 +1,7991 @@
+{
+ "v": 2,
+ "generated_at": "2026-12-19T20:26:54.996168+00:00",
+ "open_key": "vvMbb4hyH/9ICNunP6B/5vj6lO8QsncmxkPTGFgZMxo=",
+ "packages": [
+  {
+   "team_id": "1008631",
+   "rival_id": "1008920",
+   "rival": "SPARKING TRUTH MARISTAS",
+   "collection": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "match": {
+    "code": "2524553",
+    "start": "2026-12-29T20:30",
+    "round": 13,
+    "home": {
+     "id": "1008631",
+     "name": "MIPELLETYMAS B.F. LEON"
+    },
+    "away": {
+     "id": "1008920",
+     "name": "SPARKING TRUTH MARISTAS"
+    }
+   },
+   "file": "1008631/1008920.bpkg",
+   "sha256": "836a269720b147a5dd5d79d8c7f43177d60350ce916b214ee392c25634ae623d",
+   "bytes": 56691,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "8lypKBWsKJPC4dcw",
+     "key": "A55j/YMaHV7/XmTxAakKW8dolP7AuBECKENz7Ko3JJpzTT+rLbZ0DSrl5eQTLuHN"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "fHU0OGDK6MUOKjnd",
+     "key": "XKkWn3enbTP5yXkOVjBvw3FOVf+i39euMk2Hh4Wgg9IiGRRo7mBWjTCnVmWzi+iw"
+    },
+    {
+     "scope": "competicion:LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+     "iv": "tJ/bdtP2FJMOs8aa",
+     "key": "UwwZuih4evGSGgR1RluVTZReKmI0ogP60Th+O+bNlDAZTJhoc/qKwW1cQtP2ykkL"
+    }
+   ],
+   "competition": {
+    "key": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+    "label": "LF CHALLENGE · Liga Regular Único",
+    "competition": "LF CHALLENGE",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008631",
+   "rival_id": "1009061",
+   "rival": "MELILLA CIUDAD DEL DEPORTE LA SALLE",
+   "collection": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "match": {
+    "code": "2524564",
+    "start": "2027-01-03T12:00",
+    "round": 14,
+    "home": {
+     "id": "1008631",
+     "name": "MIPELLETYMAS B.F. LEON"
+    },
+    "away": {
+     "id": "1009061",
+     "name": "MELILLA CIUDAD DEL DEPORTE LA SALLE"
+    }
+   },
+   "file": "1008631/1009061.bpkg",
+   "sha256": "8740cdd458af368c2491473169c984b1ae20f5e4cef099bcfbee742e9f81931c",
+   "bytes": 58079,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "uWUw5D9SP1Iyik1B",
+     "key": "8dH1KB6P2HS/116+HfNNV8GVE4TU4v51Nf1jx9DwAeysvdWExQ8oDUD7yDMyRuqO"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "GVY+oDQpFG4FuaNj",
+     "key": "xusV1r9/muOnWiTOmSrCVrWUJNRxtJWrEwUkW7z3VjJYPg2lbJISfP6gCl371VLt"
+    },
+    {
+     "scope": "competicion:LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+     "iv": "fhxKjj/8o0RQFq7Q",
+     "key": "+mJoYDAOdWbQFUSEVYtTQhKvrLhdd8td1hu5PQP24LtlkHOOD5WIuPmo5s80T8/w"
+    }
+   ],
+   "competition": {
+    "key": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+    "label": "LF CHALLENGE · Liga Regular Único",
+    "competition": "LF CHALLENGE",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008631",
+   "rival_id": "1008777",
+   "rival": "LA LAGUNA TOYOTA  ADAREVA",
+   "collection": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "match": {
+    "code": "2524572",
+    "start": "2027-01-09T20:00",
+    "round": 15,
+    "home": {
+     "id": "1008777",
+     "name": "LA LAGUNA TOYOTA  ADAREVA"
+    },
+    "away": {
+     "id": "1008631",
+     "name": "MIPELLETYMAS B.F. LEON"
+    }
+   },
+   "file": "1008631/1008777.bpkg",
+   "sha256": "07bb3a3a16073956030c06b9d2d5ebfa5d119d8d07ae3c4337a117e17c7d43ea",
+   "bytes": 54743,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "XVHPx64co9mpDD3O",
+     "key": "w3rfBtM/GtirvO+ZQdnyzZUh98rj2kVbtLG+rvwVPpu58jz3lrmcetBD+pH9hvGH"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "aWwQM68+9nxB3ENO",
+     "key": "3Y0Qzdp8M6zUAGZTa/elZq4Nnd6FavfnxbSm7biUo6cWr/wnLBfB1Fi84tA/wDb+"
+    },
+    {
+     "scope": "competicion:LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+     "iv": "hom9N0tWaB8h2V9D",
+     "key": "B57i6X5O1boOaOsAkQnynT1PXvSuxKIarAT85NBiTIsk0yfywS0Rb7iN0r27iTQf"
+    }
+   ],
+   "competition": {
+    "key": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+    "label": "LF CHALLENGE · Liga Regular Único",
+    "competition": "LF CHALLENGE",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008857",
+   "rival_id": "1009723",
+   "rival": "C.B. TRES CANTOS",
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+   "match": {
+    "code": "2536198",
+    "start": "2026-12-20T18:30",
+    "round": 12,
+    "home": {
+     "id": "1008857",
+     "name": "CULTURAL Y DEPORTIVA LEONESA"
+    },
+    "away": {
+     "id": "1009723",
+     "name": "C.B. TRES CANTOS"
+    }
+   },
+   "file": "1008857/1009723.bpkg",
+   "sha256": "482880b1959d4e8cf5a26f3f88ea9f4206e87405f78e0181676926fa42275ab4",
+   "bytes": 67171,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "NTtIsxW2qmKOB+BI",
+     "key": "2uKc4UZp3RK/0Mp8RphhIsN/fn4wCg4rbS2cPOtp4rVf/meAA00C1qKFcM8tyHss"
+    },
+    {
+     "scope": "club:1008857",
+     "iv": "/4C1zNM6YmPTZk26",
+     "key": "SA5h7nI1YxiEk3DZsoVKBBLRt78EyJkBog1luPA9VfQUGU/yQR5y5kvzKn7ZpNSK"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+     "iv": "UVTQ6/IDfu7clIId",
+     "key": "rKTCmL2AMLey4YHmmdDygVtRapTPSJDKxLqbof9OUuc7L1QVkcFBxAV1abXU+JTw"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+    "label": "SEGUNDA FEB · Liga Regular \"A\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"A\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008857",
+   "rival_id": "1010496",
+   "rival": "MOVISTAR ESTUDIANTES",
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+   "match": {
+    "code": "2536200",
+    "start": "2027-01-03T12:30",
+    "round": 13,
+    "home": {
+     "id": "1010496",
+     "name": "MOVISTAR ESTUDIANTES"
+    },
+    "away": {
+     "id": "1008857",
+     "name": "CULTURAL Y DEPORTIVA LEONESA"
+    }
+   },
+   "file": "1008857/1010496.bpkg",
+   "sha256": "f10326e6e86837be7b7fa46af39506887409678a6d07eb3110b643b443980bac",
+   "bytes": 66979,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "X9aud6N8jjLHaOcG",
+     "key": "vCXp5B0Zzvx1bfdQhAByKq2Q57KXo5nLD8ypXuq96nWC1CuNA4CXV4sJ+hQtYZHR"
+    },
+    {
+     "scope": "club:1008857",
+     "iv": "vt5MOzZw46c2zVN2",
+     "key": "dId0mQ22ZYzseen9nu6jBhpyDnoV0ZzAHO2lF0th7T6+ik4tv/c3Qxool1LXDlp4"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+     "iv": "bmDY+Cf/3HzcYXsx",
+     "key": "f9UEb/AvvEghJrMRNgrxt0qfYy2UF5uuboQC8f+7Zo+qn4ticmWQJY5x2+uTJ/8a"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+    "label": "SEGUNDA FEB · Liga Regular \"A\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"A\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008857",
+   "rival_id": "1010193",
+   "rival": "C.B. STARLABS MORÓN",
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+   "match": {
+    "code": "2536211",
+    "start": "2027-01-09T18:00",
+    "round": 14,
+    "home": {
+     "id": "1010193",
+     "name": "C.B. STARLABS MORÓN"
+    },
+    "away": {
+     "id": "1008857",
+     "name": "CULTURAL Y DEPORTIVA LEONESA"
+    }
+   },
+   "file": "1008857/1010193.bpkg",
+   "sha256": "39c3ffea6c3b5735227989365cbaa90d7de7fd5d789aa7d10dec641758386282",
+   "bytes": 63247,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "THw+M0HknABPR8Xn",
+     "key": "CbFInn3EXQ+Vm40DqAH1eqKWh3Nyrtl78RArs2JFiffRf3KeCsHe4NbOzmiD54mw"
+    },
+    {
+     "scope": "club:1008857",
+     "iv": "ksq1pDONPbnMf6Hx",
+     "key": "ab84ZXD2UqH4e/Iu3nh+alOooA5T/InH2K5mFXAbl9EAyMc7AZvz7wZksuRITi+N"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+     "iv": "Dq+QReJIvhmqQZOG",
+     "key": "q75OJpWTn+INtA3H8XOxWaDcwuH+9ikuHUk1Ci1uqyq+diVfmoaaBvA/4U6WCFXK"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+    "label": "SEGUNDA FEB · Liga Regular \"A\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"A\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008978",
+   "rival_id": "1008636",
+   "rival": "TQ-CB PRAT",
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+   "match": {
+    "code": "2536386",
+    "start": "2027-01-03T13:00",
+    "round": 13,
+    "home": {
+     "id": "1008636",
+     "name": "TQ-CB PRAT"
+    },
+    "away": {
+     "id": "1008978",
+     "name": "CLUB ESPORTIU BÀSQUET LLÍRIA"
+    }
+   },
+   "file": "1008978/1008636.bpkg",
+   "sha256": "9a9f946c799a3e44b098b3a3318a614fdc591e191c17d8627b17b80960804d5f",
+   "bytes": 62191,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "9yAk2Mo1OJfVIfUY",
+     "key": "TrxM/zbnDhHQV2CI2QlqjO4yxTQWgnYwt9zj4xxMZIadeOwz29rZ6rE4AfbE9MLI"
+    },
+    {
+     "scope": "club:1008978",
+     "iv": "ycp/OoC2VSt4Z5T0",
+     "key": "OYNsDC7xRTfW99nnJR4NOjhcgyyCwJu1XLcUdsyyWU7qkaWfa9NIdbQ6nLMC138R"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+     "iv": "SX3CRJWLuj0/LahS",
+     "key": "mAvHgh+ISWAAoIt+nobeDi4wNVW2h7/L4NQvJOXDch9J0XLDwr9JwYEnsz72MTjc"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+    "label": "SEGUNDA FEB · Liga Regular \"B\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"B\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008978",
+   "rival_id": "1008899",
+   "rival": "LOBE TU PROVINCIA HUESCA LA MAGIA",
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+   "match": {
+    "code": "2536389",
+    "start": "2027-01-09T20:15",
+    "round": 14,
+    "home": {
+     "id": "1008899",
+     "name": "LOBE TU PROVINCIA HUESCA LA MAGIA"
+    },
+    "away": {
+     "id": "1008978",
+     "name": "CLUB ESPORTIU BÀSQUET LLÍRIA"
+    }
+   },
+   "file": "1008978/1008899.bpkg",
+   "sha256": "bbfec4a7bb2b3e85a77edae22327e55ae34764bfae86cc49c0467e774bc38cfc",
+   "bytes": 62435,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "y2HtFfuWw/zx52Sd",
+     "key": "0/OOGVEcDL+xN0zuUJrP9bS1BUPLxU4YsxmvnZI08hA1suJdVOQ3jF7OTOv7cNUu"
+    },
+    {
+     "scope": "club:1008978",
+     "iv": "gqnTrKJ9F3NQz4Fn",
+     "key": "zkrxEJu+zL4xP8sb1BsOmoqtz6STLPF3zAFVsr/0UKEkHVmdZTxaTXFn6m3TBizr"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+     "iv": "HY3ytohXSu3eDyi4",
+     "key": "MmpATRZ4++afTabyCKftuPa3XGT8SaEEd7DChVYXe+1CDugA1XUTgka4fyVMrPDz"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+    "label": "SEGUNDA FEB · Liga Regular \"B\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"B\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1008978",
+   "rival_id": "1010200",
+   "rival": "INTERMAQUINAS BENICARLO",
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+   "match": {
+    "code": "2536401",
+    "start": "2027-01-16T18:30",
+    "round": 15,
+    "home": {
+     "id": "1008978",
+     "name": "CLUB ESPORTIU BÀSQUET LLÍRIA"
+    },
+    "away": {
+     "id": "1010200",
+     "name": "INTERMAQUINAS BENICARLO"
+    }
+   },
+   "file": "1008978/1010200.bpkg",
+   "sha256": "0c29fa8f2bff52aa3feacf9a7070a8ddf9ac96f4377e8968ef7fb51748653a9c",
+   "bytes": 61391,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "879XvfRrTLIOTC7o",
+     "key": "0VPSEbZKGo8Nlsm1ZtmtDKTxXApp6GNdyUaYt46SDLsLqdrHfQIMGtaI1bMNn5as"
+    },
+    {
+     "scope": "club:1008978",
+     "iv": "c0cpx8ZeDBkfmuQ5",
+     "key": "05a9Gf4S7et0xMaoTA9w6iZ1BIVZTX5vRY4uyxssjjLRPXDroKSal2I/MCF05eed"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+     "iv": "pu4Zh/alZADnHSlr",
+     "key": "7ZhwLORfNPgbDDaefVq7QfJYMkYh/TT2ZRni2H3yMlolmq4Wpwj+CaYzhk+12+TJ"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+    "label": "SEGUNDA FEB · Liga Regular \"B\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"B\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1010490",
+   "rival_id": "1009919",
+   "rival": "UCOGA SEGUROS C.B. CHANTADA",
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+   "match": {
+    "code": "2536927",
+    "start": "2027-01-09T20:30",
+    "round": 13,
+    "home": {
+     "id": "1010490",
+     "name": "CAJA RURAL RDL"
+    },
+    "away": {
+     "id": "1009919",
+     "name": "UCOGA SEGUROS C.B. CHANTADA"
+    }
+   },
+   "file": "1010490/1009919.bpkg",
+   "sha256": "3c0c0fcb2d92e8efd2b27cd45644010d2b9e0efff1cc26c04b51ab336132fa0b",
+   "bytes": 57991,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "jkS3u+W8aN38qzYh",
+     "key": "O4+djJNxRx4FpT3s5IJdp9Q5Ty/8AJ0k33o1MxRT9OdHfChhrSJjBK0o23fCS358"
+    },
+    {
+     "scope": "club:1010490",
+     "iv": "FSzcAvDOkcPh9XC0",
+     "key": "/skFFoCBzEyU3/o0z9qEd53bm8Sv3I+0uMXaGCHWeP6wvU9TZGuIV21wpSzA5F8U"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+     "iv": "mPVrvkrql16oTgVI",
+     "key": "bY7xAgr2sZqCNkSsKpDKO+uYEMH8Cfse5vnZOpt8J3M3m2QQZz0cJSf97T/8lMFt"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+    "label": "TERCERA FEB · Liga Regular \"A-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"A-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1010490",
+   "rival_id": "1010578",
+   "rival": "NAIWAN DETAILING NOVOBASKET",
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+   "match": {
+    "code": "2536940",
+    "start": "2027-01-16T19:00",
+    "round": 14,
+    "home": {
+     "id": "1010578",
+     "name": "NAIWAN DETAILING NOVOBASKET"
+    },
+    "away": {
+     "id": "1010490",
+     "name": "CAJA RURAL RDL"
+    }
+   },
+   "file": "1010490/1010578.bpkg",
+   "sha256": "da6b1bcbb66cf82c51070e9b53b99839705ba5e478db75dc4d783e00657c5fa7",
+   "bytes": 67019,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "90zRBFEwR5pXzR7U",
+     "key": "I6yINel08Li+m2Gwgm5a3/A0nQQ6U9J8VQ6K2ATSh/Pk/snJzdMVcbin+WsXPs9T"
+    },
+    {
+     "scope": "club:1010490",
+     "iv": "ir35Fyh2SbgoG1qq",
+     "key": "pcjRLqIR8oamYRqVseNz+Otbxpd7pf9sTB+UU7fVUGmERMooz3Xi2tokauBaCYl6"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+     "iv": "tg0U7mSWYi0cyGvj",
+     "key": "cZPpnj03quxMJSo1hDphFrSobpajx6/RjqSdccuD82JHqcq7n+fFn50UectV2NAD"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+    "label": "TERCERA FEB · Liga Regular \"A-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"A-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "team_id": "1010490",
+   "rival_id": "1008981",
+   "rival": "OKTICKET CIRCULO GIJON",
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+   "match": {
+    "code": "2536942",
+    "start": "2027-01-23T20:30",
+    "round": 15,
+    "home": {
+     "id": "1010490",
+     "name": "CAJA RURAL RDL"
+    },
+    "away": {
+     "id": "1008981",
+     "name": "OKTICKET CIRCULO GIJON"
+    }
+   },
+   "file": "1010490/1008981.bpkg",
+   "sha256": "5090bcfed19c34cbc0bcf425cccf2236aeaf6baa058fc6f0a919bed3531d86ed",
+   "bytes": 62071,
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "WkDwImm1wVrF2L3I",
+     "key": "9ykMNIOCYeV/8FBFvFBuXSSuruWdSdbP/pIH/RrKvsHf0e9iHfjKgq3CXmOwPPZW"
+    },
+    {
+     "scope": "club:1010490",
+     "iv": "NvzwWlhMV+FyNbU7",
+     "key": "Xwpq90eLR6risIhQjJQw3lGTZvt1dx/Rq/y4/zLB92Yx9EAZKBIu1H2Ppb32F+Ln"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+     "iv": "SH0fuZoB3oiI6LPO",
+     "key": "mKDVXnhwH+ki5OU7ucmpm6ww53w39XswhbD85Jvbj9g3NainfbTFiApInYbE/4yW"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+    "label": "TERCERA FEB · Liga Regular \"A-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"A-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  }
+ ],
+ "rounds": [
+  {
+   "collection": "LF_ENDESA_2026_2027_Liga_Regular_Único",
+   "round": 13,
+   "file": "rounds/LF_ENDESA_2026_2027_Liga_Regular_nico__r13.bpkgz",
+   "sha256": "a204c8c99abc6ac1859026735ceed4a6f449d1b1ff7215708316f11822270550",
+   "bytes": 82838,
+   "club": false,
+   "matches": [
+    {
+     "code": "2522876",
+     "start": "2026-12-19T19:00",
+     "home": {
+      "id": "1008959",
+      "name": "CELTA  FEMXA ZORKA"
+     },
+     "away": {
+      "id": "1008381",
+      "name": "MEINS AVENIDA"
+     },
+     "own_id": "1008959",
+     "is_club": false,
+     "own_ids": [
+      "1008959",
+      "1008381"
+     ]
+    },
+    {
+     "code": "2522877",
+     "start": "2026-12-20T17:30",
+     "home": {
+      "id": "1008686",
+      "name": "VALENCIA B.C."
+     },
+     "away": {
+      "id": "1008401",
+      "name": "CADI LA SEU"
+     },
+     "own_id": "1008686",
+     "is_club": false,
+     "own_ids": [
+      "1008686",
+      "1008401"
+     ]
+    },
+    {
+     "code": "2522878",
+     "start": "2026-12-19T21:00",
+     "home": {
+      "id": "1008630",
+      "name": "CASADEMONT ZARAGOZA"
+     },
+     "away": {
+      "id": "1008918",
+      "name": "BAXI FERROL"
+     },
+     "own_id": "1008630",
+     "is_club": false,
+     "own_ids": [
+      "1008630",
+      "1008918"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "ulX28I4DeiXjK/wQ",
+     "key": "JV2f0MLlDVZHq5fSt6m6o1N2g0jhmhfCoc83tFz7nhFMt6VrxqOUdMbHzcOwCf66"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "fGqqwF7iuWOPPNas",
+     "key": "SjIRX4YmGMM8q2WrYwR63Q0EhBvD6hP0cWo7ixbD80nwOoUA+FTT+Xb0HJEeQnfy"
+    },
+    {
+     "scope": "competicion:LF_ENDESA_2026_2027_Liga_Regular_Único",
+     "iv": "k0ji900iUDPJ9nNF",
+     "key": "A/GRzsQqayhnoNLb38p8MR5AkzQUCx7oJRAd83dWqRqEZgYqcH32bCrDx3N/XzEy"
+    }
+   ],
+   "competition": {
+    "key": "LF_ENDESA_2026_2027_Liga_Regular_Único",
+    "label": "LF ENDESA · Liga Regular Único",
+    "competition": "LF ENDESA",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 1,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "LF_ENDESA_2026_2027_Liga_Regular_Único",
+   "round": 14,
+   "file": "rounds/LF_ENDESA_2026_2027_Liga_Regular_nico__r14.bpkgz",
+   "sha256": "430fa147d6bc2677cfbe2adfb046535732173b38945dafa843c4e431e9036713",
+   "bytes": 211966,
+   "club": false,
+   "matches": [
+    {
+     "code": "2522879",
+     "start": "2026-12-22T19:00",
+     "home": {
+      "id": "1008971",
+      "name": "KUTXABANK ARASKI"
+     },
+     "away": {
+      "id": "1008630",
+      "name": "CASADEMONT ZARAGOZA"
+     },
+     "own_id": "1008971",
+     "is_club": false,
+     "own_ids": [
+      "1008971",
+      "1008630"
+     ]
+    },
+    {
+     "code": "2522880",
+     "start": "2026-12-22T21:00",
+     "home": {
+      "id": "1008918",
+      "name": "BAXI FERROL"
+     },
+     "away": {
+      "id": "1008959",
+      "name": "CELTA  FEMXA ZORKA"
+     },
+     "own_id": "1008918",
+     "is_club": false,
+     "own_ids": [
+      "1008918",
+      "1008959"
+     ]
+    },
+    {
+     "code": "2522881",
+     "start": "2026-12-23T20:45",
+     "home": {
+      "id": "1008401",
+      "name": "CADI LA SEU"
+     },
+     "away": {
+      "id": "1008963",
+      "name": "SPAR GIRONA"
+     },
+     "own_id": "1008401",
+     "is_club": false,
+     "own_ids": [
+      "1008401",
+      "1008963"
+     ]
+    },
+    {
+     "code": "2522882",
+     "start": "2026-12-22T21:00",
+     "home": {
+      "id": "1008982",
+      "name": "DURÁN MAQUINARIA ENSINO"
+     },
+     "away": {
+      "id": "1008381",
+      "name": "MEINS AVENIDA"
+     },
+     "own_id": "1008982",
+     "is_club": false,
+     "own_ids": [
+      "1008982",
+      "1008381"
+     ]
+    },
+    {
+     "code": "2522883",
+     "start": "2026-12-22T19:30",
+     "home": {
+      "id": "1008993",
+      "name": "MOVISTAR ESTUDIANTES"
+     },
+     "away": {
+      "id": "1008705",
+      "name": "AZULMARINO MALLORCA PALMA"
+     },
+     "own_id": "1008993",
+     "is_club": false,
+     "own_ids": [
+      "1008993",
+      "1008705"
+     ]
+    },
+    {
+     "code": "2522884",
+     "start": "2026-12-22T19:00",
+     "home": {
+      "id": "1008992",
+      "name": "INNOVA-TSN LEGANÉS"
+     },
+     "away": {
+      "id": "1008986",
+      "name": "IMPULSO 360 ESTEPONA"
+     },
+     "own_id": "1008992",
+     "is_club": false,
+     "own_ids": [
+      "1008992",
+      "1008986"
+     ]
+    },
+    {
+     "code": "2522885",
+     "start": "2026-12-22T20:45",
+     "home": {
+      "id": "1008686",
+      "name": "VALENCIA B.C."
+     },
+     "away": {
+      "id": "1008894",
+      "name": "HOZONO GLOBAL JAIRIS"
+     },
+     "own_id": "1008686",
+     "is_club": false,
+     "own_ids": [
+      "1008686",
+      "1008894"
+     ]
+    },
+    {
+     "code": "2522886",
+     "start": "2026-12-22T19:00",
+     "home": {
+      "id": "1008628",
+      "name": "INVERSUS GERNIKA BIZKAIA"
+     },
+     "away": {
+      "id": "1008404",
+      "name": "MIRAI EUSKOTREN"
+     },
+     "own_id": "1008628",
+     "is_club": false,
+     "own_ids": [
+      "1008628",
+      "1008404"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "rZcRjPpE4CCwT2fW",
+     "key": "JswmX+hTAwimWoPFe95deoOOIZ3oS39Z2Qrz6SlyyX2z0t1/4OitmxSOf+T4uC6W"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "14mQYUMvDVY5P+af",
+     "key": "2/ZiyXoQ6ij0bTTUleNb0S8iAAfU1p4pqSHkvKVIi46dsBe2J9VF/hjfxouu/SkU"
+    },
+    {
+     "scope": "competicion:LF_ENDESA_2026_2027_Liga_Regular_Único",
+     "iv": "baWnHOtPbJbriLlM",
+     "key": "lek8r6VPC6JcsKzAO7v7YjYqmHitSoaWpClQS3kSwBZDjNSdUE9p4DyuD4FRXzcN"
+    }
+   ],
+   "competition": {
+    "key": "LF_ENDESA_2026_2027_Liga_Regular_Único",
+    "label": "LF ENDESA · Liga Regular Único",
+    "competition": "LF ENDESA",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 1,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "PRIMERA_FEB_2026_2027_Liga_Regular_Único",
+   "round": 12,
+   "file": "rounds/PRIMERA_FEB_2026_2027_Liga_Regular_nico__r12.bpkgz",
+   "sha256": "c761bc68d4fed12f4f7ed223c07c12370094facf9c0bfb6c7a44c94e10222425",
+   "bytes": 229758,
+   "club": false,
+   "matches": [
+    {
+     "code": "2535824",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "1008687",
+      "name": "HLA ALICANTE"
+     },
+     "away": {
+      "id": "1009110",
+      "name": "CAJASOL COTO CÓRDOBA"
+     },
+     "own_id": "1008687",
+     "is_club": false,
+     "own_ids": [
+      "1008687",
+      "1009110"
+     ]
+    },
+    {
+     "code": "2535825",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "1009072",
+      "name": "FIBWI MALLORCA BASQUET PALMA"
+     },
+     "away": {
+      "id": "1010207",
+      "name": "IBEROLEA PALENCIA"
+     },
+     "own_id": "1009072",
+     "is_club": false,
+     "own_ids": [
+      "1009072",
+      "1010207"
+     ]
+    },
+    {
+     "code": "2535826",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "1008400",
+      "name": "GRUPO URETA TIZONA BURGOS"
+     },
+     "away": {
+      "id": "1010493",
+      "name": "MOVISTAR ESTUDIANTES"
+     },
+     "own_id": "1008400",
+     "is_club": false,
+     "own_ids": [
+      "1008400",
+      "1010493"
+     ]
+    },
+    {
+     "code": "2535827",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "1009109",
+      "name": "COVIRAN GRANADA"
+     },
+     "away": {
+      "id": "1009929",
+      "name": "TALIS MENORCA"
+     },
+     "own_id": "1009109",
+     "is_club": false,
+     "own_ids": [
+      "1009109",
+      "1009929"
+     ]
+    },
+    {
+     "code": "2535828",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "1008378",
+      "name": "INVEREADY ASKATUAK GIPUZKOA"
+     },
+     "away": {
+      "id": "1008900",
+      "name": "CAJA RURAL CB ZAMORA"
+     },
+     "own_id": "1008378",
+     "is_club": false,
+     "own_ids": [
+      "1008378",
+      "1008900"
+     ]
+    },
+    {
+     "code": "2535830",
+     "start": "2026-12-19T19:00",
+     "home": {
+      "id": "1009095",
+      "name": "CLUB OURENSE BALONCESTO"
+     },
+     "away": {
+      "id": "1009716",
+      "name": "BUENO ARENAS ALBACETE BASKET"
+     },
+     "own_id": "1009095",
+     "is_club": false,
+     "own_ids": [
+      "1009095",
+      "1009716"
+     ]
+    },
+    {
+     "code": "2535831",
+     "start": "2026-12-19T19:00",
+     "home": {
+      "id": "1009837",
+      "name": "ALIMERKA OVIEDO BALONCESTO"
+     },
+     "away": {
+      "id": "1010324",
+      "name": "INSOLAC CAJA 87"
+     },
+     "own_id": "1009837",
+     "is_club": false,
+     "own_ids": [
+      "1009837",
+      "1010324"
+     ]
+    },
+    {
+     "code": "2535832",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1008797",
+      "name": "CAJASIETE GRAN CANARIA"
+     },
+     "away": {
+      "id": "1009584",
+      "name": "GRUPO ALEGA CANTABRIA"
+     },
+     "own_id": "1008797",
+     "is_club": false,
+     "own_ids": [
+      "1008797",
+      "1009584"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "V1dZDi+0ZlQ+aAnx",
+     "key": "8laQ0suHp2lVhBlTgp0IRIPhOZwNEPVsCCnx7hOhRf9NUpmfd3tc2vVQeIt4LBYZ"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "yMNHRsoRN6YkmQKJ",
+     "key": "DwnFr0eFJhyR/6ZRS4D0a1tbsaBhB4fgH6iFvFgBvoQWKEAvxVCDkT4yZhpa+MP1"
+    },
+    {
+     "scope": "competicion:PRIMERA_FEB_2026_2027_Liga_Regular_Único",
+     "iv": "CO//yxWKM9xNCDjg",
+     "key": "dA9RNuVH6AzdvAC631UdCwNlucBbGF+KA9JRF5gculoi3q+s0GvhKwfPL4cXiwCk"
+    }
+   ],
+   "competition": {
+    "key": "PRIMERA_FEB_2026_2027_Liga_Regular_Único",
+    "label": "PRIMERA FEB · Liga Regular Único",
+    "competition": "PRIMERA FEB",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "round": 12,
+   "file": "rounds/LF_CHALLENGE_2026_2027_Liga_Regular_nico__r12.bpkgz",
+   "sha256": "5c77a3d7a1f3484b08edfa5303d99a9fca31c3b522a05562ee15bc4b14cc33f0",
+   "bytes": 107906,
+   "club": true,
+   "matches": [
+    {
+     "code": "2524543",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "1008811",
+      "name": "CLUB JOVENTUT BADALONA"
+     },
+     "away": {
+      "id": "1008895",
+      "name": "BOSONIT UNIBASKET"
+     },
+     "own_id": "1008811",
+     "is_club": false,
+     "own_ids": [
+      "1008811",
+      "1008895"
+     ]
+    },
+    {
+     "code": "2524547",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1008708",
+      "name": "SPAR GRAN CANARIA"
+     },
+     "away": {
+      "id": "1008631",
+      "name": "MIPELLETYMAS B.F. LEON"
+     },
+     "own_id": "1008631",
+     "is_club": true,
+     "own_ids": [
+      "1008631",
+      "1008708"
+     ]
+    },
+    {
+     "code": "2524549",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1008898",
+      "name": "RECOLETAS ZAMORA"
+     },
+     "away": {
+      "id": "1008987",
+      "name": "UNICAJA MIJAS"
+     },
+     "own_id": "1008898",
+     "is_club": false,
+     "own_ids": [
+      "1008898",
+      "1008987"
+     ]
+    },
+    {
+     "code": "2524550",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1009061",
+      "name": "MELILLA CIUDAD DEL DEPORTE LA SALLE"
+     },
+     "away": {
+      "id": "1008777",
+      "name": "LA LAGUNA TOYOTA  ADAREVA"
+     },
+     "own_id": "1009061",
+     "is_club": false,
+     "own_ids": [
+      "1009061",
+      "1008777"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "1ecSaHvh+Jzk0T12",
+     "key": "EyPtYRAJurdCaAtYwgeHzqkAQM7wHlUuXTbX92hTfzYeJ2sPq5u3Qjt3MfkQBnct"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "7SOQeD062Tb7sw0M",
+     "key": "PxwAvgBMVZI782PVjgmkGr0iF9tiE+7bWN3zVefrUyEhQnwZ9gqd30EaDAIxhJhO"
+    },
+    {
+     "scope": "competicion:LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+     "iv": "ZDLsYA5CIjnWKK53",
+     "key": "+BPChvCtUcT35CAcoMBIlDsIAOzHY6dlQxo2MVHCdmg84JFogO0ZBhcsIP2Igjvc"
+    }
+   ],
+   "competition": {
+    "key": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+    "label": "LF CHALLENGE · Liga Regular Único",
+    "competition": "LF CHALLENGE",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "round": 4,
+   "file": "rounds/LF_CHALLENGE_2026_2027_Liga_Regular_nico__r4.bpkgz",
+   "sha256": "e1813946525a124c505d9cfb6cd3650241a3f458b4355df273438a35b1b1687b",
+   "bytes": 25130,
+   "club": false,
+   "matches": [
+    {
+     "code": "2524479",
+     "start": "2026-12-21T20:45",
+     "home": {
+      "id": "1008402",
+      "name": "MCR LIMA-HORTA BARCELONA"
+     },
+     "away": {
+      "id": "1008392",
+      "name": "DOMUSA TEKNIK ISB"
+     },
+     "own_id": "1008402",
+     "is_club": false,
+     "own_ids": [
+      "1008402",
+      "1008392"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "2O8C53+B9HWIuQSw",
+     "key": "RvMRUafEEy7Pz7XsFvP9p6lXpd96hLsfYuzLedpD/BowAsSltubKrJigOYgnH2xm"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "NZ9EsvSZ6Q9eBe/K",
+     "key": "8uWYxzM/BFOiZW/W1LXrR5tTsMpbNqUCqy2gMqrbXGmGhhs7FVUO4MWcbWMaaTTf"
+    },
+    {
+     "scope": "competicion:LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+     "iv": "ycyThfl7GK9zuuB/",
+     "key": "gyps4Hr+WROLNXo/f0aONv6iG+ce7WcnNYP3rKKzjwNRfZuhkm7JSLb0BrN8N8yF"
+    }
+   ],
+   "competition": {
+    "key": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+    "label": "LF CHALLENGE · Liga Regular Único",
+    "competition": "LF CHALLENGE",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "round": 9,
+   "file": "rounds/LF_CHALLENGE_2026_2027_Liga_Regular_nico__r9.bpkgz",
+   "sha256": "bab96cff280d2b1754f6e8ed5e856c194b68bd6c7597ea54e0f17397f4e7b3bb",
+   "bytes": 28326,
+   "club": false,
+   "matches": [
+    {
+     "code": "2524520",
+     "start": "2026-12-23T17:00",
+     "home": {
+      "id": "1008811",
+      "name": "CLUB JOVENTUT BADALONA"
+     },
+     "away": {
+      "id": "1008988",
+      "name": "SEVILLA CAJASOL GARDENSTORE BALONCESTO"
+     },
+     "own_id": "1008811",
+     "is_club": false,
+     "own_ids": [
+      "1008811",
+      "1008988"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "RPu4yIe/wRDygYH3",
+     "key": "XiHNmix2vYwj1uLG3hsFPHk6nm2e/qfVZ0hg1TwnqWGQceBW5d7V8P8ALb8BlSLr"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "DYFMyprw07mDfD+c",
+     "key": "P2Drb+AFOTnCsxAWrojNezpMpSX/p7RVTdN3vOOxmlP2X3G0THBuMLfC9TgCY26+"
+    },
+    {
+     "scope": "competicion:LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+     "iv": "40uURiEToEeJKybb",
+     "key": "8UmtkzyIiPIIGVaueV52X8BFZhCnoON6VcKQ8ss2heHZF2pigt1Sys9/pL6p29Bx"
+    }
+   ],
+   "competition": {
+    "key": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+    "label": "LF CHALLENGE · Liga Regular Único",
+    "competition": "LF CHALLENGE",
+    "group": "Liga Regular Único",
+    "season": "2026/2027",
+    "level": 2,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+   "round": 12,
+   "file": "rounds/SEGUNDA_FEB_2026_2027_Liga_Regular_A__r12.bpkgz",
+   "sha256": "f383c9ead1cc90ae5a29ab0f5a6a31cba9ae5bac925ec0578dc234cbbea69251",
+   "bytes": 144230,
+   "club": false,
+   "matches": [
+    {
+     "code": "2536192",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1010318",
+      "name": "CLUB BALONCESTO TOLEDO BASKET"
+     },
+     "away": {
+      "id": "1010320",
+      "name": "IREN BCBADAJOZ"
+     },
+     "own_id": "1010318",
+     "is_club": false,
+     "own_ids": [
+      "1010318",
+      "1010320"
+     ]
+    },
+    {
+     "code": "2536193",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1010321",
+      "name": "CACERES PATRIMONIO DE LA HUMANIDAD"
+     },
+     "away": {
+      "id": "1009073",
+      "name": "C.B. GETAFE"
+     },
+     "own_id": "1010321",
+     "is_club": false,
+     "own_ids": [
+      "1010321",
+      "1009073"
+     ]
+    },
+    {
+     "code": "2536194",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1010192",
+      "name": "CB ALGECIRAS"
+     },
+     "away": {
+      "id": "1010352",
+      "name": "MELILLA CIUDAD DEL DEPORTE"
+     },
+     "own_id": "1010192",
+     "is_club": false,
+     "own_ids": [
+      "1010192",
+      "1010352"
+     ]
+    },
+    {
+     "code": "2536197",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1008643",
+      "name": "CLÍNICA PONFERRADA SDP"
+     },
+     "away": {
+      "id": "1010496",
+      "name": "MOVISTAR ESTUDIANTES"
+     },
+     "own_id": "1008643",
+     "is_club": false,
+     "own_ids": [
+      "1008643",
+      "1010496"
+     ]
+    },
+    {
+     "code": "2536198",
+     "start": "2026-12-20T18:30",
+     "home": {
+      "id": "1008857",
+      "name": "CULTURAL Y DEPORTIVA LEONESA"
+     },
+     "away": {
+      "id": "1009723",
+      "name": "C.B. TRES CANTOS"
+     },
+     "own_id": "1008857",
+     "is_club": false,
+     "own_ids": [
+      "1008857",
+      "1009723"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "8ra834KZ2LmMPq5z",
+     "key": "MFBYb5/HQujWEvU8LgD+3hqOSbHt9eaUqo2DB4mZlt97jXW8VMGxSNTpO8MOu4X2"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "DGL8Es17WIlO/AYj",
+     "key": "qrrr/K0thEVHhOqCxAoUGnWYMjv2X6znl6gGLPkaM5bfWZPObU39oeUso10CW9YD"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+     "iv": "1/MALBOwbTodc5pI",
+     "key": "AWsVXOkqumR33fgZd0p0WdJCCvEOpguZIDq/35Ea5f+IFZWMCbEIRT7q6QyQ9W4P"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+    "label": "SEGUNDA FEB · Liga Regular \"A\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"A\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+   "round": 12,
+   "file": "rounds/SEGUNDA_FEB_2026_2027_Liga_Regular_B__r12.bpkgz",
+   "sha256": "7f145a06a480afe1d9fb8a81842f5c66165ecd1c7f0c2f0f8b0c5baf93bd3d93",
+   "bytes": 86662,
+   "club": false,
+   "matches": [
+    {
+     "code": "2536374",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1008706",
+      "name": "CLASS BASQUET SANT ANTONI"
+     },
+     "away": {
+      "id": "1008899",
+      "name": "LOBE TU PROVINCIA HUESCA LA MAGIA"
+     },
+     "own_id": "1008706",
+     "is_club": false,
+     "own_ids": [
+      "1008706",
+      "1008899"
+     ]
+    },
+    {
+     "code": "2536375",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1010200",
+      "name": "INTERMAQUINAS BENICARLO"
+     },
+     "away": {
+      "id": "1008636",
+      "name": "TQ-CB PRAT"
+     },
+     "own_id": "1010200",
+     "is_club": false,
+     "own_ids": [
+      "1010200",
+      "1008636"
+     ]
+    },
+    {
+     "code": "2536377",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1010350",
+      "name": "REINA PROTEÍNAS CLAVIJO"
+     },
+     "away": {
+      "id": "1008391",
+      "name": "BIELE ISB"
+     },
+     "own_id": "1010350",
+     "is_club": false,
+     "own_ids": [
+      "1010350",
+      "1008391"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "1NWHJrSOFG0iR7Hu",
+     "key": "4k7dh+NdFbWxjoPuSYgbKqwUk3VcklGAtsu/rcYEOtmLGCOHTc53PsA2XfmNPvnM"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "n9/Gw0gp5DiL2pxz",
+     "key": "Hmcg65/wQ5/Qoa3oONiWKA9MBuDs63U5XKhABkg9E14+lnBVioKmQLvtuXKOpeVY"
+    },
+    {
+     "scope": "competicion:SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+     "iv": "vXK7h2Aar5ASokiL",
+     "key": "iY2toFMXknO2bqHIIZDorpusdM8cDu7mQkeZCWydc9bzaQRn9jgg8CFdw/EabUgI"
+    }
+   ],
+   "competition": {
+    "key": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+    "label": "SEGUNDA FEB · Liga Regular \"B\"",
+    "competition": "SEGUNDA FEB",
+    "group": "Liga Regular \"B\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "L_F_-2_2026_2027_Liga_Regular_A",
+   "round": 12,
+   "file": "rounds/L_F_2_2026_2027_Liga_Regular_A__r12.bpkgz",
+   "sha256": "29cb5a7ba1d9489b8c8c8b0373c1ee5fd69bb02010266fdeb958ef56870a515a",
+   "bytes": 115566,
+   "club": false,
+   "matches": [
+    {
+     "code": "2524774",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1008779",
+      "name": "CB ISLA BONITA SANO SANO CATERING"
+     },
+     "away": {
+      "id": "1008644",
+      "name": "EL COCHINILLO SEGOVIANO SL"
+     },
+     "own_id": "1008779",
+     "is_club": false,
+     "own_ids": [
+      "1008779",
+      "1008644"
+     ]
+    },
+    {
+     "code": "2524776",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1008864",
+      "name": "SERNOVA RENOVABLES REAL CANOE"
+     },
+     "away": {
+      "id": "1008994",
+      "name": "CESUR DISTRITO OLIMPICO"
+     },
+     "own_id": "1008864",
+     "is_club": false,
+     "own_ids": [
+      "1008864",
+      "1008994"
+     ]
+    },
+    {
+     "code": "2524777",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1008805",
+      "name": "SIROKO GIJON BASKETBALL"
+     },
+     "away": {
+      "id": "1008893",
+      "name": "DPES-SUMIALKI CB CIUDAD DE MOSTOLES"
+     },
+     "own_id": "1008805",
+     "is_club": false,
+     "own_ids": [
+      "1008805",
+      "1008893"
+     ]
+    },
+    {
+     "code": "2524780",
+     "start": "2026-12-20T13:30",
+     "home": {
+      "id": "1008709",
+      "name": "MAGEC TÍAS LANZAROTE CONTRA LA VIOLENCIA DE GÉNERO"
+     },
+     "away": {
+      "id": "1008863",
+      "name": "CB POZUELO"
+     },
+     "own_id": "1008709",
+     "is_club": false,
+     "own_ids": [
+      "1008709",
+      "1008863"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "rLOss9C+oOi2EERB",
+     "key": "n/WZ/BQy2E5c+rZFPe6DErxXPL1gkAGBxAmBm0JUzvacwl0o/5nOunhjcVwlwLCr"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "STNAnd54bD8btnnR",
+     "key": "D7mHlYmxyGgO5Uyd/kUenRRfmaI+o2FxuxYkTOKT9xKuSkPsxqB3MI96r8wXgHpb"
+    },
+    {
+     "scope": "competicion:L_F_-2_2026_2027_Liga_Regular_A",
+     "iv": "brsPzQuv3xMoyBDG",
+     "key": "wfRAlFpsNlwHJCUP17z0tVBkpYQhYmDin/cXYboHcwuVy6ffZUmX8uNJwkmu5ORZ"
+    }
+   ],
+   "competition": {
+    "key": "L_F_-2_2026_2027_Liga_Regular_A",
+    "label": "L.F.-2 · Liga Regular \"A\"",
+    "competition": "L.F.-2",
+    "group": "Liga Regular \"A\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "L_F_-2_2026_2027_Liga_Regular_B",
+   "round": 12,
+   "file": "rounds/L_F_2_2026_2027_Liga_Regular_B__r12.bpkgz",
+   "sha256": "5605a4c02ffdc737ee8b25ada9ed28912f12f1d82c5af4e4fbc9941698456dab",
+   "bytes": 52238,
+   "club": false,
+   "matches": [
+    {
+     "code": "2524956",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "1008861",
+      "name": "KINES IBAIZABAL GDKO"
+     },
+     "away": {
+      "id": "1008949",
+      "name": "ROMAKURUMA U.E.MATARÓ"
+     },
+     "own_id": "1008861",
+     "is_club": false,
+     "own_ids": [
+      "1008861",
+      "1008949"
+     ]
+    },
+    {
+     "code": "2524961",
+     "start": "2026-12-20T16:00",
+     "home": {
+      "id": "1008684",
+      "name": "LUCENTUM ALICANTE"
+     },
+     "away": {
+      "id": "1008896",
+      "name": "SMARTLOG OINTXE"
+     },
+     "own_id": "1008684",
+     "is_club": false,
+     "own_ids": [
+      "1008684",
+      "1008896"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "iKEPtq99D2qLPAKH",
+     "key": "8G6AEfSNSKOYEB0hTIkzZqv5vyKCxf2QmhASEQH/l71q8FpvnW/yqOO+/O8BLCAQ"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "5JY8BK++KY5KYEEa",
+     "key": "1yvHaFsMYydc5QGg9nTQYmHudVCypHehY37xFaxQlnvoTF9S2If7frGPHItAjkfo"
+    },
+    {
+     "scope": "competicion:L_F_-2_2026_2027_Liga_Regular_B",
+     "iv": "BBXEOIZoA9DRYr65",
+     "key": "fOFx2QJiGP9FRSeNjdmT1+5d+b59sZXcVlu1uCxoN6ComgUwipw6Ssb/E+ZJFZK5"
+    }
+   ],
+   "competition": {
+    "key": "L_F_-2_2026_2027_Liga_Regular_B",
+    "label": "L.F.-2 · Liga Regular \"B\"",
+    "competition": "L.F.-2",
+    "group": "Liga Regular \"B\"",
+    "season": "2026/2027",
+    "level": 3,
+    "gender": "F",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "LIGA_U_2026_2027_PLAY-OUT_2ºB-6ºA",
+   "round": 1,
+   "file": "rounds/LIGA_U_2026_2027_PLAY_OUT_2_B_6_A__r1.bpkgz",
+   "sha256": "a760625b4b09cffdbf5c5b29c887e50eab237a785fda9cf851eb473dd8c992f0",
+   "bytes": 30214,
+   "club": false,
+   "matches": [
+    {
+     "code": "2552101",
+     "start": "2026-12-23T20:30",
+     "home": {
+      "id": "1009175",
+      "name": "JOVENTUT BADALONA"
+     },
+     "away": {
+      "id": "1009833",
+      "name": "VALENCIA BASKET"
+     },
+     "own_id": "1009175",
+     "is_club": false,
+     "own_ids": [
+      "1009175",
+      "1009833"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "kMuqEzDM/owLk6GP",
+     "key": "hkNTQo+Jjf4TsSraktV+V2wyv4B87DsjPy2dl7pVxnEWscJay5orSVYZ5/ku6jGq"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "HW8lrf6oygymrbjW",
+     "key": "2o9UUQBMLLgJ5k/jhYkI94xZOcHqSx/deM/2efAkvd9ICnVgkMzLSLjLySKkL4r7"
+    },
+    {
+     "scope": "competicion:LIGA_U_2026_2027_PLAY-OUT_2ºB-6ºA",
+     "iv": "D7HbuIrm6De0zdQ8",
+     "key": "mLrOY9u5p7pnkGXKlqQJbwxD85tfdIiOErAKRN+e+IHhyvwaw0O09U/LmLgEaEdp"
+    }
+   ],
+   "competition": {
+    "key": "LIGA_U_2026_2027_PLAY-OUT_2ºB-6ºA",
+    "label": "LIGA U · PLAY-OUT 2ºB-6ºA",
+    "competition": "LIGA U",
+    "group": "PLAY-OUT 2ºB-6ºA",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "LIGA_U_2026_2027_PLAY-OUT_5ºA-3ºB",
+   "round": 1,
+   "file": "rounds/LIGA_U_2026_2027_PLAY_OUT_5_A_3_B__r1.bpkgz",
+   "sha256": "dca1c895d31238600d82881e3bac64f5aa24239e932accf66ee0c08c2bf51541",
+   "bytes": 30430,
+   "club": false,
+   "matches": [
+    {
+     "code": "2552102",
+     "start": "2026-12-23T18:30",
+     "home": {
+      "id": "1008629",
+      "name": "CASADEMONT ZARAGOZA"
+     },
+     "away": {
+      "id": "1009924",
+      "name": "OBRADOIRO"
+     },
+     "own_id": "1008629",
+     "is_club": false,
+     "own_ids": [
+      "1008629",
+      "1009924"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "m9TMujpRGCFv2MhJ",
+     "key": "jOJiA2G79df0swx7XYGjn3EEF7ly2j5zn6DPHpGNoCnGgGRopmzsnDF6/bpySFIA"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "brcxEXXFaU/FYqHb",
+     "key": "wW3+LAJFtm7M1ynNb48TuGu4nIlTDuQHD7N0qt4wJKFmNbA1mAqiSO35omR3OM95"
+    },
+    {
+     "scope": "competicion:LIGA_U_2026_2027_PLAY-OUT_5ºA-3ºB",
+     "iv": "iCC7HxYk1pkvc/65",
+     "key": "totTsfeK/oTECoaZKVufhpmrB04M0qMJBRKySGtJWpasQGLLIQ/WyKFqG17Rqvsr"
+    }
+   ],
+   "competition": {
+    "key": "LIGA_U_2026_2027_PLAY-OUT_5ºA-3ºB",
+    "label": "LIGA U · PLAY-OUT 5ºA-3ºB",
+    "competition": "LIGA U",
+    "group": "PLAY-OUT 5ºA-3ºB",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_A-A",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_A_A__r12.bpkgz",
+   "sha256": "2875d186ff4d79522d7bc4110a97135fb921a93aee81ee8d241fbf207660b2d3",
+   "bytes": 111906,
+   "club": false,
+   "matches": [
+    {
+     "code": "2536739",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1008399",
+      "name": "IRUKI TAKE"
+     },
+     "away": {
+      "id": "1008627",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "own_id": "1008399",
+     "is_club": false,
+     "own_ids": [
+      "1008399",
+      "1008627"
+     ]
+    },
+    {
+     "code": "2536740",
+     "start": "2026-12-19T19:45",
+     "home": {
+      "id": "1008869",
+      "name": "MEGACALZADO ARDOI"
+     },
+     "away": {
+      "id": "1009179",
+      "name": "HOTEL 4POSTES - ÁVILA AUTÉNTICA - EL BULEVAR"
+     },
+     "own_id": "1008869",
+     "is_club": false,
+     "own_ids": [
+      "1008869",
+      "1009179"
+     ]
+    },
+    {
+     "code": "2536741",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "1010577",
+      "name": "CONSTRUCCIONES GONZALO CRESPO PAS PIÉLAGOS"
+     },
+     "away": {
+      "id": "1010898",
+      "name": "LISDATA BEZANA"
+     },
+     "own_id": "1010577",
+     "is_club": false,
+     "own_ids": [
+      "1010577",
+      "1010898"
+     ]
+    },
+    {
+     "code": "2536743",
+     "start": "2026-12-19T20:30",
+     "home": {
+      "id": "1009137",
+      "name": "UNIVERSIDAD DEUSTO LOIOLA INDAUTXU"
+     },
+     "away": {
+      "id": "1008679",
+      "name": "SAN PRUDENCIO"
+     },
+     "own_id": "1009137",
+     "is_club": false,
+     "own_ids": [
+      "1009137",
+      "1008679"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "taNQcsiE9nNzpvbA",
+     "key": "hwMkBPvmxJlJ/S3KwfwgAq3y7N6B728KsPrSILoXUrTnMP423DIflKdgspruLobb"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "WIbiI8K2SO+LHDF0",
+     "key": "gMJ9B4WyUeNQUmtRETU2x/X2wZUfi1fHx4RyX0AaiyFof8aYNJ7aHwyo8Kvp0H+n"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_A-A",
+     "iv": "4ukr9OhQ9ezzZktO",
+     "key": "p1zIifqgpKTHVs+Il/SCtCjaKsqy/+N368MtSdcBdFsVFinTzA7VHQYA5oMg23nb"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_A-A",
+    "label": "TERCERA FEB · Liga Regular \"A-A\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"A-A\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_A_B__r12.bpkgz",
+   "sha256": "0f85da42cb8fb4f33cd9255dec4abf6f9dafad59e467f54be62154fbcdd47f4a",
+   "bytes": 141982,
+   "club": false,
+   "matches": [
+    {
+     "code": "2536921",
+     "start": "2026-12-20T17:00",
+     "home": {
+      "id": "1009446",
+      "name": "INELTRON SANTO DOMINGO BETANZOS"
+     },
+     "away": {
+      "id": "1008382",
+      "name": "USAL MEINS AVENIDA"
+     },
+     "own_id": "1009446",
+     "is_club": false,
+     "own_ids": [
+      "1009446",
+      "1008382"
+     ]
+    },
+    {
+     "code": "2536923",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1009817",
+      "name": "RECOLETAS SALUD SALAMANCA"
+     },
+     "away": {
+      "id": "1010574",
+      "name": "SIGALTEC BBC"
+     },
+     "own_id": "1009817",
+     "is_club": false,
+     "own_ids": [
+      "1009817",
+      "1010574"
+     ]
+    },
+    {
+     "code": "2536924",
+     "start": "2026-12-20T19:30",
+     "home": {
+      "id": "1009920",
+      "name": "TRAUMACOR CULLEREDO"
+     },
+     "away": {
+      "id": "1008981",
+      "name": "OKTICKET CIRCULO GIJON"
+     },
+     "own_id": "1009920",
+     "is_club": false,
+     "own_ids": [
+      "1009920",
+      "1008981"
+     ]
+    },
+    {
+     "code": "2536925",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1008919",
+      "name": "MARÍN ENCE PEIXEGALEGO"
+     },
+     "away": {
+      "id": "1010578",
+      "name": "NAIWAN DETAILING NOVOBASKET"
+     },
+     "own_id": "1008919",
+     "is_club": false,
+     "own_ids": [
+      "1008919",
+      "1010578"
+     ]
+    },
+    {
+     "code": "2536926",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1010897",
+      "name": "ULLA OIL ROSALIA"
+     },
+     "away": {
+      "id": "1010490",
+      "name": "CAJA RURAL RDL"
+     },
+     "own_id": "1010897",
+     "is_club": false,
+     "own_ids": [
+      "1010897",
+      "1010490"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "/cJKeVNKPtCijqcZ",
+     "key": "IKdqEsA4cCZ1RgN+hTCKsoVPCMmFy+IHUNz5f6zt8wv7IZ6KK9nbya9ZvumdQ/YI"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "r7l59J38+HmBU6ue",
+     "key": "yeS+koGoZTNxxP5wvnsol9pZS4dIUGLTr6Sj+kbTBN9yEH/hPP+wx00Zlj/w9MYP"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+     "iv": "Fin112MYTiECdDtc",
+     "key": "cMW7NbLURGkXxxhVcMqICbsfoxKjrA0tE7HNNhZn3Go/fe9u1P4+VbAeSYsrClPC"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+    "label": "TERCERA FEB · Liga Regular \"A-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"A-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_B-A",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_B_A__r12.bpkgz",
+   "sha256": "4eebdf9b704ffddd590190cefe6f1adf26efa9d27103b96db7e0f8cfa6f9d788",
+   "bytes": 176078,
+   "club": false,
+   "matches": [
+    {
+     "code": "2537102",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1009835",
+      "name": "AG MOVIALSA QUALITYSPORT CRIPTANA"
+     },
+     "away": {
+      "id": "1008407",
+      "name": "CB ARIDANE"
+     },
+     "own_id": "1009835",
+     "is_club": false,
+     "own_ids": [
+      "1009835",
+      "1008407"
+     ]
+    },
+    {
+     "code": "2537103",
+     "start": "2026-12-19T20:45",
+     "home": {
+      "id": "1010497",
+      "name": "ZENTRO BASKET MADRID"
+     },
+     "away": {
+      "id": "1010190",
+      "name": "C.B. LAS ROZAS"
+     },
+     "own_id": "1010497",
+     "is_club": false,
+     "own_ids": [
+      "1010497",
+      "1010190"
+     ]
+    },
+    {
+     "code": "2537105",
+     "start": "2026-12-19T20:30",
+     "home": {
+      "id": "1009575",
+      "name": "QUALIS C.B VILLA DE VALDEMORO"
+     },
+     "away": {
+      "id": "1010498",
+      "name": "ARISTOS PARTIZÁN DE FUENLABRADA"
+     },
+     "own_id": "1009575",
+     "is_club": false,
+     "own_ids": [
+      "1009575",
+      "1010498"
+     ]
+    },
+    {
+     "code": "2537106",
+     "start": "2026-12-20T11:00",
+     "home": {
+      "id": "1010323",
+      "name": "BASKET GLOBALCAJA QUINTANAR"
+     },
+     "away": {
+      "id": "1008408",
+      "name": "C. D. MENSAJERO ISLA DE LA PALMA"
+     },
+     "own_id": "1010323",
+     "is_club": false,
+     "own_ids": [
+      "1010323",
+      "1008408"
+     ]
+    },
+    {
+     "code": "2537107",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1009591",
+      "name": "EL VENTERO CBV"
+     },
+     "away": {
+      "id": "1010189",
+      "name": "C.B. DADARMO DE GÜIMAR"
+     },
+     "own_id": "1009591",
+     "is_club": false,
+     "own_ids": [
+      "1009591",
+      "1010189"
+     ]
+    },
+    {
+     "code": "2537108",
+     "start": "2026-12-19T21:30",
+     "home": {
+      "id": "1009119",
+      "name": "CESUR DISTRITO OLIMPICO"
+     },
+     "away": {
+      "id": "1008778",
+      "name": "EB FELIPE ANTÓN"
+     },
+     "own_id": "1009119",
+     "is_club": false,
+     "own_ids": [
+      "1009119",
+      "1008778"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "TJo+mW7/J69oyJWw",
+     "key": "7uDjTzrIp81PZJQYSTHXpw8f6Ew6WjeBgp/HXduR1Pnq6ae4jW9AurRCwKIJkQaJ"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "l00SneKOH5iGA7Uy",
+     "key": "LgXkLrDg9WhAIoYCKJk2pPF2GBy++E+yHgFdf9ORqTpJRZJ9sc7quVIGeXmAQDda"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_B-A",
+     "iv": "NmdBbbTXuFKedO9E",
+     "key": "nY91MX6eYcNZzzvk0jAgnK8qOPsa7RyAyCV8yXBIuecN1iUTy6wt+slzia/dCjru"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_B-A",
+    "label": "TERCERA FEB · Liga Regular \"B-A\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"B-A\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_B-B",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_B_B__r12.bpkgz",
+   "sha256": "a016d460e62738aa31739f78d6571214e849ea9263c7e2cde3e0b493a8ee587f",
+   "bytes": 140270,
+   "club": false,
+   "matches": [
+    {
+     "code": "2537284",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1009706",
+      "name": "NÁUTICO TENERIFE"
+     },
+     "away": {
+      "id": "1008707",
+      "name": "CB 7 PALMAS"
+     },
+     "own_id": "1009706",
+     "is_club": false,
+     "own_ids": [
+      "1009706",
+      "1008707"
+     ]
+    },
+    {
+     "code": "2537286",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1009120",
+      "name": "FUNDAL ALCOBENDAS"
+     },
+     "away": {
+      "id": "1010580",
+      "name": "BALONCESTO TALAVERA"
+     },
+     "own_id": "1009120",
+     "is_club": false,
+     "own_ids": [
+      "1009120",
+      "1010580"
+     ]
+    },
+    {
+     "code": "2537287",
+     "start": "2026-12-20T14:00",
+     "home": {
+      "id": "1008941",
+      "name": "GINELUX TELDE"
+     },
+     "away": {
+      "id": "1009931",
+      "name": "LUJISA GUADALAJARA BASKET"
+     },
+     "own_id": "1008941",
+     "is_club": false,
+     "own_ids": [
+      "1008941",
+      "1009931"
+     ]
+    },
+    {
+     "code": "2537288",
+     "start": "2026-12-20T13:00",
+     "home": {
+      "id": "1008409",
+      "name": "INMOBILIARIA GÁLVEZ SANTA CRUZ"
+     },
+     "away": {
+      "id": "1008935",
+      "name": "RECUCYM BAZU"
+     },
+     "own_id": "1008409",
+     "is_club": false,
+     "own_ids": [
+      "1008409",
+      "1008935"
+     ]
+    },
+    {
+     "code": "2537289",
+     "start": "2026-12-20T13:30",
+     "home": {
+      "id": "1009825",
+      "name": "GRAN CANARIA"
+     },
+     "away": {
+      "id": "1008865",
+      "name": "IMPLICA REAL CANOE"
+     },
+     "own_id": "1009825",
+     "is_club": false,
+     "own_ids": [
+      "1009825",
+      "1008865"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "QxdYzN077HlnasN9",
+     "key": "zQ948Js0tYPYlpRdgxcdEwtRrKXIiDyFQEBHeb2ZDyDA+15PINL+fvXt6q1sDIv5"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "C1cxS5xtfxhzIvdJ",
+     "key": "IfLj5pWkjkzP1/b/cVvCYz+7AumSkz/tloqAnkkWdl0MIzwO2CURRUk72fq6hW+1"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_B-B",
+     "iv": "GdwZuapAtarFXcfu",
+     "key": "LEGDfmqCwyzeQ2XVRZugew8aoV4XUzbbljtzNJIbQcTSsto4gj53CvF7TBA0C3QE"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_B-B",
+    "label": "TERCERA FEB · Liga Regular \"B-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"B-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_C-A",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_C_A__r12.bpkgz",
+   "sha256": "0a6994f03c5c5bc930eaba0490a0e8630e4a0e0d1049b91c1882a527579f4e3a",
+   "bytes": 81330,
+   "club": false,
+   "matches": [
+    {
+     "code": "2525831",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "1009074",
+      "name": "SHAD MOLLET"
+     },
+     "away": {
+      "id": "1009170",
+      "name": "SESE A"
+     },
+     "own_id": "1009074",
+     "is_club": false,
+     "own_ids": [
+      "1009074",
+      "1009170"
+     ]
+    },
+    {
+     "code": "2525832",
+     "start": "2026-12-20T18:15",
+     "home": {
+      "id": "1008680",
+      "name": "MUSEU DEL CÒMIC CASTELLDEFELS"
+     },
+     "away": {
+      "id": "1010575",
+      "name": "IBERSOL CB TARRAGONA"
+     },
+     "own_id": "1008680",
+     "is_club": false,
+     "own_ids": [
+      "1008680",
+      "1010575"
+     ]
+    },
+    {
+     "code": "2525834",
+     "start": "2026-12-20T18:30",
+     "home": {
+      "id": "1009587",
+      "name": "EGLOBE TECLA SALA"
+     },
+     "away": {
+      "id": "1009154",
+      "name": "C.B. CUARTE DE HUERVA"
+     },
+     "own_id": "1009587",
+     "is_club": false,
+     "own_ids": [
+      "1009587",
+      "1009154"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "hUkBBSbFO+UJw8Fr",
+     "key": "acjxzR/yi4YSa66EoFMpgX2DwlI++XY5JccBN1Dl7uWvWfH+jhPqctUmu5k0aYE6"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "C1eWwxaAnDdxVM9b",
+     "key": "jARYza2wgHQ5lsDD9CvkqcnD/cnTROcqYmNd9O2nZZj9QVnyDB9WTsa50MJn+RMU"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_C-A",
+     "iv": "zW8QmtnoydqaG3E2",
+     "key": "njQwa2etlOb06NubiBvUHnWsIu3RgE7L+zR132+YIdqItfoilnk/c1rBqeGXJK76"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_C-A",
+    "label": "TERCERA FEB · Liga Regular \"C-A\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"C-A\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_C-B",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_C_B__r12.bpkgz",
+   "sha256": "4d5575af991829c1e23f5702a9d8375958f95d8cfe6eee8cc3f0f2ca52f6ff76",
+   "bytes": 86630,
+   "club": false,
+   "matches": [
+    {
+     "code": "2528327",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "1008966",
+      "name": "LA PARRÓQUIA - BÁSQUET SAMÁ"
+     },
+     "away": {
+      "id": "1009928",
+      "name": "SUPERMERCADOS DISKONT - CB CIUTADELLA PONENT"
+     },
+     "own_id": "1008966",
+     "is_club": false,
+     "own_ids": [
+      "1008966",
+      "1009928"
+     ]
+    },
+    {
+     "code": "2528328",
+     "start": "2026-12-20T17:30",
+     "home": {
+      "id": "1009146",
+      "name": "SA TINTINA CB ES CASTELL MENORCA"
+     },
+     "away": {
+      "id": "1009932",
+      "name": "OCA GLOBAL C.B. SALOU"
+     },
+     "own_id": "1009146",
+     "is_club": false,
+     "own_ids": [
+      "1009146",
+      "1009932"
+     ]
+    },
+    {
+     "code": "2528329",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1008699",
+      "name": "MONBUS - CB IGUALADA"
+     },
+     "away": {
+      "id": "1009083",
+      "name": "FUNDACION GRUPO JORGE BALONCESTO ZUERA"
+     },
+     "own_id": "1008699",
+     "is_club": false,
+     "own_ids": [
+      "1008699",
+      "1009083"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "+CZo0nL4jEIZPhR2",
+     "key": "lwVD2hXgJqKI2hVBYUHsCeRGh2shK8cuzAmIu6idzDKjUtJilrVDy9N63CXd/IoY"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "eFK8+RM2RPQHpgWq",
+     "key": "5S53sFxifqUdvms75PdwodGo1QN1niBLpi3OnDK/VvDOvkYqaC8i4PyF0RjVcNx8"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_C-B",
+     "iv": "gyJ7U6ksF7knoIwW",
+     "key": "bAs2P4WbdqovjzrAezrH4QkzDh6zjuHlXgKpZTiKNi7AGyI54os6UUK0ueePerrX"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_C-B",
+    "label": "TERCERA FEB · Liga Regular \"C-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"C-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_D-A",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_D_A__r12.bpkgz",
+   "sha256": "b99f5eef32814cc429b52efbd5651da197b2432a92d563042ee77d1df200218f",
+   "bytes": 111598,
+   "club": false,
+   "matches": [
+    {
+     "code": "2536558",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1010896",
+      "name": "LA CARTONERA LUCENTINA COTO  LUCENA"
+     },
+     "away": {
+      "id": "1010197",
+      "name": "CB LA ZUBIA"
+     },
+     "own_id": "1010896",
+     "is_club": false,
+     "own_ids": [
+      "1010896",
+      "1010197"
+     ]
+    },
+    {
+     "code": "2536559",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1010895",
+      "name": "BALONCESTO COMARCA DE LA AXARQUIA"
+     },
+     "away": {
+      "id": "1010325",
+      "name": "CB NOVASCHOOL RINCÓN DE LA VICTORIA"
+     },
+     "own_id": "1010895",
+     "is_club": false,
+     "own_ids": [
+      "1010895",
+      "1010325"
+     ]
+    },
+    {
+     "code": "2536560",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1010326",
+      "name": "SURSEEDS - B. MURGI"
+     },
+     "away": {
+      "id": "1010199",
+      "name": "DEHESAS REUNIDAS CLIMANAVAS AGROMETAL PEÑARROYA"
+     },
+     "own_id": "1010326",
+     "is_club": false,
+     "own_ids": [
+      "1010326",
+      "1010199"
+     ]
+    },
+    {
+     "code": "2536562",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "1010332",
+      "name": "CAJA RURAL JAEN PARAISO INTERIOR CB"
+     },
+     "away": {
+      "id": "1010894",
+      "name": "ECOCULTURE CB ALMERÍA"
+     },
+     "own_id": "1010332",
+     "is_club": false,
+     "own_ids": [
+      "1010332",
+      "1010894"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "atkv5/09pFGP2fb5",
+     "key": "R5/B2mxIItXFuYqfTzC+CUIuRnAWLwyJsSrkFch9Wnkyjtf1OLsQ9IxqvCsqP1sV"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "gbBRhmjjIuzk4vC3",
+     "key": "FP/Wdr3S73O2eg3L4rGIrFmKqKbwVxR276OYyUPOzYrlThKoXKPFIjS6JdGQiyO1"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_D-A",
+     "iv": "8ztaX3MYjBFyiHgB",
+     "key": "ZboH4UM16cDmPW7TIAwNrgA0pWyueWEQsSiJrYKDFjyNvUz5G+1L2tyI+inX69yP"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_D-A",
+    "label": "TERCERA FEB · Liga Regular \"D-A\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"D-A\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_D-B",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_D_B__r12.bpkgz",
+   "sha256": "1aa565e88fbc9fbf0d8f991f385173c430e083f555e35eb9962f9fb0a27fcbad",
+   "bytes": 150262,
+   "club": false,
+   "matches": [
+    {
+     "code": "2537467",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1010195",
+      "name": "CB CORIA"
+     },
+     "away": {
+      "id": "1010342",
+      "name": "OH!TELS ULB"
+     },
+     "own_id": "1010195",
+     "is_club": false,
+     "own_ids": [
+      "1010195",
+      "1010342"
+     ]
+    },
+    {
+     "code": "2537469",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1010353",
+      "name": "SAN ANTONIO CÁCERES"
+     },
+     "away": {
+      "id": "1010347",
+      "name": "EIFFAGE CB CIUDAD DE DOS HERMANAS"
+     },
+     "own_id": "1010353",
+     "is_club": false,
+     "own_ids": [
+      "1010353",
+      "1010347"
+     ]
+    },
+    {
+     "code": "2537470",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "1010330",
+      "name": "AD REM ONUBA"
+     },
+     "away": {
+      "id": "1010893",
+      "name": "CBA SPAIN"
+     },
+     "own_id": "1010330",
+     "is_club": false,
+     "own_ids": [
+      "1010330",
+      "1010893"
+     ]
+    },
+    {
+     "code": "2537471",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1010341",
+      "name": "BAUBLOCK GYMNÁSTICA AVANZA EL PUERTO"
+     },
+     "away": {
+      "id": "1010322",
+      "name": "LITHIUM IBERIA SAGRADO CÁCERES"
+     },
+     "own_id": "1010341",
+     "is_club": false,
+     "own_ids": [
+      "1010341",
+      "1010322"
+     ]
+    },
+    {
+     "code": "2537472",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "1010573",
+      "name": "INSOLAC CB ALCALÁ"
+     },
+     "away": {
+      "id": "1009724",
+      "name": "BALONCESTO BADAJOZ"
+     },
+     "own_id": "1010573",
+     "is_club": false,
+     "own_ids": [
+      "1010573",
+      "1009724"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "Eo+cdg0/AZzYrK1u",
+     "key": "IwqXyNZyz6ZXxa/QuciFpbOLlbG0gergo4wPwMpgcAlMz47xlOUzlTNJh4RW0L5o"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "8NJO0eGlSgGx+mtt",
+     "key": "mqHFgKtQRJXt6R0NgHTsM+gUiI30TU/gKlpWGuafdYQB9PG260IPJZDYB9mJXlS1"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_D-B",
+     "iv": "EU1MvF7rnB7tHNOi",
+     "key": "2knj1Xxt1HT4I/MltQ+RpDu1WvoOa4Uw80dq76X5NwUDWdoMJSK3slaD7JxhT74i"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_D-B",
+    "label": "TERCERA FEB · Liga Regular \"D-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"D-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_E-A",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_E_A__r12.bpkgz",
+   "sha256": "58cdce9339420a6b8eb30d0a969489ad054de89262bb07867b492a65f9caaed2",
+   "bytes": 115094,
+   "club": false,
+   "matches": [
+    {
+     "code": "2537648",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "1009121",
+      "name": "TOPSURFACE NB PATERNA"
+     },
+     "away": {
+      "id": "1008694",
+      "name": "HALAL FOOD QUALITY UIXÓ BÀSQUET"
+     },
+     "own_id": "1009121",
+     "is_club": false,
+     "own_ids": [
+      "1009121",
+      "1008694"
+     ]
+    },
+    {
+     "code": "2537649",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "1010319",
+      "name": "TRAUMACOKE EL PILAR"
+     },
+     "away": {
+      "id": "1008915",
+      "name": "BURJASSOT CB"
+     },
+     "own_id": "1010319",
+     "is_club": false,
+     "own_ids": [
+      "1010319",
+      "1008915"
+     ]
+    },
+    {
+     "code": "2537652",
+     "start": "2026-12-20T18:45",
+     "home": {
+      "id": "1010899",
+      "name": "AMICS CASTELLÓ B"
+     },
+     "away": {
+      "id": "1010203",
+      "name": "FUNDACIÓ CAIXA RURAL VILA-REAL"
+     },
+     "own_id": "1010899",
+     "is_club": false,
+     "own_ids": [
+      "1010899",
+      "1010203"
+     ]
+    },
+    {
+     "code": "2537654",
+     "start": "2026-12-19T19:30",
+     "home": {
+      "id": "1010204",
+      "name": "ECOSIONA JOVENS L’ELIANA"
+     },
+     "away": {
+      "id": "1009585",
+      "name": "CEMALU ALDAIA"
+     },
+     "own_id": "1010204",
+     "is_club": false,
+     "own_ids": [
+      "1010204",
+      "1009585"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "sn4/R61Wi0pcC+GV",
+     "key": "E+I0i0qP2E8vLpYsofEccP5GyydFFQqV6Ll0XyJ0R0XsOIFGnSl1uq1zaQrZajbk"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "gjggqMJCOeXiQOMd",
+     "key": "3f75C6tB7jY4fHVhJFYkFqKTVgjxw1lOrQWc+IGTgE8kmO0ZUP4LteaDPv5+KDba"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_E-A",
+     "iv": "AtChFtVuNiVfVgUZ",
+     "key": "8u8Kq5aIWzA7YmRhHqaDfvd8RgtIClI1BpBknkioIzjaDE9j+VkVVA9VvWc+O/eW"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_E-A",
+    "label": "TERCERA FEB · Liga Regular \"E-A\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"E-A\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "TERCERA_FEB_2026_2027_Liga_Regular_E-B",
+   "round": 12,
+   "file": "rounds/TERCERA_FEB_2026_2027_Liga_Regular_E_B__r12.bpkgz",
+   "sha256": "59deba3577a562ef147135989769340982690297fd08d04afe396f2f11c99da7",
+   "bytes": 138050,
+   "club": false,
+   "matches": [
+    {
+     "code": "2537830",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "1010579",
+      "name": "C.B. ESTUDIANTES CARTAGENA"
+     },
+     "away": {
+      "id": "1008833",
+      "name": "SERVIGROUP BENIDORM"
+     },
+     "own_id": "1010579",
+     "is_club": false,
+     "own_ids": [
+      "1010579",
+      "1008833"
+     ]
+    },
+    {
+     "code": "2537833",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "1009586",
+      "name": "RIGALLI-ALGINET"
+     },
+     "away": {
+      "id": "1009122",
+      "name": "INVERSUS - ACEITUNAS FRUYPER A.D. COSTERA SUR"
+     },
+     "own_id": "1009586",
+     "is_club": false,
+     "own_ids": [
+      "1009586",
+      "1009122"
+     ]
+    },
+    {
+     "code": "2537834",
+     "start": "2026-12-20T18:30",
+     "home": {
+      "id": "1010205",
+      "name": "CBI ELCHE X HOTELES IBIS"
+     },
+     "away": {
+      "id": "1008691",
+      "name": "CB IFACH CALPE"
+     },
+     "own_id": "1010205",
+     "is_club": false,
+     "own_ids": [
+      "1010205",
+      "1008691"
+     ]
+    },
+    {
+     "code": "2537835",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "1009732",
+      "name": "ESET ONTINET"
+     },
+     "away": {
+      "id": "1010201",
+      "name": "PERSONALHOME ADESAVI"
+     },
+     "own_id": "1009732",
+     "is_club": false,
+     "own_ids": [
+      "1009732",
+      "1010201"
+     ]
+    },
+    {
+     "code": "2537836",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "1010202",
+      "name": "SCD CAROLINAS"
+     },
+     "away": {
+      "id": "1008689",
+      "name": "VELABASKET CB SUECA"
+     },
+     "own_id": "1010202",
+     "is_club": false,
+     "own_ids": [
+      "1010202",
+      "1008689"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "TDs0wDoFCl/+c2ab",
+     "key": "VATq9tCfELrBpZ824PgKnJjLts0TMkQ2BGZBCSHNRhrm2JHnQm0UsrM6gJ7YJNGg"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "dvGu8y0Yu2mPAmX8",
+     "key": "ku65iR2J81xDBj8eGGSggq+U2wsneYElsmgh4bQfGRH90NZsADWSiaxMZcCwp+Qh"
+    },
+    {
+     "scope": "competicion:TERCERA_FEB_2026_2027_Liga_Regular_E-B",
+     "iv": "9mxaRh56QsGfFXkJ",
+     "key": "+0QNtKI2QrsRSnQ7QzTF/7nyhS74SjvmNYQWeGk2F4Jj2hwjGVuwJouc0xJbN8IR"
+    }
+   ],
+   "competition": {
+    "key": "TERCERA_FEB_2026_2027_Liga_Regular_E-B",
+    "label": "TERCERA FEB · Liga Regular \"E-B\"",
+    "competition": "TERCERA FEB",
+    "group": "Liga Regular \"E-B\"",
+    "season": "2026/2027",
+    "level": 4,
+    "gender": "M",
+    "league": "FEB",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE-GRUPO_A-1_2026_",
+   "round": 12,
+   "file": "rounds/FBCYL_1_FASE_GRUPO_A_1_2026__r12.bpkgz",
+   "sha256": "7bc06efdeb9081c861285bdf2fe6f4a56180dd69533126e6a4992abd7c9ae57e",
+   "bytes": 43102,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-149435",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "39675",
+      "name": "UNIVERSIDAD DE BURGOS - BABIECA"
+     },
+     "away": {
+      "id": "39704",
+      "name": "FACTUFIX BALONCESTO VENTA DE BAÑOS"
+     },
+     "own_id": "39675",
+     "is_club": false,
+     "own_ids": [
+      "39675",
+      "39704"
+     ]
+    },
+    {
+     "code": "fbcyl-149438",
+     "start": "2026-12-20T16:00",
+     "home": {
+      "id": "40060",
+      "name": "C.B. VILLAMURIEL"
+     },
+     "away": {
+      "id": "40286",
+      "name": "C.D.ART-CHIVO OVIEDO SAT LOGISTICA"
+     },
+     "own_id": "40060",
+     "is_club": false,
+     "own_ids": [
+      "40060",
+      "40286"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "fHxZDKrDRTgMQkbN",
+     "key": "4m45WszEGUtLohyYfClO/MSYa+vPCPMQbUJtlQSSIHGs0xdUbfcJSFWv3yK8WKqx"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "pijJqLS/R0sn5Fzv",
+     "key": "EvXogncI4tFZXd/21jp61nqEdFuIJozAGspRWLvaw+2+RDxggk4/KhfmMkYCl3r9"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE-GRUPO_A-1_2026_",
+     "iv": "ArOgaVS+BHfQi1kS",
+     "key": "MKwYOVVwWQyZIOz7PR+TLYiE5FUfLrY/eQ7rGSu6sxhhe4CeEskoTxyAQznOGhkw"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE-GRUPO_A-1_2026_",
+    "label": "1ª DIVISION FEMENINA · 1ª FASE GRUPO A-1",
+    "competition": "1ª DIVISION FEMENINA",
+    "group": "1ª FASE GRUPO A-1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE-GRUPO_A-2_2026_",
+   "round": 12,
+   "file": "rounds/FBCYL_1_FASE_GRUPO_A_2_2026__r12.bpkgz",
+   "sha256": "860f815b8390e617eab280ccd878df47f77be5405f091bd4bac150c0078c645f",
+   "bytes": 39346,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-149060",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "40441",
+      "name": "COSTA ARTABRA"
+     },
+     "away": {
+      "id": "40440",
+      "name": "PELETEIRO CLÍNICA BALTAR"
+     },
+     "own_id": "40441",
+     "is_club": false,
+     "own_ids": [
+      "40441",
+      "40440"
+     ]
+    },
+    {
+     "code": "fbcyl-149059",
+     "start": "2026-12-20T19:00",
+     "home": {
+      "id": "40437",
+      "name": "MARISTAS CORUÑA"
+     },
+     "away": {
+      "id": "40431",
+      "name": "MG-CYASA FODEBA GIJON"
+     },
+     "own_id": "40437",
+     "is_club": false,
+     "own_ids": [
+      "40437",
+      "40431"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "GuralELDCxp17kVT",
+     "key": "Er7HHaEvwqy7W06IHfR2dYvhRL0+lFBGnb/NptPmvAR7vLgXMRMn66UZSPqGLI2L"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "PGKER3Ffscsm3RhX",
+     "key": "gfGNUsIPtZhapblamHXI1n3KCkBHAMDCe/C88d3tQnBh9qngGa9A5OE3keRBJiPM"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE-GRUPO_A-2_2026_",
+     "iv": "rPrlxAKzO5awUmrr",
+     "key": "PjdhAR36ugzED6x+sHe4YEmi+s/+qxp5s1ULRJPyS7l480Tstqvjt6Ha6bsUkMCz"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE-GRUPO_A-2_2026_",
+    "label": "1ª DIVISION FEMENINA · 1ª FASE GRUPO A-2",
+    "competition": "1ª DIVISION FEMENINA",
+    "group": "1ª FASE GRUPO A-2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A1_G7284_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_CAD_MAS_GRUPO_A1_G7284_2026__r10.bpkgz",
+   "sha256": "ed4d8a23b66edd1c6f201127f612f7e2f2a8e288812fa0d55525e3466d385dc4",
+   "bytes": 48810,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148709",
+     "start": "2027-01-09T18:00",
+     "home": {
+      "id": "39663",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "away": {
+      "id": "39769",
+      "name": "CyD LEONESA COLEGIO LEONÉS CADETE A"
+     },
+     "own_id": "39663",
+     "is_club": false,
+     "own_ids": [
+      "39663",
+      "39769"
+     ]
+    },
+    {
+     "code": "fbcyl-148708",
+     "start": "2027-01-10T09:30",
+     "home": {
+      "id": "39710",
+      "name": "ADARSA MARISTAS"
+     },
+     "away": {
+      "id": "39557",
+      "name": "OYRSA MEINS AVENIDA"
+     },
+     "own_id": "39710",
+     "is_club": false,
+     "own_ids": [
+      "39710",
+      "39557"
+     ]
+    },
+    {
+     "code": "fbcyl-148707",
+     "start": "2027-01-10T11:30",
+     "home": {
+      "id": "39592",
+      "name": "S.P.B. SOTO Y ALONSO"
+     },
+     "away": {
+      "id": "39741",
+      "name": "CAVIDEL CBC VALLADOLID A"
+     },
+     "own_id": "39592",
+     "is_club": false,
+     "own_ids": [
+      "39592",
+      "39741"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "a2/zSU5NFotx8zUg",
+     "key": "1yEM3/jXDCG45H8HSDyN07zRRAIrup+VbEgUS4JEnqXWLarIHkyYyh+p3pqmBnPy"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "rc1Jb9cZ/2QFvJRl",
+     "key": "cyAj6ABoI9zPN2/HeXz680lEM8JUW+ziwy+JOgKCgIrLHYWlnansG/au2dA21WoK"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A1_G7284_2026_",
+     "iv": "IVcodZl9H8LH5qhi",
+     "key": "UNQEafZMUg7JjT7ywGTk36JIIUn/50fVTPGRaLVAYWIPDA5SiVKPT0fN6X302NZD"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A1_G7284_2026_",
+    "label": "1ªDIV. - CAD. MASC.AUT. · 1ª FASE - LIGA REGULAR 1ªDIV CAD MAS GRUPO A1",
+    "competition": "1ªDIV. - CAD. MASC.AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ªDIV CAD MAS GRUPO A1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A2_G7285_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_CAD_MAS_GRUPO_A2_G7285_2026__r10.bpkgz",
+   "sha256": "e2651aef967eaa395a5a9139399122e3bd3fb8bd7b20dbc9720ab8a452a85268",
+   "bytes": 49214,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150843",
+     "start": "2027-01-10T10:00",
+     "home": {
+      "id": "39643",
+      "name": "FILIPENSES"
+     },
+     "away": {
+      "id": "39657",
+      "name": "JUVENTUD ARQUIPLUS"
+     },
+     "own_id": "39643",
+     "is_club": false,
+     "own_ids": [
+      "39643",
+      "39657"
+     ]
+    },
+    {
+     "code": "fbcyl-150842",
+     "start": "2027-01-10T10:15",
+     "home": {
+      "id": "39752",
+      "name": "SAN AGUSTÍN EXFOVA"
+     },
+     "away": {
+      "id": "40041",
+      "name": "CB TIZONA CADETE A"
+     },
+     "own_id": "39752",
+     "is_club": false,
+     "own_ids": [
+      "39752",
+      "40041"
+     ]
+    },
+    {
+     "code": "fbcyl-150841",
+     "start": "2027-01-10T12:30",
+     "home": {
+      "id": "39900",
+      "name": "CSB CODESIAN"
+     },
+     "away": {
+      "id": "39639",
+      "name": "B&V GANCEDO XESTAL 6,25"
+     },
+     "own_id": "39900",
+     "is_club": false,
+     "own_ids": [
+      "39900",
+      "39639"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "mExJP0suMjGf2Kys",
+     "key": "aG+8tf8iYoNNZRAB/cdQmLkHfrsSg3il+Cs2KlQULVq6BFBBaNXFSI2Up7J1ElTW"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "TeF4asdhtMfZrPLT",
+     "key": "pQsifLjq/8G164+rUTUYpUmoyuBNr/nYwPQ1dOzXhRn04Q7FaZxJzQi08urvASQQ"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A2_G7285_2026_",
+     "iv": "AX9R2YBUMh2t4hHb",
+     "key": "h8w2MemsW4EPMrt7ixI26wWXKWP2tWqablqR6BjUN7tzxiNvRM/wNZacFaABrvO1"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A2_G7285_2026_",
+    "label": "1ªDIV. - CAD. MASC.AUT. · 1ª FASE - LIGA REGULAR 1ªDIV CAD MAS GRUPO A2",
+    "competition": "1ªDIV. - CAD. MASC.AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ªDIV CAD MAS GRUPO A2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A1_G7286_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_INF_MAS_GRUPO_A1_G7286_2026__r10.bpkgz",
+   "sha256": "fd2b083da3b7475a9732e500ebbe59f8eeb47edfdd8d27bfb5111dd911643632",
+   "bytes": 49638,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148739",
+     "start": "2027-01-09T16:00",
+     "home": {
+      "id": "39664",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "away": {
+      "id": "39770",
+      "name": "CyD LEONESA COLEGIO LEONÉS INFANTIL A"
+     },
+     "own_id": "39664",
+     "is_club": false,
+     "own_ids": [
+      "39664",
+      "39770"
+     ]
+    },
+    {
+     "code": "fbcyl-148737",
+     "start": "2027-01-10T09:30",
+     "home": {
+      "id": "39594",
+      "name": "S.P.B. ASPURU"
+     },
+     "away": {
+      "id": "39743",
+      "name": "CAVIDEL CBC VALLADOLID A"
+     },
+     "own_id": "39594",
+     "is_club": false,
+     "own_ids": [
+      "39594",
+      "39743"
+     ]
+    },
+    {
+     "code": "fbcyl-148738",
+     "start": "2027-01-10T13:30",
+     "home": {
+      "id": "39711",
+      "name": "ADARSA MARISTAS"
+     },
+     "away": {
+      "id": "39559",
+      "name": "XOBORG MEINS AVENIDA"
+     },
+     "own_id": "39711",
+     "is_club": false,
+     "own_ids": [
+      "39711",
+      "39559"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "h1XqlEs12TLAJLOt",
+     "key": "M/QcHWMSTKWXC+/7MlSd5X0zKCyYPQEO+0XH1Tt+EykZAZROMkmXP8bp2kdecJ8u"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "V9LsZK9D3dftLtze",
+     "key": "3HlfIeVwm2aLAliIChTIERaW6BqgVBRz0Y64qGHMs95xkttdkHpzmlDVloSobf7T"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A1_G7286_2026_",
+     "iv": "JFtIw6I6fS3wvu8p",
+     "key": "Ks/Y/8rQifmeWfBFcGXtPi/0lBZs1GX1koXB8OCCy9nrgd4OpTggEWiXfZrFFoOa"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A1_G7286_2026_",
+    "label": "1ªDIV.- INF. MASC. AUT. · 1ª FASE - LIGA REGULAR 1ªDIV INF MAS GRUPO A1",
+    "competition": "1ªDIV.- INF. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ªDIV INF MAS GRUPO A1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U14"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A2_G7287_2026_",
+   "round": 9,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_INF_MAS_GRUPO_A2_G7287_2026__r9.bpkgz",
+   "sha256": "50046d09f806e5ed0c1d4ea4c5810b9d16fea9d37f5fbe0e8122d2cbe6ee386c",
+   "bytes": 20842,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150868",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "39658",
+      "name": "JUVENTUD CILLAR DE SILOS"
+     },
+     "away": {
+      "id": "39619",
+      "name": "CD BASE DIBAQ"
+     },
+     "own_id": "39658",
+     "is_club": false,
+     "own_ids": [
+      "39658",
+      "39619"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "7QZrstA7q68ZWAhh",
+     "key": "DyyG5SHZOTw9JPsliiCh+qqQrJuxj91sknTJNN9UZscoFEVJNlvqeFbnSZt9b7EW"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "aG4XRBQxY8K34fEJ",
+     "key": "Zd4oV0OzfRcQfXxKg7vqvhLZt+89d/gJ3FTsJDu5r2vo7AoxVofY6xLo5sQ/HboA"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A2_G7287_2026_",
+     "iv": "d6OlCHmzxbBm3gsi",
+     "key": "pA62Q/GBTVFNHv+VQdVJm5LpYuTF/OefX+Us4jmFjjmabsEuyrfindFoOK3c/1cf"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A2_G7287_2026_",
+    "label": "1ªDIV.- INF. MASC. AUT. · 1ª FASE - LIGA REGULAR 1ªDIV INF MAS GRUPO A2",
+    "competition": "1ªDIV.- INF. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ªDIV INF MAS GRUPO A2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U14"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A1_G7294_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_CAD_FEM_GRUPO_A1_G7294_2026__r10.bpkgz",
+   "sha256": "dffe58b9f957438c36de613c20a1f27574ae57628a9e405b46097b32faafd82f",
+   "bytes": 51170,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148956",
+     "start": "2027-01-08T00:00",
+     "home": {
+      "id": "40062",
+      "name": "C.B. VILLAMURIEL"
+     },
+     "away": {
+      "id": "39604",
+      "name": "LEÓN TERMAL SPORT B.F.LEÓN"
+     },
+     "own_id": "40062",
+     "is_club": false,
+     "own_ids": [
+      "40062",
+      "39604"
+     ]
+    },
+    {
+     "code": "fbcyl-148957",
+     "start": "2027-01-09T18:00",
+     "home": {
+      "id": "39556",
+      "name": "OYRSA MEINS AVENIDA"
+     },
+     "away": {
+      "id": "40101",
+      "name": "PONCE PUCELA BASKET B"
+     },
+     "own_id": "39556",
+     "is_club": false,
+     "own_ids": [
+      "39556",
+      "40101"
+     ]
+    },
+    {
+     "code": "fbcyl-148955",
+     "start": "2027-01-10T12:30",
+     "home": {
+      "id": "40069",
+      "name": "SAN ISIDRO PUCELA BASKET A"
+     },
+     "away": {
+      "id": "40087",
+      "name": "SOMOS HIJOLUSA"
+     },
+     "own_id": "40069",
+     "is_club": false,
+     "own_ids": [
+      "40069",
+      "40087"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "+0SufBgyf73dxI24",
+     "key": "qpP/A25oauT/RL/Us4VmbI5R/dZ1iAN74letCJamR0Elk8jGRBX4IVvwI28vH8KQ"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "/8BevVQZwrooPXJV",
+     "key": "OopwTjBll3HFiS5oIS98FvZqtzq8q1UV83v9Umur7ukmSZEl0zxwTZaeqd6XEZZT"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A1_G7294_2026_",
+     "iv": "aHypZr34XvOLajF2",
+     "key": "1WGKSFgovtTvqrOEVthMzAbD5xHFU9Y+yqgnBDmhVm3llm27kVpLeeIQdaY06+Wd"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A1_G7294_2026_",
+    "label": "1ªDIV. - CAD. FEM. AUT. · 1ª FASE - LIGA REGULAR 1ª DIV. CAD. FEM. GRUPO A1",
+    "competition": "1ªDIV. - CAD. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ª DIV. CAD. FEM. GRUPO A1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A2_G7295_2026_",
+   "round": 9,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_CAD_FEM_GRUPO_A2_G7295_2026__r9.bpkgz",
+   "sha256": "c4cae6291e94b6aea004553966aab9c60ead48a99c77d0b4e7bedf9db1522b4f",
+   "bytes": 38214,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-155390",
+     "start": "2026-12-19T19:00",
+     "home": {
+      "id": "39648",
+      "name": "FILIPENSES"
+     },
+     "away": {
+      "id": "39762",
+      "name": "MESÓN EL ZURGUÉN A CB CARBAJOSA CARBASKET"
+     },
+     "own_id": "39648",
+     "is_club": false,
+     "own_ids": [
+      "39648",
+      "39762"
+     ]
+    },
+    {
+     "code": "fbcyl-150928",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "39677",
+      "name": "ETPOS BABIECA"
+     },
+     "away": {
+      "id": "39725",
+      "name": "BFB A"
+     },
+     "own_id": "39677",
+     "is_club": false,
+     "own_ids": [
+      "39677",
+      "39725"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "xf3Umnzd2iUps61y",
+     "key": "CzGCbiHr/8jB74fPdugo388VUYtyJqKBv2+viuS19aq0TYnMn7OZI4IYzidputJY"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "Qs6Ed8JqP6ukFXs9",
+     "key": "twTbOC5VzJxfVm04NjmooyvweiEGXl+xKOo77uteSRnM9ZRur1YlPMMwcktzTnqR"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A2_G7295_2026_",
+     "iv": "r3uyr+R00+FAh9hU",
+     "key": "dn2bq6qTMEy+JIkpdHH81rPZUOFogxzg8ldsE3X/RyzZZWOV4h7TxopWfMOx52Aw"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A2_G7295_2026_",
+    "label": "1ªDIV. - CAD. FEM. AUT. · 1ª FASE - LIGA REGULAR 1ª DIV. CAD. FEM. GRUPO A2",
+    "competition": "1ªDIV. - CAD. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ª DIV. CAD. FEM. GRUPO A2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A1_G7296_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_INF_FEM_GRUPO_A1_G7296_2026__r10.bpkgz",
+   "sha256": "a8a3a6382464542d22cdc451a9e19fa2509bc984339d12582840cbed1db8ae6e",
+   "bytes": 50602,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148986",
+     "start": "2027-01-08T00:00",
+     "home": {
+      "id": "40063",
+      "name": "C.B. VILLAMURIEL"
+     },
+     "away": {
+      "id": "39605",
+      "name": "GESMANCLOR B.F.LEÓN"
+     },
+     "own_id": "40063",
+     "is_club": false,
+     "own_ids": [
+      "40063",
+      "39605"
+     ]
+    },
+    {
+     "code": "fbcyl-148987",
+     "start": "2027-01-09T16:00",
+     "home": {
+      "id": "39558",
+      "name": "OYRSA MEINS AVENIDA"
+     },
+     "away": {
+      "id": "40104",
+      "name": "PONCE PUCELA BASKET A"
+     },
+     "own_id": "39558",
+     "is_club": false,
+     "own_ids": [
+      "39558",
+      "40104"
+     ]
+    },
+    {
+     "code": "fbcyl-148985",
+     "start": "2027-01-10T16:00",
+     "home": {
+      "id": "40072",
+      "name": "SAN ISIDRO PUCELA BASKET B"
+     },
+     "away": {
+      "id": "40088",
+      "name": "SOMOS HIJOLUSA"
+     },
+     "own_id": "40072",
+     "is_club": false,
+     "own_ids": [
+      "40072",
+      "40088"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "WybljaQX1ZGN7SpN",
+     "key": "UTT7YPOzMDY0ue9XbhgvFnTVjiGfsdU790w8nKfNCd39WAfigaI0AcExkBQurdFN"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "hjKWYoXspS+ugw7n",
+     "key": "G2ly21Hi+JKemeaTENLq+aZo/gaMBV3pQrXAKl17E490x5yX/3Pzl/qHJlX+rnNi"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A1_G7296_2026_",
+     "iv": "jX/isGJ8Togid2TE",
+     "key": "9z8jR8A2YHnRwebfy0KftWwYunHa/Gip018XaPFx2tLqQ4aQa/eFaNou9KKb9g9W"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A1_G7296_2026_",
+    "label": "1ªDIV.-  INF. FEM. AUT. · 1ª FASE - LIGA REGULAR 1ª DIV. INF. FEM. GRUPO A1",
+    "competition": "1ªDIV.-  INF. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ª DIV. INF. FEM. GRUPO A1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U14"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A2_G7297_2026_",
+   "round": 9,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_1_DIV_INF_FEM_GRUPO_A2_G7297_2026__r9.bpkgz",
+   "sha256": "95c99f72b1b3a4abb640477d05d6153638d21d503c564c06283e1d1cb14fa02a",
+   "bytes": 15234,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150958",
+     "start": "2026-12-20T16:30",
+     "home": {
+      "id": "39679",
+      "name": "FISIOBUR BABIECA"
+     },
+     "away": {
+      "id": "39727",
+      "name": "SKODA MOTORCID BFB"
+     },
+     "own_id": "39679",
+     "is_club": false,
+     "own_ids": [
+      "39679",
+      "39727"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "qq1MJIUp/ug/EdNk",
+     "key": "jzgIZlKmtkf8ClcmTl6rJCfIjA6FFBDAk+7r2BzYUabEynowSiwageoWZd0kPPme"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "GER0R7IltwPIQwLY",
+     "key": "jxHWYm6alkqS3zDYzoaGb7wFeFe8Rt6yEc0PmyoigV5FHoEPQ/0swIY0EONYcrcj"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A2_G7297_2026_",
+     "iv": "MIaEdx7clGevKZol",
+     "key": "4kcROEPXtNgjZfREnsBja0D3LX75dUuQBR5ouchm00looU5QGd5eHqQvgmdT8w8m"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A2_G7297_2026_",
+    "label": "1ªDIV.-  INF. FEM. AUT. · 1ª FASE - LIGA REGULAR 1ª DIV. INF. FEM. GRUPO A2",
+    "competition": "1ªDIV.-  INF. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 1ª DIV. INF. FEM. GRUPO A2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U14"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_A_G7436_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_CAD_FEM_GRUPO_A_G7436_2026__r10.bpkgz",
+   "sha256": "cd8b3c53a5f199959e0adf56deef8c911104c5a8d22d639b6e4a72f2c6245fa7",
+   "bytes": 17950,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151791",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "39596",
+      "name": "S.P.B. CHOCOLATERIA IBAÑEZ A"
+     },
+     "away": {
+      "id": "39661",
+      "name": "JUVENTUD MERKAMUEBLE"
+     },
+     "own_id": "39596",
+     "is_club": false,
+     "own_ids": [
+      "39596",
+      "39661"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "hzDuSV5u35T3kxYK",
+     "key": "U8ZpAOqvV3gJ7UMSBgOeabD2vUk24svBwOmEfTciEdChq9bzltz550HpuIggX3xv"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "ORPD+C5CX80f/03O",
+     "key": "6Iu/ysP9Bmx0s4i8pLb5RnHYb67NW2OCEBD9ckjlw4mfw4fklHxe/8m3sZqR459d"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_A_G7436_2026_",
+     "iv": "pd96cwGI6qRyZXmX",
+     "key": "+d4+3C+GwDAh3KG3cNMGQQjyLDqjUYF3nqGUHKzoCpwkpKhGT/UL52OEYhBlnjV9"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_A_G7436_2026_",
+    "label": "2ªDIV.- CAD. FEM. AUT. · 1ª FASE - LIGA REGULAR 2ªDIV CAD FEM GRUPO A",
+    "competition": "2ªDIV.- CAD. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ªDIV CAD FEM GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_B_G7437_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_CAD_FEM_GRUPO_B_G7437_2026__r10.bpkgz",
+   "sha256": "785085543e68aeb01eb90e2d281912bf6b0c405d49cd7b0b7a39e311d82208da",
+   "bytes": 69622,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151864",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "39575",
+      "name": "CAJA RURAL CB ZAMORA B"
+     },
+     "away": {
+      "id": "39635",
+      "name": "CONSTRUCTORA NISTAL Y BELLO 6,25"
+     },
+     "own_id": "39575",
+     "is_club": false,
+     "own_ids": [
+      "39575",
+      "39635"
+     ]
+    },
+    {
+     "code": "fbcyl-151861",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "40080",
+      "name": "COLEGIO LEONÉS"
+     },
+     "away": {
+      "id": "39582",
+      "name": "ARELSA-CABRERIZOS 2011"
+     },
+     "own_id": "40080",
+     "is_club": false,
+     "own_ids": [
+      "40080",
+      "39582"
+     ]
+    },
+    {
+     "code": "fbcyl-151863",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "40070",
+      "name": "SAN ISIDRO PUCELA BASKET A2"
+     },
+     "away": {
+      "id": "40102",
+      "name": "PONCE PUCELA BASKET B2"
+     },
+     "own_id": "40070",
+     "is_club": false,
+     "own_ids": [
+      "40070",
+      "40102"
+     ]
+    },
+    {
+     "code": "fbcyl-151862",
+     "start": "2026-12-20T16:00",
+     "home": {
+      "id": "39606",
+      "name": "B.F.LEÓN"
+     },
+     "away": {
+      "id": "39574",
+      "name": "CAJA RURAL CB ZAMORA A"
+     },
+     "own_id": "39606",
+     "is_club": false,
+     "own_ids": [
+      "39606",
+      "39574"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "C6GIS7Obamrn+ELR",
+     "key": "WsYj8ZOIvh+Z7pi9JJvFHVEzwd3u8uiILjeDe9TC8kq6XgABMfKuC6qiKnrmR0vF"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "1CjA2oif9QTpNLQD",
+     "key": "G+GkM07lyeRU6m/5BPccicTirWxxqiwc5JgahOkqBclOudanBL+67wBxU/oYeIdK"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_B_G7437_2026_",
+     "iv": "jOkBNrcY0XhO9jly",
+     "key": "2yzuT1UuSdRi6cxHbWb9OkDN/jrRmam8SxAaD1hMI2u0pH7CI1s8ucWRlCN5nn/a"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_B_G7437_2026_",
+    "label": "2ªDIV.- CAD. FEM. AUT. · 1ª FASE - LIGA REGULAR 2ªDIV CAD FEM GRUPO B",
+    "competition": "2ªDIV.- CAD. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ªDIV CAD FEM GRUPO B",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_C_G7438_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_CAD_FEM_GRUPO_C_G7438_2026__r10.bpkgz",
+   "sha256": "6c1117453a06102eae193cf1202274754f8a51e9b2e57f6e7a849ad66f9ef4de",
+   "bytes": 16610,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-157033",
+     "start": "2026-12-20T16:00",
+     "home": {
+      "id": "39583",
+      "name": "ARELSA-CABRERIZOS 2012"
+     },
+     "away": {
+      "id": "39763",
+      "name": "MESÓN EL ZURGUÉN B CB CARBAJOSA CARBASKET"
+     },
+     "own_id": "39583",
+     "is_club": false,
+     "own_ids": [
+      "39583",
+      "39763"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "dY82/Rmk0513EYFI",
+     "key": "W1FRaKazLbJbxGo+e1fL6v3n/B7UH2dNS+bi/J5PNe/AyQBMHAxZ1AqEm3I7tVnZ"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "m46Wp5vdD/QdrTss",
+     "key": "7dGV+y3hOjnft03GkMDRcLFPc7gsg/mWNQopj+qoAAbtL4IRiUfBLFty5gpORF34"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_C_G7438_2026_",
+     "iv": "5TqkGJLpOOX72JPj",
+     "key": "jxMxHFEaray6l49/i0T+bTMRj12mR5aPZUPFHsvBTnzBgSm5JVCLgC9hNhG7/Szj"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_C_G7438_2026_",
+    "label": "2ªDIV.- CAD. FEM. AUT. · 1ª FASE - LIGA REGULAR 2ªDIV CAD FEM GRUPO C",
+    "competition": "2ªDIV.- CAD. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ªDIV CAD FEM GRUPO C",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_A_G7428_2026_",
+   "round": 9,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_CAD_MAS_GRUPO_A_G7428_2026__r9.bpkgz",
+   "sha256": "70af3b7930be0304148e3697ee106903785f81d6ec5f7ecdf11bbdb1732518d6",
+   "bytes": 78922,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151117",
+     "start": "2027-01-16T18:00",
+     "home": {
+      "id": "40056",
+      "name": "MARISTAS BURGOS A"
+     },
+     "away": {
+      "id": "39901",
+      "name": "CSB FORGASA"
+     },
+     "own_id": "40056",
+     "is_club": false,
+     "own_ids": [
+      "40056",
+      "39901"
+     ]
+    },
+    {
+     "code": "fbcyl-151119",
+     "start": "2027-01-16T18:00",
+     "home": {
+      "id": "40085",
+      "name": "FDR BASKET"
+     },
+     "away": {
+      "id": "40057",
+      "name": "MARISTAS BURGOS B"
+     },
+     "own_id": "40085",
+     "is_club": false,
+     "own_ids": [
+      "40085",
+      "40057"
+     ]
+    },
+    {
+     "code": "fbcyl-151120",
+     "start": "2027-01-16T18:00",
+     "home": {
+      "id": "39591",
+      "name": "S.P.B. ASPURU"
+     },
+     "away": {
+      "id": "40044",
+      "name": "CB TIZONA CADETE B"
+     },
+     "own_id": "39591",
+     "is_club": false,
+     "own_ids": [
+      "39591",
+      "40044"
+     ]
+    },
+    {
+     "code": "fbcyl-151116",
+     "start": "2027-01-17T00:00",
+     "home": {
+      "id": "39659",
+      "name": "JUVENTUD BRICOCENTRO"
+     },
+     "away": {
+      "id": "39590",
+      "name": "S.P.B. SALAQUINCE"
+     },
+     "own_id": "39659",
+     "is_club": false,
+     "own_ids": [
+      "39659",
+      "39590"
+     ]
+    },
+    {
+     "code": "fbcyl-151118",
+     "start": "2027-01-17T00:00",
+     "home": {
+      "id": "39733",
+      "name": "BASKET PISONES"
+     },
+     "away": {
+      "id": "40046",
+      "name": "CB TIZONA CADETE C"
+     },
+     "own_id": "39733",
+     "is_club": false,
+     "own_ids": [
+      "39733",
+      "40046"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "/ErMvk0RV3TS5Bg2",
+     "key": "kkNTvySKU+0SpP1/NA6TPF0pFUhnrYBTJr9x7Qm/+sJFNKJ0pV6H/9lrwZ21QX4W"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "JTnNzqR8ef6D0fP/",
+     "key": "leQ45BIiQL6ebHWw0z51oA0XvGpXMOlnZIwgGi6xOAdkGKjI9TqTnVUQToOXz7mz"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_A_G7428_2026_",
+     "iv": "JpE7s+zxGkpQpqRj",
+     "key": "xuzNOZYg8iRX8ZS70Ll15ICTPBXB5YQR6QvsVwG9DFZp4fxBPWcjPLc6pnWWRwOC"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_A_G7428_2026_",
+    "label": "2ªDIV.- CAD. MASC. AUT. · 1ª FASE - LIGA REGULAR 2ªDIV CAD MAS GRUPO A",
+    "competition": "2ªDIV.- CAD. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ªDIV CAD MAS GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_B_G7429_2026_",
+   "round": 9,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_CAD_MAS_GRUPO_B_G7429_2026__r9.bpkgz",
+   "sha256": "a1d3c227cb85722dbe133480f99c82b5883d6239e57767079f6ae09f63f33e6e",
+   "bytes": 78894,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151208",
+     "start": "2027-01-16T18:00",
+     "home": {
+      "id": "39572",
+      "name": "PRO MOVIL CB ZAMORA A"
+     },
+     "away": {
+      "id": "39573",
+      "name": "LA VALENCIANA CB ZAMORA B"
+     },
+     "own_id": "39572",
+     "is_club": false,
+     "own_ids": [
+      "39572",
+      "39573"
+     ]
+    },
+    {
+     "code": "fbcyl-151210",
+     "start": "2027-01-17T10:30",
+     "home": {
+      "id": "40112",
+      "name": "VILLACELAMA CAJA RURAL RDL"
+     },
+     "away": {
+      "id": "39561",
+      "name": "LECLERC MEINS AVENIDA"
+     },
+     "own_id": "40112",
+     "is_club": false,
+     "own_ids": [
+      "40112",
+      "39561"
+     ]
+    },
+    {
+     "code": "fbcyl-151206",
+     "start": "2027-01-17T12:30",
+     "home": {
+      "id": "39672",
+      "name": "COPYCENTRO SDP"
+     },
+     "away": {
+      "id": "40116",
+      "name": "CAJA RURAL RDL"
+     },
+     "own_id": "39672",
+     "is_club": false,
+     "own_ids": [
+      "39672",
+      "40116"
+     ]
+    },
+    {
+     "code": "fbcyl-151207",
+     "start": "2027-01-17T16:30",
+     "home": {
+      "id": "40059",
+      "name": "CORAZÓN DE MARÍA GRUPO PACO MATEO"
+     },
+     "away": {
+      "id": "39765",
+      "name": "MESÓN EL ZURGUÉN 2011 CB CARBAJOSA CARBASKET"
+     },
+     "own_id": "40059",
+     "is_club": false,
+     "own_ids": [
+      "40059",
+      "39765"
+     ]
+    },
+    {
+     "code": "fbcyl-151209",
+     "start": "2027-01-17T18:00",
+     "home": {
+      "id": "39764",
+      "name": "MESÓN EL ZURGUÉN 2012 CB CARBAJOSA CARBASKET"
+     },
+     "away": {
+      "id": "39772",
+      "name": "CyD LEONESA COLEGIO LEONÉS CADETE B"
+     },
+     "own_id": "39764",
+     "is_club": false,
+     "own_ids": [
+      "39764",
+      "39772"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "LVrDL2MDPUlIXM87",
+     "key": "4rG8NWrr2DtenEmyxz/COz8KMzrxJ9edO9aymPgIKL4KN3jQnK4Ud0/+pjPIjpYu"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "ieH1xET+yg+ue8Qw",
+     "key": "QqYq+k0M1tJvNRSehWsTJjfe3LrwhST5jwVmUFIK+oZcXPQizPkPy48Ss++rcArk"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_B_G7429_2026_",
+     "iv": "zacRebLzC13/1cAB",
+     "key": "sbtPkqP3DntjRW4dModkM/88+OagkkpBgqpGoGWj/Smh+mZSFZuAkSRI23YfJOeD"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_B_G7429_2026_",
+    "label": "2ªDIV.- CAD. MASC. AUT. · 1ª FASE - LIGA REGULAR 2ªDIV CAD MAS GRUPO B",
+    "competition": "2ªDIV.- CAD. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ªDIV CAD MAS GRUPO B",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_C_G7430_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_CAD_MAS_GRUPO_C_G7430_2026__r10.bpkgz",
+   "sha256": "ca615e724f731a658bf47bac62a23246fd1aab379818168ddd4203cbf432e356",
+   "bytes": 88330,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151313",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "39691",
+      "name": "CBPALENCIA URAL AUDI"
+     },
+     "away": {
+      "id": "39653",
+      "name": "CB PALENCIA  CADETE \"B\""
+     },
+     "own_id": "39691",
+     "is_club": false,
+     "own_ids": [
+      "39691",
+      "39653"
+     ]
+    },
+    {
+     "code": "fbcyl-151311",
+     "start": "2026-12-20T16:30",
+     "home": {
+      "id": "39687",
+      "name": "JESUITAS SAN JOSE \"A\""
+     },
+     "away": {
+      "id": "39695",
+      "name": "FILIPENSES"
+     },
+     "own_id": "39687",
+     "is_club": false,
+     "own_ids": [
+      "39687",
+      "39695"
+     ]
+    },
+    {
+     "code": "fbcyl-151314",
+     "start": "2026-12-20T16:30",
+     "home": {
+      "id": "39897",
+      "name": "LAS CONTIENDAS ZARATÁN BASKET 012"
+     },
+     "away": {
+      "id": "39611",
+      "name": "OBILA C.B. - CAJA RURAL DE SALAMANCA - UCAV - CADETE MASCULINO A"
+     },
+     "own_id": "39897",
+     "is_club": false,
+     "own_ids": [
+      "39897",
+      "39611"
+     ]
+    },
+    {
+     "code": "fbcyl-151659",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "39617",
+      "name": "CD BASE ROJO"
+     },
+     "away": {
+      "id": "39742",
+      "name": "CAVIDEL CBC VALLADOLID B"
+     },
+     "own_id": "39617",
+     "is_club": false,
+     "own_ids": [
+      "39617",
+      "39742"
+     ]
+    },
+    {
+     "code": "fbcyl-151660",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "39618",
+      "name": "CD BASE BLANCO"
+     },
+     "away": {
+      "id": "39712",
+      "name": "ADARSA MARISTAS 12"
+     },
+     "own_id": "39618",
+     "is_club": false,
+     "own_ids": [
+      "39618",
+      "39712"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "f+QBE3oP0jH9p47n",
+     "key": "MzSUhFaxH/F1BwzOLw/48vv08ADtggU8Vuq35E9oPNqy2eNpisjAt42V/ciI+a6Q"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "ZWU8o3bNOg1a1Yns",
+     "key": "/gmUoxMFgM3zzUK6uAgHTiqhCOrsVx6L2bNMtCiomJ2dxhov8iIHLCSAD/eis3gc"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_C_G7430_2026_",
+     "iv": "h6anzxLd74kGhFZK",
+     "key": "p9iecCv43ozwYr8AwZhvAonnpGTmk86jOmNUjPL96Hs5sUXZKPmrjVLWk2nh1fEH"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_C_G7430_2026_",
+    "label": "2ªDIV.- CAD. MASC. AUT. · 1ª FASE - LIGA REGULAR 2ªDIV CAD MAS GRUPO C",
+    "competition": "2ªDIV.- CAD. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ªDIV CAD MAS GRUPO C",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U16"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_A_G7434_2026_",
+   "round": 8,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_JUN_FEM_GRUPO_A_G7434_2026__r8.bpkgz",
+   "sha256": "30944804a943a27a0d69eb8ef0c2cbe1b0627b7fa7b6ca68207715407135c16a",
+   "bytes": 49406,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151707",
+     "start": "2027-01-17T09:30",
+     "home": {
+      "id": "39904",
+      "name": "CSB MARTÍNEZ Y TRÍBEZ"
+     },
+     "away": {
+      "id": "39595",
+      "name": "S.P.B. CHOCOLATERIA IBAÑEZ"
+     },
+     "own_id": "39904",
+     "is_club": false,
+     "own_ids": [
+      "39904",
+      "39595"
+     ]
+    },
+    {
+     "code": "fbcyl-151706",
+     "start": "2027-01-17T12:00",
+     "home": {
+      "id": "40122",
+      "name": "CLARET FUNDACIÓN CAJA RURAL DE SEGOVIA"
+     },
+     "away": {
+      "id": "39647",
+      "name": "FILIPENSES"
+     },
+     "own_id": "40122",
+     "is_club": false,
+     "own_ids": [
+      "40122",
+      "39647"
+     ]
+    },
+    {
+     "code": "fbcyl-153449",
+     "start": "2027-01-17T18:30",
+     "home": {
+      "id": "39766",
+      "name": "MESÓN EL ZURGUÉN CB CARBAJOSA CARBASKET"
+     },
+     "away": {
+      "id": "39717",
+      "name": "ADARSA MARISTAS"
+     },
+     "own_id": "39766",
+     "is_club": false,
+     "own_ids": [
+      "39766",
+      "39717"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "qMlucz06X4sUU2dF",
+     "key": "dOoC1yE+mR4+Q507GrQ0L46D5k+u6W/RE62Yd+Zu2M0DIqu2kMm0OtxpTDtiaz+M"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "pi2C4mJy77jySW9X",
+     "key": "9L7E36BS4P3zPN17qlVJz2EbZs/45XMKEZWWUAveIt26JA2eIGMjjoeKAshWACHM"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_A_G7434_2026_",
+     "iv": "vYnx97HGTFzidp+Y",
+     "key": "IcBzx2Jv0Y/JbpduS63rwmsRtR4FOl7jHuokrcYPFichs4wraa6DcYJ/SMBGyQJD"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_A_G7434_2026_",
+    "label": "2ªDIV.- JUN. FEM. AUT. · 1ª FASE - LIGA REGULAR 2ª DIV JUN FEM GRUPO A",
+    "competition": "2ªDIV.- JUN. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ª DIV JUN FEM GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_B_G7435_2026_",
+   "round": 8,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_JUN_FEM_GRUPO_B_G7435_2026__r8.bpkgz",
+   "sha256": "38f7424f244bcc6bc7c1814d4e57183c17b1a0c54502c8b1e95b7337726370cb",
+   "bytes": 46750,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151749",
+     "start": "2027-01-16T00:00",
+     "home": {
+      "id": "40058",
+      "name": "CORAZÓN DE MARÍA CAJA RURAL"
+     },
+     "away": {
+      "id": "40079",
+      "name": "COLEGIO LEONÉS"
+     },
+     "own_id": "40058",
+     "is_club": false,
+     "own_ids": [
+      "40058",
+      "40079"
+     ]
+    },
+    {
+     "code": "fbcyl-151748",
+     "start": "2027-01-17T12:30",
+     "home": {
+      "id": "39581",
+      "name": "CASAR DE BURBIA SDP"
+     },
+     "away": {
+      "id": "39636",
+      "name": "ULE 6,25"
+     },
+     "own_id": "39581",
+     "is_club": false,
+     "own_ids": [
+      "39581",
+      "39636"
+     ]
+    },
+    {
+     "code": "fbcyl-151747",
+     "start": "2027-01-17T16:00",
+     "home": {
+      "id": "40089",
+      "name": "SOMOS HIJOLUSA"
+     },
+     "away": {
+      "id": "39700",
+      "name": "GAZA - CAJA RURAL DE ZAMORA C.D. ZAMARAT"
+     },
+     "own_id": "40089",
+     "is_club": false,
+     "own_ids": [
+      "40089",
+      "39700"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "ICJkdKUQy4jqWx6K",
+     "key": "pNoy1tfBPsYlIfuFjG/40UBm2UCspSIgTfaG51yLyx56WqyiCfzeoYlsa6x4z3RL"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "AHd3aIqBZ1lg9X4V",
+     "key": "qgfEYDWlVkwX/BLIp0zvulwtvj2HHfkHOhq1+nwCK+w/obOtIYcIqwv6VPB5jY4j"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_B_G7435_2026_",
+     "iv": "a5LPUA9EHZJuZKhH",
+     "key": "hy3PrwTSv02Z9fcEfPc9aweCcKYbAqnJVxGT7kfFs80bSIk6Rgg9NnFS3O7iSdAA"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_B_G7435_2026_",
+    "label": "2ªDIV.- JUN. FEM. AUT. · 1ª FASE - LIGA REGULAR 2ª DIV JUN FEM GRUPO B",
+    "competition": "2ªDIV.- JUN. FEM. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ª DIV JUN FEM GRUPO B",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_A_G7426_2026_",
+   "round": 7,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_JUN_MAS_GRUPO_A_G7426_2026__r7.bpkgz",
+   "sha256": "276d2c794c0b89b96467a93c8f765a6c1b3a44082908e5b2554f1faf9a950c99",
+   "bytes": 17726,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150988",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "40043",
+      "name": "CB TIZONA JUNIOR B"
+     },
+     "away": {
+      "id": "39667",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "own_id": "40043",
+     "is_club": false,
+     "own_ids": [
+      "40043",
+      "39667"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "i8GW3FfRFvc2hbVE",
+     "key": "JNFVP4z/bVUEzi7Q0TMWfAXQJFeGUuiif9ULBhhrcYx1PTz3u8UlnIUyEI+2L1sq"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "eDRSDhH2budLj7UI",
+     "key": "wfP3nw/cRY3iAk3WRhxpjTUYCER+BlHcgI+O7af6aALxugYN4OQV1m7itgALaP+i"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_A_G7426_2026_",
+     "iv": "nJYPJmeYlq0I4GF9",
+     "key": "TseaFkdO0h8g0Bhhsk4a6VctMnSOhXOtuHCar72vlmgK8Mpts+pQBYtwqw5Fdk8n"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_A_G7426_2026_",
+    "label": "2ªDIV.- JUN. MASC. AUT. · 1ª FASE - LIGA REGULAR 2ª DIV JUN MAS GRUPO A",
+    "competition": "2ªDIV.- JUN. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ª DIV JUN MAS GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_B_G7427_2026_",
+   "round": 8,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_2_DIV_JUN_MAS_GRUPO_B_G7427_2026__r8.bpkgz",
+   "sha256": "f8becbfea6b33afc42edb8b829077b121f27cb339a9064afbb997be9b16856cf",
+   "bytes": 66102,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-151051",
+     "start": "2027-01-16T12:30",
+     "home": {
+      "id": "39610",
+      "name": "ÓBILA C.B. -CAJA RURAL DE SALAMANCA-UCAV-JUNIOR MASCULINO A"
+     },
+     "away": {
+      "id": "39690",
+      "name": "CB PALENCIA JUNIOR  \"A\""
+     },
+     "own_id": "39610",
+     "is_club": false,
+     "own_ids": [
+      "39610",
+      "39690"
+     ]
+    },
+    {
+     "code": "fbcyl-151048",
+     "start": "2027-01-16T20:00",
+     "home": {
+      "id": "39740",
+      "name": "CAVIDEL CBC VALLADOLID B"
+     },
+     "away": {
+      "id": "39767",
+      "name": "MESÓN EL ZURGUÉN CB CARBAJOSA CARBASKET"
+     },
+     "own_id": "39740",
+     "is_club": false,
+     "own_ids": [
+      "39740",
+      "39767"
+     ]
+    },
+    {
+     "code": "fbcyl-151049",
+     "start": "2027-01-17T10:00",
+     "home": {
+      "id": "39570",
+      "name": "AMAQ ALQ. CB ZAMORA B"
+     },
+     "away": {
+      "id": "40111",
+      "name": "VILLACELAMA CAJA RURAL RDL"
+     },
+     "own_id": "39570",
+     "is_club": false,
+     "own_ids": [
+      "39570",
+      "40111"
+     ]
+    },
+    {
+     "code": "fbcyl-151050",
+     "start": "2027-01-17T16:00",
+     "home": {
+      "id": "39673",
+      "name": "PROCONSI SDP"
+     },
+     "away": {
+      "id": "39641",
+      "name": "ULE 6,25"
+     },
+     "own_id": "39673",
+     "is_club": false,
+     "own_ids": [
+      "39673",
+      "39641"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "kYsGGWm/zppbfIOJ",
+     "key": "d4+DqWqBAADS91UeF8btZqFxPM1a3XiKy/M2bMXNTeeCAcBlo83AOuqoYlZEBW/o"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "1Q+fMJTTWmW/Hnkt",
+     "key": "mqTr4S7Q2p82Uo4lyG/AXR01PXCZsIYD5cTc8/Qlg1CDAAZDAbPed+SHw2JePa8R"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_B_G7427_2026_",
+     "iv": "5xRrgBE5aWSYk/IO",
+     "key": "cUCOsyQ95Cka9E8/wl/HTWVh8Yp47XVFBl84lZYJBOx4rL0xfw4IQRhKG0QSJXp9"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_B_G7427_2026_",
+    "label": "2ªDIV.- JUN. MASC. AUT. · 1ª FASE - LIGA REGULAR 2ª DIV JUN MAS GRUPO B",
+    "competition": "2ªDIV.- JUN. MASC. AUT.",
+    "group": "1ª FASE - LIGA REGULAR 2ª DIV JUN MAS GRUPO B",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A1_G7282_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_LUEMC_MASC_GRUPO_A1_G7282_2026__r10.bpkgz",
+   "sha256": "057838bd4bf4d95d1d0874148b306d88c111a7e4f9a543446a68a43a0d14e074",
+   "bytes": 51242,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148679",
+     "start": "2027-01-09T20:30",
+     "home": {
+      "id": "39662",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "away": {
+      "id": "39768",
+      "name": "IXMA CyD LEONESA A"
+     },
+     "own_id": "39662",
+     "is_club": false,
+     "own_ids": [
+      "39662",
+      "39768"
+     ]
+    },
+    {
+     "code": "fbcyl-148678",
+     "start": "2027-01-10T11:30",
+     "home": {
+      "id": "39709",
+      "name": "ADARSA MARISTAS"
+     },
+     "away": {
+      "id": "39555",
+      "name": "OYRSA MEINS AVENIDA"
+     },
+     "own_id": "39709",
+     "is_club": false,
+     "own_ids": [
+      "39709",
+      "39555"
+     ]
+    },
+    {
+     "code": "fbcyl-148677",
+     "start": "2027-01-10T13:30",
+     "home": {
+      "id": "39588",
+      "name": "S.P.B. PREVENNOVA"
+     },
+     "away": {
+      "id": "39739",
+      "name": "CAVIDEL CBC VALLADOLID A"
+     },
+     "own_id": "39588",
+     "is_club": false,
+     "own_ids": [
+      "39588",
+      "39739"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "x45wIzcIb/qw7Ke2",
+     "key": "cP+1c1Rdbrp6G9Z+aT4aC2fAoDqdLMl6HOmcB1l1LSear+7gc31abbS4tKCBJE/L"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "k0PxylfWPt6NAAzx",
+     "key": "KgoK8rafP4ztR+T9ILciQKW7M7aLPddFZPSyTy7PHwV+wz72XlGzZw2uUKRscH1v"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A1_G7282_2026_",
+     "iv": "NkNttjTMXszLQN+U",
+     "key": "ls626YPQtmxYmEdMP21Y6UjCUNBuTm8wvjzuT9wJ4qBSeW1kFTcxHu/w5+eFy6mS"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A1_G7282_2026_",
+    "label": "LIGA UEMC JUNIOR MASCULINO · 1ª FASE - LIGA REGULAR LUEMC MASC GRUPO A1",
+    "competition": "LIGA UEMC JUNIOR MASCULINO",
+    "group": "1ª FASE - LIGA REGULAR LUEMC MASC GRUPO A1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A2_G7283_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_LUEMC_MASC_GRUPO_A2_G7283_2026__r10.bpkgz",
+   "sha256": "8e2b66215055ac557d6923b7ba0e495a36956c662fe183dff7428ecf421d41a5",
+   "bytes": 51590,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150811",
+     "start": "2027-01-09T12:00",
+     "home": {
+      "id": "39569",
+      "name": "PHONE REPAIR CB ZAMORA A"
+     },
+     "away": {
+      "id": "40115",
+      "name": "CAJA RURAL RDL"
+     },
+     "own_id": "39569",
+     "is_club": false,
+     "own_ids": [
+      "39569",
+      "40115"
+     ]
+    },
+    {
+     "code": "fbcyl-150812",
+     "start": "2027-01-10T12:30",
+     "home": {
+      "id": "39751",
+      "name": "SAN AGUSTÍN TRANSPORTES CUÉLLAR"
+     },
+     "away": {
+      "id": "40040",
+      "name": "CB TIZONA JUNIOR A"
+     },
+     "own_id": "39751",
+     "is_club": false,
+     "own_ids": [
+      "39751",
+      "40040"
+     ]
+    },
+    {
+     "code": "fbcyl-150813",
+     "start": "2027-01-10T12:30",
+     "home": {
+      "id": "39640",
+      "name": "FILIPENSES"
+     },
+     "away": {
+      "id": "39656",
+      "name": "JUVENTUD IMESA"
+     },
+     "own_id": "39640",
+     "is_club": false,
+     "own_ids": [
+      "39640",
+      "39656"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "BPy0a9ry/RIfMPG2",
+     "key": "2pF6WtdD+S3VRwPLY1T6ZyfA6FRS3e35pID7IbZe1WNhqZc+lN+2sH0cC/W1xqgM"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "J82I0Mw7RaqKmpDP",
+     "key": "clK14wyiUxPaRfhwFewqq2vaCC6hvsE/zj9nzsEjjNZ1FFM46Wxl7Rbl6voX5QyI"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A2_G7283_2026_",
+     "iv": "v6vVHKl6x6kRyr0z",
+     "key": "GkadyGgjCk6aczcPw7Bf8lL02dIPw5qhE0e5zeeYRVLkMHWbGN67CC7cQDDIaAKm"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A2_G7283_2026_",
+    "label": "LIGA UEMC JUNIOR MASCULINO · 1ª FASE - LIGA REGULAR LUEMC MASC GRUPO A2",
+    "competition": "LIGA UEMC JUNIOR MASCULINO",
+    "group": "1ª FASE - LIGA REGULAR LUEMC MASC GRUPO A2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A1_G7292_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_UEMC_FEM_GRUPO_A1_G7292_2026__r10.bpkgz",
+   "sha256": "d7b440edf1fb7c67340e1c6d43aa7a2f556fa46f3cb54e299ad8c1ed5e1c46cd",
+   "bytes": 52070,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148926",
+     "start": "2027-01-08T00:00",
+     "home": {
+      "id": "40061",
+      "name": "C.B. VILLAMURIEL"
+     },
+     "away": {
+      "id": "39603",
+      "name": "PEYALFE B.F.LEÓN"
+     },
+     "own_id": "40061",
+     "is_club": false,
+     "own_ids": [
+      "40061",
+      "39603"
+     ]
+    },
+    {
+     "code": "fbcyl-148927",
+     "start": "2027-01-09T20:00",
+     "home": {
+      "id": "39554",
+      "name": "OYRSA MEINS AVENIDA"
+     },
+     "away": {
+      "id": "40099",
+      "name": "PONCE PUCELA BASKET A"
+     },
+     "own_id": "39554",
+     "is_club": false,
+     "own_ids": [
+      "39554",
+      "40099"
+     ]
+    },
+    {
+     "code": "fbcyl-148925",
+     "start": "2027-01-10T10:30",
+     "home": {
+      "id": "40068",
+      "name": "SAN ISIDRO PUCELA BASKET B"
+     },
+     "away": {
+      "id": "40084",
+      "name": "SOMOS HIJOLUSA"
+     },
+     "own_id": "40068",
+     "is_club": false,
+     "own_ids": [
+      "40068",
+      "40084"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "Y4K6nrItrwHeXUGK",
+     "key": "Onrd9IpKOv1f0qmQ0E4Z3lnIOd4PPBSfnJqGpy/F4UDCKKQh5YuOqAvbuSLaILYu"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "cLtYzRgSbUqlbIgj",
+     "key": "Xtm8ULyrben31RdLfsu5In5B79i4A3xL8rYT71huXmmqJaYpJrWpU+GTx3uUGAes"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A1_G7292_2026_",
+     "iv": "yaa1ChT2+62DMgLZ",
+     "key": "TZqUpowKTUQtWSofnpyfI7R3WbJHeZjKIBWczAp57fpQXmQd4buD3XXkI0KpJuKW"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A1_G7292_2026_",
+    "label": "LIGA UEMC JUNIOR FEMENINO · 1ª FASE - LIGA REGULAR UEMC FEM GRUPO A1",
+    "competition": "LIGA UEMC JUNIOR FEMENINO",
+    "group": "1ª FASE - LIGA REGULAR UEMC FEM GRUPO A1",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A2_G7293_2026_",
+   "round": 9,
+   "file": "rounds/FBCYL_1_FASE_LIGA_REGULAR_UEMC_FEM_GRUPO_A2_G7293_2026__r9.bpkgz",
+   "sha256": "3c09c948ca7f1b639cde8b6e2a79eeb161665240afec39c4df3e8327edb9078d",
+   "bytes": 16810,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150900",
+     "start": "2026-12-20T16:30",
+     "home": {
+      "id": "39756",
+      "name": "SAN AGUSTÍN SAMARCA"
+     },
+     "away": {
+      "id": "39577",
+      "name": "ARELSA-CABRERIZOS"
+     },
+     "own_id": "39756",
+     "is_club": false,
+     "own_ids": [
+      "39756",
+      "39577"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "fUp326IuxYAhgh5m",
+     "key": "XegxDNnlaFH5lWMZ1d9U7K4R6O2tAGQt6vw5y7IKesR0Tu8TmoLV4gfueiH/Qqjz"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "F5Qp/sVWvpBVUEWq",
+     "key": "KXCcqhNZE+BwlYbg74mHiNj3eSAEBJsTkOdtwEKKo/WtLmq7mAAMOv1DAXnTlZ8R"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A2_G7293_2026_",
+     "iv": "j6Jn43M2SS9gazST",
+     "key": "x29mIWnndA29wv3x23Ji/Dln3m4/BYNEFHyxT1XMJ2zIFLTd9PXjTIwJrvB9KhIJ"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A2_G7293_2026_",
+    "label": "LIGA UEMC JUNIOR FEMENINO · 1ª FASE - LIGA REGULAR UEMC FEM GRUPO A2",
+    "competition": "LIGA UEMC JUNIOR FEMENINO",
+    "group": "1ª FASE - LIGA REGULAR UEMC FEM GRUPO A2",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U18"
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_A_G7279_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_1_DIV_MASCULINA_GRUPO_A_G7279_2026__r10.bpkgz",
+   "sha256": "23ab11bf18989116bc751b27648b1d5838e396207b01472705de766b0008fb89",
+   "bytes": 18070,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148571",
+     "start": "2026-12-20T18:30",
+     "home": {
+      "id": "39614",
+      "name": "CB PALENCIA  ON LINE"
+     },
+     "away": {
+      "id": "39637",
+      "name": "GRUPO INMAPA FILIPENSES"
+     },
+     "own_id": "39614",
+     "is_club": false,
+     "own_ids": [
+      "39614",
+      "39637"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "6/U0fZa83mE4JIpe",
+     "key": "lPbDcj14LGq3Y0aYmsl5ncQ+RCIh270wsvzu10Yuys4mBMglnJaHGjh7+Yt7Ys7I"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "hjEr4ruBgKsLOe5H",
+     "key": "G/4K4YKV0Sa7aMcXK+OMpuXXyWJDeRNCrhwXirucpYzUdvQ8QNCmxlFuMPxW13zB"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_A_G7279_2026_",
+     "iv": "omeafOnpH2Vt458d",
+     "key": "1cCtSQ78lb5HZ2B1FXJrlA3kcSegDo1MhR+5YdKRmNxXPVlQS9Wm4t8vfwN3/6iY"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_A_G7279_2026_",
+    "label": "1ª DIVISION MASCULINA · 1ª FASE. 1ª DIV. MASCULINA GRUPO A",
+    "competition": "1ª DIVISION MASCULINA",
+    "group": "1ª FASE. 1ª DIV. MASCULINA GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_B_G7280_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_1_FASE_1_DIV_MASCULINA_GRUPO_B_G7280_2026__r10.bpkgz",
+   "sha256": "97fa3d9c6a774f285f195ff2460ea02426cc802ff614a45199c3f3e5164118e1",
+   "bytes": 57442,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148627",
+     "start": "2026-12-19T19:00",
+     "home": {
+      "id": "40051",
+      "name": "TEBRIO CABRERIZOS"
+     },
+     "away": {
+      "id": "39666",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "own_id": "40051",
+     "is_club": false,
+     "own_ids": [
+      "40051",
+      "39666"
+     ]
+    },
+    {
+     "code": "fbcyl-150030",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "40077",
+      "name": "CRZA CBC BOECILLO"
+     },
+     "away": {
+      "id": "40064",
+      "name": "C.D. UNIVERSIDAD DE VALLADOLID"
+     },
+     "own_id": "40077",
+     "is_club": false,
+     "own_ids": [
+      "40077",
+      "40064"
+     ]
+    },
+    {
+     "code": "fbcyl-148626",
+     "start": "2026-12-20T18:30",
+     "home": {
+      "id": "39627",
+      "name": "AGROCESA C.B. ALDEAMAYOR"
+     },
+     "away": {
+      "id": "39568",
+      "name": "CB ZAMORA"
+     },
+     "own_id": "39627",
+     "is_club": false,
+     "own_ids": [
+      "39627",
+      "39568"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "YGFvFuPnIiHsWUhF",
+     "key": "RIjC63OxTxAg5kZbjXl9ScgFVkd+trFQNYcCdTlWKuISDE5EsMEbVii2UWDyHkGD"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "u8jp1u/Je/0hRpdl",
+     "key": "idLxSgHdRfFx6eYcPKcMOGVuPV+96dS9L0wl37twXhqKU+gq6Ff0f07zlnprGRmD"
+    },
+    {
+     "scope": "competicion:FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_B_G7280_2026_",
+     "iv": "WKEDS0+PKiRweXXS",
+     "key": "rdtRwm8i1RfbvnN690KFTS56gGlbhmXoKoEbgt59Y6fFTE1yi4Ewzq3JAeyFZmNw"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_B_G7280_2026_",
+    "label": "1ª DIVISION MASCULINA · 1ª FASE. 1ª DIV. MASCULINA GRUPO B",
+    "competition": "1ª DIVISION MASCULINA",
+    "group": "1ª FASE. 1ª DIV. MASCULINA GRUPO B",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "senior",
+    "age_group": null
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_A_G7275_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINIBASKET_MASCULINO_GRUPO_A_G7275_2026__r10.bpkgz",
+   "sha256": "06d01687fac5756822dd05d216d64f46d0032cd3831b71eee8e0d61e5045b3a5",
+   "bytes": 31310,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-153253",
+     "start": "2026-12-20T10:30",
+     "home": {
+      "id": "39771",
+      "name": "CyD LEONESA COLEGIO LEONÉS  A"
+     },
+     "away": {
+      "id": "40114",
+      "name": "VILLACELAMA CAJA RURAL RDL"
+     },
+     "own_id": "39771",
+     "is_club": false,
+     "own_ids": [
+      "39771",
+      "40114"
+     ]
+    },
+    {
+     "code": "fbcyl-153252",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "39645",
+      "name": "PSICOTECNICO BIERZO ALTO 6,25"
+     },
+     "away": {
+      "id": "39580",
+      "name": "TU VISION OPTICA SDP"
+     },
+     "own_id": "39645",
+     "is_club": false,
+     "own_ids": [
+      "39645",
+      "39580"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "Lmt+Y23gnwF4+0RO",
+     "key": "eHlDxxIqHf2XsBT3ydkDpMbZCPiEtTlNYQzzQbVHpxBrdgkh2Ol9noY9VPeNU3Ne"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "FK/4SY0CaeyQbuFj",
+     "key": "5qCWLnBtBoU3rvrz1gq0QCdvGtiRHyvIkPVuGrIPlQ25D7pcYgdjED6iwnmPB0xF"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_A_G7275_2026_",
+     "iv": "MK704WpDUoHegBzB",
+     "key": "8X6wNOjl79hwW9jeuEOOQlmqKIwUwHT/X3vGV09wAM2uIS17ZvxkeYvGFprH8E5r"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_A_G7275_2026_",
+    "label": "MINIBASKET MASCULINO AUTONOMICO · FASE 1 - CLASIFICACION - MINIBASKET MASCULINO GRUPO A",
+    "competition": "MINIBASKET MASCULINO AUTONOMICO",
+    "group": "FASE 1 - CLASIFICACION - MINIBASKET MASCULINO GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_C_G7277_2026_",
+   "round": 7,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINIBASKET_MASCULINO_GRUPO_C_G7277_2026__r7.bpkgz",
+   "sha256": "f9360a8ba291ed30b5256d7166436ebc7d27b574db8c168c1df2026e3301798a",
+   "bytes": 32990,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-153301",
+     "start": "2026-12-20T10:30",
+     "home": {
+      "id": "39761",
+      "name": "SAN AGUSTÍN"
+     },
+     "away": {
+      "id": "39655",
+      "name": "QUESOS LA VEGA CBPALENCIA"
+     },
+     "own_id": "39761",
+     "is_club": false,
+     "own_ids": [
+      "39761",
+      "39655"
+     ]
+    },
+    {
+     "code": "fbcyl-153299",
+     "start": "2026-12-20T12:00",
+     "home": {
+      "id": "39714",
+      "name": "ADARSA MARISTAS 15"
+     },
+     "away": {
+      "id": "39665",
+      "name": "BALONCESTO LA FLECHA"
+     },
+     "own_id": "39714",
+     "is_club": false,
+     "own_ids": [
+      "39714",
+      "39665"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "vNegb4FfuCVYzSEL",
+     "key": "zYamatEsVsYg6lNuO//ve0/YxzgjemQUi/smiExEKqz4RZKddpR9ty1sENmoIlmy"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "4CKRjeqtlaNVdVxp",
+     "key": "iKaY6TLQjjXEtizavyqaqfvtwEGI617iycNDh4k6T3NsAUSJa/E3ifmJnWF69434"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_C_G7277_2026_",
+     "iv": "NBisBmt9DKs/baqH",
+     "key": "4t0w0I3if5jQLL9QzPgoC5MBBvdLdxxlOPeM8DRX3ahTrUnI44oDGQqZycc7JTHo"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_C_G7277_2026_",
+    "label": "MINIBASKET MASCULINO AUTONOMICO · FASE 1 - CLASIFICACION - MINIBASKET MASCULINO GRUPO C",
+    "competition": "MINIBASKET MASCULINO AUTONOMICO",
+    "group": "FASE 1 - CLASIFICACION - MINIBASKET MASCULINO GRUPO C",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_D_G7278_2026_",
+   "round": 6,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINIBASKET_MASCULINO_GRUPO_D_G7278_2026__r6.bpkgz",
+   "sha256": "3741c308cf5cd9f7ae95fe3f5ffe9a6dee11591f4efc32025e4fca1c28b7348b",
+   "bytes": 13558,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-148527",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "39621",
+      "name": "CD BASE PALAZUELOS"
+     },
+     "away": {
+      "id": "39750",
+      "name": "CLÍNICA PULSO CB CARBAJOSA CARBASKET"
+     },
+     "own_id": "39621",
+     "is_club": false,
+     "own_ids": [
+      "39621",
+      "39750"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "IJzOEVKUb6xepBoX",
+     "key": "F/QjH92zPz5T7+k13EnKdyEZDfDZmm13DIrCAF0y1yZPLIoUogsVIIqp9gEabOQ3"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "tS+sznfWOH2HWO+N",
+     "key": "C6+pmoSjrufX1azqAJ87o0ZCT0XOjVZtAIS3blY8ux0YG0LTITRfI6pUBQDAp4eL"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_D_G7278_2026_",
+     "iv": "KRsbyof+8nt0+HCP",
+     "key": "Z9q9/9T9vUF/3P18Eomde7GRVoNbxCfkwsH9DjSZEy9APqkd0uxO1pD95rZp/R69"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_D_G7278_2026_",
+    "label": "MINIBASKET MASCULINO AUTONOMICO · FASE 1 - CLASIFICACION - MINIBASKET MASCULINO GRUPO D",
+    "competition": "MINIBASKET MASCULINO AUTONOMICO",
+    "group": "FASE 1 - CLASIFICACION - MINIBASKET MASCULINO GRUPO D",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "M",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_A_G7271_2026_",
+   "round": 10,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINI_FEM_GRUPO_A_G7271_2026__r10.bpkgz",
+   "sha256": "5b91ba60fbe298c7bc11c756d11053a9ab9dc6adf54c648061df79108758f45f",
+   "bytes": 15694,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-153273",
+     "start": "2026-12-20T10:30",
+     "home": {
+      "id": "40082",
+      "name": "COLEGIO LEONÉS"
+     },
+     "away": {
+      "id": "40095",
+      "name": "SOMOS HIJOLUSA"
+     },
+     "own_id": "40082",
+     "is_club": false,
+     "own_ids": [
+      "40082",
+      "40095"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "JKJ1Gya/iwrKhDDh",
+     "key": "RhtBQaTu+brRiG7yvSvxo4sEvRV1pvEsB/iXYrgY+gQpdaaMfJ7nxxBeQlJKLM7N"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "logMJm9sdAsa8rXt",
+     "key": "DRm/o0RjuzARWb8YXPV4cc2h+cKi93t+jxVm6v6FE2cBNaOJ7wjn0j2nlEbMHMPL"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_A_G7271_2026_",
+     "iv": "FRxnuGS0+oxAl6jU",
+     "key": "sOigWmjQnQsTvB3z5RDEu1wU5RC8a8Gs7axX5BjeH42bDBEWy0M60bxgabWsZwfL"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_A_G7271_2026_",
+    "label": "MINIBASKET FEMENINO AUTONOMICO · FASE 1. CLASIFICACION MINI FEM GRUPO A",
+    "competition": "MINIBASKET FEMENINO AUTONOMICO",
+    "group": "FASE 1. CLASIFICACION MINI FEM GRUPO A",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_B_G7272_2026_",
+   "round": 6,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINI_FEM_GRUPO_B_G7272_2026__r6.bpkgz",
+   "sha256": "80a469dc2d97dbcc6afc1a668254be5b66d28951b5db53855219bc873d7f4c86",
+   "bytes": 27706,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-152412",
+     "start": "2027-01-10T10:30",
+     "home": {
+      "id": "39909",
+      "name": "CSB RED DE CALOR"
+     },
+     "away": {
+      "id": "39601",
+      "name": "SPB - MINI F."
+     },
+     "own_id": "39909",
+     "is_club": false,
+     "own_ids": [
+      "39909",
+      "39601"
+     ]
+    },
+    {
+     "code": "fbcyl-152413",
+     "start": "2027-01-10T16:00",
+     "home": {
+      "id": "40050",
+      "name": "TIZONA FEMENINO MINI AUTONÓMICO"
+     },
+     "away": {
+      "id": "39681",
+      "name": "ZHANDY BABIECA 'A'"
+     },
+     "own_id": "40050",
+     "is_club": false,
+     "own_ids": [
+      "40050",
+      "39681"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "yAGYdvSRpdd96Y12",
+     "key": "a0FozUxoXmsMSPKlBTmDXtxGkISHzvjRBQfx2gs87piwyy2NQqlkB9YOLgLMvvUN"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "80fwQv+kuAV69qKl",
+     "key": "ETVgwqdqQ9BjCZecfnKCGlTfe+HzqGt780Lr3LOkJUQuv0Wv/rgejE18YF4Y4SpN"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_B_G7272_2026_",
+     "iv": "IBG4AbJs6bFBP/S/",
+     "key": "PwHIPTKzE9N7N2MpBVobw4e0rXiUk6ZjA7zirxR1U8taX94epcVywxTYoJhqG/5h"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_B_G7272_2026_",
+    "label": "MINIBASKET FEMENINO AUTONOMICO · FASE 1. CLASIFICACION MINI FEM GRUPO B",
+    "competition": "MINIBASKET FEMENINO AUTONOMICO",
+    "group": "FASE 1. CLASIFICACION MINI FEM GRUPO B",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_",
+   "round": 7,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINI_FEM_GRUPO_C_G7273_2026__r7.bpkgz",
+   "sha256": "fff1de044513ddaaa734e44eb49f9e5bc4e06a6dfa1987000fb2452a96736759",
+   "bytes": 30474,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-149950",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "40075",
+      "name": "SAN ISIDRO PUCELA BASKET A"
+     },
+     "away": {
+      "id": "40108",
+      "name": "PONCE PUCELA BASKET"
+     },
+     "own_id": "40075",
+     "is_club": false,
+     "own_ids": [
+      "40075",
+      "40108"
+     ]
+    },
+    {
+     "code": "fbcyl-149933",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "39760",
+      "name": "SAN AGUSTÍN"
+     },
+     "away": {
+      "id": "39708",
+      "name": "VILLARRUBIA GONZÁLEZ ABOGADOS - CB PALENCIA CERRATO"
+     },
+     "own_id": "39760",
+     "is_club": false,
+     "own_ids": [
+      "39760",
+      "39708"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "7LffCCeBql2PK4Fi",
+     "key": "brJ8b+XUHYLZNCfAglTMQILl74CPJk2QSciQEfa4To3u2mEpjsSob7G+WhYC0AIO"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "BAOsQ6rnJoevKHtb",
+     "key": "wyxoOSKnR02PRJCxoilFmg84iihrhV7PC3yBCzh/47XjxnY99g4LV0HwaL3iGI+a"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_",
+     "iv": "XWg/Rl8YyCO4wXjS",
+     "key": "P5xTL8ycWPmnZdTL2O3YIQfeKCmIOMKi8kKecXvTWD8wpWhZc2vx5c3sDy/eOY4J"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_",
+    "label": "MINIBASKET FEMENINO AUTONOMICO · FASE 1. CLASIFICACION MINI FEM GRUPO C",
+    "competition": "MINIBASKET FEMENINO AUTONOMICO",
+    "group": "FASE 1. CLASIFICACION MINI FEM GRUPO C",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_",
+   "round": 6,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINI_FEM_GRUPO_C_G7273_2026__r6.bpkgz",
+   "sha256": "cd9b07aca3c7138754ce09b4867a61e031c7eb4caaf33f93f748526023adba82",
+   "bytes": 15726,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-149930",
+     "start": "2026-12-20T12:30",
+     "home": {
+      "id": "40076",
+      "name": "SAN ISIDRO PUCELA BASKET A2"
+     },
+     "away": {
+      "id": "40066",
+      "name": "QUESOS LA VEGA C.B. VILLAMURIEL"
+     },
+     "own_id": "40076",
+     "is_club": false,
+     "own_ids": [
+      "40076",
+      "40066"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "jCbAhYh9BFBHB+f/",
+     "key": "vXeUysv8UcIuna0DtTpkbsEcbodmH78sCvwBkr8WLUkrjGm6s9+nGPA2FIzqbvCe"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "I+w3Pm494lusYYSo",
+     "key": "rX3El7DHtdy1/wwdOW5d1wrKGs36Ong1iYxVYdDXApbnDL5RDKiKVCskA8Ep0tA0"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_",
+     "iv": "edpMNrUhdua0staB",
+     "key": "56AVL3XYXcNxQ9BjZddEUBmHjRMJS5f4j+2dlEZSHmVJrVwRQkaOvMljbHrSM3F+"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_",
+    "label": "MINIBASKET FEMENINO AUTONOMICO · FASE 1. CLASIFICACION MINI FEM GRUPO C",
+    "competition": "MINIBASKET FEMENINO AUTONOMICO",
+    "group": "FASE 1. CLASIFICACION MINI FEM GRUPO C",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_D_G7274_2026_",
+   "round": 6,
+   "file": "rounds/FBCYL_FASE_1_CLASIFICACION_MINI_FEM_GRUPO_D_G7274_2026__r6.bpkgz",
+   "sha256": "9f3563fd49f3d2003ed2e5d94cb1a611571f53c6fef47baa37f54a9f14d594c6",
+   "bytes": 27262,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-149627",
+     "start": "2026-12-19T20:00",
+     "home": {
+      "id": "39565",
+      "name": "CAJA RURAL MEINS AVENIDA"
+     },
+     "away": {
+      "id": "39698",
+      "name": "CAJA RURAL DE ZAMORA - CORAZÓN DE JESÚS C.D. ZAMARAT"
+     },
+     "own_id": "39565",
+     "is_club": false,
+     "own_ids": [
+      "39565",
+      "39698"
+     ]
+    },
+    {
+     "code": "fbcyl-148511",
+     "start": "2026-12-20T16:00",
+     "home": {
+      "id": "39626",
+      "name": "CD BASE PALAZUELOS"
+     },
+     "away": {
+      "id": "39749",
+      "name": "CLÍNICA PULSO CB CARBAJOSA CARBASKET"
+     },
+     "own_id": "39626",
+     "is_club": false,
+     "own_ids": [
+      "39626",
+      "39749"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "P2CSZ6GzRRdViphE",
+     "key": "7Zk8gvG3zH+mud/J0RK7MwrU5OtHoJGRc1xfBIwzoIb4aQH2ZF8iwo6nlDRtrhpR"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "yB0vworKd7ZMgZ79",
+     "key": "rBJWx7jaCcPW91NztDynfjBscy7c5C2qkhXVJgGtAIx05r/Bmx1lYBO0Ue03Oq4O"
+    },
+    {
+     "scope": "competicion:FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_D_G7274_2026_",
+     "iv": "SXCs2UcV+YpTYcEE",
+     "key": "54H0KDpcc8M7r7VbiksRPD4OCfNBVunVeVW+7E5COU4lddpnk7o8+8/RYKTOrlcM"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_D_G7274_2026_",
+    "label": "MINIBASKET FEMENINO AUTONOMICO · FASE 1. CLASIFICACION MINI FEM GRUPO D",
+    "competition": "MINIBASKET FEMENINO AUTONOMICO",
+    "group": "FASE 1. CLASIFICACION MINI FEM GRUPO D",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "formacion",
+    "age_group": "U12"
+   }
+  },
+  {
+   "collection": "FBCYL_SENIOR_FBCYL_FEMENINO_-_1ª_FASE_LR-UNICO_G7424_2026_",
+   "round": 7,
+   "file": "rounds/FBCYL_SENIOR_FBCYL_FEMENINO_1_FASE_LR_UNICO_G7424_2026__r7.bpkgz",
+   "sha256": "54df2c24d4cd6676fa5a209467a9b89110851d6e62d1a2cd26300259bfab2350",
+   "bytes": 33994,
+   "club": false,
+   "matches": [
+    {
+     "code": "fbcyl-150769",
+     "start": "2026-12-20T10:30",
+     "home": {
+      "id": "40234",
+      "name": "PONCE PUCELA BASKET"
+     },
+     "away": {
+      "id": "40094",
+      "name": "SOMOS HIJOLUSA"
+     },
+     "own_id": "40234",
+     "is_club": false,
+     "own_ids": [
+      "40234",
+      "40094"
+     ]
+    },
+    {
+     "code": "fbcyl-150768",
+     "start": "2026-12-20T18:00",
+     "home": {
+      "id": "39701",
+      "name": "C.D ZAMARAT MARTINAMOR"
+     },
+     "away": {
+      "id": "40110",
+      "name": "FLOYMA CBSM"
+     },
+     "own_id": "39701",
+     "is_club": false,
+     "own_ids": [
+      "39701",
+      "40110"
+     ]
+    }
+   ],
+   "wraps": [
+    {
+     "scope": "abierto",
+     "iv": "k7u7v1H0wMSlH6qo",
+     "key": "bnkyjnZSLB4Vx/Nm9lzAfcFHEexl279MOXkNJpqsVgUIeo1RhfTJIZexD+gCUvsq"
+    },
+    {
+     "scope": "club:1008631",
+     "iv": "EPOu16RN71h+Pc5A",
+     "key": "GeLYnHLnkZkNUQJKuc2357Ww00bOuPUMe55+0rr8Yjf9WWmuj47TB7NpxzBWeFPu"
+    },
+    {
+     "scope": "competicion:FBCYL_SENIOR_FBCYL_FEMENINO_-_1ª_FASE_LR-UNICO_G7424_2026_",
+     "iv": "KLTOq3aD8ajFyHIi",
+     "key": "Kb+4LU7j8/pVLzGIQxsISKCN4K4uZKR0VXRRUiXo0xbPvW0T4u5H7qK9Sx4G02cb"
+    }
+   ],
+   "competition": {
+    "key": "FBCYL_SENIOR_FBCYL_FEMENINO_-_1ª_FASE_LR-UNICO_G7424_2026_",
+    "label": "SENIOR FBCYL FEMENINO · SENIOR FBCYL FEMENINO - 1ª FASE. LR UNICO",
+    "competition": "SENIOR FBCYL FEMENINO",
+    "group": "SENIOR FBCYL FEMENINO - 1ª FASE. LR UNICO",
+    "season": "2026/2027",
+    "level": null,
+    "gender": "F",
+    "league": "FBCYL",
+    "category": "senior",
+    "age_group": null
+   }
+  }
+ ],
+ "club_team_id": "1008631",
+ "teams": {
+  "LF_ENDESA_2026_2027_Liga_Regular_Único": [
+   {
+    "id": "1008705",
+    "name": "AZULMARINO MALLORCA PALMA"
+   },
+   {
+    "id": "1008918",
+    "name": "BAXI FERROL"
+   },
+   {
+    "id": "1008401",
+    "name": "CADI LA SEU"
+   },
+   {
+    "id": "1008630",
+    "name": "CASADEMONT ZARAGOZA"
+   },
+   {
+    "id": "1008959",
+    "name": "CELTA  FEMXA ZORKA"
+   },
+   {
+    "id": "1008982",
+    "name": "DURÁN MAQUINARIA ENSINO"
+   },
+   {
+    "id": "1008894",
+    "name": "HOZONO GLOBAL JAIRIS"
+   },
+   {
+    "id": "1008986",
+    "name": "IMPULSO 360 ESTEPONA"
+   },
+   {
+    "id": "1008992",
+    "name": "INNOVA-TSN LEGANÉS"
+   },
+   {
+    "id": "1008628",
+    "name": "INVERSUS GERNIKA BIZKAIA"
+   },
+   {
+    "id": "1008971",
+    "name": "KUTXABANK ARASKI"
+   },
+   {
+    "id": "1008381",
+    "name": "MEINS AVENIDA"
+   },
+   {
+    "id": "1008404",
+    "name": "MIRAI EUSKOTREN"
+   },
+   {
+    "id": "1008993",
+    "name": "MOVISTAR ESTUDIANTES"
+   },
+   {
+    "id": "1008963",
+    "name": "SPAR GIRONA"
+   },
+   {
+    "id": "1008686",
+    "name": "VALENCIA B.C."
+   }
+  ],
+  "PRIMERA_FEB_2026_2027_Liga_Regular_Único": [
+   {
+    "id": "1009837",
+    "name": "ALIMERKA OVIEDO BALONCESTO"
+   },
+   {
+    "id": "1009716",
+    "name": "BUENO ARENAS ALBACETE BASKET"
+   },
+   {
+    "id": "1008900",
+    "name": "CAJA RURAL CB ZAMORA"
+   },
+   {
+    "id": "1008797",
+    "name": "CAJASIETE GRAN CANARIA"
+   },
+   {
+    "id": "1009110",
+    "name": "CAJASOL COTO CÓRDOBA"
+   },
+   {
+    "id": "1009095",
+    "name": "CLUB OURENSE BALONCESTO"
+   },
+   {
+    "id": "1009109",
+    "name": "COVIRAN GRANADA"
+   },
+   {
+    "id": "1009072",
+    "name": "FIBWI MALLORCA BASQUET PALMA"
+   },
+   {
+    "id": "1009584",
+    "name": "GRUPO ALEGA CANTABRIA"
+   },
+   {
+    "id": "1008400",
+    "name": "GRUPO URETA TIZONA BURGOS"
+   },
+   {
+    "id": "1008687",
+    "name": "HLA ALICANTE"
+   },
+   {
+    "id": "1010207",
+    "name": "IBEROLEA PALENCIA"
+   },
+   {
+    "id": "1010324",
+    "name": "INSOLAC CAJA 87"
+   },
+   {
+    "id": "1008378",
+    "name": "INVEREADY ASKATUAK GIPUZKOA"
+   },
+   {
+    "id": "1010493",
+    "name": "MOVISTAR ESTUDIANTES"
+   },
+   {
+    "id": "1009713",
+    "name": "PALMER BASKET MALLORCA PALMA"
+   },
+   {
+    "id": "1010494",
+    "name": "PARTIZÁN DE FUENLABRADA"
+   },
+   {
+    "id": "1009929",
+    "name": "TALIS MENORCA"
+   }
+  ],
+  "LF_CHALLENGE_2026_2027_Liga_Regular_Único": [
+   {
+    "id": "1008895",
+    "name": "BOSONIT UNIBASKET"
+   },
+   {
+    "id": "1008968",
+    "name": "C.B. AL-QAZERES EXTREMADURA"
+   },
+   {
+    "id": "1008811",
+    "name": "CLUB JOVENTUT BADALONA"
+   },
+   {
+    "id": "1008392",
+    "name": "DOMUSA TEKNIK ISB"
+   },
+   {
+    "id": "1008685",
+    "name": "FUSTECMA NBF CASTELLÓ"
+   },
+   {
+    "id": "1008777",
+    "name": "LA LAGUNA TOYOTA  ADAREVA"
+   },
+   {
+    "id": "1008402",
+    "name": "MCR LIMA-HORTA BARCELONA"
+   },
+   {
+    "id": "1009061",
+    "name": "MELILLA CIUDAD DEL DEPORTE LA SALLE"
+   },
+   {
+    "id": "1008631",
+    "name": "MIPELLETYMAS B.F. LEON"
+   },
+   {
+    "id": "1008377",
+    "name": "OSES CONSTRUCCION"
+   },
+   {
+    "id": "1008898",
+    "name": "RECOLETAS ZAMORA"
+   },
+   {
+    "id": "1008988",
+    "name": "SEVILLA CAJASOL GARDENSTORE BALONCESTO"
+   },
+   {
+    "id": "1008708",
+    "name": "SPAR GRAN CANARIA"
+   },
+   {
+    "id": "1008920",
+    "name": "SPARKING TRUTH MARISTAS"
+   },
+   {
+    "id": "1008987",
+    "name": "UNICAJA MIJAS"
+   },
+   {
+    "id": "1008868",
+    "name": "VALENCIA BASKET"
+   }
+  ],
+  "SEGUNDA_FEB_2026_2027_Liga_Regular_A": [
+   {
+    "id": "1009073",
+    "name": "C.B. GETAFE"
+   },
+   {
+    "id": "1010193",
+    "name": "C.B. STARLABS MORÓN"
+   },
+   {
+    "id": "1009723",
+    "name": "C.B. TRES CANTOS"
+   },
+   {
+    "id": "1010321",
+    "name": "CACERES PATRIMONIO DE LA HUMANIDAD"
+   },
+   {
+    "id": "1010192",
+    "name": "CB ALGECIRAS"
+   },
+   {
+    "id": "1010318",
+    "name": "CLUB BALONCESTO TOLEDO BASKET"
+   },
+   {
+    "id": "1008643",
+    "name": "CLÍNICA PONFERRADA SDP"
+   },
+   {
+    "id": "1008857",
+    "name": "CULTURAL Y DEPORTIVA LEONESA"
+   },
+   {
+    "id": "1010320",
+    "name": "IREN BCBADAJOZ"
+   },
+   {
+    "id": "1010194",
+    "name": "JAEN PARAISO INTERIOR FS"
+   },
+   {
+    "id": "1010352",
+    "name": "MELILLA CIUDAD DEL DEPORTE"
+   },
+   {
+    "id": "1010496",
+    "name": "MOVISTAR ESTUDIANTES"
+   },
+   {
+    "id": "1010495",
+    "name": "SPANISH BASKETBALL ACADEMY"
+   },
+   {
+    "id": "1009588",
+    "name": "UEMC BALONCESTO VALLADOLID"
+   }
+  ],
+  "SEGUNDA_FEB_2026_2027_Liga_Regular_B": [
+   {
+    "id": "1010208",
+    "name": "AMICS CASTELLÓ"
+   },
+   {
+    "id": "1008391",
+    "name": "BIELE ISB"
+   },
+   {
+    "id": "1009133",
+    "name": "C.B. ZARAGOZA"
+   },
+   {
+    "id": "1008706",
+    "name": "CLASS BASQUET SANT ANTONI"
+   },
+   {
+    "id": "1008978",
+    "name": "CLUB ESPORTIU BÀSQUET LLÍRIA"
+   },
+   {
+    "id": "1010200",
+    "name": "INTERMAQUINAS BENICARLO"
+   },
+   {
+    "id": "1010502",
+    "name": "LA SALUD CARTAGENA C.B."
+   },
+   {
+    "id": "1008899",
+    "name": "LOBE TU PROVINCIA HUESCA LA MAGIA"
+   },
+   {
+    "id": "1008985",
+    "name": "LOGROBASKET LOGI7"
+   },
+   {
+    "id": "1010351",
+    "name": "PROINBENI UPB GANDIA"
+   },
+   {
+    "id": "1010350",
+    "name": "REINA PROTEÍNAS CLAVIJO"
+   },
+   {
+    "id": "1009441",
+    "name": "SOL GIRONÈS BISBAL BÀSQUET"
+   },
+   {
+    "id": "1008636",
+    "name": "TQ-CB PRAT"
+   },
+   {
+    "id": "1010348",
+    "name": "VIDAL GOLOSINAS CIUDAD MOLINA BASKET"
+   }
+  ],
+  "L_F_-2_2026_2027_Liga_Regular_A": [
+   {
+    "id": "1008791",
+    "name": "ACEITES ABRIL ADBA SANFER"
+   },
+   {
+    "id": "1009132",
+    "name": "C.B. LAS ROZAS"
+   },
+   {
+    "id": "1008779",
+    "name": "CB ISLA BONITA SANO SANO CATERING"
+   },
+   {
+    "id": "1008863",
+    "name": "CB POZUELO"
+   },
+   {
+    "id": "1008994",
+    "name": "CESUR DISTRITO OLIMPICO"
+   },
+   {
+    "id": "1008893",
+    "name": "DPES-SUMIALKI CB CIUDAD DE MOSTOLES"
+   },
+   {
+    "id": "1008644",
+    "name": "EL COCHINILLO SEGOVIANO SL"
+   },
+   {
+    "id": "1008995",
+    "name": "GRUPO INTERBUS ALCOBENDAS"
+   },
+   {
+    "id": "1008973",
+    "name": "HIERROS DÍAZ EXTREMADURA MIRALVALLE"
+   },
+   {
+    "id": "1008709",
+    "name": "MAGEC TÍAS LANZAROTE CONTRA LA VIOLENCIA DE GÉNERO"
+   },
+   {
+    "id": "1008974",
+    "name": "MARISCOS ANTÓN CORTEGADA"
+   },
+   {
+    "id": "1008864",
+    "name": "SERNOVA RENOVABLES REAL CANOE"
+   },
+   {
+    "id": "1008805",
+    "name": "SIROKO GIJON BASKETBALL"
+   },
+   {
+    "id": "1008710",
+    "name": "SPAR GRAN CANARIA"
+   }
+  ],
+  "L_F_-2_2026_2027_Liga_Regular_B": [
+   {
+    "id": "1008939",
+    "name": "BALONCESTO CLARET BENIMACLET"
+   },
+   {
+    "id": "1008887",
+    "name": "BASKET ALMEDA"
+   },
+   {
+    "id": "1008938",
+    "name": "DISHELEC 65 VILADECANS"
+   },
+   {
+    "id": "1008849",
+    "name": "GEIEG PACISA"
+   },
+   {
+    "id": "1008415",
+    "name": "HORBISA SPIRIT AUSARTA BARAKALDO"
+   },
+   {
+    "id": "1008861",
+    "name": "KINES IBAIZABAL GDKO"
+   },
+   {
+    "id": "1008684",
+    "name": "LUCENTUM ALICANTE"
+   },
+   {
+    "id": "1008862",
+    "name": "MANRESA CBF A"
+   },
+   {
+    "id": "1008949",
+    "name": "ROMAKURUMA U.E.MATARÓ"
+   },
+   {
+    "id": "1008892",
+    "name": "SEGLE XXI"
+   },
+   {
+    "id": "1008896",
+    "name": "SMARTLOG OINTXE"
+   },
+   {
+    "id": "1009096",
+    "name": "STADIUM CASABLANCA-PATATAS GÓMEZ"
+   },
+   {
+    "id": "1008923",
+    "name": "TGN BASQUET A"
+   },
+   {
+    "id": "1009104",
+    "name": "XEREZ CLUB DEPORTIVO"
+   }
+  ],
+  "LIGA_U_2026_2027_PLAY-OUT_2ºB-6ºA": [
+   {
+    "id": "1009175",
+    "name": "JOVENTUT BADALONA"
+   },
+   {
+    "id": "1009833",
+    "name": "VALENCIA BASKET"
+   }
+  ],
+  "LIGA_U_2026_2027_PLAY-OUT_5ºA-3ºB": [
+   {
+    "id": "1008629",
+    "name": "CASADEMONT ZARAGOZA"
+   },
+   {
+    "id": "1009924",
+    "name": "OBRADOIRO"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_A-A": [
+   {
+    "id": "1008627",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "1010577",
+    "name": "CONSTRUCCIONES GONZALO CRESPO PAS PIÉLAGOS"
+   },
+   {
+    "id": "1009704",
+    "name": "DE MORRO FINO CANTBASKET04"
+   },
+   {
+    "id": "1008735",
+    "name": "ELABORADOS NATURALES VALLE DE EGÜÉS"
+   },
+   {
+    "id": "1009179",
+    "name": "HOTEL 4POSTES - ÁVILA AUTÉNTICA - EL BULEVAR"
+   },
+   {
+    "id": "1008399",
+    "name": "IRUKI TAKE"
+   },
+   {
+    "id": "1010898",
+    "name": "LISDATA BEZANA"
+   },
+   {
+    "id": "1008869",
+    "name": "MEGACALZADO ARDOI"
+   },
+   {
+    "id": "1008697",
+    "name": "RESTAURANTE LOS ARCOS CB SOLARES"
+   },
+   {
+    "id": "1008679",
+    "name": "SAN PRUDENCIO"
+   },
+   {
+    "id": "1008897",
+    "name": "TABIRAKO BAQUE"
+   },
+   {
+    "id": "1009714",
+    "name": "TEKNEI BIZKAIA ZORNOTZA"
+   },
+   {
+    "id": "1009106",
+    "name": "ULACIA ZKE"
+   },
+   {
+    "id": "1009137",
+    "name": "UNIVERSIDAD DEUSTO LOIOLA INDAUTXU"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_A-B": [
+   {
+    "id": "1010490",
+    "name": "CAJA RURAL RDL"
+   },
+   {
+    "id": "1010503",
+    "name": "CALVO BASKET XIRIA"
+   },
+   {
+    "id": "1009446",
+    "name": "INELTRON SANTO DOMINGO BETANZOS"
+   },
+   {
+    "id": "1008919",
+    "name": "MARÍN ENCE PEIXEGALEGO"
+   },
+   {
+    "id": "1010578",
+    "name": "NAIWAN DETAILING NOVOBASKET"
+   },
+   {
+    "id": "1008981",
+    "name": "OKTICKET CIRCULO GIJON"
+   },
+   {
+    "id": "1009817",
+    "name": "RECOLETAS SALUD SALAMANCA"
+   },
+   {
+    "id": "1010574",
+    "name": "SIGALTEC BBC"
+   },
+   {
+    "id": "1010206",
+    "name": "TERRITORIO MINERO BALONCESTO VILLA DE MIERES"
+   },
+   {
+    "id": "1009920",
+    "name": "TRAUMACOR CULLEREDO"
+   },
+   {
+    "id": "1009919",
+    "name": "UCOGA SEGUROS C.B. CHANTADA"
+   },
+   {
+    "id": "1010897",
+    "name": "ULLA OIL ROSALIA"
+   },
+   {
+    "id": "1008632",
+    "name": "UNIVERSIDAD DE OVIEDO"
+   },
+   {
+    "id": "1008382",
+    "name": "USAL MEINS AVENIDA"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_B-A": [
+   {
+    "id": "1009835",
+    "name": "AG MOVIALSA QUALITYSPORT CRIPTANA"
+   },
+   {
+    "id": "1010498",
+    "name": "ARISTOS PARTIZÁN DE FUENLABRADA"
+   },
+   {
+    "id": "1010323",
+    "name": "BASKET GLOBALCAJA QUINTANAR"
+   },
+   {
+    "id": "1008408",
+    "name": "C. D. MENSAJERO ISLA DE LA PALMA"
+   },
+   {
+    "id": "1010189",
+    "name": "C.B. DADARMO DE GÜIMAR"
+   },
+   {
+    "id": "1010190",
+    "name": "C.B. LAS ROZAS"
+   },
+   {
+    "id": "1008407",
+    "name": "CB ARIDANE"
+   },
+   {
+    "id": "1009119",
+    "name": "CESUR DISTRITO OLIMPICO"
+   },
+   {
+    "id": "1008778",
+    "name": "EB FELIPE ANTÓN"
+   },
+   {
+    "id": "1009591",
+    "name": "EL VENTERO CBV"
+   },
+   {
+    "id": "1009702",
+    "name": "FUNDACION GLOBALCAJA LA RODA"
+   },
+   {
+    "id": "1009575",
+    "name": "QUALIS C.B VILLA DE VALDEMORO"
+   },
+   {
+    "id": "1010196",
+    "name": "STOP BIOGÁS TOBARRA"
+   },
+   {
+    "id": "1010497",
+    "name": "ZENTRO BASKET MADRID"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_B-B": [
+   {
+    "id": "1010499",
+    "name": "BALONCESTO ALCALA"
+   },
+   {
+    "id": "1010580",
+    "name": "BALONCESTO TALAVERA"
+   },
+   {
+    "id": "1008946",
+    "name": "BASKET CERVANTES CIUDAD REAL"
+   },
+   {
+    "id": "1008707",
+    "name": "CB 7 PALMAS"
+   },
+   {
+    "id": "1009120",
+    "name": "FUNDAL ALCOBENDAS"
+   },
+   {
+    "id": "1008941",
+    "name": "GINELUX TELDE"
+   },
+   {
+    "id": "1009825",
+    "name": "GRAN CANARIA"
+   },
+   {
+    "id": "1009178",
+    "name": "GRUPO EGIDO PINTOBASKET"
+   },
+   {
+    "id": "1008865",
+    "name": "IMPLICA REAL CANOE"
+   },
+   {
+    "id": "1008409",
+    "name": "INMOBILIARIA GÁLVEZ SANTA CRUZ"
+   },
+   {
+    "id": "1009931",
+    "name": "LUJISA GUADALAJARA BASKET"
+   },
+   {
+    "id": "1009706",
+    "name": "NÁUTICO TENERIFE"
+   },
+   {
+    "id": "1008935",
+    "name": "RECUCYM BAZU"
+   },
+   {
+    "id": "1008866",
+    "name": "UROS DE RIVAS"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_C-A": [
+   {
+    "id": "1008788",
+    "name": "BÀSQUET CALVIÀ"
+   },
+   {
+    "id": "1009154",
+    "name": "C.B. CUARTE DE HUERVA"
+   },
+   {
+    "id": "1010191",
+    "name": "C.B. GRANOLLERS"
+   },
+   {
+    "id": "1009918",
+    "name": "C.B. VIC - UNIVERSITAT DE VIC"
+   },
+   {
+    "id": "1009062",
+    "name": "CB QUART FAI BERTI"
+   },
+   {
+    "id": "1009587",
+    "name": "EGLOBE TECLA SALA"
+   },
+   {
+    "id": "1008948",
+    "name": "FLORANGE U.E.MATARÓ"
+   },
+   {
+    "id": "1010575",
+    "name": "IBERSOL CB TARRAGONA"
+   },
+   {
+    "id": "1008789",
+    "name": "IMMO SA MARINA CIUTAT D’INCA BASQUET"
+   },
+   {
+    "id": "1008680",
+    "name": "MUSEU DEL CÒMIC CASTELLDEFELS"
+   },
+   {
+    "id": "1009170",
+    "name": "SESE A"
+   },
+   {
+    "id": "1009074",
+    "name": "SHAD MOLLET"
+   },
+   {
+    "id": "1008403",
+    "name": "TENEA-C.B. ESPARREGUERA"
+   },
+   {
+    "id": "1008701",
+    "name": "UE.MONTGAT"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_C-B": [
+   {
+    "id": "1009815",
+    "name": "C.B.ROSER"
+   },
+   {
+    "id": "1008800",
+    "name": "C.B.VALLS.TALLERS PABLO MARTÍNEZ"
+   },
+   {
+    "id": "1009701",
+    "name": "CB ARTÉS"
+   },
+   {
+    "id": "1009144",
+    "name": "CB NAVÀS VISCOLA"
+   },
+   {
+    "id": "1009083",
+    "name": "FUNDACION GRUPO JORGE BALONCESTO ZUERA"
+   },
+   {
+    "id": "1008966",
+    "name": "LA PARRÓQUIA - BÁSQUET SAMÁ"
+   },
+   {
+    "id": "1008693",
+    "name": "LETRA CORPOREA BARBASTRO"
+   },
+   {
+    "id": "1008699",
+    "name": "MONBUS - CB IGUALADA"
+   },
+   {
+    "id": "1009932",
+    "name": "OCA GLOBAL C.B. SALOU"
+   },
+   {
+    "id": "1008936",
+    "name": "PUJOL MOLLERUSSA"
+   },
+   {
+    "id": "1009146",
+    "name": "SA TINTINA CB ES CASTELL MENORCA"
+   },
+   {
+    "id": "1009816",
+    "name": "SANDÁ C.B. L´HOSPITALET"
+   },
+   {
+    "id": "1010576",
+    "name": "SD ESPANYOL BÀSQUET CORNELLÀ"
+   },
+   {
+    "id": "1009928",
+    "name": "SUPERMERCADOS DISKONT - CB CIUTADELLA PONENT"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_D-A": [
+   {
+    "id": "1010895",
+    "name": "BALONCESTO COMARCA DE LA AXARQUIA"
+   },
+   {
+    "id": "1010332",
+    "name": "CAJA RURAL JAEN PARAISO INTERIOR CB"
+   },
+   {
+    "id": "1010197",
+    "name": "CB LA ZUBIA"
+   },
+   {
+    "id": "1010325",
+    "name": "CB NOVASCHOOL RINCÓN DE LA VICTORIA"
+   },
+   {
+    "id": "1010331",
+    "name": "CDBO BYSPANIA TÍJOLA"
+   },
+   {
+    "id": "1010198",
+    "name": "COLEGIO EL PINAR"
+   },
+   {
+    "id": "1010199",
+    "name": "DEHESAS REUNIDAS CLIMANAVAS AGROMETAL PEÑARROYA"
+   },
+   {
+    "id": "1010894",
+    "name": "ECOCULTURE CB ALMERÍA"
+   },
+   {
+    "id": "1010327",
+    "name": "HOSPITAL OCHOA CB MARBELLA"
+   },
+   {
+    "id": "1010896",
+    "name": "LA CARTONERA LUCENTINA COTO  LUCENA"
+   },
+   {
+    "id": "1008850",
+    "name": "MELILLA CIUDAD DEL DEPORTE ENRIQUE SOLER"
+   },
+   {
+    "id": "1010328",
+    "name": "MOLINA OLEA CB COSTA MOTRIL"
+   },
+   {
+    "id": "1010326",
+    "name": "SURSEEDS - B. MURGI"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_D-B": [
+   {
+    "id": "1010330",
+    "name": "AD REM ONUBA"
+   },
+   {
+    "id": "1009724",
+    "name": "BALONCESTO BADAJOZ"
+   },
+   {
+    "id": "1010341",
+    "name": "BAUBLOCK GYMNÁSTICA AVANZA EL PUERTO"
+   },
+   {
+    "id": "1009814",
+    "name": "BOSCO MÉRIDA PATRIMONIO DE LA HUMANIDAD"
+   },
+   {
+    "id": "1010501",
+    "name": "C.B. FENIX"
+   },
+   {
+    "id": "1010195",
+    "name": "CB CORIA"
+   },
+   {
+    "id": "1010893",
+    "name": "CBA SPAIN"
+   },
+   {
+    "id": "1010329",
+    "name": "CLUB BALONCESTO SAN FERNANDO"
+   },
+   {
+    "id": "1010347",
+    "name": "EIFFAGE CB CIUDAD DE DOS HERMANAS"
+   },
+   {
+    "id": "1010573",
+    "name": "INSOLAC CB ALCALÁ"
+   },
+   {
+    "id": "1010322",
+    "name": "LITHIUM IBERIA SAGRADO CÁCERES"
+   },
+   {
+    "id": "1010342",
+    "name": "OH!TELS ULB"
+   },
+   {
+    "id": "1010353",
+    "name": "SAN ANTONIO CÁCERES"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_E-A": [
+   {
+    "id": "1010899",
+    "name": "AMICS CASTELLÓ B"
+   },
+   {
+    "id": "1009719",
+    "name": "BAUHAUS GODELLA"
+   },
+   {
+    "id": "1008915",
+    "name": "BURJASSOT CB"
+   },
+   {
+    "id": "1008690",
+    "name": "C.B. PUERTO SAGUNTO"
+   },
+   {
+    "id": "1010491",
+    "name": "CB JOVENS ALMÀSSERA"
+   },
+   {
+    "id": "1008790",
+    "name": "CB MORVEDRE"
+   },
+   {
+    "id": "1008692",
+    "name": "CB TABERNES BLANQUES - FERNANDO GIL"
+   },
+   {
+    "id": "1009585",
+    "name": "CEMALU ALDAIA"
+   },
+   {
+    "id": "1010204",
+    "name": "ECOSIONA JOVENS L’ELIANA"
+   },
+   {
+    "id": "1010203",
+    "name": "FUNDACIÓ CAIXA RURAL VILA-REAL"
+   },
+   {
+    "id": "1008694",
+    "name": "HALAL FOOD QUALITY UIXÓ BÀSQUET"
+   },
+   {
+    "id": "1009121",
+    "name": "TOPSURFACE NB PATERNA"
+   },
+   {
+    "id": "1010319",
+    "name": "TRAUMACOKE EL PILAR"
+   },
+   {
+    "id": "1010492",
+    "name": "TURBO MANISES C.B.C M-Q"
+   }
+  ],
+  "TERCERA_FEB_2026_2027_Liga_Regular_E-B": [
+   {
+    "id": "1010579",
+    "name": "C.B. ESTUDIANTES CARTAGENA"
+   },
+   {
+    "id": "1008688",
+    "name": "C.B. JORGE JUAN CASTELLÓ SINCE 1907"
+   },
+   {
+    "id": "1008691",
+    "name": "CB IFACH CALPE"
+   },
+   {
+    "id": "1010205",
+    "name": "CBI ELCHE X HOTELES IBIS"
+   },
+   {
+    "id": "1009720",
+    "name": "CMG HIDRÁULICA NB TORRENT"
+   },
+   {
+    "id": "1009593",
+    "name": "DENIA BASQUET"
+   },
+   {
+    "id": "1009732",
+    "name": "ESET ONTINET"
+   },
+   {
+    "id": "1009122",
+    "name": "INVERSUS - ACEITUNAS FRUYPER A.D. COSTERA SUR"
+   },
+   {
+    "id": "1008808",
+    "name": "INVERSUS INFANTE"
+   },
+   {
+    "id": "1010201",
+    "name": "PERSONALHOME ADESAVI"
+   },
+   {
+    "id": "1009586",
+    "name": "RIGALLI-ALGINET"
+   },
+   {
+    "id": "1010202",
+    "name": "SCD CAROLINAS"
+   },
+   {
+    "id": "1008833",
+    "name": "SERVIGROUP BENIDORM"
+   },
+   {
+    "id": "1008689",
+    "name": "VELABASKET CB SUECA"
+   }
+  ],
+  "FBCYL_1ª_FASE-GRUPO_A-1_2026_": [
+   {
+    "id": "39576",
+    "name": "BALONCESTO ARELSA"
+   },
+   {
+    "id": "40060",
+    "name": "C.B. VILLAMURIEL"
+   },
+   {
+    "id": "40286",
+    "name": "C.D.ART-CHIVO OVIEDO SAT LOGISTICA"
+   },
+   {
+    "id": "40098",
+    "name": "CAJA RURAL DE ZAMORA PUCELA BASKET"
+   },
+   {
+    "id": "39972",
+    "name": "CSB SEMILLAS ADOLFO MARTÍNEZ"
+   },
+   {
+    "id": "39704",
+    "name": "FACTUFIX BALONCESTO VENTA DE BAÑOS"
+   },
+   {
+    "id": "40282",
+    "name": "FORMASPACK LA PAZ TORRELAVEGA"
+   },
+   {
+    "id": "40285",
+    "name": "GRUPO ALEGA CANTABRIA ELOY VILLANUEVA"
+   },
+   {
+    "id": "40288",
+    "name": "INTERMODAL SEA SOLUTIONS CBN"
+   },
+   {
+    "id": "40083",
+    "name": "SOMOS HIJOLUSA"
+   },
+   {
+    "id": "39609",
+    "name": "UNILEON IRIEGO BF LEÓN"
+   },
+   {
+    "id": "39675",
+    "name": "UNIVERSIDAD DE BURGOS - BABIECA"
+   },
+   {
+    "id": "39731",
+    "name": "UNIVERSIDAD DE SALAMANCA MEINS AVENIDA"
+   }
+  ],
+  "FBCYL_1ª_FASE-GRUPO_A-2_2026_": [
+   {
+    "id": "40428",
+    "name": "A.D.UNIVERSIDAD DE OVIEDO"
+   },
+   {
+    "id": "40435",
+    "name": "BASQUET CORUÑA LEYMA"
+   },
+   {
+    "id": "40432",
+    "name": "C.B. ARXIL"
+   },
+   {
+    "id": "40433",
+    "name": "C.B. PUMARIN \"A\""
+   },
+   {
+    "id": "40438",
+    "name": "CAFÉS CANDELAS USC"
+   },
+   {
+    "id": "40434",
+    "name": "CLICKFER LARACHA"
+   },
+   {
+    "id": "40441",
+    "name": "COSTA ARTABRA"
+   },
+   {
+    "id": "39642",
+    "name": "EMBUTIDOS PAJARIEL 6,25"
+   },
+   {
+    "id": "40430",
+    "name": "INSTITUTOS DE COMPOSTELA XUNTA DE GALICIA"
+   },
+   {
+    "id": "40437",
+    "name": "MARISTAS CORUÑA"
+   },
+   {
+    "id": "40431",
+    "name": "MG-CYASA FODEBA GIJON"
+   },
+   {
+    "id": "40440",
+    "name": "PELETEIRO CLÍNICA BALTAR"
+   },
+   {
+    "id": "40429",
+    "name": "VASCO SHIPPING SEIS DO NADAL"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A1_G7284_2026_": [
+   {
+    "id": "39710",
+    "name": "ADARSA MARISTAS"
+   },
+   {
+    "id": "39663",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "39741",
+    "name": "CAVIDEL CBC VALLADOLID A"
+   },
+   {
+    "id": "39769",
+    "name": "CyD LEONESA COLEGIO LEONÉS CADETE A"
+   },
+   {
+    "id": "39557",
+    "name": "OYRSA MEINS AVENIDA"
+   },
+   {
+    "id": "39592",
+    "name": "S.P.B. SOTO Y ALONSO"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A2_G7285_2026_": [
+   {
+    "id": "39639",
+    "name": "B&V GANCEDO XESTAL 6,25"
+   },
+   {
+    "id": "40041",
+    "name": "CB TIZONA CADETE A"
+   },
+   {
+    "id": "39900",
+    "name": "CSB CODESIAN"
+   },
+   {
+    "id": "39643",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39657",
+    "name": "JUVENTUD ARQUIPLUS"
+   },
+   {
+    "id": "39752",
+    "name": "SAN AGUSTÍN EXFOVA"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A1_G7286_2026_": [
+   {
+    "id": "39711",
+    "name": "ADARSA MARISTAS"
+   },
+   {
+    "id": "39664",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "39743",
+    "name": "CAVIDEL CBC VALLADOLID A"
+   },
+   {
+    "id": "39770",
+    "name": "CyD LEONESA COLEGIO LEONÉS INFANTIL A"
+   },
+   {
+    "id": "39594",
+    "name": "S.P.B. ASPURU"
+   },
+   {
+    "id": "39559",
+    "name": "XOBORG MEINS AVENIDA"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A2_G7287_2026_": [
+   {
+    "id": "40117",
+    "name": "CAJA RURAL RDL"
+   },
+   {
+    "id": "40042",
+    "name": "CB TIZONA INFANTIL A"
+   },
+   {
+    "id": "39619",
+    "name": "CD BASE DIBAQ"
+   },
+   {
+    "id": "39644",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39706",
+    "name": "JESUITAS SAN JOSE \"A\""
+   },
+   {
+    "id": "39658",
+    "name": "JUVENTUD CILLAR DE SILOS"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A1_G7294_2026_": [
+   {
+    "id": "40062",
+    "name": "C.B. VILLAMURIEL"
+   },
+   {
+    "id": "39604",
+    "name": "LEÓN TERMAL SPORT B.F.LEÓN"
+   },
+   {
+    "id": "39556",
+    "name": "OYRSA MEINS AVENIDA"
+   },
+   {
+    "id": "40101",
+    "name": "PONCE PUCELA BASKET B"
+   },
+   {
+    "id": "40069",
+    "name": "SAN ISIDRO PUCELA BASKET A"
+   },
+   {
+    "id": "40087",
+    "name": "SOMOS HIJOLUSA"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A2_G7295_2026_": [
+   {
+    "id": "39725",
+    "name": "BFB A"
+   },
+   {
+    "id": "39623",
+    "name": "CD BASE DIBAQ"
+   },
+   {
+    "id": "39974",
+    "name": "CENTRO ESP. FISIOTERAPIA CBSM 2011"
+   },
+   {
+    "id": "39677",
+    "name": "ETPOS BABIECA"
+   },
+   {
+    "id": "39648",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39762",
+    "name": "MESÓN EL ZURGUÉN A CB CARBAJOSA CARBASKET"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A1_G7296_2026_": [
+   {
+    "id": "40063",
+    "name": "C.B. VILLAMURIEL"
+   },
+   {
+    "id": "39605",
+    "name": "GESMANCLOR B.F.LEÓN"
+   },
+   {
+    "id": "39558",
+    "name": "OYRSA MEINS AVENIDA"
+   },
+   {
+    "id": "40104",
+    "name": "PONCE PUCELA BASKET A"
+   },
+   {
+    "id": "40072",
+    "name": "SAN ISIDRO PUCELA BASKET B"
+   },
+   {
+    "id": "40088",
+    "name": "SOMOS HIJOLUSA"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A2_G7297_2026_": [
+   {
+    "id": "39624",
+    "name": "CD BASE DIBAQ"
+   },
+   {
+    "id": "39649",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39679",
+    "name": "FISIOBUR BABIECA"
+   },
+   {
+    "id": "39707",
+    "name": "JESUITAS SAN JOSE \"A\""
+   },
+   {
+    "id": "39973",
+    "name": "LA RIVERA CBSM 2013"
+   },
+   {
+    "id": "39727",
+    "name": "SKODA MOTORCID BFB"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_A_G7436_2026_": [
+   {
+    "id": "39718",
+    "name": "ADARSA MARISTAS"
+   },
+   {
+    "id": "39905",
+    "name": "CSB HOSPITAL LATORRE"
+   },
+   {
+    "id": "40086",
+    "name": "FDR BASKET"
+   },
+   {
+    "id": "39726",
+    "name": "GAMBAFRESH BFB"
+   },
+   {
+    "id": "39661",
+    "name": "JUVENTUD MERKAMUEBLE"
+   },
+   {
+    "id": "39678",
+    "name": "MARQUES BABIECA"
+   },
+   {
+    "id": "39596",
+    "name": "S.P.B. CHOCOLATERIA IBAÑEZ A"
+   },
+   {
+    "id": "39597",
+    "name": "S.P.B. CHOCOLATERIA IBAÑEZ B"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_B_G7437_2026_": [
+   {
+    "id": "39582",
+    "name": "ARELSA-CABRERIZOS 2011"
+   },
+   {
+    "id": "39606",
+    "name": "B.F.LEÓN"
+   },
+   {
+    "id": "39574",
+    "name": "CAJA RURAL CB ZAMORA A"
+   },
+   {
+    "id": "39575",
+    "name": "CAJA RURAL CB ZAMORA B"
+   },
+   {
+    "id": "40080",
+    "name": "COLEGIO LEONÉS"
+   },
+   {
+    "id": "39635",
+    "name": "CONSTRUCTORA NISTAL Y BELLO 6,25"
+   },
+   {
+    "id": "40102",
+    "name": "PONCE PUCELA BASKET B2"
+   },
+   {
+    "id": "40070",
+    "name": "SAN ISIDRO PUCELA BASKET A2"
+   },
+   {
+    "id": "40090",
+    "name": "SOMOS HIJOLUSA NEGRO"
+   },
+   {
+    "id": "40091",
+    "name": "SOMOS HIJOLUSA VERDE"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_C_G7438_2026_": [
+   {
+    "id": "39583",
+    "name": "ARELSA-CABRERIZOS 2012"
+   },
+   {
+    "id": "39652",
+    "name": "ARYCO SARABRIS"
+   },
+   {
+    "id": "39975",
+    "name": "LA MILLA CBSM 2012"
+   },
+   {
+    "id": "39560",
+    "name": "LECLERC MEINS AVENIDA"
+   },
+   {
+    "id": "39763",
+    "name": "MESÓN EL ZURGUÉN B CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "40103",
+    "name": "PONCE PUCELA BASKET B3"
+   },
+   {
+    "id": "39757",
+    "name": "SAN AGUSTÍN ROYTA SANTOS"
+   },
+   {
+    "id": "40071",
+    "name": "SAN ISIDRO PUCELA BASKET A3"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_A_G7428_2026_": [
+   {
+    "id": "39733",
+    "name": "BASKET PISONES"
+   },
+   {
+    "id": "40044",
+    "name": "CB TIZONA CADETE B"
+   },
+   {
+    "id": "40046",
+    "name": "CB TIZONA CADETE C"
+   },
+   {
+    "id": "39901",
+    "name": "CSB FORGASA"
+   },
+   {
+    "id": "40085",
+    "name": "FDR BASKET"
+   },
+   {
+    "id": "39659",
+    "name": "JUVENTUD BRICOCENTRO"
+   },
+   {
+    "id": "40056",
+    "name": "MARISTAS BURGOS A"
+   },
+   {
+    "id": "40057",
+    "name": "MARISTAS BURGOS B"
+   },
+   {
+    "id": "39591",
+    "name": "S.P.B. ASPURU"
+   },
+   {
+    "id": "39590",
+    "name": "S.P.B. SALAQUINCE"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_B_G7429_2026_": [
+   {
+    "id": "40116",
+    "name": "CAJA RURAL RDL"
+   },
+   {
+    "id": "39672",
+    "name": "COPYCENTRO SDP"
+   },
+   {
+    "id": "40059",
+    "name": "CORAZÓN DE MARÍA GRUPO PACO MATEO"
+   },
+   {
+    "id": "39772",
+    "name": "CyD LEONESA COLEGIO LEONÉS CADETE B"
+   },
+   {
+    "id": "39573",
+    "name": "LA VALENCIANA CB ZAMORA B"
+   },
+   {
+    "id": "39561",
+    "name": "LECLERC MEINS AVENIDA"
+   },
+   {
+    "id": "39765",
+    "name": "MESÓN EL ZURGUÉN 2011 CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "39764",
+    "name": "MESÓN EL ZURGUÉN 2012 CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "39572",
+    "name": "PRO MOVIL CB ZAMORA A"
+   },
+   {
+    "id": "40112",
+    "name": "VILLACELAMA CAJA RURAL RDL"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_C_G7430_2026_": [
+   {
+    "id": "39712",
+    "name": "ADARSA MARISTAS 12"
+   },
+   {
+    "id": "39668",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "39742",
+    "name": "CAVIDEL CBC VALLADOLID B"
+   },
+   {
+    "id": "39653",
+    "name": "CB PALENCIA  CADETE \"B\""
+   },
+   {
+    "id": "39691",
+    "name": "CBPALENCIA URAL AUDI"
+   },
+   {
+    "id": "39618",
+    "name": "CD BASE BLANCO"
+   },
+   {
+    "id": "39617",
+    "name": "CD BASE ROJO"
+   },
+   {
+    "id": "39695",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39687",
+    "name": "JESUITAS SAN JOSE \"A\""
+   },
+   {
+    "id": "39686",
+    "name": "JESUITAS SAN JOSE \"B\""
+   },
+   {
+    "id": "39897",
+    "name": "LAS CONTIENDAS ZARATÁN BASKET 012"
+   },
+   {
+    "id": "39611",
+    "name": "OBILA C.B. - CAJA RURAL DE SALAMANCA - UCAV - CADETE MASCULINO A"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_A_G7434_2026_": [
+   {
+    "id": "39717",
+    "name": "ADARSA MARISTAS"
+   },
+   {
+    "id": "40122",
+    "name": "CLARET FUNDACIÓN CAJA RURAL DE SEGOVIA"
+   },
+   {
+    "id": "39904",
+    "name": "CSB MARTÍNEZ Y TRÍBEZ"
+   },
+   {
+    "id": "39647",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39766",
+    "name": "MESÓN EL ZURGUÉN CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "40100",
+    "name": "PONCE PUCELA BASKET A2"
+   },
+   {
+    "id": "39595",
+    "name": "S.P.B. CHOCOLATERIA IBAÑEZ"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_B_G7435_2026_": [
+   {
+    "id": "39581",
+    "name": "CASAR DE BURBIA SDP"
+   },
+   {
+    "id": "40079",
+    "name": "COLEGIO LEONÉS"
+   },
+   {
+    "id": "40058",
+    "name": "CORAZÓN DE MARÍA CAJA RURAL"
+   },
+   {
+    "id": "39700",
+    "name": "GAZA - CAJA RURAL DE ZAMORA C.D. ZAMARAT"
+   },
+   {
+    "id": "39571",
+    "name": "SEKUR CB ZAMORA"
+   },
+   {
+    "id": "40089",
+    "name": "SOMOS HIJOLUSA"
+   },
+   {
+    "id": "39636",
+    "name": "ULE 6,25"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_A_G7426_2026_": [
+   {
+    "id": "39667",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "39732",
+    "name": "BASKET PISONES"
+   },
+   {
+    "id": "40043",
+    "name": "CB TIZONA JUNIOR B"
+   },
+   {
+    "id": "39616",
+    "name": "CD BASE INNO360"
+   },
+   {
+    "id": "39899",
+    "name": "CSB CAJA RURAL DE SORIA BLANCO"
+   },
+   {
+    "id": "39898",
+    "name": "CSB CAJA RURAL DE SORIA NEGRO"
+   },
+   {
+    "id": "39896",
+    "name": "LAS CONTIENDAS ZARATÁN BASKET"
+   },
+   {
+    "id": "39589",
+    "name": "S.P.B. SIMETAL"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_B_G7427_2026_": [
+   {
+    "id": "39570",
+    "name": "AMAQ ALQ. CB ZAMORA B"
+   },
+   {
+    "id": "39740",
+    "name": "CAVIDEL CBC VALLADOLID B"
+   },
+   {
+    "id": "39690",
+    "name": "CB PALENCIA JUNIOR  \"A\""
+   },
+   {
+    "id": "39767",
+    "name": "MESÓN EL ZURGUÉN CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "39673",
+    "name": "PROCONSI SDP"
+   },
+   {
+    "id": "39641",
+    "name": "ULE 6,25"
+   },
+   {
+    "id": "40111",
+    "name": "VILLACELAMA CAJA RURAL RDL"
+   },
+   {
+    "id": "39610",
+    "name": "ÓBILA C.B. -CAJA RURAL DE SALAMANCA-UCAV-JUNIOR MASCULINO A"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A1_G7282_2026_": [
+   {
+    "id": "39709",
+    "name": "ADARSA MARISTAS"
+   },
+   {
+    "id": "39662",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "39739",
+    "name": "CAVIDEL CBC VALLADOLID A"
+   },
+   {
+    "id": "39768",
+    "name": "IXMA CyD LEONESA A"
+   },
+   {
+    "id": "39555",
+    "name": "OYRSA MEINS AVENIDA"
+   },
+   {
+    "id": "39588",
+    "name": "S.P.B. PREVENNOVA"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A2_G7283_2026_": [
+   {
+    "id": "40115",
+    "name": "CAJA RURAL RDL"
+   },
+   {
+    "id": "40040",
+    "name": "CB TIZONA JUNIOR A"
+   },
+   {
+    "id": "39640",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39656",
+    "name": "JUVENTUD IMESA"
+   },
+   {
+    "id": "39569",
+    "name": "PHONE REPAIR CB ZAMORA A"
+   },
+   {
+    "id": "39751",
+    "name": "SAN AGUSTÍN TRANSPORTES CUÉLLAR"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A1_G7292_2026_": [
+   {
+    "id": "40061",
+    "name": "C.B. VILLAMURIEL"
+   },
+   {
+    "id": "39554",
+    "name": "OYRSA MEINS AVENIDA"
+   },
+   {
+    "id": "39603",
+    "name": "PEYALFE B.F.LEÓN"
+   },
+   {
+    "id": "40099",
+    "name": "PONCE PUCELA BASKET A"
+   },
+   {
+    "id": "40068",
+    "name": "SAN ISIDRO PUCELA BASKET B"
+   },
+   {
+    "id": "40084",
+    "name": "SOMOS HIJOLUSA"
+   }
+  ],
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A2_G7293_2026_": [
+   {
+    "id": "39577",
+    "name": "ARELSA-CABRERIZOS"
+   },
+   {
+    "id": "39622",
+    "name": "CD BASE DIBAQ"
+   },
+   {
+    "id": "39676",
+    "name": "GABURPAL BABIECA"
+   },
+   {
+    "id": "39977",
+    "name": "LAS CAVAS DEL CHAMPÁN CBSM"
+   },
+   {
+    "id": "39724",
+    "name": "PREVENNOVA BFB"
+   },
+   {
+    "id": "39756",
+    "name": "SAN AGUSTÍN SAMARCA"
+   }
+  ],
+  "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_A_G7279_2026_": [
+   {
+    "id": "39614",
+    "name": "CB PALENCIA  ON LINE"
+   },
+   {
+    "id": "39910",
+    "name": "CSB DÉCIMAS"
+   },
+   {
+    "id": "39693",
+    "name": "ELDANA CLUB BALONCESTO"
+   },
+   {
+    "id": "39637",
+    "name": "GRUPO INMAPA FILIPENSES"
+   },
+   {
+    "id": "39703",
+    "name": "LEKUS Baloncesto Venta de Baños"
+   },
+   {
+    "id": "39716",
+    "name": "PALENCIA BALONCESTO"
+   },
+   {
+    "id": "40120",
+    "name": "UBU CBTIZONA"
+   },
+   {
+    "id": "40109",
+    "name": "VILLACELAMA CAJA RURAL RDL"
+   }
+  ],
+  "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_B_G7280_2026_": [
+   {
+    "id": "39627",
+    "name": "AGROCESA C.B. ALDEAMAYOR"
+   },
+   {
+    "id": "39666",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "40064",
+    "name": "C.D. UNIVERSIDAD DE VALLADOLID"
+   },
+   {
+    "id": "39568",
+    "name": "CB ZAMORA"
+   },
+   {
+    "id": "39705",
+    "name": "CDF UPSA"
+   },
+   {
+    "id": "40077",
+    "name": "CRZA CBC BOECILLO"
+   },
+   {
+    "id": "39615",
+    "name": "DIBAQ CD BASE"
+   },
+   {
+    "id": "40051",
+    "name": "TEBRIO CABRERIZOS"
+   }
+  ],
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_A_G7275_2026_": [
+   {
+    "id": "39771",
+    "name": "CyD LEONESA COLEGIO LEONÉS  A"
+   },
+   {
+    "id": "39748",
+    "name": "LOS ADILES"
+   },
+   {
+    "id": "39645",
+    "name": "PSICOTECNICO BIERZO ALTO 6,25"
+   },
+   {
+    "id": "39580",
+    "name": "TU VISION OPTICA SDP"
+   },
+   {
+    "id": "40114",
+    "name": "VILLACELAMA CAJA RURAL RDL"
+   }
+  ],
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_C_G7277_2026_": [
+   {
+    "id": "39714",
+    "name": "ADARSA MARISTAS 15"
+   },
+   {
+    "id": "39715",
+    "name": "ADARSA MARISTAS 16"
+   },
+   {
+    "id": "39665",
+    "name": "BALONCESTO LA FLECHA"
+   },
+   {
+    "id": "39745",
+    "name": "CAVIDEL CBC VALLADOLID"
+   },
+   {
+    "id": "39697",
+    "name": "FILIPENSES"
+   },
+   {
+    "id": "39737",
+    "name": "LA SALLE VALLADOLID"
+   },
+   {
+    "id": "39655",
+    "name": "QUESOS LA VEGA CBPALENCIA"
+   },
+   {
+    "id": "39761",
+    "name": "SAN AGUSTÍN"
+   }
+  ],
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_D_G7278_2026_": [
+   {
+    "id": "39587",
+    "name": "ARELSA-CABRERIZOS"
+   },
+   {
+    "id": "39567",
+    "name": "CAJA RURAL MEINS AVENIDA"
+   },
+   {
+    "id": "39621",
+    "name": "CD BASE PALAZUELOS"
+   },
+   {
+    "id": "39750",
+    "name": "CLÍNICA PULSO CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "39566",
+    "name": "LECLERC MEINS AVENIDA"
+   },
+   {
+    "id": "39633",
+    "name": "LOFRISA CB ZAMORA 2015"
+   }
+  ],
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_A_G7271_2026_": [
+   {
+    "id": "39608",
+    "name": "AGDG TALLERES B.F.LEÓN"
+   },
+   {
+    "id": "40082",
+    "name": "COLEGIO LEONÉS"
+   },
+   {
+    "id": "39646",
+    "name": "CONSTRUCCIONES LOS OBELISCOS 6,25"
+   },
+   {
+    "id": "39579",
+    "name": "NOVATEC SDP"
+   },
+   {
+    "id": "40095",
+    "name": "SOMOS HIJOLUSA"
+   }
+  ],
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_B_G7272_2026_": [
+   {
+    "id": "39909",
+    "name": "CSB RED DE CALOR"
+   },
+   {
+    "id": "39601",
+    "name": "SPB - MINI F."
+   },
+   {
+    "id": "40050",
+    "name": "TIZONA FEMENINO MINI AUTONÓMICO"
+   },
+   {
+    "id": "39681",
+    "name": "ZHANDY BABIECA 'A'"
+   }
+  ],
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_": [
+   {
+    "id": "39721",
+    "name": "ADARSA MARISTAS 15"
+   },
+   {
+    "id": "40108",
+    "name": "PONCE PUCELA BASKET"
+   },
+   {
+    "id": "40066",
+    "name": "QUESOS LA VEGA C.B. VILLAMURIEL"
+   },
+   {
+    "id": "39760",
+    "name": "SAN AGUSTÍN"
+   },
+   {
+    "id": "40067",
+    "name": "SAN AGUSTÍN RECOLETOS"
+   },
+   {
+    "id": "40075",
+    "name": "SAN ISIDRO PUCELA BASKET A"
+   },
+   {
+    "id": "40076",
+    "name": "SAN ISIDRO PUCELA BASKET A2"
+   },
+   {
+    "id": "39708",
+    "name": "VILLARRUBIA GONZÁLEZ ABOGADOS - CB PALENCIA CERRATO"
+   }
+  ],
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_D_G7274_2026_": [
+   {
+    "id": "39586",
+    "name": "ARELSA-CABRERIZOS"
+   },
+   {
+    "id": "39698",
+    "name": "CAJA RURAL DE ZAMORA - CORAZÓN DE JESÚS C.D. ZAMARAT"
+   },
+   {
+    "id": "39565",
+    "name": "CAJA RURAL MEINS AVENIDA"
+   },
+   {
+    "id": "39626",
+    "name": "CD BASE PALAZUELOS"
+   },
+   {
+    "id": "39749",
+    "name": "CLÍNICA PULSO CB CARBAJOSA CARBASKET"
+   },
+   {
+    "id": "39564",
+    "name": "LECLERC MEINS AVENIDA"
+   },
+   {
+    "id": "39978",
+    "name": "MAIL BOXES ETC. CBSM"
+   }
+  ],
+  "FBCYL_SENIOR_FBCYL_FEMENINO_-_1ª_FASE_LR-UNICO_G7424_2026_": [
+   {
+    "id": "39701",
+    "name": "C.D ZAMARAT MARTINAMOR"
+   },
+   {
+    "id": "39738",
+    "name": "CDF UPSA"
+   },
+   {
+    "id": "39651",
+    "name": "DIBAQ CD BASE"
+   },
+   {
+    "id": "40110",
+    "name": "FLOYMA CBSM"
+   },
+   {
+    "id": "40234",
+    "name": "PONCE PUCELA BASKET"
+   },
+   {
+    "id": "40094",
+    "name": "SOMOS HIJOLUSA"
+   }
+  ]
+ }
+}
