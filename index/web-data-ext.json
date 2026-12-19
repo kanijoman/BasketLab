@@ -4051,6 +4051,12 @@
 "size": 218654,
 "type": "jpeg"
 },
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5106051.png": {
+"media": "m/aa712111cde025ca52cd21355ba2a66b.bin",
+"sha": "234fac6c25dd0010d0f9a6e8369cffa70747d8a90bb6634f5eeded4397a67dd8",
+"size": 228131,
+"type": "jpeg"
+},
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5106054.png": {
 "media": "m/e53396efb1f37cc84a99202e84e40a4c.bin",
 "sha": "18a35b29c71b301813632b6f1c582928eaa2197fc39f8f4c283f325ca5de1077",
@@ -5297,6 +5303,12 @@
 "media": "m/d9a9de379e93784ffcb26f80e3cc3199.bin",
 "sha": "f5578587922f5b318a92bfe512df45ec12bd0df2575dd6e8afda3f3c9904d66f",
 "size": 196265,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5108770.png": {
+"media": "m/ceb3f8e24ea913611806b17ca701ad74.bin",
+"sha": "2290a46fba817c6b3967b71d33f7aa9fc2a22dd0b1fe2e5f84064a970c5c3c99",
+"size": 224878,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5108799.png": {
@@ -9353,6 +9365,12 @@
 "media": "m/0105577a227c5bc3e334f3f26a3a526b.bin",
 "sha": "fe97bbe85e7d265d6adc73dcd42fecbf119ad38c2688619a7d0e2e6fd54dabd7",
 "size": 251231,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5176648.png": {
+"media": "m/1c37ffcfdf4b93598aba4d407ed5de4f.bin",
+"sha": "3ea5e2f540f3a40198b0008bf0f22cef354d906e2bd8bcc2347eea3fbb636984",
+"size": 260309,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5176649.png": {
@@ -48791,6 +48809,12 @@
 "media": "m/d95ab58b002b136b315b330a8c749b8a.bin",
 "sha": "8bec50b6248517d785a4781aaa682d3a5bcbe56354254db59768e05e8cdc10e2",
 "size": 210526,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5313741.png": {
+"media": "m/9624fe108d4a26f8e66ff7dd85358f6d.bin",
+"sha": "d543ba797f71318e0a60a4f4063613bf02a3b50bf67be2a2594e3d3e4947be7c",
+"size": 357129,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5313742.png": {
