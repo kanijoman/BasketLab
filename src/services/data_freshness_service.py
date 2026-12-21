@@ -33,6 +33,15 @@ def _round_dates(calendar: List[CalendarMatch], stored: Dict[str, Dict[str, Any]
     return {r: d.strftime("%Y-%m-%dT%H:%M") for r, d in latest.items()}
 
 
+def _latest_possible_date(round_index: int, rounds: Dict[int, str]) -> Optional[str]:
+    """The latest date a missing match of ``round_index`` can have (#1385). A round we have a game of is dated by it. A round we have nothing of (the first rounds of a
+    season that FEB never posted) is played before the later rounds we have, so the earliest of those bounds it from above: the match is no later than that."""
+    if round_index in rounds:
+        return rounds[round_index]
+    later = [d for r, d in rounds.items() if r > round_index]
+    return min(later) if later else None
+
+
 class DataFreshnessService:
     def __init__(self, db: Any, schedule: Optional[MatchScheduleService] = None) -> None:
         self._db = db
@@ -63,7 +72,7 @@ class DataFreshnessService:
         played = [m.code for m in calendar if m.kind == "result"]
         missing = [c for c in played if c not in stored]
         rounds = _round_dates(calendar, stored)
-        dated = {m.code: m.start or rounds.get(m.round_index) for m in calendar if m.kind == "result"}   # #902: the refresh forgives a match without data only after a week...
+        dated = {m.code: m.start or _latest_possible_date(m.round_index, rounds) for m in calendar if m.kind == "result"}   # #902: the refresh forgives a match without data only after a week...
         scores = {m.code: m.score or None for m in calendar if m.kind == "result"}              # ...or at once when the score is a forfeit (0-2, 2-0)
         return self._result(collection, up_to_date=not missing, games_in_db=len(stored), calendar_results=len(played),
                             missing_codes=missing, missing_since={c: dated.get(c) for c in missing}, missing_score={c: scores.get(c) for c in missing}, last_game=last, calendar_url=url)
