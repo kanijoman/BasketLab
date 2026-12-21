@@ -1,4 +1,5 @@
 """Is the database up to date with the FEB calendar? (production data went stale vs a local copy)"""
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -100,6 +101,22 @@ class TestMissingSince:
         missing = RESULT_CODES[-1]
         assert r["missing_codes"] == [missing]
         assert r["missing_since"] == {missing: "2026-10-04T12:30"}
+
+    def test_a_missing_round_is_dated_no_later_than_the_first_later_round_we_have_regression(self):
+        """#1385: the 2020-21 groups of Tercera FEB lack their FIRST rounds in the database (FEB answers "no data" for them) while the later rounds are stored. A round with no game
+        of ours stayed undated, so its matches were never forgiven and every refresh went red. Rounds are played in calendar order: its matches are played before the later round, so
+        that round's date bounds them from above, and if that date is more than a week old so are they."""
+        calendar = [m for m in CAL if m.round_index == 1] + [replace(m, kind="result", score="70-60", start=None) for m in CAL if m.round_index == 2]
+        later = [m.code for m in calendar if m.round_index == 2]
+        r = _svc(_db(later, dates={c: "10-10-2026 - 20:30" for c in later}), calendar).check("LF_CHALLENGE_2026")
+        assert r["missing_codes"] == RESULT_CODES
+        assert r["missing_since"] == {c: "2026-10-10T20:30" for c in RESULT_CODES}
+
+    def test_a_missing_round_before_no_stored_round_stays_undated(self):
+        """With no later round of ours there is no bound: a missing round at the end of the season stays undated (and red)."""
+        calendar = [m for m in CAL if m.round_index == 1] + [replace(m, kind="result", score="70-60", start=None) for m in CAL if m.round_index == 2]
+        r = _svc(_db([]), calendar).check("LF_CHALLENGE_2026")
+        assert {c: r["missing_since"][c] for c in RESULT_CODES} == {c: None for c in RESULT_CODES}
 
     def test_a_missing_result_of_a_round_we_have_nothing_of_stays_undated(self):
         """Without a game of its round there is nothing to date it by: it stays missing (the refresh does not forgive what it cannot date)."""
