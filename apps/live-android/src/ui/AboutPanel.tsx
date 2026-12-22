@@ -4,7 +4,7 @@ import markUrl from '@design/brand/live-mark.svg'
 import { useTheme, type ThemePreference } from './useTheme'
 import { ALERT_MODES, type AlertMode } from './useAlertMode'
 import type { AppVersion } from '../about/appInfo'
-import { playUpdateText, type PlayUpdateState } from '../about/playUpdate'
+import { playDiagnostic, playUpdateText, type PlayUpdateState } from '../about/playUpdate'
 
 
 interface DiagnosticsInput {
@@ -16,6 +16,8 @@ interface DiagnosticsInput {
   engineVersion?: string | null
   /** Latest events of the session, newest first (issue #309). */
   sessionLog?: string[]
+  /** What Google Play answered, in the Play build (issue #1382). */
+  playUpdate?: PlayUpdateState | null
 }
 
 /** Plain text with what is needed to report a problem; nothing secret (no package contents, no passphrase). */
@@ -28,6 +30,7 @@ export function buildDiagnostics(d: DiagnosticsInput): string {
     `Dispositivo: ${d.userAgent}`,
     d.packageId ? `Paquete: ${d.packageId} (esquema de paquete ${d.schemaVersion ?? '?'})` : 'Paquete: sin paquete',
     `Conexión: ${d.feed ?? 'sin conexión'}`,
+    ...(d.version?.distribution === 'play' ? [playDiagnostic(d.playUpdate ?? null)].filter((line): line is string => line !== null) : []),
     ...(d.sessionLog && d.sessionLog.length ? ['Registro reciente:', ...d.sessionLog.map(line => `- ${line}`)] : []),
   ].join('\n')
 }
@@ -73,6 +76,7 @@ function PlayStatus({ update }: { update?: Props['play'] }) {
   return (
     <>
       <p className="detail">{said?.text ?? 'Se actualiza desde Google Play.'}</p>
+      {update?.state?.status === 'available' && update.state.versionCode !== null && <p className="detail">Build en Google Play: {update.state.versionCode}</p>}
       {said?.action && update?.locked && <p className="detail">Disponible cuando acabe el partido.</p>}
     </>
   )

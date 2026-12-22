@@ -159,6 +159,33 @@ describe('when Play is asked', () => {
     expect(screen.queryByRole('status', { name: /actualización/i })).toBeNull()
   })
 
+  it('Play that never answers ends in «no se pudo consultar» and the button can be pressed again (regression #1382)', async () => {
+    const play = fakePlay(info())
+    vi.mocked(play.updater.getInfo).mockImplementation(() => new Promise(() => undefined))   // the plugin call that hangs on the device
+    mount(deps(play, { play: { updater: () => play.updater, timeoutMs: 30 } }))
+    await screen.findByText('EQUIPO PROPIO')
+    openAbout()
+    expect(await screen.findByText(/no se pudo consultar google play/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Buscar actualización' })).not.toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar actualización' }))
+    expect(screen.getByRole('button', { name: 'Buscando…' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Buscar actualización' })).not.toBeDisabled()
+    expect(play.updater.getInfo).toHaveBeenCalledTimes(2)
+  })
+
+  it('Acerca de and the diagnostics say which build Play offers (issue #1382)', async () => {
+    const play = fakePlay(info({ availability: 'available', availableCode: 80 }))
+    const clip = vi.fn(async (_text: string) => undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: clip } })
+    mount(deps(play))
+    await screen.findByText('EQUIPO PROPIO')
+    openAbout()
+    expect(await screen.findByText(/build en google play: 80/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar diagnóstico' }))
+    await waitFor(() => expect(clip).toHaveBeenCalled())
+    expect(clip.mock.calls[0][0]).toContain('Google Play: ofrece la build 80')
+  })
+
   it('a build that is not the one of Play (debug, browser) never asks Play: the updater is not even created', async () => {
     const play = fakePlay(info({ availability: 'available', availableCode: 80 }))
     const make = vi.fn(() => play.updater)
