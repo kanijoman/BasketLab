@@ -101,3 +101,9 @@ def test_a_pr_that_changes_the_app_without_a_changelog_line_is_warned_not_blocke
     assert result.ok is ok and result.blocking is False
     if not ok:
         assert "apps/live-android/CHANGELOG.md" in result.detail
+
+
+def test_a_diff_it_cannot_read_is_a_warning_not_a_silent_ok_issue_1381(repo):
+    write(repo, "apps/live-android/src/ui/App.tsx")
+    result = pre_pr.changelog_check(repo, "no-such-base")
+    assert result.ok is False and result.blocking is False and "no-such-base" in result.detail

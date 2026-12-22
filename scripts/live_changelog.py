@@ -61,6 +61,8 @@ def changelog_entries(run_git: Callable[..., str], since: Optional[str], until: 
     """What is new in the CHANGELOG at ``until`` since the tag ``since`` (every line when there is no previous tag): in «Sin publicar»
     or in a version section newer than ``since``, and not already there at ``since``. A ``since`` or ``until`` missing from the clone
     raises ``CalledProcessError``: an unreadable history is an error, never an empty one (the 0.13.0 release, #1381)."""
+    if since:
+        run_git("rev-parse", "--verify", "--quiet", f"{since}^{{commit}}")      # a missing previous tag is an error even with no CHANGELOG yet
     if not _exists_with_changelog(run_git, until):
         return []
     entries = _at(run_git, until)
@@ -100,7 +102,7 @@ def render_release_notes(entries: Sequence[Entry], limit: Optional[int] = NOTES_
     full = _render(groups)
     if limit is None or len(full) <= limit:
         return full
-    reserve = len("\n… y 999 cambios más\n")
+    reserve = len(f"\n… y {len(entries)} cambios más\n")          # the count of the rest, however many digits it takes
     kept: List[Tuple[str, List[str]]] = []
     count, full_stop = 0, False
     for heading, texts in groups:

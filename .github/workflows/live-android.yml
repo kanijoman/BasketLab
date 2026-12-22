@@ -240,4 +240,5 @@ jobs:
           args=(play-summary --version "$version" --code "$CODE" --repo "$GITHUB_REPOSITORY" --tag "$TAG")
           if [ -n "$previous_code" ]; then args+=(--previous-code "$previous_code"); fi
           # up to the commit that was built: the tag of the version was created by the step above, after the checkout, and is not in the clone
-          python3 scripts/live_android_release.py app-notes --since "$previous_tag" --until "$GITHUB_SHA" | python3 scripts/live_android_release.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          notes=$(python3 scripts/live_android_release.py app-notes --since "$previous_tag" --until "$GITHUB_SHA")
+          printf '%s\n' "$notes" | python3 scripts/live_android_release.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

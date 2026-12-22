@@ -92,7 +92,10 @@ def changelog_check(repo: Path, base: str) -> Result:
     from live_android_release import changed_app_files
     from live_changelog import CHANGELOG
 
-    files = _run(repo, "git", "diff", "--name-only", f"{base}...HEAD").stdout.splitlines()
+    diff = _run(repo, "git", "diff", "--name-only", f"{base}...HEAD")
+    if diff.returncode != 0:
+        return Result("línea de CHANGELOG de Live", False, False, f"no se pudo leer el diff con {base}: {diff.stderr.strip()}")
+    files = diff.stdout.splitlines()
     app = changed_app_files(files)
     ok = not app or CHANGELOG in (f.strip() for f in files)
     return Result("línea de CHANGELOG de Live", False, ok, f"el PR toca la app ({len(app)} archivos) sin línea en {CHANGELOG}: añádela si el staff nota el cambio")

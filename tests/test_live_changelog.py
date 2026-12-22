@@ -201,3 +201,29 @@ def test_the_weekly_release_publishes_the_body_written_from_the_changelog():
     workflow = (ROOT / ".github" / "workflows" / "live-android-release.yml").read_text(encoding="utf-8")
     assert "live_android_release.py changelog" in workflow
     assert 'release_body=$(cat release-body.md)' in workflow
+
+
+# --- review of #1388 --------------------------------------------------------------------------
+
+def test_a_missing_previous_tag_is_an_error_even_when_the_built_commit_has_no_changelog(repo):
+    repo.write("apps/live-android/src/app.ts", "x", "app")
+    with pytest.raises(subprocess.CalledProcessError):
+        changelog.changelog_entries(repo.git, "live-android-v0.12.0")
+
+
+def test_the_count_of_the_rest_fits_in_the_limit_even_with_four_digits():
+    entries = [("Novedad", "x" * n) for n in (75, 75, 75, 75, 75, 73)] + [("Novedad", "y" * 75)] * 1000
+    notes = changelog.render_release_notes(entries)
+    assert len(notes) <= 500 and notes.rstrip().endswith("cambios más")
+
+
+def test_no_line_of_the_real_changelog_ends_in_an_ellipsis_the_play_notes_would_take_it_for_a_cut_title():
+    text = (ROOT / PATH).read_text(encoding="utf-8")
+    assert [line for line in text.splitlines() if line.startswith("- ") and line.rstrip().endswith("…")] == []
+
+
+def test_the_summary_for_play_is_written_only_after_the_notes_were_read():
+    workflow = (ROOT / ".github" / "workflows" / "live-android.yml").read_text(encoding="utf-8")
+    step = workflow.split("name: Summary for the manual upload to Play Console", 1)[1].split("\n      - ", 1)[0]
+    assert re.search(r'notes=\$\(python3 scripts/live_android_release\.py app-notes [^\n]*\)\n', step), step
+    assert "app-notes" not in step.split("notes=$(", 1)[1].split("\n", 1)[1]           # read once, before play-summary and tee
