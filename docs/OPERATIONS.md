@@ -779,6 +779,7 @@ Solo desde Google Play (pruebas internas: el enlace de testers o la ficha de la 
 - Solo se puede con Play.
 - Instalar desde Pruebas internas la release N (*Acerca de* dice «Tienes la última versión»), subir la N+1 a Pruebas internas y, en la tablet, abrir la app o volver a ella: sale el aviso «Hay una versión nueva en Google Play» con «Descargar» (confirmar en el diálogo del sistema), después «Reiniciar e instalar».
 - Si Play tarda en ofrecerla, el aviso aparece cuando Play la ofrezca (la app no lo compara con ningún otro canal desde #1283).
+- Si no la ve (#1382): *Copiar diagnóstico* dice la build instalada y la línea `Google Play: …` («sin respuesta» = Play no contestó en 15 s; «no ofrece ninguna build más nueva» = Play contestó). Play solo ofrece una versión si el dispositivo es de un tester de la pista donde está (*Pruebas internas*), la build instalada vino de esa pista y su `versionCode` es menor que el de la subida.
 - El plugin añade la biblioteca de actualizaciones de Play al proyecto nativo en **todos** los builds (`capacitor.build.gradle` lo lista), pero solo el build de Play lo usa.
 
 ### Si se pierde la clave de subida o el keystore

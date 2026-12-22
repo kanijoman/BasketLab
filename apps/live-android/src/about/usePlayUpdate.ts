@@ -10,6 +10,8 @@ export interface PlayUpdateDeps {
   now?: () => number
   /** Calls back when the app returns to the foreground; returns the function that stops listening. */
   onResume?: (callback: () => void) => () => void
+  /** How long Play has to answer (issue #1382); the default is ``PLAY_TIMEOUT_MS``. */
+  timeoutMs?: number
 }
 
 export const DEFAULT_PLAY_DEPS: PlayUpdateDeps = {
@@ -39,7 +41,7 @@ export function usePlayUpdate(installed: AppVersion | null, deps: PlayUpdateDeps
     setChecking(true)
     lastCheck.current = now()
     try {
-      setState(await resolvePlayUpdate({ installed: version, updater: getUpdater }))
+      setState(await resolvePlayUpdate({ installed: version, updater: getUpdater, timeoutMs: depsRef.current.timeoutMs }))
     } finally {
       setChecking(false)
     }

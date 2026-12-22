@@ -2,7 +2,7 @@
 // and a plugin that only the Play build ever loads.
 import { describe, expect, it, vi } from 'vitest'
 import type { AppVersion } from './appInfo'
-import { createNativeUpdater, playUpdateText, resolvePlayUpdate, type PlayInfo, type PlayUpdater } from './playUpdate'
+import { createNativeUpdater, playDiagnostic, playUpdateText, resolvePlayUpdate, type PlayInfo, type PlayUpdater } from './playUpdate'
 
 const PLAY: AppVersion = { name: '0.7.0', build: 70, builtAt: null, native: true, distribution: 'play' }
 const DEBUG: AppVersion = { name: '0.7.0', build: 70, builtAt: null, native: true }
@@ -34,6 +34,34 @@ describe('what Play says about the installed build', () => {
     expect(await resolve(info({ availability: 'unknown' }))).toEqual({ status: 'unknown' })
   })
 
+  it('Play that never answers is unknown within 15 s, not «checking» forever (regression #1382)', async () => {
+    vi.useFakeTimers()
+    try {
+      const hung: PlayUpdater = { ...updater(info()), getInfo: vi.fn(() => new Promise<PlayInfo>(() => undefined)) }
+      let settled = false
+      const result = resolvePlayUpdate({ installed: PLAY, updater: () => hung }).finally(() => { settled = true })
+      await vi.advanceTimersByTimeAsync(14_999)
+      expect(settled).toBe(false)                                       // a slow Play still has its time
+      await vi.advanceTimersByTimeAsync(1)
+      await expect(result).resolves.toEqual({ status: 'unknown' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('an answer in time counts and leaves no timer behind', async () => {
+    vi.useFakeTimers()
+    try {
+      const slow: PlayUpdater = { ...updater(info()), getInfo: vi.fn(() => new Promise<PlayInfo>(r => setTimeout(() => r(info({ availability: 'available', availableCode: 401 })), 14_000))) }
+      const result = resolvePlayUpdate({ installed: PLAY, updater: () => slow })
+      await vi.advanceTimersByTimeAsync(14_000)
+      await expect(result).resolves.toEqual({ status: 'available', versionCode: 401 })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a debug build and the browser never ask Play: «unsupported» and the plugin is not even created', async () => {
     const make = vi.fn(() => updater(info()))
     expect(await resolvePlayUpdate({ installed: DEBUG, updater: make })).toEqual({ status: 'unsupported' })
@@ -62,6 +90,25 @@ describe('the texts of each state (Spanish)', () => {
 
   it('unsupported has no text at all', () => {
     expect(playUpdateText({ status: 'unsupported' })).toEqual({ text: null, action: null })
+  })
+})
+
+describe('the line of Play in the diagnostics (issue #1382: diagnose without guessing)', () => {
+  it.each([
+    [null, 'Google Play: sin consultar todavía'],
+    [{ status: 'unknown' } as const, 'Google Play: sin respuesta'],
+    [{ status: 'up_to_date' } as const, 'Google Play: no ofrece ninguna build más nueva'],
+    [{ status: 'available', versionCode: 401 } as const, 'Google Play: ofrece la build 401'],
+    [{ status: 'available', versionCode: null } as const, 'Google Play: ofrece una versión nueva (build desconocida)'],
+    [{ status: 'downloading', percent: 40 } as const, 'Google Play: descargando'],
+    [{ status: 'downloaded' } as const, 'Google Play: descargada, pendiente de reiniciar'],
+    [{ status: 'error', reason: 'not_allowed' } as const, 'Google Play: error (not_allowed)'],
+  ])('%j', (state, line) => {
+    expect(playDiagnostic(state)).toBe(line)
+  })
+
+  it('a build that is not the one of Play has no line', () => {
+    expect(playDiagnostic({ status: 'unsupported' })).toBeNull()
   })
 })
 

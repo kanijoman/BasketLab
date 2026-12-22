@@ -470,7 +470,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
       play={{ state: play.state, locked: live.running, onAction: () => { void (play.state?.status === 'downloaded' ? play.restart() : play.start()) } }}
       diagnostics={buildDiagnostics({ version: installed, userAgent: navigator.userAgent,
         packageId: meta?.package_id ?? null, schemaVersion: meta?.schema_version ?? null, feed: live.state.kind,
-        engineVersion: meta?.engine_version ?? null, sessionLog: session.lines })} sessionLog={session.lines} engineVersion={meta?.engine_version ?? null} schemaVersion={meta?.schema_version ?? null}
+        engineVersion: meta?.engine_version ?? null, sessionLog: session.lines, playUpdate: play.state })} sessionLog={session.lines} engineVersion={meta?.engine_version ?? null} schemaVersion={meta?.schema_version ?? null}
       experimental={{ winProb: winProbOn, onWinProb: setWinProbOn }} alertMode={{ mode: alertMode, onMode: chooseAlertMode }} />
   )
   return (

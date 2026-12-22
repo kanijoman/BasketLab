@@ -46,13 +46,25 @@ export interface ResolveDeps {
   installed: AppVersion | null
   /** Created only for the Play build. */
   updater: () => PlayUpdater
+  /** How long Play has to answer before it counts as «unknown» (issue #1382); tests shorten it. */
+  timeoutMs?: number
+}
+
+/** The plugin call can hang on the device without ever answering or failing (issue #1382): past this, Play «did not answer». */
+export const PLAY_TIMEOUT_MS = 15_000
+
+/** The promise, or a rejection once ``ms`` pass; the timer never outlives it. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`Google Play did not answer in ${ms} ms`)), ms) })
+  return Promise.race([promise, expired]).finally(() => clearTimeout(timer))
 }
 
 export async function resolvePlayUpdate(d: ResolveDeps): Promise<PlayUpdateState> {
   if (!d.installed || !d.installed.native || d.installed.distribution !== 'play') return { status: 'unsupported' }
   let info: PlayInfo
   try {
-    info = await d.updater().getInfo()
+    info = await withTimeout(d.updater().getInfo(), d.timeoutMs ?? PLAY_TIMEOUT_MS)
   } catch {
     return { status: 'unknown' }
   }
@@ -82,6 +94,21 @@ export function playUpdateText(state: PlayUpdateState): PlayText {
       return state.reason === 'not_allowed'
         ? { text: 'Google Play no permite actualizar sin salir de la app: actualiza desde la ficha de la tienda.', action: null }
         : { text: 'Google Play no ha podido descargar la versión nueva.', action: 'Reintentar' }
+  }
+}
+
+/** The line of Play in the diagnostics (issue #1382): what Play answered, with the build it offers, to diagnose a release it does not see. */
+export function playDiagnostic(state: PlayUpdateState | null): string | null {
+  const said = (text: string) => `Google Play: ${text}`
+  if (!state) return said('sin consultar todavía')
+  switch (state.status) {
+    case 'unsupported': return null
+    case 'unknown': return said('sin respuesta')
+    case 'up_to_date': return said('no ofrece ninguna build más nueva')
+    case 'available': return said(state.versionCode === null ? 'ofrece una versión nueva (build desconocida)' : `ofrece la build ${state.versionCode}`)
+    case 'downloading': return said('descargando')
+    case 'downloaded': return said('descargada, pendiente de reiniciar')
+    case 'error': return said(`error (${state.reason})`)
   }
 }
 
