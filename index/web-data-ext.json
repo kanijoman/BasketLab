@@ -67855,12 +67855,6 @@
 "size": 22612,
 "type": "jpeg"
 },
-"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_418240": {
-"media": "m/ffea0c8569a36fe04910f792ddbe6206.bin",
-"sha": "65cfe0c07d86c690aa0eaaf2499cc641c9ac4732cff485e178146925568ad89e",
-"size": 23818,
-"type": "jpeg"
-},
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_418271": {
 "media": "m/a73d4aff7b6fb9b5f382e5f82ff9e0e1.bin",
 "sha": "73ef67bc06f21ba3530aa2ea5a9957822dd519c8625bb023cb9716866b128883",
@@ -70835,6 +70829,12 @@
 "media": "m/1984bec8cefc234863490e818fbd2c74.bin",
 "sha": "de2ffac42d78a50f0eca6dffe7ed7d29c9fcdbe527e0a6cd82ab6a0566c922cd",
 "size": 16788,
+"type": "jpeg"
+},
+"https://imagenes.feb.es/foto.aspx?c=2791810": {
+"media": "m/34b2c462c04315f118d266bb69557273.bin",
+"sha": "3ca306a05300158e25a8055bd52b9df7fd196b36d632b88bb4fd7d9495ed88c4",
+"size": 22151,
 "type": "jpeg"
 },
 "https://imagenes.feb.es/foto.aspx?c=2794926": {
