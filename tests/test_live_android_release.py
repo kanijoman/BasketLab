@@ -4,6 +4,7 @@ Every Friday morning a workflow publishes the app with everything integrated sin
 from the app, #227). ``scripts/live_android_release.py`` holds the decisions, in plain Python so they are tested.
 """
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -259,6 +260,15 @@ def test_a_bullet_the_source_already_cut_is_not_kept_as_if_it_were_whole():
 SEP, END = "\x1f", "\x1e"
 
 
+def no_changelog(*args):
+    """The answers of ``git`` about a history without the CHANGELOG of the app (#1381): the refs exist, the file does not."""
+    if args[0] == "rev-parse":
+        return "c0"
+    if args[0] == "cat-file":
+        raise subprocess.CalledProcessError(128, ["git", *args])
+    raise AssertionError(args)
+
+
 def history(*prs):
     """A fake ``git`` with the first-parent history ``prs`` (newest first): each is ``(hash, subject, body, files)``."""
     files = {h: f for h, _, _, f in prs}
@@ -270,7 +280,7 @@ def history(*prs):
         if args[0] == "diff":
             assert args[1] == "--name-only" and args[2].endswith("^1"), args
             return "\n".join(files[args[3]])
-        raise AssertionError(args)
+        return no_changelog(*args)
     return run
 
 
@@ -327,5 +337,7 @@ def test_the_first_release_has_no_since_and_looks_at_the_whole_history(capsys):
         if args[0] == "log":
             assert args[-1] == "HEAD", args
             return f"c1{SEP}feat(live): algo{SEP}{END}"
+        if args[0] in ("rev-parse", "cat-file"):
+            return no_changelog(*args)
         return "src/live_core/a.py"
     assert release.main(["app-notes"], run_git=run, env={}) == 0 and capsys.readouterr().out == "* feat(live): algo\n"

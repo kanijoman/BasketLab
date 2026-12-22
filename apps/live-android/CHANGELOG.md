@@ -1,0 +1,8 @@
+# Novedades de BasketLab Live
+
+Una línea por cada cambio que el staff nota en la app, en español llano y sin números de issue ni jerga de código. La escribe el PR que hace el cambio, al final de «Sin publicar», con el formato `- [Novedad] …`, `- [Mejora] …` o `- [Corrección] …`, de 90 caracteres como máximo para que las notas quepan en los 500 de Play Console. Un cambio interno (tests, docs, CI, refactor, dependencias) no lleva línea. La release toma las líneas nuevas desde la versión anterior y las agrupa (`scripts/live_android_release.py changelog`); renombrar «Sin publicar» a la versión tras publicar es opcional.
+
+## Sin publicar
+
+- [Corrección] «Buscar actualización» ya no se queda en «Buscando…» si Google Play no responde.
+- [Mejora] «Acerca de» y el diagnóstico dicen qué versión ofrece Google Play.

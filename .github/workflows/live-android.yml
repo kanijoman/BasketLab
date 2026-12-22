@@ -193,7 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # the history since the previous release: the notes are the pull requests that touched the app
+          fetch-depth: 0   # the history since the previous release: the notes are the new lines of the app's CHANGELOG (#1381)
           fetch-tags: true
 
       - uses: actions/download-artifact@v8
@@ -226,6 +226,7 @@ jobs:
           TAG: ${{ github.event_name == 'workflow_dispatch' && format('live-android-v{0}', inputs.version) || github.ref_name }}
           CODE: ${{ github.run_number }}
         run: |
+          set -o pipefail   # a history it cannot read fails the step (#1381: tee hid the error of the first command of the pipe)
           version="${TAG#live-android-v}"
           body=$(gh release view "$TAG" --json body --jq .body --repo "$GITHUB_REPOSITORY")
           previous_tag=$(gh release list --limit 30 --json tagName --jq '.[].tagName' --repo "$GITHUB_REPOSITORY" | grep -E '^live-android-v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$TAG" | sort -V | tail -1 || true)
@@ -238,4 +239,5 @@ jobs:
           fi
           args=(play-summary --version "$version" --code "$CODE" --repo "$GITHUB_REPOSITORY" --tag "$TAG")
           if [ -n "$previous_code" ]; then args+=(--previous-code "$previous_code"); fi
-          python3 scripts/live_android_release.py app-notes --since "$previous_tag" --until "$TAG" | python3 scripts/live_android_release.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          # up to the commit that was built: the tag of the version was created by the step above, after the checkout, and is not in the clone
+          python3 scripts/live_android_release.py app-notes --since "$previous_tag" --until "$GITHUB_SHA" | python3 scripts/live_android_release.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
