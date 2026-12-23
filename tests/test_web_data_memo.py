@@ -34,6 +34,7 @@ def test_the_second_identical_question_computes_nothing_and_a_deleted_game_compu
     assert seen == []
     col = handler.connection.client["BASKETBALL"][FEB]
     col.delete_one({"_id": col.find_one({})["_id"]})
+    col.update_one({}, {"$set": {"seen_by": __name__}})        # games no other test has: the memory lasts the whole process and others delete the same game (#1394)
     _rows(handler)
     assert seen
 
