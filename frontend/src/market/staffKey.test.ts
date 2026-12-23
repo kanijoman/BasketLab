@@ -80,7 +80,7 @@ describe('when it is not', () => {
 describe('the rehearsal of the closing (#1376): the publication is open and this visit reads it as if it were not', () => {
   afterEach(() => rehearseClosing(false))
 
-  it('who has no session does not read it, and a member of a club does with his key alone', async () => {
+  it('who has no session does not read it, and a member of a club does with their key alone', async () => {
     rehearseClosing()
     serveStaffKey(refusal(401))
     expect(await whyNoAccess()).toBe('login')

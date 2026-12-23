@@ -49,7 +49,7 @@ export interface SealedClientOptions<M extends SealedManifest = SealedManifest> 
   legacySchema?: number
   /** The error of the publication ("it cannot be had"): the callers say there is no answer instead of asking something else. */
   unavailable: new (message: string) => Error
-  /** The keys a server gives to this reader for this publication, besides the open one and his invitations (Talent, #1375). It is asked before any file: who has none downloads nothing. */
+  /** The keys a server gives to this reader for this publication, besides the open one and their invitations (Talent, #1375). It is asked before any file: who has none downloads nothing. */
   keys?: (manifest: M) => Promise<ScopeKey[]>
   /** What this visit reads of the published manifest, when it is not all of it (the rehearsal of Talent, #1376). */
   view?: (manifest: M) => M
@@ -113,7 +113,7 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
   }
 
   /**
-   * Opens a sealed file of the publication with the open key, the rights of the reader and the keys a server gives him. A file that is gone (the publication moved on while the page was open) makes it read the manifest
+   * Opens a sealed file of the publication with the open key, the rights of the reader and the keys a server gives them. A file that is gone (the publication moved on while the page was open) makes it read the manifest
    * again, once.
    * @throws ScopedAccessError the reader has no key that opens it (ask for an invitation)
    * @throws the `unavailable` error of the publication: it cannot be had

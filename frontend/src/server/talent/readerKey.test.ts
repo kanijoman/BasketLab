@@ -4,11 +4,11 @@ import { decryptScoped, fromBase64, unwrapKey, type Wrap } from '@live-package/c
 import { readTalent, VECTOR_CLUB, VECTOR_SECRET } from '../../test/talentDataHost'
 import { readerScope, scopeKey } from './readerKey'
 
-/** The key of a reader (#1375) is the one the publication (`src/market/access.py`, Python) wrapped his grant with: checked against the REAL publication of the vectors, sealed by the exporter. */
+/** The key of a reader (#1375) is the one the publication (`src/market/access.py`, Python) wrapped their grant with: checked against the REAL publication of the vectors, sealed by the exporter. */
 const manifest = JSON.parse(readTalent('index.json')) as { scope: string; grants: Wrap[]; competitions: Array<{ file: string; wraps: Wrap[]; players: number }> }
 
 describe('the key of a reader (#1375)', () => {
-  it.each(['proyecto', `club:${VECTOR_CLUB}`])('of %s opens his grant, and what it has opens the files', async scope => {
+  it.each(['proyecto', `club:${VECTOR_CLUB}`])('of %s opens its grant, and what it has opens the files', async scope => {
     const grant = manifest.grants.find(g => g.scope === scope)!
     const key = await unwrapKey(grant, fromBase64(await scopeKey(VECTOR_SECRET, scope)))
     const entry = manifest.competitions[0]

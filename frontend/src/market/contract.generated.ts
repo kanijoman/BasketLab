@@ -62,7 +62,7 @@ export interface TalentPersonsEntry {
 }
 
 /** ``index.json`` of the ``talent-data`` branch: the only file that keeps its name. ``v`` and ``open_key`` are those of the live packages' index (the key of the ``abierto`` scope). ``scope`` is the one every
-    file is sealed for and ``grants`` its key for each reader, wrapped with his own (``club:<id>`` or ``proyecto``, #1375); a publication from before #1375 has neither. */
+    file is sealed for and ``grants`` its key for each reader, wrapped with their own (``club:<id>`` or ``proyecto``, #1375); a publication from before #1375 has neither. */
 export interface TalentManifest {
   schema: number
   kind: 'talent'

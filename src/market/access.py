@@ -5,7 +5,7 @@
   the club>``, which the login gives to its members (``frontend/src/server/talent``), or ``proyecto``, the administrator's. A grant is some 150 bytes per club; a wrap per file and club would be 55 KB
   per club in the file every visit downloads (377 files, measured on 23/12/2026).
 * A new club is one more grant and no file changes. When somebody loses the access (the open key is closed, a club leaves, #1376) the scope is new and every file is sealed again: a file that kept its key
-  would still open with what he has. The same when the previous publication was sealed with another master, which nobody of this one can read.
+  would still open with what they have. The same when the previous publication was sealed with another master, which nobody of this one can read.
 """
 from __future__ import annotations
 

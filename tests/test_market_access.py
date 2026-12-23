@@ -1,6 +1,6 @@
-"""Who can read the Talent publication (#1375): every club with a key of its own, that the login gives, and the administrator of the project with his.
+"""Who can read the Talent publication (#1375): every club with a key of its own, that the login gives, and the administrator of the project with another.
 
-The files are sealed for ONE scope (``talent:<id>``) and the manifest gives its key to each reader wrapped with his own (``grants``): a wrap per file and club would add 55 KB per club to the manifest every
+The files are sealed for ONE scope (``talent:<id>``) and the manifest gives its key to each reader wrapped with their own (``grants``): a wrap per file and club would add 55 KB per club to the manifest every
 visit downloads (377 files, 23/12/2026). Everything runs over a real publication (the small leagues of FEB and FBCYL of the vectors) and is read as the browser reads it."""
 import copy
 import io
@@ -71,7 +71,7 @@ def open_all(out, keys):
 
 
 def read_as(out, reader, master=MASTER):
-    """The publication as the reader of a scope sees it: the login gives him the key of HIS scope and his grant has, wrapped with it, the one the files are sealed for."""
+    """The publication as the reader of a scope sees it: the login gives them the key of THEIR scope and their grant has, wrapped with it, the one the files are sealed for."""
     manifest = manifest_of(out)
     grant = next(g for g in manifest["grants"] if g["scope"] == reader)
     return open_all(out, {manifest["scope"]: unwrap_key(grant, scope_key(master, reader))})

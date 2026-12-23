@@ -75,7 +75,7 @@ test('a member of a club reads the search and a profile with the key of the club
   await expect(page).toHaveURL(new RegExp(`/jugador/${enc(ANA)}$`))                    // the same page, now behind the door
 })
 
-test('the rehearsal of the closing (?acceso=cerrado): with the publication still open, who has no key sees the door and a member of a club reads with his', async ({ page }) => {
+test('the rehearsal of the closing (?acceso=cerrado): with the publication still open, who has no key sees the door and a member of a club reads with theirs', async ({ page }) => {
   const players = page.getByRole('checkbox', { name: /^Comparar a / }).first()
   await serveTalent(page)
   await refuse(page, 401)

@@ -78,7 +78,7 @@ export function rehearseClosing(on = true): void {
   talent.reset()
 }
 
-/** Why this reader cannot open the data (#1375), or `null` when he can. Also `null` when the manifest cannot be had: every page says that already. */
+/** Why this reader cannot open the data (#1375), or `null` when they can. Also `null` when the manifest cannot be had: every page says that already. */
 export async function whyNoAccess(): Promise<NoAccess | null> {
   const manifest = await talent.loadManifest().catch(() => null)
   if (!manifest) return null

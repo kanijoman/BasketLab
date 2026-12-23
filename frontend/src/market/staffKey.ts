@@ -43,7 +43,7 @@ export const forgetStaffKey = (): void => { asked = null }
 
 /**
  * The keys of the files of this publication the server gives to the reader: none while the open key is published.
- * @throws StaffAccessError he has no way to open them, and why
+ * @throws StaffAccessError they have no way to open them, and why
  */
 export async function staffKeys(manifest: TalentManifest): Promise<ScopeKey[]> {
   const { open_key: openKey, scope, grants } = manifest
