@@ -6,6 +6,7 @@ The rows are the ones the publication really writes (a FEB person has the rows o
 import json
 
 from src.market.contract import validate_talent_manifest
+from src.market.link_decisions import apply_link_decisions
 from src.market.publish import review_document
 from src.market.review_queue import FORMAT, read_review_links, review_queue
 from test_market_publish import connection  # noqa: F401  (the fixture of the real publication)
@@ -60,8 +61,20 @@ def test_only_the_reviews_are_in_the_queue_and_a_linked_or_empty_source_is_not()
     assert "fbcyl" not in doc["sources"]
 
 
+def test_a_player_whose_candidates_were_all_rejected_leaves_the_queue_regression():
+    """#1399: the staff says «no es esta persona» of every candidate, the link stays ``review`` with nobody to choose and the queue listed it for ever. The links are the ones of the real decisions."""
+    links = [_review("fbcyl:a", "ANA", [{"feb": "feb:1", "shared": []}, {"feb": "feb:2", "shared": []}]), _review("fbcyl:b", "BEA", [{"feb": "feb:3", "shared": []}]),
+             {"external": "fbcyl:c", "status": "linked", "feb": "feb:4", "method": "name+club", "shared": ["CLUB"], "name": "CLARA", "clubs": []}]
+    no = lambda external, feb: {"source": "fbcyl", "external": external, "feb": feb, "status": "rejected", "reason": "otra persona", "by": "Club"}
+    decided = lambda *decisions: {"fbcyl": {"links": apply_link_decisions(links, decisions, "fbcyl", ["feb:1", "feb:2", "feb:3", "feb:4"])[0]}}
+    one_left = review_queue(decided(no("fbcyl:a", "feb:1"), no("fbcyl:b", "feb:3")), [])
+    assert [(i["external"], [c["feb"] for c in i["candidates"]]) for i in one_left["sources"]["fbcyl"]["items"]] == [("fbcyl:a", ["feb:2"])]
+    assert review_queue(decided(no("fbcyl:a", "feb:1"), no("fbcyl:a", "feb:2"), no("fbcyl:b", "feb:3"), no("fbcyl:c", "feb:4")), []) is None       # nor the wrong automatic link the staff undid
+
+
 def test_the_queue_is_in_the_order_of_the_external_ids_whatever_the_order_of_the_links():
-    links = {"fbcyl": {"links": [_review("fbcyl:b", "B", []), _review("fbcyl:a", "A", [])]}}
+    someone = [{"feb": "feb:1", "shared": []}]
+    links = {"fbcyl": {"links": [_review("fbcyl:b", "B", someone), _review("fbcyl:a", "A", someone)]}}
     assert [i["external"] for i in review_queue(links, [])["sources"]["fbcyl"]["items"]] == ["fbcyl:a", "fbcyl:b"]
 
 

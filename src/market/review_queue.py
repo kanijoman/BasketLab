@@ -44,7 +44,8 @@ def review_queue(links: Mapping[str, Mapping[str, Any]], rows: Iterable[Mapping[
     people = _people(rows)
     sources: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
     for source in SOURCES:
-        pending = [l for l in (links.get(source) or {}).get("links") or [] if l.get("status") == "review"]
+        # a review with no candidates is decided: the staff rejected them all (``link_decisions``; the linkers never write one), so nobody is waiting for it (#1399)
+        pending = [l for l in (links.get(source) or {}).get("links") or [] if l.get("status") == "review" and l.get("candidates")]
         if pending:
             sources[source] = {"items": [_item(l, people) for l in sorted(pending, key=lambda l: str(l["external"]))]}
     return {"format": FORMAT, "sources": sources} if sources else None
