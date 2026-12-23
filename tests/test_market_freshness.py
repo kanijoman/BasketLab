@@ -50,7 +50,7 @@ def test_a_second_run_with_the_same_freshness_changes_no_byte_and_a_new_attempt_
 def test_the_entry_point_reads_the_freshness_only_when_it_is_asked_to(connection, tmp_path, monkeypatch):
     import run_talent_data
 
-    monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.setenv("TALENT_MASTER_KEY", "a-master-secret-of-talent-for-the-tests")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.setattr(module, "archive_freshness", lambda env=None, get=None: freshness_from_runs(NEWEST_FIRST))
     assert run_talent_data.main(["--out", str(tmp_path / "plain"), "--collection", LF2]) == 0

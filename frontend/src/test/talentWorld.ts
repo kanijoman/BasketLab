@@ -26,7 +26,10 @@ export function setCookie(response: Response, name: string): string | null {
   return line.split(';')[0]
 }
 
-export async function makeWorld(opts: { configured?: boolean } = {}): Promise<World> {
+/** The master key of Talent in this world: long enough and no secret at all. */
+export const MASTER_KEY = 'a-master-secret-of-talent-for-the-tests'
+
+export async function makeWorld(opts: { configured?: boolean; masterKey?: string } = {}): Promise<World> {
   const store = new TalentStore(await memorySql())
   await store.migrate()
   const issuer: TestIssuer = await makeIssuer()
@@ -50,7 +53,7 @@ export async function makeWorld(opts: { configured?: boolean } = {}): Promise<Wo
     return new Response('not found', { status: 404 })
   }
 
-  const deps: TalentDeps = { config: { clientId: CLIENT_ID, clientSecret: 'the-client-secret', sessionSecret: 'a-secret-of-at-least-32-characters-long!!', adminEmails, publicOrigin: ORIGIN }, store, now: () => clock.now, fetch: fetchFake }
+  const deps: TalentDeps = { config: { clientId: CLIENT_ID, clientSecret: 'the-client-secret', sessionSecret: 'a-secret-of-at-least-32-characters-long!!', adminEmails, publicOrigin: ORIGIN, masterKey: 'masterKey' in opts ? opts.masterKey : MASTER_KEY }, store, now: () => clock.now, fetch: fetchFake }
   const call: World['call'] = (method, path, init = {}) => {
     const headers: Record<string, string> = {}
     if (init.cookie) headers.cookie = init.cookie

@@ -9,9 +9,11 @@ import type { TalentStore } from '../store/talentStore'
 import { exchangeCode, googleKeys } from './google'
 import { decisions, moderate, proposals } from './linkRoutes'
 import { limited } from './rateLimit'
+import { readerScope, scopeKey } from './readerKey'
 import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http'
 
-export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string }
+/** ``masterKey`` (#1375) gives each club the key it reads Talent with; without it there is no such route. */
+export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string; masterKey?: string }
 export interface TalentDeps { config: TalentConfig; store: TalentStore; now: () => number; fetch: typeof fetch }
 
 const PREFIX = '/api/talent/'
@@ -63,6 +65,14 @@ async function session(request: Request, deps: TalentDeps): Promise<Response> {
   return json(200, { personId: access.personId, clubId: access.clubId, clubName: club?.name ?? null, role: access.role, projectAdmin: access.projectAdmin })
 }
 
+/** The key this person reads the published data with (#1375): the one of their club, or of the project. Only for this page: ``json`` answers ``no-store`` and the web keeps it in memory. */
+async function key(request: Request, deps: TalentDeps, masterKey: string): Promise<Response> {
+  const access = await authorize(request, deps)
+  if (access instanceof Response) return access
+  const scope = readerScope(access)
+  return scope ? json(200, { scope, key: await scopeKey(masterKey, scope) }) : json(403, { error: 'forbidden' })
+}
+
 async function invite(request: Request, deps: TalentDeps): Promise<Response> {
   const access = await ofClub(request, deps, 'admin')
   if (access instanceof Response) return access
@@ -110,6 +120,8 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
     if (route === 'callback' && !id) return only('GET', async () => (await limited(request, deps, 'callback')) ?? callback(request, deps, origin))
     if (route === 'logout' && !id) return only('POST', async () => json(200, { ok: true }, new Headers({ 'set-cookie': cookieLine(SESSION_COOKIE, '', 0, origin) })))
     if (route === 'session' && !id) return only('GET', () => session(request, deps))
+    const { masterKey } = deps.config
+    if (route === 'key' && !id && masterKey) return only('GET', () => key(request, deps, masterKey))
     if (route === 'invitations' && !id) return only('POST', async () => (await limited(request, deps, 'invitations')) ?? invite(request, deps))
     if (route === 'clubs' && !id) return only('POST', () => createClub(request, deps))
     if (route === 'members' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, { members: await deps.store.listMembers(a.clubId) }) })

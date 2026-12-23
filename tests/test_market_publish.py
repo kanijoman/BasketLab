@@ -53,9 +53,10 @@ def _manifest(out):
     return json.loads((out / "index.json").read_text(encoding="utf-8"))
 
 
-def _open(out, entry, scope="talent"):
+def _open(out, entry, scope=None):
+    """The document of a file with the key of ``scope`` (of every scope its entry says by default: the one of Talent has an id, #1375)."""
     envelope = json.loads((out / entry["file"]).read_text(encoding="utf-8"))
-    return json.loads(open_sealed(envelope, entry["wraps"], {scope: scope_key(MASTER, scope)}))
+    return json.loads(open_sealed(envelope, entry["wraps"], {s: scope_key(MASTER, s) for s in ([scope] if scope else [w["scope"] for w in entry["wraps"]])}))
 
 
 def _publish(connection, out, names=(LF2, CHALLENGE, FBCYL), sealer=None, **kw):
@@ -116,11 +117,11 @@ def test_fbcyl_is_a_competition_of_its_own_with_its_minutes_in_seconds_and_no_bi
 
 def test_the_rows_are_sealed_for_the_talent_scope_and_the_open_key_opens_them_only_while_the_beta_is_open(connection, tmp_path):
     closed = _publish(connection, tmp_path / "closed")
-    assert [w["scope"] for w in closed["competitions"][0]["wraps"]] == ["talent"] and "open_key" not in _manifest(tmp_path / "closed")
+    assert [w["scope"] for w in closed["competitions"][0]["wraps"]] == [closed["scope"]] and closed["scope"].startswith("talent:") and "open_key" not in _manifest(tmp_path / "closed")
     with pytest.raises(Exception):
         _open(tmp_path / "closed", closed["competitions"][0], "club:101")
     opened = _publish(connection, tmp_path / "open", sealer=ScopedSealer(MASTER, open_access=True))
-    assert opened["open_key"] and [w["scope"] for w in opened["competitions"][0]["wraps"]] == ["abierto", "talent"]
+    assert opened["open_key"] and [w["scope"] for w in opened["competitions"][0]["wraps"]] == ["abierto", opened["scope"]]
 
 
 def test_a_second_run_keeps_every_byte_and_a_corrected_game_changes_only_its_competition(connection, tmp_path):
@@ -155,6 +156,7 @@ def test_the_entry_point_writes_the_stats_of_the_run_1139(connection, tmp_path, 
     import run_talent_data
 
     monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.setenv("TALENT_MASTER_KEY", "a-master-secret-of-talent-for-the-tests")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     assert run_talent_data.main(["--out", str(tmp_path), "--collection", LF2, "--collection", CHALLENGE]) == 0
     stats = json.loads((tmp_path / "build-stats.json").read_text(encoding="utf-8"))
@@ -238,6 +240,7 @@ def test_the_entry_point_with_the_store_of_images_writes_its_index_there_1274(co
     import run_talent_data
 
     monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.setenv("TALENT_MASTER_KEY", "a-master-secret-of-talent-for-the-tests")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     assert run_talent_data.main(["--out", str(tmp_path / "out"), "--collection", LF2, "--media", str(tmp_path / "media")]) == 0
     index = json.loads((tmp_path / "media" / "index" / "talent-data.json").read_text(encoding="utf-8"))
@@ -284,6 +287,7 @@ def test_the_entry_point_with_media_and_coverage_says_the_photos_too_1314(connec
     import run_talent_data
 
     monkeypatch.setenv("PACKAGE_MASTER_KEY", MASTER)
+    monkeypatch.setenv("TALENT_MASTER_KEY", "a-master-secret-of-talent-for-the-tests")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     report = tmp_path / "coverage.json"
     assert run_talent_data.main(["--out", str(tmp_path / "out"), "--collection", LF2, "--media", str(tmp_path / "media"), "--coverage", str(report)]) == 0

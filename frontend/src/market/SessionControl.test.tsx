@@ -38,15 +38,13 @@ describe('the session control of Talent (#988)', () => {
     expect(go).toHaveBeenCalledWith('/api/talent/login')
   })
 
-  it('with a session it says the club and the role, and «Salir» closes it and goes back to «Entrar»', async () => {
-    let signedIn = true
-    const calls = serve(() => (signedIn ? reply(200, { personId: 'p', clubId: 'c', clubName: 'Club A', role: 'analista', projectAdmin: false })() : reply(401, {})()))
-    show()
+  it('with a session it says the club and the role, and «Salir» closes it and loads the page again: the key of the club and what it opened go with the page (#1375)', async () => {
+    const calls = serve(reply(200, { personId: 'p', clubId: 'c', clubName: 'Club A', role: 'analista', projectAdmin: false }))
+    const go = vi.fn(() => { expect(calls).toContainEqual(['POST', '/api/talent/logout']) })                    // first the session is closed
+    show(<SessionControl go={go} />)
     expect(await screen.findByText('Club A · Analista')).toBeInTheDocument()
-    signedIn = false
     await userEvent.click(screen.getByRole('button', { name: 'Salir' }))
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
-    expect(calls).toContainEqual(['POST', '/api/talent/logout'])
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
   })
 
   it('the administrator of the project has no club and says so; a person with no club left is told they have no access', async () => {

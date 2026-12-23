@@ -3,7 +3,7 @@
 // `talent-data` (Talent, `market/data.ts`) are two publications with their own manifest and branch and use the same code. Unlocking is the live app's (`@live-package`): one implementation until
 // the shared interface (#330). Everything answers with the `unavailable` error of its publication when the data cannot be had and lets `ScopedAccessError` through: «you have no key for this»
 // is not «try again».
-import { decryptScoped, PackageDecryptError, ScopedAccessError } from '@live-package/crypto'
+import { decryptScoped, PackageDecryptError, ScopedAccessError, type ScopeKey } from '@live-package/crypto'
 import { loadRights, scopeKeys } from '@live-package/rights'
 import type { Wrap } from './contract.generated'
 
@@ -40,7 +40,7 @@ export async function keep(cache: Cache, url: string, response: Response): Promi
   }
 }
 
-export interface SealedClientOptions {
+export interface SealedClientOptions<M extends SealedManifest = SealedManifest> {
   /** Where the publication is (a URL ending in `/`). */
   base: string
   /** The schema of the manifest this reader understands. */
@@ -49,9 +49,11 @@ export interface SealedClientOptions {
   legacySchema?: number
   /** The error of the publication ("it cannot be had"): the callers say there is no answer instead of asking something else. */
   unavailable: new (message: string) => Error
+  /** The keys a server gives to this reader for this publication, besides the open one and his invitations (Talent, #1375). It is asked before any file: who has none downloads nothing. */
+  keys?: (manifest: M) => Promise<ScopeKey[]>
 }
 
-export function createSealedClient<M extends SealedManifest>(options: SealedClientOptions) {
+export function createSealedClient<M extends SealedManifest>(options: SealedClientOptions<M>) {
   const Unavailable = options.unavailable
   let base = options.base
   let manifestLoad: Promise<M> | null = null
@@ -109,26 +111,30 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
   }
 
   /**
-   * Opens a sealed file of the publication with the open key and the rights of the reader. A file that is gone (the publication moved on while the page was open) makes it read the manifest
+   * Opens a sealed file of the publication with the open key, the rights of the reader and the keys a server gives him. A file that is gone (the publication moved on while the page was open) makes it read the manifest
    * again, once.
    * @throws ScopedAccessError the reader has no key that opens it (ask for an invitation)
    * @throws the `unavailable` error of the publication: it cannot be had
    */
   async function openSealed<T>(locate: () => Promise<Sealed<M>>, what: string): Promise<T> {
+    const find = async () => {
+      const given = options.keys ? await options.keys(await loadManifest()) : []
+      return { ...(await locate()), given }
+    }
     let sealed
     try {
-      sealed = await locate()
+      sealed = await find()
     } catch (error) {
       if (!(error instanceof Gone)) throw error
       reset()
       try {
-        sealed = await locate()
+        sealed = await find()
       } catch (again) {
         throw again instanceof Gone ? new Unavailable('Los datos publicados han cambiado: recarga la página.') : again
       }
     }
     try {
-      return JSON.parse(await decryptScoped(sealed.text, sealed.wraps, scopeKeys(sealed.manifest, loadRights()))) as T
+      return JSON.parse(await decryptScoped(sealed.text, sealed.wraps, [...scopeKeys(sealed.manifest, loadRights()), ...sealed.given])) as T
     } catch (error) {
       if (error instanceof ScopedAccessError) throw error
       if (error instanceof PackageDecryptError || error instanceof SyntaxError) throw new Unavailable(`${what} publicado está dañado.`)

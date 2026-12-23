@@ -8,7 +8,8 @@ name: Talent data
 # Source of the games: the private archive (secret ARCHIVE_DEPLOY_KEY, restored into an ephemeral Mongo like `web-data.yml`); it does NOT scrape or save it. Source of the rosters (birth date,
 # height, position): the private repository `basketlab-archive-ext`, folder `rosters/` (secret ARCHIVE_EXT_DEPLOY_KEY, read only here; the roster sweep `talent-rosters.yml`, #905, is its only writer). While that
 # repository is empty the rows are published without bio. Runs after each archive refresh or purge and after each roster sweep (even a red one; a cancelled one does not), when the code that shapes the files is merged to
-# main and by hand. Needs PACKAGE_MASTER_KEY (or PACKAGE_PASSWORD, >= 8 characters). See docs/OPERATIONS.md.
+# main, by hand, and when the clubs with access change (`talent-staff-data.yml` starts it, #1375). Needs TALENT_MASTER_KEY (>= 32 characters: the master key of Talent alone, also in its Vercel project) and, for the
+# store of images it shares with Analytics, PACKAGE_MASTER_KEY (or PACKAGE_PASSWORD, >= 8 characters). See docs/OPERATIONS.md.
 
 on:
   workflow_run:
@@ -132,6 +133,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
+          TALENT_MASTER_KEY: ${{ secrets.TALENT_MASTER_KEY }}
           PACKAGE_MASTER_KEY: ${{ secrets.PACKAGE_MASTER_KEY || secrets.PACKAGE_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python run_talent_data.py --out talent-out --rosters archive-ext/rosters --ext archive-ext --archive-freshness --media web-media

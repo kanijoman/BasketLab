@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "local_vectors"))
 import generate_equivalence  # noqa: E402
 import generate_formation  # noqa: E402
 import generate_talent_data as vectors  # noqa: E402
-from src.live_prep.package_scopes import open_sealed, scope_key  # noqa: E402
+from src.live_prep.package_scopes import open_sealed, scope_key, unwrap_key  # noqa: E402
 from src.market.contract import validate_talent_manifest  # noqa: E402
 
 
@@ -37,6 +37,13 @@ def test_the_committed_manifest_satisfies_the_contract_and_publishes_the_open_ke
     manifest = json.loads((vectors.OUT / "index.json").read_text(encoding="utf-8"))
     validate_talent_manifest(manifest)
     assert manifest["open_key"] and [e["key"] for e in manifest["competitions"]] == ["fbcyl|1129-1|2026", "feb|lf2|2025"]
+
+
+def test_the_committed_manifest_gives_the_key_of_the_files_to_the_club_and_to_the_project_1375():
+    """What the web tests rely on: the grant of the club, opened with the key the server gives it, has the key of the scope of the files."""
+    manifest = _manifest(vectors.OUT)
+    assert [g["scope"] for g in manifest["grants"]] == ["proyecto", f"club:{vectors.CLUB}"]
+    assert {unwrap_key(g, scope_key(vectors.SECRET, g["scope"])) for g in manifest["grants"]} == {scope_key(vectors.SECRET, manifest["scope"])}
 
 
 def test_the_committed_files_open_with_the_open_key_and_are_what_the_exporter_makes_today(today):

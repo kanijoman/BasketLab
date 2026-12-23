@@ -7,12 +7,13 @@ import type { TalentConfig, TalentDeps } from './routes'
 
 type Env = Record<string, string | undefined>
 const MIN_SECRET = 32
+const atLeast = (value: string | undefined) => (value && value.length >= MIN_SECRET ? value : undefined)
 
 export function configFromEnv(env: Env): TalentConfig | null {
   const [clientId, clientSecret, sessionSecret, databaseUrl] = [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, env.SESSION_SECRET, env.DATABASE_URL]
   if (!clientId || !clientSecret || !sessionSecret || sessionSecret.length < MIN_SECRET || !databaseUrl) return null
   const origin = env.TALENT_PUBLIC_ORIGIN?.trim().replace(/\/+$/, '')
-  return { clientId, clientSecret, sessionSecret, adminEmails: (env.TALENT_ADMIN_EMAILS ?? '').split(',').map(e => e.trim()).filter(Boolean), publicOrigin: origin || undefined }
+  return { clientId, clientSecret, sessionSecret, adminEmails: (env.TALENT_ADMIN_EMAILS ?? '').split(',').map(e => e.trim()).filter(Boolean), publicOrigin: origin || undefined, masterKey: atLeast(env.TALENT_MASTER_KEY?.trim()) }
 }
 
 interface ClientLike { query(text: string, params?: unknown[]): Promise<{ rows: unknown[] }>; release(): void }

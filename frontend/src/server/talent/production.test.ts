@@ -15,6 +15,12 @@ describe('the production wiring (#987)', () => {
     expect(configFromEnv({ ...ENV, [name]: undefined })).toBeNull()
   })
 
+  it('the master key of Talent is optional (#1375): without it, or with one that is too short, there is a config that gives no key; the blanks of a copy and paste are not part of it', () => {
+    const master = 'the-master-key-of-talent-43-characters-long'
+    expect(configFromEnv({ ...ENV, TALENT_MASTER_KEY: ` ${master}\n` })?.masterKey).toBe(master)
+    for (const value of [undefined, '', 'short']) expect(configFromEnv({ ...ENV, TALENT_MASTER_KEY: value })).toMatchObject({ clientId: 'id', masterKey: undefined })
+  })
+
   it('a short session secret leaves the routes inert too (a weak key would sign anything)', () => {
     expect(configFromEnv({ ...ENV, SESSION_SECRET: 'short' })).toBeNull()
   })

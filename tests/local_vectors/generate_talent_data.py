@@ -24,6 +24,7 @@ from src.market.publish import publish_talent_data  # noqa: E402
 OUT = Path(__file__).resolve().parent / "talent_data"
 MEDIA = Path(__file__).resolve().parent / "talent_media"         # the store of images of these vectors (#1273): what the web tests serve as web-media
 SECRET = "vector-master-secret-for-the-talent-tests"
+CLUB = "c1ab0000-0000-4000-8000-000000000001"        # the club with access (#1375): the web tests ask the server its key and open the files with it, as when the open key is not published
 FEB = "L_F_-2_2025_2026_Liga_Regular_B"
 FBCYL = "FBCYL_1ª_FASE-GRUPO_A-1_2026_"
 CATALOGUE = [
@@ -74,7 +75,7 @@ def publish(out: Path, media: Path) -> dict:
     images = FixtureImages()
     images.media = MediaStore(media, SECRET, "talent-data")
     manifest = publish_talent_data(fixture_connection(), out, ScopedSealer(SECRET, open_access=True), [FEB, FBCYL], CATALOGUE, roster_rows=ROSTER, links=LINKS, external_bio=EXTERNAL,
-                                   images=images)
+                                   images=images, clubs=[CLUB])
     images.media.save_index()
     return manifest
 

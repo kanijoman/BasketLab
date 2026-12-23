@@ -2,6 +2,8 @@
 
 Decisión del 19/11/2026 (usuario, con recomendación de Claude). Sin código: desbloquea F2 (#896, funciones y autenticación), F3 (#897, comentarios y seguimiento), F4 (#898, cola moderada de correcciones) y #980 (cola de revisión de enlaces). Parte de lo ya decidido: [#591](2026-10-28_acceso-y-reparto-591.md) (claves por alcance, sin cuentas) y [la evaluación de mercado](2026-11-12_mercado-scoutingfeb.md) (punto 9). El **disparador** de #591 «datos escritos por el usuario» se cumple, así que se reabren las cuentas **solo para Talent** y solo para escribir.
 
+> **Actualización del 23/12/2026 (#1375):** el punto 7 queda sustituido. La lectura sigue siendo estática, pero la cuenta ya da la clave con la que el club abre los datos ([DECISIONS](../DECISIONS.md)); quitar a un club la lectura de lo que se publique después es cambiar el alcance (#1376).
+
 ## Decisiones
 
 | # | Punto | Decisión |

@@ -36,6 +36,18 @@ describe('the commands of the scheduled action (#1369, #1367)', () => {
     expect(readFileSync(out, 'utf-8')).toBe(first)
   }, 30_000)
 
+  it('«clubs» writes decisions/clubs.json with the ids of the clubs and nothing else: no name, no person (#1375)', async () => {
+    const store = await populated()
+    await store.createClub('Club B', NOW)
+    const out = join(folder(), 'clubs.json')
+    expect(await runOps(['clubs', out], {}, store)).toBe('clubs: 2')
+    const first = readFileSync(out, 'utf-8')
+    expect(JSON.parse(first)).toEqual({ format: 1, clubs: (await store.listClubs()).map(c => c.id).sort() })
+    expect(first).not.toMatch(/Club|ana@/)
+    await runOps(['clubs', out], {}, store)
+    expect(readFileSync(out, 'utf-8')).toBe(first)
+  }, 30_000)
+
   it('«backup» writes the encrypted copy of the day, checks that it opens, and prunes the old ones without touching what is not a copy', async () => {
     const store = await populated()
     const dir = folder()

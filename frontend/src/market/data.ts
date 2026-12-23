@@ -1,6 +1,6 @@
 // What BasketLab Talent reads (epic #872, B2 #878): the `talent-data` branch, one sealed file per competition and season with a row per player, team and competition. Same static host, same
 // sealing and same unlocking as `web-data` (`@/webdata/sealedClient`), another manifest (`./contract.generated`) and another branch: the two publications are written by two workflows and
-// a failure of one does not stop the other. The base is fixed here, not in an environment variable: the Vercel project of Talent needs none.
+// a failure of one does not stop the other. The base is fixed here, not in an environment variable. While the open key is not published, the key of the club comes from the server (`./staffKey`, #1375).
 import type { EquivalenceDocument } from './equivalence'
 import type { FormationDocument } from './formation'
 import type { ReviewQueueDocument } from './reviewQueue'
@@ -8,6 +8,7 @@ import { DataUnavailable } from '@/datasource/resolve'
 import type { MediaRef } from '@/webdata/media'
 import { createSealedClient } from '@/webdata/sealedClient'
 import { TALENT_SCHEMA, type TalentCompetitionEntry, type TalentManifest } from './contract.generated'
+import { type NoAccess, StaffAccessError, staffKeys } from './staffKey'
 import type { SourceFreshness } from '@/webdata/contract.generated'
 
 export const TALENT_DEFAULT_BASE = 'https://raw.githubusercontent.com/kanijoman/BasketLab/talent-data/'
@@ -64,7 +65,19 @@ export interface TalentCompetition {
   rows: TalentRow[]
 }
 
-const talent = createSealedClient<TalentManifest>({ base: TALENT_DEFAULT_BASE, schema: TALENT_SCHEMA, unavailable: TalentDataUnavailable })
+const talent = createSealedClient<TalentManifest>({ base: TALENT_DEFAULT_BASE, schema: TALENT_SCHEMA, unavailable: TalentDataUnavailable, keys: staffKeys })
+
+/** Why this reader cannot open the data (#1375), or `null` when he can. Also `null` when the manifest cannot be had: every page says that already. */
+export async function whyNoAccess(): Promise<NoAccess | null> {
+  const manifest = await talent.loadManifest().catch(() => null)
+  if (!manifest) return null
+  try {
+    await staffKeys(manifest)
+    return null
+  } catch (error) {
+    return error instanceof StaffAccessError ? error.reason : 'unavailable'
+  }
+}
 
 /** Where the publication is (tests, or a host other than the default). */
 export const setTalentBase = talent.setBase
@@ -86,7 +99,7 @@ export async function loadTalentFreshness(): Promise<SourceFreshness[]> {
   }
 }
 
-/** The rows of a competition and season, opened with the open key and the rights of the reader. */
+/** The rows of a competition and season, opened with the keys of the reader. */
 export const loadCompetitionRows = (key: string): Promise<TalentCompetition> =>
   talent.openSealed<TalentCompetition>(async () => {
     const manifest = await talent.loadManifest()

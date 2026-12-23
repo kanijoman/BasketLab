@@ -50,15 +50,15 @@ def photo_urls(person: str, roster_rows: Iterable[Mapping[str, Any]], candidates
     return [url for url, _, _ in _ordered(_latest(roster_rows).get(person, ""), candidates)]
 
 
-def _previous(out_dir: Path, sealer: Any, scope: str, entry: Optional[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """What the last publication said of every person (``{photos, missing}`` merged by person), opened with the key of ``scope``; nothing when it cannot be opened."""
+def _previous(out_dir: Path, sealer: Any, entry: Optional[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """What the last publication said of every person (``{photos, missing}`` merged by person), opened with the key of the scopes it was sealed for; nothing when it cannot be opened."""
     master = getattr(sealer, "master", None)
     out: Dict[str, Dict[str, Any]] = {}
     if not entry or not master or entry.get("shards") != SHARDS:
         return out
     for file in entry["files"]:
         try:
-            doc = json.loads(open_sealed(json.loads((out_dir / file["file"]).read_text(encoding="utf-8")), file["wraps"], {scope: scope_key(master, scope)}))
+            doc = json.loads(open_sealed(json.loads((out_dir / file["file"]).read_text(encoding="utf-8")), file["wraps"], {w["scope"]: scope_key(master, w["scope"]) for w in file["wraps"]}))
         except Exception:  # noqa: BLE001 - a shard that cannot be read is a shard built again
             continue
         for person, photo in (doc.get("photos") or {}).items():
@@ -74,7 +74,7 @@ def seal_photos(out_dir: Any, sealer: Any, scope: str, subdir: str, kept: Option
     network with the store of images (``source.media``); ``kept`` the entry of the last publication. ``on_result(expected, photos, missing)`` gets who should have an external photo, the photos
     published and the candidate URLs that could not be had (the coverage report, #1314), also when nothing is published."""
     out_dir, today = Path(out_dir), today or date.today()
-    latest, previous = _latest(roster_rows), _previous(out_dir, sealer, scope, kept)
+    latest, previous = _latest(roster_rows), _previous(out_dir, sealer, kept)
     photos: Dict[str, Dict[str, Any]] = {}
     missing: Dict[str, List[str]] = {}
     expected: List[str] = []

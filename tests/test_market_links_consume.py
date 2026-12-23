@@ -19,7 +19,7 @@ ROSTER = [{"person_id": FEB_ID, "season": "2025", "team_id": "101", "name": "ANA
 
 def _identities(out, manifest):
     entry = manifest["identities"]
-    return json.loads(open_sealed(json.loads((out / entry["file"]).read_text(encoding="utf-8")), entry["wraps"], {"talent": scope_key(MASTER, "talent")}))
+    return json.loads(open_sealed(json.loads((out / entry["file"]).read_text(encoding="utf-8")), entry["wraps"], {w["scope"]: scope_key(MASTER, w["scope"]) for w in entry["wraps"]}))
 
 
 def test_a_linked_fbcyl_row_keeps_its_id_says_who_she_is_and_inherits_the_bio_of_the_feb_person(connection, tmp_path):

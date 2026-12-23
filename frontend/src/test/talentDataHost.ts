@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { vi } from 'vitest'
 import { setMediaBase } from '@/webdata/media'
+import { scopeKey } from '../server/talent/readerKey'
+import { VECTOR_CLUB, VECTOR_SECRET } from './talentVectors'
 import { serveDirectory, type WebDataHost } from './webDataHost'
+
+export { VECTOR_CLUB, VECTOR_SECRET }
 
 export const TALENT_DATA_DIR = join(__dirname, '../../../tests/local_vectors/talent_data')
 export const TALENT_BASE = 'https://talent.test/'
@@ -29,4 +33,19 @@ export function serveTalentData(): WebDataHost {
     }
   }) as unknown as typeof fetch
   return host
+}
+
+/** The manifest once the open key is no longer published (#1376): the same files, which only the grants open. */
+export const closedManifest = (): string => JSON.stringify({ ...JSON.parse(readTalent('index.json')), open_key: undefined })
+
+/** What the server answers to a member of a club: the key of its scope, derived as the function of Vercel does (`readerKey.ts`). */
+export const keyOf = async (scope = `club:${VECTOR_CLUB}`, master = VECTOR_SECRET): Promise<Response> => Response.json({ scope, key: await scopeKey(master, scope) })
+export const refusal = (status: number) => (): Response => Response.json({ error: 'x' }, { status })
+
+/** `/api/talent/key` beside the static host that is already installed; returns the function to count what it was asked. */
+export function serveStaffKey(answer: () => Response | Promise<Response>) {
+  const others = globalThis.fetch
+  const asked = vi.fn(answer)
+  globalThis.fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => (String(input) === '/api/talent/key' ? asked() : others(input, init))) as unknown as typeof fetch
+  return asked
 }

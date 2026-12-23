@@ -61,7 +61,7 @@ def test_the_entry_point_publishes_the_external_games_of_the_archive_with_their_
     root = _archive(tmp_path)
     monkeypatch.setattr(pymongo, "MongoClient", mongomock.MongoClient)
     _shared.shared_handler.cache_clear()
-    monkeypatch.setenv("PACKAGE_MASTER_KEY", "a-master-secret-for-the-tests")
+    monkeypatch.setenv("TALENT_MASTER_KEY", "a-master-secret-of-talent-for-the-tests")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     game = to_canonical(parse_summary(fixture("game_mens_401829197")), ENTRY, {})
     player = game["BOXSCORE"]["TEAM"][0]["PLAYER"][0]["id"]
@@ -73,5 +73,5 @@ def test_the_entry_point_publishes_the_external_games_of_the_archive_with_their_
         _shared.shared_handler.cache_clear()
     manifest = json.loads((tmp_path / "out" / "index.json").read_text(encoding="utf-8"))
     (entry,) = [e for e in manifest["competitions"] if e["league"] == "ncaa"]
-    rows = json.loads(open_sealed(json.loads((tmp_path / "out" / entry["file"]).read_text(encoding="utf-8")), entry["wraps"], {"talent": scope_key("a-master-secret-for-the-tests", "talent")}))["rows"]
+    rows = json.loads(open_sealed(json.loads((tmp_path / "out" / entry["file"]).read_text(encoding="utf-8")), entry["wraps"], {w["scope"]: scope_key("a-master-secret-of-talent-for-the-tests", w["scope"]) for w in entry["wraps"]}))["rows"]
     assert next(r for r in rows if r["person_id"] == player)["linked_to"] == "feb:5" and entry["players"] == len(rows)

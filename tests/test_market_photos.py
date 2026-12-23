@@ -90,8 +90,8 @@ def _open_shard(out, entry, person):
     return json.loads(open_sealed(envelope, file["wraps"], {"talent": scope_key(SECRET, "talent")}))
 
 
-def _publish(tmp_path, net, roster, candidates, kept=None, today=date(2026, 12, 5)):
-    return seal_photos(tmp_path / "out", ScopedSealer(SECRET, open_access=False), "talent", "players/", kept, [PERSON], roster, {PERSON: candidates}, net, today)
+def _publish(tmp_path, net, roster, candidates, kept=None, today=date(2026, 12, 5), sealer=None):
+    return seal_photos(tmp_path / "out", sealer or ScopedSealer(SECRET, open_access=False), "talent", "players/", kept, [PERSON], roster, {PERSON: candidates}, net, today)
 
 
 class TestThePublication:
@@ -121,6 +121,18 @@ class TestThePublication:
         net = _Net({FIBA_PHOTO}, MediaStore(tmp_path / "media", SECRET, "talent-data"))
         again = _publish(tmp_path, net, roster, candidates, kept=first, today=quiet)
         assert net.asked == [] and again == first                                        # the same bytes: a shard that says the same keeps its file
+
+    def test_it_is_kept_without_asking_too_when_the_scope_of_the_publication_is_another_1375(self, tmp_path, candidates):
+        """The key of a shard is the one of the scope it was sealed for (``talent:<id>``), not of the one of this run: a photo is not asked again because the readers changed."""
+        from src.local_data.images_export import reread_today
+        from src.market.access import talent_sealer
+
+        roster, quiet = [{"person_id": PERSON, "season": "2023"}], next(d for d in (date(2026, 12, 5 + i) for i in range(7)) if not reread_today(PERSON, d))
+        one, other = (talent_sealer(ScopedSealer(SECRET, open_access=False), [], {}) for _ in range(2))
+        first = _publish(tmp_path, _Net({FIBA_PHOTO}, MediaStore(tmp_path / "media", SECRET, "talent-data")), roster, candidates, sealer=one)
+        net = _Net({FIBA_PHOTO}, MediaStore(tmp_path / "media", SECRET, "talent-data"))
+        again = _publish(tmp_path, net, roster, candidates, kept=first, today=quiet, sealer=other)
+        assert one.scope != other.scope and net.asked == [] and [f["sha256"] for f in again["files"]] == [f["sha256"] for f in first["files"]]
 
 
 class TestTheResultForTheCoverageReport:

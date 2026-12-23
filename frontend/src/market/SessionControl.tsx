@@ -1,20 +1,19 @@
 /**
- * The session of the staff in the header of Talent (#988, epic #1360): «Entrar» when there is none, the club and the role with «Salir» when there is one. Reading stays open and static: this only
- * enables writing. It draws NOTHING when the routes of the server are not there (a host with no functions or no configuration answers 404 or the page itself): nobody sees a button that cannot work.
+ * The session of the staff in the header of Talent (#988, epic #1360): «Entrar» when there is none, the club and the role with «Salir» when there is one. It enables writing and, once the open key is no longer
+ * published, reading (#1375, `AccessGate`). It draws NOTHING when the routes of the server are not there (a host with no functions or no configuration answers 404 or the page itself): nobody sees a button that
+ * cannot work. «Salir» loads the page again: the key of the club and the data it opened live in the memory of the page and go with it.
  */
-import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import Button from '@/components/ui/Button'
 import { TONE_PANEL } from '@/components/ui/tone'
-import { SESSION_KEY, useTalentSession } from './talentSession'
+import { useTalentSession } from './talentSession'
 
 export default function SessionControl({ go = (url: string) => window.location.assign(url) }: { go?: (url: string) => void }) {
-  const client = useQueryClient()
   const data = useTalentSession()
   if (!data || data.status === 'unavailable') return null
   const leave = async () => {
     await fetch('/api/talent/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined)
-    await client.invalidateQueries({ queryKey: SESSION_KEY })
+    go(window.location.pathname + window.location.search)
   }
   if (data.status === 'anonymous') return <Button size="sm" variant="secondary" onClick={() => go('/api/talent/login')}>Entrar</Button>
   return (

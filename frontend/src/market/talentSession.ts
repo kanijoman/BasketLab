@@ -8,7 +8,7 @@ export type SessionState =
   | { status: 'in'; label: string; role: string | null; projectAdmin: boolean }
 
 export const ROLE_NAME: Record<string, string> = { lector: 'Lector', analista: 'Analista', admin: 'Administrador' }
-export const SESSION_KEY = ['talent-session']
+const SESSION_KEY = ['talent-session']
 
 export async function readSession(): Promise<SessionState> {
   try {
