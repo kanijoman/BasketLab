@@ -64,7 +64,8 @@ def other_job_writes(repo, folder="fiba"):
 
 def run_step(repo, script, pause="0"):
     return subprocess.run([BASH, "-e", "-c", script], cwd=repo["work"], capture_output=True, text=True,
-                          env={"PATH": __import__("os").environ["PATH"], "HOME": str(repo["work"]), "PUSH_RETRY_PAUSE": pause, "GIT_TERMINAL_PROMPT": "0"})
+                          env={"PATH": __import__("os").environ["PATH"], "HOME": str(repo["work"]), "PUSH_RETRY_PAUSE": pause, "GIT_TERMINAL_PROMPT": "0",
+                               "GITHUB_OUTPUT": "/dev/null"})          # every step of GitHub has it
 
 
 def remote_files(repo):
