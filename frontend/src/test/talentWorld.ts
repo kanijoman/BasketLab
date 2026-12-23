@@ -29,7 +29,8 @@ export function setCookie(response: Response, name: string): string | null {
 /** The master key of Talent in this world: long enough and no secret at all. */
 export const MASTER_KEY = 'a-master-secret-of-talent-for-the-tests'
 
-export async function makeWorld(opts: { configured?: boolean; masterKey?: string } = {}): Promise<World> {
+/** ``rewritten``: the function sees the address ``vercel.json`` sends the request to (``/api/talent?path=session``) instead of the one the browser asked (#1397: Vercel does not say which one it gives). */
+export async function makeWorld(opts: { configured?: boolean; masterKey?: string; rewritten?: boolean } = {}): Promise<World> {
   const store = new TalentStore(await memorySql())
   await store.migrate()
   const issuer: TestIssuer = await makeIssuer()
@@ -60,7 +61,8 @@ export async function makeWorld(opts: { configured?: boolean; masterKey?: string
     if (init.ip) headers['x-forwarded-for'] = init.ip
     if (init.origin !== null) headers.origin = init.origin ?? ORIGIN
     if (init.body !== undefined) headers['content-type'] = 'application/json'
-    return handleTalent(new Request(`${ORIGIN}${path}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), opts.configured === false ? null : deps)
+    const seen = opts.rewritten ? path.replace(/^\/api\/talent\/([^?]*)\??/, '/api/talent?path=$1&') : path
+    return handleTalent(new Request(`${ORIGIN}${seen}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), opts.configured === false ? null : deps)
   }
 
   const signIn: World['signIn'] = async (who, over = {}) => {

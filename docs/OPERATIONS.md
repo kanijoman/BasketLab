@@ -28,8 +28,18 @@ Jobs y scripts: `MONGODB_CONNECTION_STRING` (o `src/database/db_credentials.txt`
 La web se despliega sola en Vercel (integración nativa de GitHub, con una vista previa por PR).
 
 ### Variables de las cuentas de Talent (épica #1360; las acciones externas completas, en #989)
-- En el proyecto **`basketlab-talent`** de Vercel (las funciones de `frontend/api/talent` existen también en Analytics y allí responden 404 al no tener estas variables): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con la URI de redirección `https://<host>/api/talent/callback`), `SESSION_SECRET` (≥ 32 caracteres aleatorios; rotarlo cierra todas las sesiones), `DATABASE_URL` (Neon, UE) y `TALENT_ADMIN_EMAILS` (emails separados por comas de los administradores del proyecto; solo valen con un email del que Google es autoritativo: `gmail.com` o el dominio de Workspace). Opcionales: `TALENT_PUBLIC_ORIGIN` (origen público si el de la petición no es el registrado) y `TALENT_MASTER_KEY` (la clave de lectura de cada club, [abajo](#talent_master_key-quién-puede-leer-los-datos-1375); sin ella `/api/talent/key` responde 404 y lo demás funciona igual). Sin alguna de las cuatro primeras la autenticación queda inerte.
+- En el proyecto **`basketlab-talent`** de Vercel (la función `frontend/api/talent.ts` existe también en Analytics y allí responde 404 al no tener estas variables): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con la URI de redirección `https://<host>/api/talent/callback`), `SESSION_SECRET` (≥ 32 caracteres aleatorios; rotarlo cierra todas las sesiones), `DATABASE_URL` (Neon, UE) y `TALENT_ADMIN_EMAILS` (emails separados por comas de los administradores del proyecto; solo valen con un email del que Google es autoritativo: `gmail.com` o el dominio de Workspace). Opcionales: `TALENT_PUBLIC_ORIGIN` (origen público si el de la petición no es el registrado) y `TALENT_MASTER_KEY` (la clave de lectura de cada club, [abajo](#talent_master_key-quién-puede-leer-los-datos-1375); sin ella `/api/talent/key` responde 404 y lo demás funciona igual). Sin alguna de las cuatro primeras la autenticación queda inerte.
 - Las vistas previas de PR necesitan su propia URI de redirección y una base separada (no compartir la de producción).
+- **Comprobar que el inicio de sesión funciona** (tras cambiar una variable —cuentan desde el siguiente despliegue— o la función): `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://basketlab-talent.vercel.app/api/talent/session`
+
+  | Respuesta | Qué significa |
+  |---|---|
+  | `401 application/json` | Todo en su sitio: pide una sesión. Con `/key` en lugar de `/session`, un 404 dice que falta `TALENT_MASTER_KEY` |
+  | `404 text/plain` | Falta alguna de las cuatro primeras variables, o `SESSION_SECRET` tiene menos de 32 caracteres |
+  | `500` | La base no responde (`DATABASE_URL`) o la función no arranca: *Logs* del proyecto en Vercel |
+  | `200 text/html` | La ruta no llega a la función: `frontend/vercel.json` (#1397) |
+
+  Si Google contesta `redirect_uri_mismatch`, la dirección que muestra es la que hay que registrar en su cliente (o fijar con `TALENT_PUBLIC_ORIGIN`).
 
 #### Crear el cliente OAuth de Google
 1. Ve a [Google Cloud Console](https://console.cloud.google.com); crea o abre el proyecto de BasketLab.

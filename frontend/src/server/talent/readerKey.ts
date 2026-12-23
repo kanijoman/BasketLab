@@ -1,8 +1,8 @@
 // The key a person reads Talent with (#1375). The publication is sealed for one scope and gives its key, in the manifest, wrapped with the one of each reader (``src/market/access.py``): the club of the person or, for
 // the administrator of the project, ``proyecto``. That key is not stored anywhere: it is HKDF-SHA256 of the master key of Talent and the name of the scope, the same derivation as ``package_scopes.scope_key``
 // (Python), which the publication uses. Web Crypto, no dependencies.
-import type { Access } from '../auth/access'
-import { utf8 } from '../auth/base64url'
+import type { Access } from '../auth/access.js'
+import { utf8 } from '../auth/base64url.js'
 
 const SALT = 'basketlab-live-scopes-v1'
 

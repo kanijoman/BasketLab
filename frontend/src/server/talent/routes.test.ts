@@ -51,6 +51,18 @@ describe('the Talent routes (#987)', () => {
     expect(setCookie(response, 'bl_login')).toBeNull()                                                       // the login cookie is spent
   })
 
+  it.each([['the browser asked', false], ['the rewrite of Vercel gives it', true]])('works the same with the address %s: signing in, a route of one segment and one of two (#1397)', async (_name, rewritten) => {
+    w = await makeWorld({ rewritten })
+    const { club, cookie } = await joined(ana, 'Club A')
+    await w.store.invite(club.id, bea.email, 'lector', w.clock.now)
+    await w.signIn(bea)
+    expect(await json(await w.call('GET', '/api/talent/session', { cookie }))).toMatchObject({ clubId: club.id, role: 'admin' })
+    const other = (await w.store.listMembers(club.id)).find(m => m.email === bea.email)!
+    expect((await w.call('PATCH', `/api/talent/members/${other.personId}`, { cookie, body: { role: 'analista' } })).status).toBe(200)
+    expect((await w.store.listMembers(club.id)).find(m => m.email === bea.email)?.role).toBe('analista')
+    expect((await w.call('GET', '/api/talent/', { cookie })).status).toBe(404)
+  })
+
   it.each([
     ['someone nobody invited', { who: ana, over: {} }],
     ['an email Google is not authoritative for', { who: { sub: 'g-x', email: 'x@club.es' }, over: {}, invite: 'x@club.es' }],

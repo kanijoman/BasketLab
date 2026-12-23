@@ -1,6 +1,13 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import { configFromEnv, sqlFromPool } from './production'
+import { describe, expect, it, vi } from 'vitest'
+import { configFromEnv, productionDeps, sqlFromPool } from './production'
+
+/** The pool of Neon: like the real one, an ``EventEmitter`` that says ``error`` when the database closes a connection nobody is using. */
+const neon = vi.hoisted(() => ({ query: vi.fn(), pools: [] as Array<{ emit(event: 'error', error: Error): boolean }> }))
+vi.mock('@neondatabase/serverless', async () => {
+  const { EventEmitter } = await import('node:events')
+  return { Pool: class extends EventEmitter { query = neon.query; constructor() { super(); neon.pools.push(this) } } }
+})
 
 const ENV = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret', SESSION_SECRET: 'a-secret-of-at-least-32-characters-long!!', DATABASE_URL: 'postgres://x', TALENT_ADMIN_EMAILS: 'Owner@basketlab.es, other@x.es ,' }
 
@@ -19,6 +26,21 @@ describe('the production wiring (#987)', () => {
     const master = 'the-master-key-of-talent-43-characters-long'
     expect(configFromEnv({ ...ENV, TALENT_MASTER_KEY: ` ${master}\n` })?.masterKey).toBe(master)
     for (const value of [undefined, '', 'short']) expect(configFromEnv({ ...ENV, TALENT_MASTER_KEY: value })).toMatchObject({ clientId: 'id', masterKey: undefined })
+  })
+
+  it('a database that does not answer the first time (Neon sleeps) is asked again by the next request: the instance does not stay broken (#1397); once it has answered, it is not asked again', async () => {
+    neon.query.mockRejectedValueOnce(new Error('waking up')).mockResolvedValue({ rows: [] })
+    await expect(productionDeps(ENV)?.ready).rejects.toThrow('waking up')
+    await expect(productionDeps(ENV)?.ready).resolves.toBeUndefined()
+    const queries = neon.query.mock.calls.length
+    await productionDeps(ENV)?.ready
+    expect(neon.query).toHaveBeenCalledTimes(queries)
+  })
+
+  it('a connection the database closes while nobody uses it (it goes to sleep) does not end the process: the pool opens another when it is needed', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    productionDeps(ENV)
+    expect(() => neon.pools[neon.pools.length - 1].emit('error', new Error('Connection terminated unexpectedly'))).not.toThrow()
   })
 
   it('a short session secret leaves the routes inert too (a weak key would sign anything)', () => {

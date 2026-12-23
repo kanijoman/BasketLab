@@ -1,5 +1,5 @@
 // The session of the staff (#985): a signed cookie value with the person (`sub` of the provider) and a short expiry. It says WHO; the club and the role are asked of the store on every request (access.ts).
-import { open, sign } from './signed'
+import { open, sign } from './signed.js'
 
 export const SESSION_TTL_SECONDS = 8 * 3600
 export interface SessionClaims { sub: string; iat: number; exp: number }

@@ -1,5 +1,5 @@
 // The invitation of a club (#985, invariant 5): it serves only the email it was sent to, for seven days, once. Nobody registers by themselves.
-import type { Role } from './access'
+import type { Role } from './access.js'
 
 export const INVITATION_TTL_SECONDS = 7 * 24 * 3600
 export interface Invitation { email: string; clubId: string; role: Role; createdSec: number; usedSec?: number | null }

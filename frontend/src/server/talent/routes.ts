@@ -1,16 +1,16 @@
-// The routes of Talent under ``/api/talent/*`` (#987), one handler for all of them (a catch-all function of Vercel). With no configuration (``deps`` null) every route is a 404, as if it did not exist:
+// The routes of Talent under ``/api/talent/*`` (#987), one handler for all of them (``api/talent.ts``, the function of Vercel). With no configuration (``deps`` null) every route is a 404, as if it did not exist:
 // the project of Analytics shares the folder and must expose nothing. Permissions are the matrix of #895: the club always comes from the session (``resolveAccess`` asks the store on every request), never from
 // the body or the url; a write from another origin is refused; a person of another club is a 404, the same answer as for nobody.
-import { resolveAccess, ROLE_ORDER, type Access, type Need, type Role } from '../auth/access'
-import { verifyIdToken } from '../auth/idToken'
-import { finishLogin, startLogin } from '../auth/login'
-import { SESSION_TTL_SECONDS, signSession } from '../auth/session'
-import type { TalentStore } from '../store/talentStore'
-import { exchangeCode, googleKeys } from './google'
-import { decisions, moderate, proposals } from './linkRoutes'
-import { limited } from './rateLimit'
-import { readerScope, scopeKey } from './readerKey'
-import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http'
+import { resolveAccess, ROLE_ORDER, type Access, type Need, type Role } from '../auth/access.js'
+import { verifyIdToken } from '../auth/idToken.js'
+import { finishLogin, startLogin } from '../auth/login.js'
+import { SESSION_TTL_SECONDS, signSession } from '../auth/session.js'
+import type { TalentStore } from '../store/talentStore.js'
+import { exchangeCode, googleKeys } from './google.js'
+import { decisions, moderate, proposals } from './linkRoutes.js'
+import { limited } from './rateLimit.js'
+import { readerScope, scopeKey } from './readerKey.js'
+import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http.js'
 
 /** ``masterKey`` (#1375) gives each club the key it reads Talent with; without it there is no such route. */
 export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string; masterKey?: string }
@@ -107,8 +107,11 @@ async function createClub(request: Request, deps: TalentDeps): Promise<Response>
 const guards = { authorize, ofClub }
 const WRITES = new Set(['POST', 'PATCH', 'DELETE'])
 
+/** The route that was asked. ``vercel.json`` sends it to the function as ``/api/talent?path=…`` and Vercel does not say which of the two addresses the function sees: both are the same request (#1397). */
+const pathOf = ({ pathname, searchParams }: URL): string => (`${pathname}/` === PREFIX ? `${PREFIX}${searchParams.get('path') ?? ''}` : pathname)
+
 export async function handleTalent(request: Request, deps: TalentDeps | null): Promise<Response> {
-  const path = new URL(request.url).pathname
+  const path = pathOf(new URL(request.url))
   if (!deps || !path.startsWith(PREFIX)) return new Response('Not found', { status: 404 })
   const origin = deps.config.publicOrigin ?? new URL(request.url).origin
   if (WRITES.has(request.method) && !sameOrigin(request, origin)) return json(403, { error: 'origin' })

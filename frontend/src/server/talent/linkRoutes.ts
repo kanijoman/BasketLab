@@ -1,9 +1,9 @@
 // The routes of the proposals of identity links (#980) and their moderation (#898), split from ``routes.ts``: the guards come from it (the club always from the session). An analyst proposes, the
 // administrator of the project applies or dismisses, and applied ones are what ``decisions/links.json`` of the pipeline contains.
-import type { Access, Need, Role } from '../auth/access'
-import { LINK_SOURCES, type LinkDecision } from '../store/linkProposals'
-import type { TalentDeps } from './routes'
-import { json, readBody } from './http'
+import type { Access, Need, Role } from '../auth/access.js'
+import { LINK_SOURCES, type LinkDecision } from '../store/linkProposals.js'
+import type { TalentDeps } from './routes.js'
+import { json, readBody } from './http.js'
 
 type Allowed = Extract<Access, { status: 200 }>
 export interface Guards {

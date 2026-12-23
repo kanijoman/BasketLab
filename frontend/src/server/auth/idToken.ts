@@ -1,5 +1,5 @@
 // The check of an ID token of Google (#985): RS256 with the key of its ``kid`` in the provider's JWKS, issuer, audience, expiry, nonce and a verified email. The person is the ``sub``; the email is an attribute.
-import { fromB64u, utf8, type Bytes } from './base64url'
+import { fromB64u, utf8, type Bytes } from './base64url.js'
 
 export interface Jwk { kty: string; n: string; e: string; kid?: string; alg?: string }
 export interface IdTokenCheck { jwks: Jwk[]; audience: string; nonce: string; nowSec: number }

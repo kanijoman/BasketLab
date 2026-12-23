@@ -1,11 +1,11 @@
 // The store of the staff (#986): clubs, people, memberships and invitations over a ``Sql`` (Neon in production, PGlite in the tests). It implements the ``AccessStore`` of the auth core: the membership is
 // read from the database on every request (#985, invariant 4). Every operation of a club takes its ``clubId`` and filters by it (invariant 3); it comes from the session, never from the request.
-import type { AccessStore, Role, StoredPerson } from '../auth/access'
-import { acceptInvitation } from '../auth/invitation'
-import type { Identity } from '../auth/idToken'
-import { ProposalStore } from './linkProposals'
-import { SCHEMA } from './schema'
-import type { Sql } from './sql'
+import type { AccessStore, Role, StoredPerson } from '../auth/access.js'
+import { acceptInvitation } from '../auth/invitation.js'
+import type { Identity } from '../auth/idToken.js'
+import { ProposalStore } from './linkProposals.js'
+import { SCHEMA } from './schema.js'
+import type { Sql } from './sql.js'
 
 export interface Club { id: string; name: string }
 export interface Member { personId: string; email: string; name: string | null; role: Role }

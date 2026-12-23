@@ -1,7 +1,7 @@
 // Proposals of identity links and their moderation (#980, #898), over the same ``Sql`` as the store of the staff. An analyst of a club PROPOSES a decision (this external player IS / is NOT that FEB person); the
 // administrator of the project APPLIES or DISMISSES it. What is applied is exactly the content of ``decisions/links.json`` that the pipeline reads (``src/market/link_decisions.py``): the author is the CLUB, never a
 // person (the file lives in an archive; no personal data), and applying what the pipeline would refuse (two links for one external, one pair linked and rejected) is refused here, so the run never stops on it.
-import type { Sql } from './sql'
+import type { Sql } from './sql.js'
 
 export const LINK_SOURCES = ['fiba', 'acb', 'fbcyl', 'ncaa'] as const
 export type LinkSource = (typeof LINK_SOURCES)[number]
