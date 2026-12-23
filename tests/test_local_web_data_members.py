@@ -101,5 +101,5 @@ def test_an_empty_list_of_members_is_no_filter_like_the_rows_entry_says(handler,
     would reuse the files of every team. Both mean the same now: every team."""
     every = publish_web_data(handler, tmp_path / "every", ScopedSealer(MASTER), [FEB])
     empty = publish_web_data(handler, tmp_path / "empty", ScopedSealer(MASTER), [FEB], members={FEB: []})
-    assert [(e["file"], e["sha256"]) for e in empty["lineups"]] == [(e["file"], e["sha256"]) for e in every["lineups"]]
+    assert [(e["collection"], e["sha256"]) for e in empty["lineups"]] == [(e["collection"], e["sha256"]) for e in every["lineups"]]
     assert {r["team_id"] for r in _index(tmp_path / "empty", empty, FEB)["reports"]} == {"101", "102", "103", "104"}

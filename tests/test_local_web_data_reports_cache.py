@@ -88,12 +88,12 @@ def test_new_code_of_the_reports_builds_them_again_everywhere(handler, tmp_path,
 
 
 def test_a_report_file_that_is_gone_is_built_again(handler, tmp_path, built):
-    manifest = _publish(handler, tmp_path)
-    index = json.loads((tmp_path / next(e for e in manifest["reports"] if e["collection"] == FEB)["file"]).read_text(encoding="utf-8"))
-    (tmp_path / index["reports"][0]["file"]).unlink()
+    index_of = lambda manifest: json.loads((tmp_path / next(e for e in manifest["reports"] if e["collection"] == FEB)["file"]).read_text(encoding="utf-8"))["reports"]
+    before = index_of(_publish(handler, tmp_path))
+    (tmp_path / before[0]["file"]).unlink()
     built[:] = []
-    _publish(handler, tmp_path)
-    assert built == [FEB] and (tmp_path / index["reports"][0]["file"]).is_file()
+    after = index_of(_publish(handler, tmp_path))
+    assert built == [FEB] and [e["sha256"] for e in after] == [e["sha256"] for e in before] and all((tmp_path / e["file"]).is_file() for e in after)
 
 
 def test_closing_the_beta_seals_every_report_again_without_the_open_scope(handler, tmp_path, built):

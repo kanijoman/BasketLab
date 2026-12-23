@@ -149,8 +149,8 @@ def test_a_file_that_is_gone_is_made_again_even_if_nothing_changed(handler, tmp_
     gone = first["matches"][0]
     (tmp_path / gone["file"]).unlink()
     calls[:] = []
-    _publish(handler, tmp_path)
-    assert (tmp_path / gone["file"]).is_file() and gone["collection"] in {c for _, c in calls}
+    made = next(e for e in _publish(handler, tmp_path)["matches"] if e["collection"] == gone["collection"])
+    assert made["sha256"] == gone["sha256"] and (tmp_path / made["file"]).is_file() and gone["collection"] in {c for _, c in calls}
 
 
 def test_a_section_that_had_nothing_to_publish_is_not_asked_again(handler, tmp_path, calls):
