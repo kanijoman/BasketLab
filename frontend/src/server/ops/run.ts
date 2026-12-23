@@ -33,8 +33,8 @@ export async function runOps(argv: string[], env: Env, store: TalentStore, now: 
     return `links: ${decisions.length} decisions`
   }
   if (command === 'clubs') {
-    const clubs = await store.listClubs()
-    writeFileSync(target, clubsFileText(clubs.map(c => c.id)))
+    const clubs = await store.clubsWithAccess()
+    writeFileSync(target, clubsFileText(clubs))
     return `clubs: ${clubs.length}`
   }
   if (command === 'backup') return backup(target, env, store, now)

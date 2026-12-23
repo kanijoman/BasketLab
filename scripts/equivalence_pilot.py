@@ -1,6 +1,6 @@
 """Exploratory pilot of the equivalence estimator (#891, before E1b): ``python scripts/equivalence_pilot.py [--person feb:2099031 ...]``.
 
-Reads the publication of ``talent-data`` as the web does (the open key of the beta is in its manifest: ~1.5 minutes, 93 competitions) and, with the movements of ``market.equivalence`` (E1a), fits for each pair of
+Reads the publication of ``talent-data`` (with the open key of its manifest or, once it is closed, #1376, with ``TALENT_MASTER_KEY`` in the environment: ~1.5 minutes, 93 competitions) and, with the movements of ``market.equivalence`` (E1a), fits for each pair of
 neighbouring levels the model of the design (``docs/evaluaciones/2026-11-20_grafo-equivalencias-891.md``)::
 
     z_B = rho_s * z_A + (theta_B - theta_A)        rho_s: the reliability of the axis, from the stayers; theta_B - theta_A: the shift of level, from the movers in both directions
@@ -9,9 +9,9 @@ Prints (1) the leave-one-PERSON-out validation of each pair (the error against t
 his career, WITHOUT him in the fit, against what he did. It is a probe, not the estimator: E1b will do this with tests, the graph of all the competitions and the walk-forward study. Not run by the CI.
 """
 import argparse
-import base64
 import collections
 import json
+import os
 import statistics as st
 import sys
 import time
@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from src.live_prep.package_scopes import open_sealed  # noqa: E402
+from src.market.access import reader_keys  # noqa: E402
 from src.market.equivalence import AXES, movements, observations, stayers  # noqa: E402
 
 BASE = "https://raw.githubusercontent.com/kanijoman/BasketLab/talent-data/"
@@ -35,11 +36,11 @@ NORMAL = NormalDist()
 def load_rows():
     """The rows of every competition of ``talent-data`` (``comp`` is the key of the competition) and the competitions."""
     manifest = json.loads(urllib.request.urlopen(BASE + "index.json", timeout=60).read())
-    key = base64.b64decode(manifest["open_key"])
+    keys = reader_keys(manifest, os.environ)
     rows = []
     for entry in manifest["competitions"]:
         env = json.loads(urllib.request.urlopen(BASE + urllib.parse.quote(entry["file"]), timeout=60).read())
-        data = json.loads(open_sealed(env, entry["wraps"], {"abierto": key}))
+        data = json.loads(open_sealed(env, entry["wraps"], keys))
         rows.extend({**r, "comp": entry["key"]} for r in (data["rows"] if isinstance(data, dict) else data))
         time.sleep(0.3)
     return rows, {e["key"]: e for e in manifest["competitions"]}

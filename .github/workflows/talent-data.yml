@@ -23,6 +23,7 @@ on:
       - "run_talent_data.py"
       - "run_identity_links.py"
       - "config/competitions.json"
+      - ".github/workflows/talent-data.yml"      # #1376: `--closed`, who can read the publication, is in the command of this file
   workflow_dispatch:
   pull_request:
     paths:

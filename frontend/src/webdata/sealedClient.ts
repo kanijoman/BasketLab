@@ -51,6 +51,8 @@ export interface SealedClientOptions<M extends SealedManifest = SealedManifest> 
   unavailable: new (message: string) => Error
   /** The keys a server gives to this reader for this publication, besides the open one and his invitations (Talent, #1375). It is asked before any file: who has none downloads nothing. */
   keys?: (manifest: M) => Promise<ScopeKey[]>
+  /** What this visit reads of the published manifest, when it is not all of it (the rehearsal of Talent, #1376). */
+  view?: (manifest: M) => M
 }
 
 export function createSealedClient<M extends SealedManifest>(options: SealedClientOptions<M>) {
@@ -103,7 +105,7 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
     if (!manifestLoad) {
       manifestLoad = fetchJson<M>('index.json').then(manifest => {
         if (manifest?.schema !== options.schema && manifest?.schema !== options.legacySchema) throw new Unavailable(`Versión de los datos publicados no soportada (${manifest?.schema}). Actualiza la página.`)
-        return manifest
+        return options.view ? options.view(manifest) : manifest
       })
       manifestLoad.catch(() => { manifestLoad = null })           // a failed load is not remembered
     }

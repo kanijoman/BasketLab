@@ -5,7 +5,7 @@
  */
 import { useSearchParams } from 'react-router-dom'
 import Button from '@/components/ui/Button'
-import { TONE_PANEL } from '@/components/ui/tone'
+import { TONE_PANEL, type Tone } from '@/components/ui/tone'
 import { useTalentSession } from './talentSession'
 
 export default function SessionControl({ go = (url: string) => window.location.assign(url) }: { go?: (url: string) => void }) {
@@ -24,9 +24,15 @@ export default function SessionControl({ go = (url: string) => window.location.a
   )
 }
 
-/** After a denied login the server sends back to `/?acceso=denegado`: say why, once, under the header. */
-export function AccessDeniedNotice() {
+const NOTICES: { access: string; tone: Tone; text: string }[] = [
+  { access: 'denegado', tone: 'warn', text: 'Tu cuenta de Google no tiene acceso: pide al administrador de tu club que te envíe una invitación a ese correo.' },
+  { access: 'cerrado', tone: 'secondary', text: 'Ensayo del cierre: esta visita no usa la clave común, solo la clave de tu club.' },
+]
+
+/** What `?acceso=` says under the header: after a denied login the server sends back to `/?acceso=denegado`; `cerrado` is the rehearsal of the closing (`rehearseClosing`, #1376). */
+export function AccessNotice() {
   const [params] = useSearchParams()
-  if (params.get('acceso') !== 'denegado') return null
-  return <p role="status" className={`mx-4 mt-3 rounded-lg border px-3 py-2 text-sm text-ink ${TONE_PANEL.warn}`}>Tu cuenta de Google no tiene acceso: pide al administrador de tu club que te envíe una invitación a ese correo.</p>
+  const notice = NOTICES.find(n => n.access === params.get('acceso'))
+  if (!notice) return null
+  return <p role="status" className={`mx-4 mt-3 rounded-lg border px-3 py-2 text-sm text-ink ${TONE_PANEL[notice.tone]}`}>{notice.text}</p>
 }

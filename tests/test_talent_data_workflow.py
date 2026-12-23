@@ -63,6 +63,11 @@ def test_it_runs_after_every_refresh_purge_and_roster_sweep_and_when_the_code_th
     assert "cancelled" in WORKFLOW["jobs"]["publish"]["if"]       # a red refresh does not block it, a cancelled one does
 
 
+def test_closing_the_open_key_is_published_when_it_is_merged():
+    """#1376: ``--closed`` is in the command of this file. If merging it published nothing, the open key would stay there until the next refresh of the archive."""
+    assert ".github/workflows/talent-data.yml" in _triggers()["push"]["paths"]
+
+
 def test_a_pull_request_only_checks_the_entry_points_and_touches_no_secret():
     assert STEPS["Validate the entry points (pull requests)"]["if"] == "github.event_name == 'pull_request'"
     for name in ("Restore the archive", "Download the rosters", "Start from the previous publication", "Build the artifacts"):

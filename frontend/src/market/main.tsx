@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
 import MarketApp from './MarketApp'
+import { rehearseClosing } from './data'
 import { applyStoredTheme } from '@/lib/theme'
 import { consumeInviteFromUrl } from '@/webdata/invite'
 import { DataNotAvailable } from '@/datasource/resolve'
@@ -16,6 +17,7 @@ import '@/index.css'
 
 applyStoredTheme()
 consumeInviteFromUrl()
+if (new URLSearchParams(window.location.search).get('acceso') === 'cerrado') rehearseClosing()
 
 const queryClient = new QueryClient({
   defaultOptions: {

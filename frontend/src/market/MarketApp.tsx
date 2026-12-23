@@ -27,7 +27,7 @@ import { useCandidates } from './candidatesStore'
 import { compareHref } from './compareMemory'
 import PlayerPage from './PlayerPage'
 import SearchPage from './SearchPage'
-import SessionControl, { AccessDeniedNotice } from './SessionControl'
+import SessionControl, { AccessNotice } from './SessionControl'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-2.5 py-1.5 text-sm sm:px-3 font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
@@ -59,7 +59,7 @@ export default function MarketApp() {
       </header>
       <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus:outline-none">
         <DataFreshnessNotice />
-        <AccessDeniedNotice />
+        <AccessNotice />
         <AccessGate>
           <Routes>
             <Route path="/" element={<SearchPage />} />

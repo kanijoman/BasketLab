@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { loadCompetitionRows, loadPersonCompetitions, loadTalentCompetitions, resetTalentData, setTalentBase, whyNoAccess } from './data'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { loadCompetitionRows, loadPersonCompetitions, loadTalentCompetitions, rehearseClosing, resetTalentData, setTalentBase, whyNoAccess } from './data'
 import { forgetStaffKey, StaffAccessError } from './staffKey'
 import { closedManifest, FBCYL_KEY, keyOf, LF2_KEY, readTalent, refusal, serveStaffKey, serveTalentData, TALENT_BASE, VECTOR_CLUB } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
@@ -74,5 +74,26 @@ describe('when it is not', () => {
     const asked = serveStaffKey(() => keyOf())
     expect((await loadCompetitionRows(LF2_KEY)).rows.length).toBeGreaterThan(0)
     expect(asked).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the rehearsal of the closing (#1376): the publication is open and this visit reads it as if it were not', () => {
+  afterEach(() => rehearseClosing(false))
+
+  it('who has no session does not read it, and a member of a club does with his key alone', async () => {
+    rehearseClosing()
+    serveStaffKey(refusal(401))
+    expect(await whyNoAccess()).toBe('login')
+    await expect(loadCompetitionRows(LF2_KEY)).rejects.toBeInstanceOf(StaffAccessError)
+    expect(downloads()).toEqual([])
+    const asked = serveStaffKey(() => keyOf())
+    expect((await loadCompetitionRows(LF2_KEY)).rows.length).toBeGreaterThan(0)
+    expect(asked).toHaveBeenCalledTimes(1)
+  })
+
+  it('finds out a server whose master key is not the one of the publication, before anybody is left out', async () => {
+    rehearseClosing()
+    serveStaffKey(() => keyOf(`club:${VECTOR_CLUB}`, 'a-master-key-that-is-not-the-one-of-the-data'))
+    expect(await whyNoAccess()).toBe('unavailable')
   })
 })

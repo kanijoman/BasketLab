@@ -38,6 +38,12 @@ export class TalentStore implements AccessStore {
     return (await this.sql.query<Club>('SELECT id, name FROM clubs ORDER BY name, id')).rows
   }
 
+  /** The ids of the clubs with access to the data (#1375): somebody belongs to them, or is invited and has not come yet. A club nobody is in any more has left (#1376): its row stays, because the decisions it
+   * proposed go with it. */
+  async clubsWithAccess(): Promise<string[]> {
+    return (await this.sql.query<{ id: string }>('SELECT club_id AS id FROM memberships UNION SELECT club_id FROM invitations WHERE used_sec IS NULL ORDER BY id')).rows.map(r => r.id)
+  }
+
   async invite(clubId: string, email: string, role: Role, nowSec: number): Promise<string> {
     const id = newId()
     await this.sql.query('INSERT INTO invitations (id, club_id, email, role, created_sec) VALUES ($1, $2, $3, $4, $5)', [id, clubId, lower(email), role, nowSec])

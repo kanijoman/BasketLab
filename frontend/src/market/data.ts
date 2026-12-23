@@ -65,7 +65,18 @@ export interface TalentCompetition {
   rows: TalentRow[]
 }
 
-const talent = createSealedClient<TalentManifest>({ base: TALENT_DEFAULT_BASE, schema: TALENT_SCHEMA, unavailable: TalentDataUnavailable, keys: staffKeys })
+let rehearsal = false
+const talent = createSealedClient<TalentManifest>({
+  base: TALENT_DEFAULT_BASE, schema: TALENT_SCHEMA, unavailable: TalentDataUnavailable, keys: staffKeys,
+  view: manifest => (rehearsal ? { ...manifest, open_key: undefined } : manifest),
+})
+
+/** The rehearsal of the closing (#1376, `?acceso=cerrado`): this visit reads the publication as if its open key were already gone, so the whole chain (session, key of the club, grant) is checked before anybody is
+ *  left out. It gives nothing: it takes the open key away from whoever asks for it. */
+export function rehearseClosing(on = true): void {
+  rehearsal = on
+  talent.reset()
+}
 
 /** Why this reader cannot open the data (#1375), or `null` when he can. Also `null` when the manifest cannot be had: every page says that already. */
 export async function whyNoAccess(): Promise<NoAccess | null> {

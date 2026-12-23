@@ -2,8 +2,11 @@
 
 The files are sealed for ONE scope (``talent:<id>``) and the manifest gives its key to each reader wrapped with his own (``grants``): a wrap per file and club would add 55 KB per club to the manifest every
 visit downloads (377 files, 23/12/2026). Everything runs over a real publication (the small leagues of FEB and FBCYL of the vectors) and is read as the browser reads it."""
+import copy
+import io
 import json
 import sys
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -11,10 +14,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent / "local_vectors"))
 
 import generate_talent_data as vectors  # noqa: E402
+import src.market.publish as talent_publish  # noqa: E402
 from src.live_prep.package_crypto import DecryptionError  # noqa: E402
 from src.live_prep.package_scopes import open_sealed, scope_key, unwrap_key  # noqa: E402
 from src.live_prep.package_sealing import ScopedSealer  # noqa: E402
-from src.market.access import read_clubs  # noqa: E402
+from src.market.access import read_clubs, reader_keys  # noqa: E402
 from src.market.contract import validate_talent_manifest  # noqa: E402
 from src.market.publish import publish_talent_data  # noqa: E402
 
@@ -26,7 +30,19 @@ CLUB_A, CLUB_B = "0b6f0c1e-7a55-4c0e-9d53-0d6f1f1f0001", "7d1c2f7a-91b0-4a86-8a0
 
 @pytest.fixture(scope="module")
 def connection():
-    return vectors.fixture_connection()
+    """The real leagues, whose rows are computed once: they are 99 % of what a publication costs (the pipelines over mongomock, 5 s each) and nothing here changes a game."""
+    real, exported = talent_publish.export_collection, {}
+
+    def export_once(connection, name, **options):
+        key = (name, *sorted(options.items()))
+        if key not in exported:
+            exported[key] = real(connection, name, **options)
+        return copy.deepcopy(exported[key])
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(talent_publish, "export_collection", export_once)
+    yield vectors.fixture_connection()
+    patch.undo()
 
 
 def publish(connection, out, clubs=(CLUB_A,), master=MASTER, open_access=False):
@@ -127,6 +143,77 @@ def test_when_nobody_says_the_clubs_the_ones_that_had_access_keep_it(connection,
     first = publish(connection, tmp_path, clubs=(CLUB_A,))
     assert publish(connection, tmp_path, clubs=None) == first
     assert [g["scope"] for g in publish(connection, tmp_path / "new", clubs=None)["grants"]] == ["proyecto"]
+
+
+def keys_of(manifest):
+    """Everything a visitor who kept ``manifest`` has: its open key and, from the grant of any reader, the key of its scope."""
+    return {"abierto": scope_key(MASTER, "abierto"), manifest["scope"]: scope_key(MASTER, manifest["scope"])}
+
+
+def opened_by(out, keys):
+    """The files of the publication that ``keys`` open."""
+    found = []
+    for entry in sealed_files(manifest_of(out)):
+        try:
+            open_sealed(json.loads((out / entry["file"]).read_text(encoding="utf-8")), entry["wraps"], keys)
+            found.append(entry["file"])
+        except DecryptionError:
+            pass
+    return found
+
+
+def test_closing_seals_everything_again_so_who_kept_the_open_key_reads_nothing_that_is_published_from_then_on(connection, tmp_path):
+    """#1376: a file that did not change would keep its key, and the manifest of the day before, with the open key, would still open it."""
+    before = publish(connection, tmp_path, open_access=True)
+    after = publish(connection, tmp_path)
+    assert "open_key" not in after and after["scope"] != before["scope"]
+    assert opened_by(tmp_path, keys_of(before)) == []
+    assert not {e["file"] for e in sealed_files(before)} & {e["file"] for e in sealed_files(after)}
+    assert len(read_as(tmp_path, f"club:{CLUB_A}")) == len(list(sealed_files(after))) == len(list(sealed_files(before)))
+    closed = tree(tmp_path)
+    publish(connection, tmp_path)
+    assert tree(tmp_path) == closed, "it is sealed again once, not on every run"
+
+
+def test_a_club_that_leaves_reads_nothing_that_is_published_from_then_on_and_the_others_keep_reading(connection, tmp_path):
+    before = publish(connection, tmp_path, clubs=(CLUB_A, CLUB_B))
+    after = publish(connection, tmp_path, clubs=(CLUB_A,))
+    assert [g["scope"] for g in after["grants"]] == ["proyecto", f"club:{CLUB_A}"]
+    assert opened_by(tmp_path, keys_of(before)) == [] and read_as(tmp_path, f"club:{CLUB_A}") == read_as(tmp_path, "proyecto")
+
+
+def test_while_it_is_open_a_club_that_leaves_seals_nothing_again_but_closing_afterwards_does(connection, tmp_path):
+    first = publish(connection, tmp_path, clubs=(CLUB_A, CLUB_B), open_access=True)
+    second = publish(connection, tmp_path, clubs=(CLUB_A,), open_access=True)
+    assert second["scope"] == first["scope"] and [e["file"] for e in sealed_files(second)] == [e["file"] for e in sealed_files(first)]
+    publish(connection, tmp_path, clubs=(CLUB_A,))
+    assert opened_by(tmp_path, keys_of(first)) == []
+
+
+def test_it_can_be_opened_again_and_the_clubs_do_not_notice(connection, tmp_path):
+    publish(connection, tmp_path)
+    again = publish(connection, tmp_path, open_access=True)
+    validate_talent_manifest(again)
+    assert open_all(tmp_path, {"abierto": scope_key(MASTER, "abierto")}) == read_as(tmp_path, f"club:{CLUB_A}")
+
+
+def test_the_studies_read_it_with_the_open_key_and_once_closed_with_the_master_key(connection, tmp_path, monkeypatch):
+    """The real reading of ``scripts/equivalence_pilot.py`` (every study starts from it), with the publication in the place of GitHub."""
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import equivalence_pilot
+
+    monkeypatch.setattr(equivalence_pilot.urllib.request, "urlopen", lambda url, timeout: io.BytesIO((tmp_path / urllib.parse.unquote(url[len(equivalence_pilot.BASE):])).read_bytes()))
+    monkeypatch.setattr(equivalence_pilot.time, "sleep", lambda seconds: None)
+    monkeypatch.delenv("TALENT_MASTER_KEY", raising=False)
+    publish(connection, tmp_path, open_access=True)
+    rows, competitions = equivalence_pilot.load_rows()
+    assert len(rows) > 30 and len(competitions) == 2
+    closed = publish(connection, tmp_path)
+    with pytest.raises(ValueError, match="TALENT_MASTER_KEY"):
+        equivalence_pilot.load_rows()
+    monkeypatch.setenv("TALENT_MASTER_KEY", MASTER)
+    assert equivalence_pilot.load_rows()[0] == rows
+    assert open_all(tmp_path, reader_keys(closed, {"TALENT_MASTER_KEY": MASTER})) == read_as(tmp_path, "proyecto")
 
 
 def test_the_clubs_are_read_as_the_export_of_the_staff_writes_them(tmp_path):

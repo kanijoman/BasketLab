@@ -74,3 +74,18 @@ test('a member of a club reads the search and a profile with the key of the club
   await expect(page.getByRole('img', { name: /Perfil de/ })).toHaveCount(0)
   await expect(page).toHaveURL(new RegExp(`/jugador/${enc(ANA)}$`))                    // the same page, now behind the door
 })
+
+test('the rehearsal of the closing (?acceso=cerrado): with the publication still open, who has no key sees the door and a member of a club reads with his', async ({ page }) => {
+  const players = page.getByRole('checkbox', { name: /^Comparar a / }).first()
+  await serveTalent(page)
+  await refuse(page, 401)
+  await open(page, '/')
+  await expect(players).toBeVisible()
+  await open(page, '/?acceso=cerrado')
+  await expect(page.getByRole('button', { name: 'Entrar con Google' })).toBeVisible()
+  await page.unroute('**/api/talent/key')
+  await giveKey(page)
+  await open(page, '/?acceso=cerrado')
+  await expect(page.getByRole('status').filter({ hasText: /Ensayo/ })).toBeVisible()
+  await expect(players).toBeVisible()
+})

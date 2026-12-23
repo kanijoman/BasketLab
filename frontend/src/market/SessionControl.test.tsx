@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import SessionControl, { AccessDeniedNotice } from './SessionControl'
+import SessionControl, { AccessNotice } from './SessionControl'
 
 const reply = (status: number, body?: unknown, type = 'application/json') => () => Promise.resolve(new Response(body === undefined ? null : typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': type } }))
 const serve = (session: () => Promise<Response>) => {
@@ -59,10 +59,15 @@ describe('the session control of Talent (#988)', () => {
   })
 
   it('the notice of a denied login explains it and is not shown otherwise', () => {
-    show(<AccessDeniedNotice />, '/?acceso=denegado')
+    show(<AccessNotice />, '/?acceso=denegado')
     expect(screen.getByRole('status')).toHaveTextContent(/no tiene acceso.*invitaci/i)
     document.body.innerHTML = ''
-    show(<AccessDeniedNotice />, '/')
+    show(<AccessNotice />, '/')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('the rehearsal of the closing (#1376) says what this page is read with', () => {
+    show(<AccessNotice />, '/?acceso=cerrado')
+    expect(screen.getByRole('status')).toHaveTextContent(/ensayo.*clave de tu club/i)
   })
 })
