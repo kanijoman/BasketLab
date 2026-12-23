@@ -5,6 +5,7 @@ it takes. The step that saves the files runs here for real, against a local repo
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -23,12 +24,29 @@ def test_it_exports_the_clubs_next_to_the_decisions_before_saving_them():
     assert ORDER.index("Export the decisions and the copy") < ORDER.index("Save the staff data") < ORDER.index(START)
 
 
-def test_it_starts_the_publication_of_talent_only_when_the_clubs_changed_and_with_the_only_permission_it_needs():
+def starts(event="schedule", attempt=1, clubs="", ready="true"):
+    """What the condition of the step says in a run of this workflow (the expressions it uses mean the same in Python)."""
+    steps = SimpleNamespace(config=SimpleNamespace(outputs=SimpleNamespace(ready=ready)), save=SimpleNamespace(outputs=SimpleNamespace(clubs=clubs)))
+    return eval(STEPS[START]["if"].replace("&&", "and").replace("||", "or"), {}, {"steps": steps, "github": SimpleNamespace(event_name=event, run_attempt=attempt)})
+
+
+def test_it_starts_the_publication_of_talent_with_the_only_permission_it_needs():
     step = STEPS[START]
     assert "gh workflow run talent-data.yml" in step["run"] and step["env"] == {"GH_TOKEN": "${{ github.token }}"}
-    assert step["if"] == "steps.config.outputs.ready == 'true' && steps.save.outputs.clubs == 'true'" and STEPS["Save the staff data"]["id"] == "save"
-    assert WORKFLOW["permissions"] == {"contents": "read", "actions": "write"}
+    assert STEPS["Save the staff data"]["id"] == "save" and WORKFLOW["permissions"] == {"contents": "read", "actions": "write"}
     assert "workflow_dispatch" in (yaml.safe_load((ROOT / ".github" / "workflows" / "talent-data.yml").read_text(encoding="utf-8")).get(True) or {})
+
+
+@pytest.mark.parametrize("run, started", [
+    (dict(clubs="true"), True),
+    (dict(), False),
+    (dict(attempt=2), True),
+    (dict(event="workflow_dispatch"), True),
+    (dict(event="workflow_dispatch", ready="false"), False),
+], ids=["the daily one found other clubs", "the daily one found the same", "run again: the first time the clubs were saved and the launch failed", "by hand: somebody wants the clubs published",
+        "with no database there is nothing to publish"])
+def test_the_publication_starts_when_the_clubs_changed_and_whenever_somebody_runs_it_themselves(run, started):
+    assert starts(**run) is started
 
 
 @pytest.mark.skipif(BASH is None, reason="the scripts of the steps are bash")

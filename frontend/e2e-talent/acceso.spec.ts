@@ -75,17 +75,31 @@ test('a member of a club reads the search and a profile with the key of the club
   await expect(page).toHaveURL(new RegExp(`/jugador/${enc(ANA)}$`))                    // the same page, now behind the door
 })
 
-test('the rehearsal of the closing (?acceso=cerrado): with the publication still open, who has no key sees the door and a member of a club reads with theirs', async ({ page }) => {
+test('the rehearsal of the closing (?acceso=cerrado): with the publication still open, who has no key sees the door; signing in, which comes back to `/`, reads with the key of the club; «Salir» closes the door again', async ({ page }) => {
   const players = page.getByRole('checkbox', { name: /^Comparar a / }).first()
+  const [notice, enter] = [page.getByRole('status').filter({ hasText: /Ensayo/ }), page.getByRole('button', { name: 'Entrar con Google' })]
+  const club = `club:${VECTOR_CLUB}`
+  const key = await scopeKey(VECTOR_SECRET, club)
+  let [signedIn, given] = [false, 0]
   await serveTalent(page)
-  await refuse(page, 401)
+  await page.route('**/api/talent/**', route => {
+    const path = new URL(route.request().url()).pathname.replace('/api/talent/', '')
+    if (path === 'login') { signedIn = true; return route.fulfill({ contentType: 'text/html', body: '<script>location.replace("/")</script>' }) }        // Google and the callback
+    if (path === 'logout') { signedIn = false; return route.fulfill({ json: { ok: true } }) }
+    if (!signedIn) return route.fulfill({ status: 401, json: { error: 'no_session' } })
+    if (path === 'key') { given += 1; return route.fulfill({ json: { scope: club, key } }) }
+    return route.fulfill({ json: { personId: 'p', clubId: VECTOR_CLUB, clubName: 'Club A', role: 'lector', projectAdmin: false } })
+  })
   await open(page, '/')
   await expect(players).toBeVisible()
+  await expect(notice).toHaveCount(0)
   await open(page, '/?acceso=cerrado')
-  await expect(page.getByRole('button', { name: 'Entrar con Google' })).toBeVisible()
-  await page.unroute('**/api/talent/key')
-  await giveKey(page)
-  await open(page, '/?acceso=cerrado')
-  await expect(page.getByRole('status').filter({ hasText: /Ensayo/ })).toBeVisible()
+  await expect(notice).toBeVisible()
+  await enter.click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(notice).toBeVisible()
   await expect(players).toBeVisible()
+  expect(given).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Salir' }).click()
+  await expect(enter).toBeVisible()
 })

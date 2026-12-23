@@ -4,6 +4,7 @@ The browser keeps every sealed file by its URL (#1142) and the key of each one t
 random: the same content sealed twice was the same name with other bytes, and the copy the browser kept did not open with the new manifest («… publicado está dañado») until that content changed.
 """
 import json
+from pathlib import Path
 
 import pytest
 
@@ -11,12 +12,13 @@ from src.live_prep.package_crypto import DecryptionError
 from src.live_prep.package_scopes import open_sealed, scope_key
 from src.live_prep.package_sealing import ScopedSealer
 from src.local_data.export import file_name
-from src.local_data.team_reports import report_scopes, seal_file
+from src.local_data.team_reports import _dump, report_scopes, seal_file
 
 MASTER = "a-master-secret-for-the-tests"
 FEB = "L_F_-2_2025_2026_Liga_Regular_B"
 STEM = f"{FEB}|rival|101"
-PLAIN = json.dumps({"team": "101", "points": [61, 58]})
+# two scouting reports as the publication writes them (the ones of ``TeamReportService`` over the games of the fixtures, ``report_vectors.py``)
+PLAIN, OTHER = [_dump(case["report"]) for case in json.loads((Path(__file__).resolve().parent / "local_vectors" / "report_html.json").read_text(encoding="utf-8"))["cases"] if case["report"]["mode"] == "rival"][:2]
 TEAMS = ["101", "102", "103"]
 
 
@@ -39,7 +41,7 @@ def _seal(out, plain=PLAIN, teams=TEAMS, kept=None, open_access=True):
     pytest.param(lambda out, first: _seal(out, teams=TEAMS + ["104"], kept=first), id="a team joins the competition: one more club reads the report"),
     pytest.param(lambda out, first: _seal(out, teams=TEAMS[:2], kept=first), id="a club no longer reads it"),
     pytest.param(lambda out, first: _seal(out, kept=None), id="the previous publication could not be downloaded"),
-    pytest.param(lambda out, first: _seal(out, kept=_seal(out, plain="{}", kept=first)), id="the content goes back to what it was"),
+    pytest.param(lambda out, first: _seal(out, kept=_seal(out, plain=OTHER, kept=first)), id="the content goes back to what it was"),
 ])
 def test_the_copy_a_browser_kept_still_opens_when_the_same_content_is_sealed_again_regression_1393(tmp_path, again):
     browser = Browser()

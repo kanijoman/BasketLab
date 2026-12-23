@@ -5,17 +5,22 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AccessGate from './AccessGate'
 import MarketApp from './MarketApp'
-import { resetTalentData, setTalentBase } from './data'
-import { forgetStaffKey } from './staffKey'
-import { closedManifest, keyOf, refusal, serveStaffKey, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import { loadCompetitionRows, loadTalentCompetitions, resetTalentData, setTalentBase } from './data'
+import { forgetStaffKey, StaffAccessError } from './staffKey'
+import { closedManifest, keyOf, LF2_KEY, readTalent, refusal, resealedManifest, serveStaffKey, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import type { WebDataHost } from '@/test/webDataHost'
 
 /** What Talent shows in the place of its pages to who cannot open the data (#1375): why, and what to do about it. */
-let close: () => void
-beforeEach(() => {
-  localStorage.clear(); resetTalentData(); forgetStaffKey(); setTalentBase(TALENT_BASE)
-  const host = serveTalentData()
-  close = () => { host.override['index.json'] = closedManifest() }
-})
+let host: WebDataHost
+beforeEach(() => { localStorage.clear(); resetTalentData(); forgetStaffKey(); setTalentBase(TALENT_BASE); host = serveTalentData() })
+const close = () => { host.override['index.json'] = closedManifest() }
+/** The publication is replaced during the visit: the manifest is `manifest` and the file of LF2 that the page knows has gone. */
+const replace = async (manifest: string) => {
+  const { file } = (await loadTalentCompetitions()).find(c => c.key === LF2_KEY)!
+  const next = JSON.parse(manifest) as { competitions: Array<{ key: string; file: string }> }
+  next.competitions.find(c => c.key === LF2_KEY)!.file = 'players/sealed-again.json'
+  host.override = { 'index.json': JSON.stringify(next), [file]: null, 'players/sealed-again.json': readTalent(file) }
+}
 const inApp = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>)
 const gate = (go = vi.fn()) => { inApp(<AccessGate go={go}><p>las páginas</p></AccessGate>); return go }
 
@@ -58,6 +63,36 @@ describe('the access to Talent (#1375)', () => {
     up = true
     await userEvent.click(again)
     expect(await screen.findByText('las páginas')).toBeInTheDocument()
+  })
+
+  it('trying again reads the publication again too: the wrong key may have been the one of the data', async () => {
+    host.override['index.json'] = await resealedManifest('another-master-key-the-server-does-not-have')
+    serveStaffKey(() => keyOf())
+    gate()
+    const again = await screen.findByRole('button', { name: 'Reintentar' })
+    close()
+    await userEvent.click(again)
+    expect(await screen.findByText('las páginas')).toBeInTheDocument()
+  })
+
+  it('a publication that is closed during the visit shows the door when a page needs a file that has gone', async () => {
+    serveStaffKey(refusal(401))
+    gate()
+    await replace(closedManifest())
+    await expect(loadCompetitionRows(LF2_KEY)).rejects.toBeInstanceOf(StaffAccessError)
+    expect(await screen.findByRole('button', { name: 'Entrar con Google' })).toBeInTheDocument()
+    expect(screen.queryByText('las páginas')).not.toBeInTheDocument()
+  })
+
+  it('one that is replaced and is still open changes nothing: the page stays where it was and nobody is asked', async () => {
+    const asked = serveStaffKey(refusal(401))
+    gate()
+    const page = screen.getByText('las páginas')
+    await replace(readTalent('index.json'))
+    expect((await loadCompetitionRows(LF2_KEY)).rows.length).toBeGreaterThan(0)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(page.isConnected).toBe(true)
+    expect(asked).not.toHaveBeenCalled()
   })
 
   it('in the app it takes the place of the page, under the header; a member of a club sees the search', async () => {

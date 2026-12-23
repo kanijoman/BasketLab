@@ -5,7 +5,7 @@ name: Talent staff data
 #   - `decisions/links.json` (#1369): the identity-link decisions the administrator of the project applied; `Talent data` reads it when it regenerates the links (the staff always wins). Sorted, no
 #     timestamp: repeating the run changes no byte and then there is no commit. This job is its ONLY writer.
 #   - `decisions/clubs.json` (#1375): the ids of the clubs with access (no names, no people), which `Talent data` seals the publication for. When it changes this workflow starts `Talent data`: a new club
-#     can read as soon as that run ends, without waiting for the next one. This job is its ONLY writer.
+#     can read as soon as that run ends, without waiting for the next one. Launched by hand or run again it starts it always. This job is its ONLY writer.
 #   - `backups/talent-YYYY-MM-DD.bin` (#1367) on its OWN branch `staff-backups`: the whole database, AES-256-GCM encrypted with BACKUP_PASSPHRASE before it leaves the runner (it holds emails and Google
 #     subs). 30 days plus the first of each of the last 12 months are kept. The branch is REWRITTEN as a single commit every day (`scripts/publish_staff_backups.sh`), so an expired copy is not reachable
 #     from any history: a person deleted by the RGPD disappears from the copies when these expire (12 months at most). This job is its ONLY writer; `main` is not touched by the copies.
@@ -117,8 +117,9 @@ jobs:
           echo "::error::the archive could not be pushed after 5 attempts"
           exit 1
       - name: Publish Talent for the clubs that changed
-        # #1375: a club reads when the publication has its grant (and one that left stops reading what comes next)
-        if: steps.config.outputs.ready == 'true' && steps.save.outputs.clubs == 'true'
+        # #1375: a club reads when the publication has its grant (and one that left stops reading what comes next). By hand or run again it starts always: the clubs may have been saved by a run that
+        # could not start it, and then nothing has changed since
+        if: steps.config.outputs.ready == 'true' && (steps.save.outputs.clubs == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run talent-data.yml --repo "$GITHUB_REPOSITORY" --ref main

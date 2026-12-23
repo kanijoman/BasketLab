@@ -38,7 +38,7 @@ async function askKey(): Promise<ScopeKey> {
 
 let asked: Promise<ScopeKey> | null = null
 
-/** Forget the key (tests: a page that is loaded again starts without it). */
+/** Forget the key: the next read asks for it again. */
 export const forgetStaffKey = (): void => { asked = null }
 
 /**
@@ -56,6 +56,9 @@ export async function staffKeys(manifest: TalentManifest): Promise<ScopeKey[]> {
   const grant = grants?.find(g => g.scope === mine.scope)
   if (!grant) throw new StaffAccessError('not-published')
   const key = await unwrapKey(grant, mine.key)
-  if (!key) throw new StaffAccessError('unavailable')
+  if (!key) {
+    forgetStaffKey()                              // nor is a key that opens nothing: the server may have another one the next time (its master key was put right)
+    throw new StaffAccessError('unavailable')
+  }
   return [{ scope, key }]
 }

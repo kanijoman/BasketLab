@@ -3,19 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { rehearseClosing } from './data'
 import SessionControl, { AccessNotice } from './SessionControl'
 
 const reply = (status: number, body?: unknown, type = 'application/json') => () => Promise.resolve(new Response(body === undefined ? null : typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': type } }))
-const serve = (session: () => Promise<Response>) => {
+const serve = (session: () => Promise<Response>, logout = () => Promise.resolve(Response.json({ ok: true }))) => {
   const calls: Array<[string, string]> = []
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
     calls.push([init?.method ?? 'GET', url])
-    return url === '/api/talent/logout' ? Promise.resolve(Response.json({ ok: true })) : session()
+    return url === '/api/talent/logout' ? logout() : session()
   }))
   return calls
 }
 const show = (ui = <SessionControl go={() => undefined} />, path = '/') => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>)
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); rehearseClosing(false) })
 
 describe('the session control of Talent (#988)', () => {
   it.each([
@@ -47,6 +48,19 @@ describe('the session control of Talent (#988)', () => {
     await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
   })
 
+  it('«Salir» says it is working and does not wait for ever for a server that does not answer: what the page has in memory must go anyway', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    serve(reply(200, { personId: 'p', clubId: 'c', clubName: 'Club A', role: 'lector', projectAdmin: false }), () => new Promise(() => undefined))
+    const go = vi.fn()
+    show(<SessionControl go={go} />)
+    const leave = await screen.findByRole('button', { name: 'Salir' })
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(leave)
+    expect(leave).toBeDisabled()
+    expect(go).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(go).toHaveBeenCalledWith('/')
+  })
+
   it('the administrator of the project has no club and says so; a person with no club left is told they have no access', async () => {
     serve(reply(200, { personId: 'p', clubId: null, clubName: null, role: null, projectAdmin: true }))
     const first = show()
@@ -66,8 +80,12 @@ describe('the session control of Talent (#988)', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('the rehearsal of the closing (#1376) says what this page is read with', () => {
-    show(<AccessNotice />, '/?acceso=cerrado')
+  it('the rehearsal of the closing (#1376) says what the page is read with while it lasts, whatever its address is, and does not hide a denied login', () => {
+    rehearseClosing()
+    const first = show(<AccessNotice />, '/mi-equipo')
     expect(screen.getByRole('status')).toHaveTextContent(/ensayo.*clave de tu club/i)
+    first.unmount()
+    show(<AccessNotice />, '/?acceso=denegado')
+    expect(screen.getAllByRole('status').map(n => /ensayo/i.test(n.textContent ?? '') ? 'ensayo' : 'denegado').sort()).toEqual(['denegado', 'ensayo'])
   })
 })

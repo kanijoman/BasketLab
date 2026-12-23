@@ -71,12 +71,13 @@ const talent = createSealedClient<TalentManifest>({
   view: manifest => (rehearsal ? { ...manifest, open_key: undefined } : manifest),
 })
 
-/** The rehearsal of the closing (#1376, `?acceso=cerrado`): this visit reads the publication as if its open key were already gone, so the whole chain (session, key of the club, grant) is checked before anybody is
+/** The rehearsal of the closing (#1376, `./rehearsal`): this page reads the publication as if its open key were already gone, so the whole chain (session, key of the club, grant) is checked before anybody is
  *  left out. It gives nothing: it takes the open key away from whoever asks for it. */
 export function rehearseClosing(on = true): void {
   rehearsal = on
   talent.reset()
 }
+export const isRehearsing = (): boolean => rehearsal
 
 /** Why this reader cannot open the data (#1375), or `null` when they can. Also `null` when the manifest cannot be had: every page says that already. */
 export async function whyNoAccess(): Promise<NoAccess | null> {
@@ -93,8 +94,11 @@ export async function whyNoAccess(): Promise<NoAccess | null> {
 /** Where the publication is (tests, or a host other than the default). */
 export const setTalentBase = talent.setBase
 
-/** Forget what was loaded (tests, or a manifest that was replaced). */
+/** Forget what was loaded: the next read starts from the manifest that is published now. */
 export const resetTalentData = talent.reset
+
+/** Call `fn` every time what was loaded is forgotten (the publication was replaced while the page was open); returns how to stop. */
+export const onTalentReset = talent.onReset
 
 /** The competitions and seasons published, with what the manifest says of each (league, gender, level, players). */
 export async function loadTalentCompetitions(): Promise<TalentCompetitionEntry[]> {

@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadCompetitionRows, loadPersonCompetitions, loadTalentCompetitions, rehearseClosing, resetTalentData, setTalentBase, whyNoAccess } from './data'
 import { forgetStaffKey, StaffAccessError } from './staffKey'
-import { closedManifest, FBCYL_KEY, keyOf, LF2_KEY, readTalent, refusal, serveStaffKey, serveTalentData, TALENT_BASE, VECTOR_CLUB } from '@/test/talentDataHost'
+import { closedManifest, FBCYL_KEY, keyOf, LF2_KEY, readTalent, refusal, resealedManifest, serveStaffKey, serveTalentData, TALENT_BASE, VECTOR_CLUB, VECTOR_SECRET } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
 
 /** Reading Talent with the key of a club (#1375), against the REAL publication of the exporter without its open key: the server gives the key and the grant of the manifest has the one of the files. */
@@ -57,6 +57,28 @@ describe('when it is not', () => {
     up = true
     expect(await whyNoAccess()).toBeNull()
     expect((await loadCompetitionRows(LF2_KEY)).rows.length).toBeGreaterThan(0)
+  })
+
+  it('neither is a key that does not open the publication: once the server has the right one, it is asked for it', async () => {
+    close()
+    let master = 'a-master-key-that-is-not-the-one-of-the-data'
+    const asked = serveStaffKey(() => keyOf(undefined, master))
+    expect(await whyNoAccess()).toBe('unavailable')
+    master = VECTOR_SECRET
+    expect(await whyNoAccess()).toBeNull()
+    expect(asked).toHaveBeenCalledTimes(2)
+  })
+
+  it('a publication replaced while a file waits for its key is read with the keys of the new one, not with those of the one before', async () => {
+    close()
+    let give!: (key: Promise<Response>) => void
+    const asked = serveStaffKey(() => new Promise<Response>(resolve => { give = resolve }))
+    const reading = loadCompetitionRows(LF2_KEY)
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled())
+    host.override['index.json'] = await resealedManifest()
+    resetTalentData()                                                                   // what another read does when its file has gone
+    give(keyOf())
+    expect((await reading).rows.length).toBeGreaterThan(0)
   })
 
   it('the key is kept nowhere in the browser', async () => {

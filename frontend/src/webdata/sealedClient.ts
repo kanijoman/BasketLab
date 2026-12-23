@@ -59,9 +59,9 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
   const Unavailable = options.unavailable
   let base = options.base
   let manifestLoad: Promise<M> | null = null
-  const resets: Array<() => void> = []
+  const resets = new Set<() => void>()
 
-  /** Forget what was loaded (tests, a manifest that was replaced); `onReset` lets a reader forget its own caches too. */
+  /** Forget what was loaded (tests, a manifest that was replaced); `onReset` lets a reader forget its own caches too, or ask again what it knew of the publication (it returns how to stop). */
   function reset(): void {
     manifestLoad = null
     for (const fn of resets) fn()
@@ -120,8 +120,12 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
    */
   async function openSealed<T>(locate: () => Promise<Sealed<M>>, what: string): Promise<T> {
     const find = async () => {
-      const given = options.keys ? await options.keys(await loadManifest()) : []
-      return { ...(await locate()), given }
+      if (!options.keys) return { ...(await locate()), given: [] }
+      const manifest = await loadManifest()
+      const given = await options.keys(manifest)
+      const found = await locate()
+      // while the keys were on their way another read may have found the publication replaced: they have to be the ones of the manifest the file comes from
+      return { ...found, given: found.manifest === manifest ? given : await options.keys(found.manifest) }
     }
     let sealed
     try {
@@ -144,5 +148,5 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
     }
   }
 
-  return { setBase, reset, onReset: (fn: () => void) => { resets.push(fn) }, fetchText, fetchJson, loadManifest, openSealed }
+  return { setBase, reset, onReset: (fn: () => void) => { resets.add(fn); return () => { resets.delete(fn) } }, fetchText, fetchJson, loadManifest, openSealed }
 }

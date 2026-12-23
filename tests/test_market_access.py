@@ -3,6 +3,7 @@
 The files are sealed for ONE scope (``talent:<id>``) and the manifest gives its key to each reader wrapped with their own (``grants``): a wrap per file and club would add 55 KB per club to the manifest every
 visit downloads (377 files, 23/12/2026). Everything runs over a real publication (the small leagues of FEB and FBCYL of the vectors) and is read as the browser reads it."""
 import copy
+import gzip
 import io
 import json
 import sys
@@ -271,10 +272,32 @@ class TestTheEntryPoint:
         (tmp_path / "ext" / "decisions" / "clubs.json").write_text("[]", encoding="utf-8")
         assert run("--ext", str(tmp_path / "ext")) == 2 and "clubs.json" in capsys.readouterr().err and not (tmp_path / "out" / "index.json").exists()
 
-    def test_the_images_it_shares_with_analytics_keep_the_key_of_the_packages(self, run, tmp_path, monkeypatch):
-        import src.local_data.media_store as media_store
+    def test_an_image_that_analytics_publishes_too_is_the_same_file_of_the_store_because_its_key_is_the_one_of_the_packages(self, run, tmp_path, monkeypatch):
+        """A FEB player linked to one of FIBA (the real game of ``tests/fixtures/fiba``) gets her photo of there (#1274); only the network is not real."""
+        import requests
+        from PIL import Image
 
-        masters = []
-        real = media_store.MediaStore
-        monkeypatch.setattr(media_store, "MediaStore", lambda root, master, writer: masters.append((master, writer)) or real(root, master, writer))
-        assert run("--media", str(tmp_path / "media")) == 0 and masters == [(self.PACKAGES, "talent-data")]
+        from src.external.fiba_canonical import to_canonical
+        from src.external.fiba_page import parse_game
+        from src.local_data.media_store import MediaStore, open_media
+        from src.market.persons_publish import shard_of
+
+        photo = io.BytesIO()
+        Image.new("RGB", (60, 80), "navy").save(photo, "JPEG")
+        answer = type("Answer", (), {"content": photo.getvalue(), "status_code": 200, "headers": {"content-length": str(len(photo.getvalue()))}, "raise_for_status": lambda self: None})
+        for method in ("get", "head"):
+            monkeypatch.setattr(requests, method, lambda url, **options: answer())
+        person, ext, media = "feb:10100", tmp_path / "ext", tmp_path / "media"
+        for folder in ("links", "fiba"):
+            (ext / folder).mkdir(parents=True)
+        (ext / "links" / "fiba.json").write_text(json.dumps({"links": [{"external": "fiba:197334", "feb": person, "status": "linked"}]}), encoding="utf-8")
+        game = to_canonical(parse_game(gzip.decompress((FIXTURES / "fiba" / "123004.flight.gz").read_bytes()).decode("utf-8")))
+        (ext / "fiba" / "2025.jsonl.gz").write_bytes(gzip.compress(json.dumps(game).encode("utf-8")))
+
+        assert run("--ext", str(ext), "--media", str(media)) == 0
+        shard = manifest_of(tmp_path / "out")["photos"]["files"][shard_of(person)]["file"]
+        mine = read_as(tmp_path / "out", "proyecto")[shard]["photos"][person]
+        image = open_media((media / mine["media"]).read_bytes(), mine["key"])
+        ref = {k: mine[k] for k in ("media", "key", "type", "sha")}
+        assert MediaStore(media, self.PACKAGES, "web-data").put(image, "jpeg") == ref and len(list((media / "m").iterdir())) == 1
+        assert MediaStore(tmp_path / "other", MASTER, "talent-data").put(image, "jpeg")["media"] != ref["media"]
