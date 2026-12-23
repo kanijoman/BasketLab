@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, Optional
 
-from src.services.refresh_state import load_state, needs_recheck, record_failure, record_recheck, record_success, save_state, should_ask
+from src.services.refresh_state import load_state, needs_recheck, record_recheck, record_success, report_failure, save_state, should_ask
 from src.utils.time_utils import utc_now_naive
 
 FEB_STATUS_FINISHED = "3"
@@ -91,13 +91,31 @@ def _recheck(job: Dict[str, Any], db: Any, fetch: Any, collection_name: str, cod
         job["skipped"] += 1
 
 
+def _store_new(job: Dict[str, Any], db: Any, fetch: Any, collection_name: str, code: str, state: Optional[Dict[str, Any]], today: date) -> None:
+    """A match that is not stored: download it and store it; one that does not arrive is remembered and told by ``report_failure``."""
+    try:
+        doc = fetch(code)
+        if doc and is_in_progress(doc):
+            # Storing a partial game would block the final one (document_exists).
+            job["skipped"] += 1
+        elif doc:
+            db.insert_boxscore(collection_name, code, doc)
+            job["stored"] = job.get("stored", 0) + 1
+            if state is not None:
+                record_success(state, code)
+        else:
+            report_failure(job, state, code, today)
+    except Exception as exc:  # noqa: BLE001 - it is that match's error only
+        report_failure(job, state, code, today, exc)
+
+
 def store_feb_match(job: Dict[str, Any], db: Any, scraper: Any, session: Any, collection_name: str, code: str,
                     recheck_since: Optional[datetime] = None, state: Optional[Dict[str, Any]] = None, today: Optional[date] = None,
                     fetched: Optional[Dict[str, Any]] = None, now: Optional[datetime] = None) -> None:
     """Fetch and store a single FEB match; update job counters. With ``recheck_since`` a stored game played since then is downloaded again and
     replaced if it changed (late corrections of FEB, issue #646). With ``state`` (the refresh state of the collection, #924) a match that keeps failing stops being asked: after
-    6 failures over 3 days it is «unavailable» (``job["unavailable"]``, not an error) and asked once a month. ``fetched`` are the downloads the pool already made (``_prefetch``): what
-    it has for a code is used instead of asking (an exception it holds is that match's error)."""
+    6 failures over 3 days it is «unavailable» (``job["unavailable"]``, not an error) and asked once a month. A stored game whose recheck fails is an error and no more: it did arrive.
+    ``fetched`` are the downloads the pool already made (``_prefetch``): what it has for a code is used instead of asking (an exception it holds is that match's error)."""
     def fetch(match: str) -> Any:
         if fetched is not None and match in fetched:
             answer = fetched[match]
@@ -114,27 +132,12 @@ def store_feb_match(job: Dict[str, Any], db: Any, scraper: Any, session: Any, co
                 job["skipped"] += 1
             else:
                 _recheck(job, db, fetch, collection_name, code, recheck_since, state, now)
-            return
-        if state is not None and not should_ask(state, code, today):
+        elif state is not None and not should_ask(state, code, today):
             job.setdefault("unavailable", []).append(code)
-            return
-        doc = fetch(code)
-        if doc and is_in_progress(doc):
-            # Storing a partial game would block the final one (document_exists).
-            job["skipped"] += 1
-        elif doc:
-            db.insert_boxscore(collection_name, code, doc)
-            job["stored"] = job.get("stored", 0) + 1
-            if state is not None:
-                record_success(state, code)
         else:
-            job["errors"].append(f"No data for match {code}")
-            if state is not None:
-                record_failure(state, code, "No data", today)
+            _store_new(job, db, fetch, collection_name, code, state, today)
     except Exception as exc:
         job["errors"].append(f"Match {code}: {exc}")
-        if state is not None:
-            record_failure(state, code, str(exc), today)
     finally:
         job["done"] += 1
 

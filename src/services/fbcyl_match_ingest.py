@@ -8,7 +8,7 @@ import gc
 from datetime import date
 from typing import Any, Dict, Optional
 
-from src.services.refresh_state import load_state, record_failure, record_success, save_state, should_ask
+from src.services.refresh_state import load_state, record_success, report_failure, save_state, should_ask
 from src.utils.time_utils import utc_now_naive
 
 
@@ -31,13 +31,9 @@ def store_fbcyl_match(job: Dict[str, Any], db: Any, scraper: Any, collection_nam
             if state is not None:
                 record_success(state, uuid)
         else:
-            job["errors"].append(f"No data for match {uuid}")
-            if state is not None:
-                record_failure(state, uuid, "No data", today)
+            report_failure(job, state, uuid, today)
     except Exception as exc:  # noqa: BLE001 - one match must not stop the group
-        job["errors"].append(f"Match {uuid}: {exc}")
-        if state is not None:
-            record_failure(state, uuid, str(exc), today)
+        report_failure(job, state, uuid, today, exc)
     finally:
         job["done"] += 1
 
