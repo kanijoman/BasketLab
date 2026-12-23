@@ -361,9 +361,8 @@ def to_markdown(report: List[Dict[str, Any]], limits: str = "") -> str:
             out.append(f"- **Error**: {r['fatal']}")
             continue
         job, fresh = r["job"], r["freshness"] or {}
-        stored = job["done"] - job["skipped"] - len(job["errors"])
         source = "FBCYL" if r.get("league") == "fbcyl" else "FEB"
-        out.append(f"- Partidos en {source}: {job['total']} · nuevos guardados: {stored} · ya existentes o en juego: "
+        out.append(f"- Partidos en {source}: {job['total']} · nuevos guardados: {job.get('stored', 0)} · ya existentes o en juego: "
                    f"{job['skipped']} · errores: {len(job['errors'])}")
         if job.get("unavailable"):
             out.append(f"- No disponibles (fallaron {MAX_ATTEMPTS} veces en al menos {MIN_DAYS_BEFORE_UNAVAILABLE} días; se piden una vez cada {REVIEW_UNAVAILABLE_EVERY_DAYS} días): {', '.join(job['unavailable'])}")

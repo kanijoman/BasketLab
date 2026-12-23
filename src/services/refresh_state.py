@@ -129,6 +129,17 @@ def unavailable_codes(state: Optional[Dict[str, Any]]) -> List[str]:
     return sorted(c for c, e in ((state or {}).get("failed") or {}).items() if e.get("unavailable"))
 
 
+def report_failure(job: Dict[str, Any], state: Optional[Dict[str, Any]], code: str, today: date, exc: Optional[Exception] = None) -> None:
+    """A match that is not stored did not arrive (``exc`` is what its download raised; without it, there was no data): one more failure in ``state`` and, in ``job``, an error or, once it is
+    unavailable, one more of the ones set aside. A monthly review that fails again is no news: told as an error it counted as a hole and turned the run red (#1390)."""
+    if state is not None:
+        record_failure(state, code, "No data" if exc is None else str(exc), today)
+    if str(code) in unavailable_codes(state):
+        job.setdefault("unavailable", []).append(code)
+    else:
+        job["errors"].append(f"No data for match {code}" if exc is None else f"Match {code}: {exc}")
+
+
 def _canonical(state: Dict[str, Any]) -> Dict[str, Any]:
     """The state in a fixed order and without empty parts: the same bytes whatever the order it was built in."""
     out: Dict[str, Any] = {}

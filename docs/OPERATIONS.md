@@ -447,6 +447,9 @@ Coste del refresco ([historia](evaluaciones/2026-11-27_historia-operations.md#co
 ### Partidos que fallan: «no disponibles» tras 6 fallos en 3 días
 
 - **Partidos que fallan**: se piden en cada refresco hasta que han fallado **6 veces a lo largo de al menos 3 días** (#1021); entonces pasan a **«no disponibles»**, dejan de pedirse y dejan de contar como un hueco o como error (se listan aparte en el resumen) y se vuelven a pedir **una vez al mes**; si llegan, se guardan y se olvida su historial. Vale para FEB («No data») y para FBCYL (el servidor de `msstats` contesta 500 para algunos partidos). El perdón por incomparecencia o por más de una semana (#902) sigue como estaba.
+  - Si la revisión mensual vuelve a fallar, el partido sigue «no disponible» (ni hueco, ni error, ni run en rojo) y se pide otra vez un mes después (#1390).
+  - Solo cuenta lo que no ha llegado: un partido **guardado** cuya revisión de los últimos días falla es un error del resumen y nada más.
+  - «Nuevos guardados» en el resumen son los partidos que ese refresco guardó: ni los apartados ni los corregidos.
 ### Menos peticiones por colección: URL canónica de FEB (`HTTPS_HOSTS`)
 
 - **Menos peticiones por colección**: FEB redirige `calendario.aspx?g=&t=&nm=`, `resultados.aspx?…` y `Series.aspx?f=` a su dirección canónica **pasando por `http://`** (tres peticiones para una página); `WebClient` pide directamente `https://baloncestoenvivo.feb.es/calendario/<nm>/<g>/<t>` (y `resultados`, `series/<id>`), y sube a `https` los hosts conocidos (`HTTPS_HOSTS`).
