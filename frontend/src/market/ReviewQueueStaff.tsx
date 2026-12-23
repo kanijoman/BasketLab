@@ -41,7 +41,6 @@ export function ProposeControl({ source, item, candidate }: { source: ReviewSour
       </div>
       {status && (
         <div className="space-y-2">
-          {aliases.length > 0 && <p className="text-xs text-ink-muted">Esta persona figura con otros ids de FEB: {aliases.join(', ')}. La propuesta los reconoce.</p>}
           <Field label={`Motivo (${status === 'linked' ? 'es esta persona' : 'no es esta persona'})`}>
             <Input value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
           </Field>

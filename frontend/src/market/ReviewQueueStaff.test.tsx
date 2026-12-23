@@ -12,7 +12,7 @@ import { TALENT_BASE } from '@/test/talentDataHost'
 /** The staff decides on the queue (#980) and the administrator of the project moderates it (#898): the page writes only through `/api/talent`, and only for who may. */
 const queue: ReviewQueueDocument = {
   format: 1,
-  sources: { fbcyl: { items: [{ external: 'fbcyl:uuid-1', name: 'MARTA RUIZ GIL', birth: null, clubs: ['CB ALFA'], method: 'name', candidates: [{ feb: 'feb:101', name: 'M. RUIZ GIL', birth: null, team: 'CB ALFA', season: '2025', shared: ['CB ALFA'] }] }] } },
+  sources: { fbcyl: { items: [{ external: 'fbcyl:uuid-1', name: 'MARTA RUIZ GIL', birth: null, clubs: ['CB ALFA'], method: 'name', candidates: [{ feb: 'feb:101', name: 'M. RUIZ GIL', birth: null, trail: [], shared: ['CB ALFA'] }] }] } },
 }
 type Session = { clubName: string | null; role: string | null; projectAdmin: boolean } | null
 interface Server { calls: Array<[string, string, unknown]>; proposals: Array<Record<string, unknown>>; post: number; patch: number }
@@ -52,7 +52,7 @@ describe('proposing a link from the review queue (#980)', () => {
   it('an analyst confirms a candidate asking the reason, and the server gets the decision of that pair', async () => {
     const server = serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
     open()
-    const row = within(await screen.findByRole('row', { name: /MARTA RUIZ GIL/ })).getByText(/M\. RUIZ GIL/).closest('li')!
+    const row = (await screen.findByText('M. RUIZ GIL')).closest('li')!
     await userEvent.click(await within(row).findByRole('button', { name: 'Es esta persona' }))
     await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'mismo club y misma categoría')
     await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
@@ -65,8 +65,8 @@ describe('proposing a link from the review queue (#980)', () => {
     const item = queue.sources.fbcyl!.items[0]
     vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ ...queue, sources: { fbcyl: { items: [{ ...item, candidates: [{ ...item.candidates[0], aliases: ['feb:104', 'feb:103'] }] }] } } })
     open()
+    expect(await screen.findByText('Con otros ids de FEB: feb:103, feb:104')).toBeInTheDocument()                // before deciding, not after
     await userEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }))
-    expect(screen.getByText(/otros ids de FEB: feb:103, feb:104/i)).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'misma persona')
     await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
     await waitFor(() => expect(server.calls).toContainEqual(['POST', '/api/talent/link-proposals', expect.objectContaining({ feb: 'feb:101', aliases: ['feb:103', 'feb:104'] })]))

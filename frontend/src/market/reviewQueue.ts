@@ -2,16 +2,21 @@
 
 export type ReviewSource = 'fbcyl' | 'fiba' | 'ncaa'
 
+/** A season of a person in a team (#1401). With no competition he was on its roster and never played: that gives him no profile. */
+export interface ReviewSeason { season: string; team: string | null; competition: string | null }
+
 export interface ReviewCandidate {
   feb: string
   name: string | null
   birth: string | null
-  team: string | null
-  season: string | null
-  /** The words the candidate and the player share (a club for FBCYL, the surnames for FIBA). */
-  shared: string[]
-  /** The other FEB ids of the same person (#1370): the decision the staff proposes acknowledges them. */
+  /** Where he played, the latest first. Absent in a publication from before #1401. */
+  trail?: ReviewSeason[]
+  /** What the candidate and the player share, besides the name for FBCYL: a club; the surnames for FIBA; the proofs of the rule for NCAA. */
+  shared?: string[]
+  /** The other FEB ids of the same person (#1370): the decision of the staff acknowledges them. */
   aliases?: string[]
+  /** The players of this same source who already are this person. */
+  taken_by?: string[]
 }
 
 export interface ReviewItem {
@@ -20,6 +25,7 @@ export interface ReviewItem {
   birth: string | null
   clubs: string[]
   method: string | null
+  trail?: ReviewSeason[]
   candidates: ReviewCandidate[]
 }
 
@@ -30,14 +36,22 @@ export interface ReviewQueueDocument {
 
 /** The sources in the order the page shows them, with the name a person knows them by. */
 export const REVIEW_SOURCES: [ReviewSource, string][] = [['fbcyl', 'FBCYL'], ['fiba', 'FIBA'], ['ncaa', 'NCAA']]
+export const SOURCE_NAME = Object.fromEntries(REVIEW_SOURCES) as Record<ReviewSource, string>
 
-/** What the automatic rule saw, in the words of the page: the `review` of a FIBA player has the birth and the name, a FBCYL one only the name (no birth to corroborate). */
-export const REVIEW_METHOD_LABEL: Record<string, string> = {
-  'birth+name': 'Fecha de nacimiento y nombre',
-  name: 'Solo el nombre',
-  'name+origin+age': 'Nombre, país de origen y edad',     // NCAA: no birth in its games, so the rule weighs the country and the age by year of college
+/** What the automatic rule of each source compares: FIBA has the birth, FBCYL only the name and NCAA, with no birth in its games, weighs the country and the age by year of college. */
+const METHOD_LABEL: Record<string, string> = {
+  'birth+name': 'la fecha de nacimiento y el nombre',
+  name: 'solo el nombre',
+  'name+origin+age': 'el nombre, el país de origen y la edad',
 }
+export const ruleOf = (items: ReviewItem[]): string => [...new Set(items.flatMap(i => METHOD_LABEL[i.method ?? ''] ?? []))].join(' · ')
 
 /** What an NCAA candidate shares with the player, as the rule writes it (`identity_link_ncaa._evidence`), in the words of the page; the words of FBCYL (a club) and FIBA (surnames) are shown as they are. */
-export const REVIEW_SHARED_LABEL: Record<string, string> = { name: 'nombre', country: 'país', age: 'edad', continuity: 'continuidad de temporadas' }
+const SHARED_LABEL: Record<string, string> = { name: 'nombre', country: 'país', age: 'edad', continuity: 'continuidad de temporadas' }
+export function sharedText(source: ReviewSource, shared: string[]): string | null {
+  if (source === 'fbcyl') return shared.length ? `Club en común: ${shared.join(', ')}` : 'Ningún club en común'
+  return shared.length ? `Coincide: ${shared.map(word => SHARED_LABEL[word] ?? word).join(', ')}` : null
+}
 
+/** By name: two players who share a candidate because they are called the same are together. */
+export const byName = (a: ReviewItem, b: ReviewItem): number => (a.name ?? a.external).localeCompare(b.name ?? b.external, 'es') || a.external.localeCompare(b.external)

@@ -1,0 +1,53 @@
+// A player of the review queue (#1401): who he is and the people of FEB he may be, each with what it takes to decide (the birth, where he played, what the rule saw) and his profile in another tab, so the place in
+// the list is not lost. The words and the types are in `reviewQueue.ts`; the buttons of the staff in `ReviewQueueStaff.tsx`.
+import { ExternalLink } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ProposeControl } from './ReviewQueueStaff'
+import { sharedText, SOURCE_NAME, type ReviewItem, type ReviewSeason, type ReviewSource } from './reviewQueue'
+
+const LINES = 3
+const seasonText = (s: ReviewSeason) => [s.team, s.competition ?? 'en plantilla, sin partidos', s.season].filter(Boolean).join(' · ')
+
+interface Person { id: string; name: string | null; birth: string | null; trail?: ReviewSeason[] }
+
+/** The name opens the profile, which only who played has. */
+function Name({ id, name, trail }: Person) {
+  if (!trail?.some(s => s.competition)) return <>{name ?? id}</>
+  return (
+    <Link to={`/jugador/${encodeURIComponent(id)}`} target="_blank" rel="noopener" className="text-accent-text hover:underline">
+      {name ?? id}<ExternalLink className="ml-1 inline h-3 w-3" aria-hidden="true" /><span className="sr-only"> (se abre en otra pestaña)</span>
+    </Link>
+  )
+}
+
+/** The facts of a person, a line each. */
+function Facts({ birth, trail = [], more = [] }: Omit<Person, 'id' | 'name'> & { more?: Array<string | null | false> }) {
+  const rest = trail.length - LINES
+  const lines = [birth && `Nacimiento: ${birth}`, ...trail.slice(0, LINES).map(seasonText), rest > 0 && `y ${rest} más en su ficha`, ...more]
+  return <ul className="space-y-0.5 text-xs text-ink-muted">{lines.filter(Boolean).map((line, i) => <li key={i} className="break-words">{line}</li>)}</ul>
+}
+
+export default function ReviewCase({ source, item }: { source: ReviewSource; item: ReviewItem }) {
+  const title = `review-${item.external}`
+  return (
+    <li className="card grid gap-3 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="min-w-0 space-y-1">
+        <h3 id={title} className="break-words text-sm font-semibold text-ink"><Name id={item.external} name={item.name} birth={item.birth} trail={item.trail} /></h3>
+        <Facts birth={item.birth} trail={item.trail} more={[!item.trail?.length && item.clubs.join(' · ')]} />
+      </div>
+      <ul aria-label={`Personas de FEB que pueden ser ${item.name ?? item.external}`} className="min-w-0 divide-y divide-line/60">
+        {item.candidates.map(candidate => (
+          <li key={candidate.feb} className="space-y-1 py-3 first:pt-0 last:pb-0">
+            <p className="break-words text-sm font-medium text-ink"><Name id={candidate.feb} name={candidate.name} birth={candidate.birth} trail={candidate.trail} /></p>
+            <Facts birth={candidate.birth} trail={candidate.trail} more={[
+              candidate.shared ? sharedText(source, candidate.shared) : null,
+              candidate.aliases?.length ? `Con otros ids de FEB: ${[...candidate.aliases].sort().join(', ')}` : null,
+            ]} />
+            {candidate.taken_by?.length ? <p className="text-xs font-medium text-warn-text">Ya enlazada en {SOURCE_NAME[source]} como {candidate.taken_by.join(', ')}</p> : null}
+            <ProposeControl source={source} item={item} candidate={candidate} />
+          </li>
+        ))}
+      </ul>
+    </li>
+  )
+}

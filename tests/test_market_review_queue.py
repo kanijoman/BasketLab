@@ -1,20 +1,24 @@
-"""The review queue of the identity links, read-only (#980): the players of FBCYL and FIBA that the automatic rules did not decide, with their candidates in FEB, as ``talent-data`` publishes it as ``review``.
+"""The review queue of the identity links, read-only (#980): the players of FBCYL, FIBA and NCAA that the automatic rules did not decide, with their candidates in FEB, as ``talent-data`` publishes it as ``review``.
 
-The rows are the ones the publication really writes (a FEB person has the rows of his competitions and seasons; the candidate of a link is a ``feb:`` person of them); the links are the documents
-``links/<source>.json`` of the archive, with the review entries the linkers write. Nothing here links or decides: the staff decides elsewhere (``decisions/links.json``, #1027).
+The rows are the ones the publication really writes, with the season and the competition of their entry of the manifest (``review_document``); the links are the documents ``links/<source>.json`` of the archive,
+with the review entries the linkers write, and the decisions the ones of ``decisions/links.json``. Nothing here links or decides.
 """
 import json
 
 from src.market.contract import validate_talent_manifest
-from src.market.link_decisions import apply_link_decisions
+from src.market.link_decisions import apply_link_decisions, dump_link_decisions
 from src.market.publish import review_document
 from src.market.review_queue import FORMAT, read_review_links, review_queue
 from test_market_publish import connection  # noqa: F401  (the fixture of the real publication)
 
 
-def _row(person, name, season, team="1", birth="2004-05-06", team_name="CB EJEMPLO"):
-    """A published row of a FEB person, with the keys the publication gives (``person_id``, ``name``, ``birth``, ``season``, ``team_id``, ``team_name``)."""
-    return {"person_id": person, "name": name, "birth": birth, "season": season, "team_id": team, "team_name": team_name, "competition": "L.F.-2"}
+def _row(person, name, season, team="1", birth="2004-05-06", team_name="CB EJEMPLO", competition="L.F.-2"):
+    """A published row as the queue reads it: what the publication says of the player and his team, with the season and the competition of its entry of the manifest."""
+    return {"person_id": person, "name": name, "birth": birth, "season": season, "season_label": f"{season}/{int(season) + 1}", "team_id": team, "team_name": team_name, "competition": competition}
+
+
+def _played(season, team, competition="L.F.-2"):
+    return {"season": f"{season}/{season + 1}", "team": team, "competition": competition}
 
 
 def _review(external, name, candidates, **over):
@@ -24,11 +28,11 @@ def _review(external, name, candidates, **over):
 
 def test_each_review_says_its_player_and_each_candidate_with_the_name_team_and_season_of_feb():
     links = {"fiba": {"links": [_review("fiba:9", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["LOPEZ"]}])]}}
-    rows = [_row("feb:1", "ANA LOPEZ SEGUNDA", "2025", team_name="CB OTRO")]
+    rows = [_row("feb:1", "ANA LOPEZ SEGUNDA", "2025", team_name="CB OTRO"), _row("fiba:9", "ANA LÓPEZ", "2026", team_name="Spain", competition="FIBA U18 EuroBasket Women"), _row("feb:9", "NADIE", "2025")]
     doc = review_queue(links, rows)
     item = doc["sources"]["fiba"]["items"][0]
-    assert item == {"external": "fiba:9", "name": "ANA LÓPEZ", "birth": "2004-05-06", "clubs": [], "method": "birth+name",
-                    "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ SEGUNDA", "birth": "2004-05-06", "team": "CB OTRO", "season": "2025", "shared": ["LOPEZ"]}]}
+    assert item == {"external": "fiba:9", "name": "ANA LÓPEZ", "birth": "2004-05-06", "clubs": [], "method": "birth+name", "trail": [_played(2026, "Spain", "FIBA U18 EuroBasket Women")],
+                    "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ SEGUNDA", "birth": "2004-05-06", "trail": [_played(2025, "CB OTRO")], "shared": ["LOPEZ"]}]}
 
 
 def test_a_candidate_with_aliases_says_them_and_one_without_has_no_key(tmp_path):
@@ -38,17 +42,71 @@ def test_a_candidate_with_aliases_says_them_and_one_without_has_no_key(tmp_path)
     assert first["aliases"] == ["feb:8"] and "aliases" not in second
 
 
-def test_a_candidate_that_has_no_published_row_keeps_its_id_and_says_no_name():
+def test_a_candidate_nobody_knows_keeps_its_id_and_says_no_name():
     links = {"fbcyl": {"links": [_review("fbcyl:x", "MARTA RUIZ", [{"feb": "feb:404", "shared": ["RUIZ"]}], clubs=["CB A"])]}}
-    cand = review_queue(links, [])["sources"]["fbcyl"]["items"][0]["candidates"][0]
-    assert cand == {"feb": "feb:404", "name": None, "birth": None, "team": None, "season": None, "shared": ["RUIZ"]}
+    item = review_queue(links, [])["sources"]["fbcyl"]["items"][0]
+    assert item["candidates"] == [{"feb": "feb:404", "name": None, "birth": None, "trail": [], "shared": ["RUIZ"]}] and item["trail"] == []
 
 
-def test_a_person_in_several_seasons_is_written_as_in_his_latest_one():
+def test_a_person_in_several_seasons_is_written_as_in_the_latest_one_and_says_everywhere_he_played_the_latest_first():
     links = {"fiba": {"links": [_review("fiba:9", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["LOPEZ"]}])]}}
-    rows = [_row("feb:1", "ANA LOPEZ VIEJA", "2023", team_name="CB VIEJO"), _row("feb:1", "ANA LOPEZ NUEVA", "2025", team_name="CB NUEVO")]
-    cand = review_queue(links, rows)["sources"]["fiba"]["items"][0]["candidates"][0]
-    assert (cand["name"], cand["team"], cand["season"]) == ("ANA LOPEZ NUEVA", "CB NUEVO", "2025")
+    rows = [_row("feb:1", "ANA LOPEZ VIEJA", "2023", team_name="CB VIEJO"), _row("feb:1", "ANA LOPEZ NUEVA", "2025", team="2", team_name="CB NUEVO"),
+            _row("feb:1", "ANA LOPEZ NUEVA", "2025", team="1", team_name="CASTILLA Y LEÓN", competition="Selecciones autonómicas · Cadete femenino"), _row("feb:1", "ANA LOPEZ NUEVA", "2025", team="2", team_name="CB NUEVO")]
+    for order in (rows, rows[::-1]):
+        cand = review_queue(links, order)["sources"]["fiba"]["items"][0]["candidates"][0]
+        assert cand["name"] == "ANA LOPEZ NUEVA"
+        assert cand["trail"] == [_played(2025, "CB NUEVO"), _played(2025, "CASTILLA Y LEÓN", "Selecciones autonómicas · Cadete femenino"), _played(2023, "CB VIEJO")]          # the two rows of one team are one line
+
+
+def test_a_candidate_on_a_roster_who_never_played_has_the_name_the_birth_and_the_team_of_the_roster_regression():
+    """#1401: 14 of the 240 candidates (23/12/2026) had no published row and the queue showed only their number: nobody can decide on a number. The team is the one the rows of that season give the id."""
+    links = {"fbcyl": {"links": [_review("fbcyl:x", "MARTA RUIZ", [{"feb": "feb:5", "shared": []}, {"feb": "feb:1", "shared": []}])]}}
+    roster = [{"person_id": "feb:5", "season": "2023", "team_id": "9", "name": "MARTA RUIZ", "birth": None}, {"person_id": "feb:5", "season": "2024", "team_id": "1", "name": "MARTA RUIZ GIL", "birth": "2006-02-01"},
+              {"person_id": "feb:1", "season": "2025", "team_id": "1", "name": "OTRO NOMBRE", "birth": "1999-01-01"}]
+    rows = [_row("feb:1", "MARTA RUIZ SANZ", "2024", team_name="CB EJEMPLO")]
+    bench, played = review_queue(links, rows, roster)["sources"]["fbcyl"]["items"][0]["candidates"]
+    assert bench == {"feb": "feb:5", "name": "MARTA RUIZ GIL", "birth": "2006-02-01", "shared": [],
+                     "trail": [{"season": "2024/2025", "team": "CB EJEMPLO", "competition": None}, {"season": "2023", "team": None, "competition": None}]}
+    assert (played["name"], played["birth"]) == ("MARTA RUIZ SANZ", "2004-05-06")                  # who has rows is written as in them
+
+
+def test_a_candidate_that_already_is_another_player_of_the_same_source_says_who():
+    """A FEB person is one player of FBCYL (644 links, one exception, 23/12/2026): the staff should know before giving him a second one."""
+    taken = {"external": "fbcyl:a", "status": "linked", "feb": "feb:1", "method": "name+club", "shared": [], "name": "MARTA RUIZ GIL"}
+    links = {"fbcyl": {"links": [taken, _review("fbcyl:b", "MARIO RUIZ GIL", [{"feb": "feb:1", "shared": []}, {"feb": "feb:2", "shared": []}])]},
+             "fiba": {"links": [_review("fiba:7", "MARTA RUIZ", [{"feb": "feb:1", "shared": []}])]}}
+    sources = review_queue(links, [])["sources"]
+    assert [c.get("taken_by") for c in sources["fbcyl"]["items"][0]["candidates"]] == [["MARTA RUIZ GIL"], None]
+    assert "taken_by" not in sources["fiba"]["items"][0]["candidates"][0]                          # another source: that is the point of linking
+
+
+def _decision(external, feb, status="linked", **over):
+    return {"source": external.split(":")[0], "external": external, "feb": feb, "status": status, "reason": "revisado", "by": "Administrador del proyecto", **over}
+
+
+def _settled(links, decisions, known=("feb:1", "feb:2", "feb:3")):
+    """``links/fbcyl.json`` and its decisions as ``run_identity_links.py`` leaves them for the publication."""
+    return {"fbcyl": {"links": apply_link_decisions(links, decisions, "fbcyl", known)[0], "decisions": decisions}}
+
+
+def test_what_the_staff_decided_is_told_apart_with_the_people_of_each_decision_so_it_can_be_undone():
+    links = [_review("fbcyl:a", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["CLUB"]}, {"feb": "feb:2", "shared": []}]), _review("fbcyl:b", "BEA GIL", [{"feb": "feb:2", "shared": []}, {"feb": "feb:3", "shared": []}]),
+             _review("fbcyl:c", "EVA SANZ", [{"feb": "feb:3", "shared": []}])]
+    decisions = [_decision("fbcyl:a", "feb:1", aliases=["feb:8"]), _decision("fbcyl:b", "feb:2", "rejected"), _decision("fbcyl:gone", "feb:3", "rejected")]
+    rows = [_row("feb:1", "ANA LOPEZ", "2025"), _row("fbcyl:a", "ANA LÓPEZ", "2026", team_name="CB A", competition="Junior")]
+    block = review_queue(_settled(links, decisions), rows)["sources"]["fbcyl"]
+    assert [(i["external"], [c["feb"] for c in i["candidates"]]) for i in block["items"]] == [("fbcyl:b", ["feb:3"]), ("fbcyl:c", ["feb:3"])]
+    linked, rejected = block["decided"]                                                            # not the one of a player that is no longer there
+    assert linked == {"external": "fbcyl:a", "name": "ANA LÓPEZ", "birth": "2004-05-06", "clubs": [], "method": "staff", "trail": [_played(2026, "CB A", "Junior")],
+                      "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ", "birth": "2004-05-06", "trail": [_played(2025, "CB EJEMPLO")], "aliases": ["feb:8"]}]}
+    assert (rejected["external"], [c["feb"] for c in rejected["candidates"]]) == ("fbcyl:b", ["feb:2"])
+
+
+def test_with_everything_decided_the_queue_is_still_published_because_it_is_where_a_decision_is_undone():
+    links = [_review("fbcyl:a", "ANA", [{"feb": "feb:1", "shared": []}])]
+    block = review_queue(_settled(links, [_decision("fbcyl:a", "feb:1", "rejected")]), [])["sources"]["fbcyl"]
+    assert block["items"] == [] and [i["external"] for i in block["decided"]] == ["fbcyl:a"]
+    assert "decided" not in review_queue(_settled(links, []), [])["sources"]["fbcyl"]
 
 
 def test_only_the_reviews_are_in_the_queue_and_a_linked_or_empty_source_is_not():
@@ -67,7 +125,7 @@ def test_a_player_whose_candidates_were_all_rejected_leaves_the_queue_regression
              {"external": "fbcyl:c", "status": "linked", "feb": "feb:4", "method": "name+club", "shared": ["CLUB"], "name": "CLARA", "clubs": []}]
     no = lambda external, feb: {"source": "fbcyl", "external": external, "feb": feb, "status": "rejected", "reason": "otra persona", "by": "Club"}
     decided = lambda *decisions: {"fbcyl": {"links": apply_link_decisions(links, decisions, "fbcyl", ["feb:1", "feb:2", "feb:3", "feb:4"])[0]}}
-    one_left = review_queue(decided(no("fbcyl:a", "feb:1"), no("fbcyl:b", "feb:3")), [])
+    one_left = review_queue(decided(no("fbcyl:a", "feb:1"), no("fbcyl:b", "feb:3")), [])         # the links alone, with no decisions to tell apart
     assert [(i["external"], [c["feb"] for c in i["candidates"]]) for i in one_left["sources"]["fbcyl"]["items"]] == [("fbcyl:a", ["feb:2"])]
     assert review_queue(decided(no("fbcyl:a", "feb:1"), no("fbcyl:a", "feb:2"), no("fbcyl:b", "feb:3"), no("fbcyl:c", "feb:4")), []) is None       # nor the wrong automatic link the staff undid
 
@@ -84,13 +142,13 @@ def test_nothing_to_review_is_no_queue_and_the_document_says_its_format():
 
 
 def test_a_person_who_changed_team_between_seasons_is_written_as_in_the_later_one_regression():
-    """The published rows carry no season (the competition has it): the queue must take it from each competition, or the latest team is a guess."""
+    """The published rows carry neither their season nor their competition (the entry of the manifest has them): the queue must take them from there, or the latest team is a guess."""
     links = {"fiba": {"links": [_review("fiba:9", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["LOPEZ"]}])]}}
-    without_season = lambda **kw: {k: v for k, v in _row("feb:1", "ANA LOPEZ", season="", **kw).items() if k != "season"}
-    rows_by_key = {"liga|2024": [without_season(team="900", team_name="CB VIEJO")], "liga|2025": [without_season(team="100", team_name="CB NUEVO")]}
-    doc = review_document(rows_by_key, {"liga|2024": "2024", "liga|2025": "2025"}, links)
-    cand = doc["sources"]["fiba"]["items"][0]["candidates"][0]
-    assert (cand["team"], cand["season"]) == ("CB NUEVO", "2025")
+    row = lambda team, team_name: {"person_id": "feb:1", "name": "ANA LOPEZ", "birth": None, "team_id": team, "team_name": team_name}
+    entries = [{"key": "liga|2024", "season": "2024", "season_label": "2024/2025", "competition": "C ESP CLUBES CAD FEM", "competition_label": "Campeonato de España de clubes · Cadete femenino"},
+               {"key": "liga|2025", "season": "2025", "season_label": "2025/2026", "competition": "L.F.-2"}]
+    doc = review_document({"liga|2024": [row("900", "CB VIEJO")], "liga|2025": [row("100", "CB NUEVO")]}, entries, links)
+    assert doc["sources"]["fiba"]["items"][0]["candidates"][0]["trail"] == [_played(2025, "CB NUEVO"), _played(2024, "CB VIEJO", "Campeonato de España de clubes · Cadete femenino")]
 
 
 def test_the_links_of_the_archive_are_read_per_source_and_a_missing_one_is_nobody(tmp_path):
@@ -98,17 +156,29 @@ def test_the_links_of_the_archive_are_read_per_source_and_a_missing_one_is_nobod
     (tmp_path / "links" / "fiba.json").write_text(json.dumps({"links": []}), encoding="utf-8")
     assert read_review_links(tmp_path) == {"fiba": {"links": []}}
     assert read_review_links(tmp_path / "no-such-archive") == {}
+    (tmp_path / "decisions").mkdir()
+    mine, other = _decision("fiba:9", "feb:1"), _decision("ncaa:7", "feb:2")
+    (tmp_path / "decisions" / "links.json").write_text(dump_link_decisions([other, mine]), encoding="utf-8")
+    assert read_review_links(tmp_path) == {"fiba": {"links": [], "decisions": [mine]}}             # each source with the decisions on its players; one with no links has nothing to show
 
 
 def test_the_publication_writes_the_queue_sealed_and_says_it_in_the_manifest(connection, tmp_path):
     """The real publication (``publish_talent_data``) with the review links: one sealed ``review`` file that the contract accepts, and no entry at all without a review."""
     from test_market_publish import FBCYL, LF2, _open, _publish
 
-    links = {"fbcyl": {"links": [_review(f"fbcyl:{FBCYL}", "ZZ ARMONÍA", [{"feb": "feb:1", "shared": ["CLUB"]}])]}}
-    manifest = _publish(connection, tmp_path, names=(LF2, FBCYL), review_links=links)
+    rows = {}
+    _publish(connection, tmp_path / "rows", names=(LF2, FBCYL), on_rows=rows.update)
+    mine, theirs = (next(r for r in group if r["league"] == league) for league in ("fbcyl", "feb") for group in rows.values() if group[0]["league"] == league)
+    links = {"fbcyl": {"links": [_review(mine["person_id"], "ZZ ARMONÍA", [{"feb": theirs["person_id"], "shared": ["CLUB"]}, {"feb": "feb:bench", "shared": []}])]}}
+    roster = [{"person_id": "feb:bench", "season": "2025", "team_id": theirs["team_id"], "name": "EN EL BANQUILLO", "birth": "2006-02-01"}]
+    manifest = _publish(connection, tmp_path, names=(LF2, FBCYL), review_links=links, roster_rows=roster)
     validate_talent_manifest(manifest)
     doc = _open(tmp_path, manifest["review"])
-    assert doc["sources"]["fbcyl"]["items"][0]["name"] == "ZZ ARMONÍA"
+    item = doc["sources"]["fbcyl"]["items"][0]
+    assert item["name"] == "ZZ ARMONÍA" and item["trail"][0]["team"] == mine["team_name"]
+    played, bench = item["candidates"]
+    assert played["trail"][0] == {"season": "2025/2026", "team": theirs["team_name"], "competition": "L.F.-2"}
+    assert (bench["name"], bench["trail"]) == ("EN EL BANQUILLO", [{"season": "2025/2026", "team": theirs["team_name"], "competition": None}])
     assert "review" not in _publish(connection, tmp_path / "plain", names=(LF2, FBCYL))
 
 
