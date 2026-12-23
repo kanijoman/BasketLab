@@ -8,7 +8,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '..', '..', '..')
-const { rewrites } = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')) as { rewrites: Array<{ source: string; destination: string }> }
+const { rewrites, regions = [] } = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')) as { rewrites: Array<{ source: string; destination: string }>; regions?: string[] }
 
 /** Where Vercel sends an address that is no file: to the first rewrite that matches (`:name*` is the rest of the path, as in path-to-regexp) or, with none, to its own 404. */
 function destination(path: string): string {
@@ -28,6 +28,11 @@ describe('the function of Talent in Vercel (#1397)', () => {
     ['/candidatos/informe', '/index.html'],
     ['/api/another', '404'],
   ])('%s goes to %s', (path, to) => { expect(destination(path)).toBe(to) })
+
+  it('runs in the EU, as its database does: with no region Vercel runs it in the United States (#1379)', () => {
+    expect(regions).toHaveLength(1)                                                           // the free plan takes a single one
+    expect(['arn1', 'cdg1', 'dub1', 'fra1']).toContain(regions[0])
+  })
 
   it('is one file with a plain name: outside Next.js `[...path]` takes a single segment, and the rewrites go before it', () => {
     expect(readdirSync(join(ROOT, 'api'), { recursive: true })).toEqual(['talent.ts'])
