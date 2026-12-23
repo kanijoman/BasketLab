@@ -17,7 +17,7 @@ from src.shotcharts.owned_shots import iter_owned_shots  # noqa: E402
 
 def _zones(out, entry):
     z = entry["zones"]
-    return json.loads(open_sealed(json.loads((out / z["file"]).read_text(encoding="utf-8")), z["wraps"], {"talent": scope_key(MASTER, "talent")}))
+    return json.loads(open_sealed(json.loads((out / z["file"]).read_text(encoding="utf-8")), z["wraps"], {w["scope"]: scope_key(MASTER, w["scope"]) for w in z["wraps"]}))
 
 
 def _shots(connection, name, fbcyl):

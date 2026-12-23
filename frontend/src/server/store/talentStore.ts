@@ -1,11 +1,11 @@
 // The store of the staff (#986): clubs, people, memberships and invitations over a ``Sql`` (Neon in production, PGlite in the tests). It implements the ``AccessStore`` of the auth core: the membership is
 // read from the database on every request (#985, invariant 4). Every operation of a club takes its ``clubId`` and filters by it (invariant 3); it comes from the session, never from the request.
-import type { AccessStore, Role, StoredPerson } from '../auth/access'
-import { acceptInvitation } from '../auth/invitation'
-import type { Identity } from '../auth/idToken'
-import { ProposalStore } from './linkProposals'
-import { SCHEMA } from './schema'
-import type { Sql } from './sql'
+import type { AccessStore, Role, StoredPerson } from '../auth/access.js'
+import { acceptInvitation } from '../auth/invitation.js'
+import type { Identity } from '../auth/idToken.js'
+import { ProposalStore } from './linkProposals.js'
+import { SCHEMA } from './schema.js'
+import type { Sql } from './sql.js'
 
 export interface Club { id: string; name: string }
 export interface Member { personId: string; email: string; name: string | null; role: Role }
@@ -36,6 +36,12 @@ export class TalentStore implements AccessStore {
 
   async listClubs(): Promise<Club[]> {
     return (await this.sql.query<Club>('SELECT id, name FROM clubs ORDER BY name, id')).rows
+  }
+
+  /** The ids of the clubs with access to the data (#1375): somebody belongs to them, or is invited and has not come yet. A club nobody is in any more has left (#1376): its row stays, because the decisions it
+   * proposed go with it. */
+  async clubsWithAccess(): Promise<string[]> {
+    return (await this.sql.query<{ id: string }>('SELECT club_id AS id FROM memberships UNION SELECT club_id FROM invitations WHERE used_sec IS NULL ORDER BY id')).rows.map(r => r.id)
   }
 
   async invite(clubId: string, email: string, role: Role, nowSec: number): Promise<string> {

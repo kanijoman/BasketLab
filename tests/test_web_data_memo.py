@@ -28,11 +28,12 @@ def _count_aggregations(monkeypatch):
 
 
 def test_the_second_identical_question_computes_nothing_and_a_deleted_game_computes_again(handler, monkeypatch):
+    col = handler.connection.client["BASKETBALL"][FEB]
+    col.update_many({}, {"$set": {"seen_by": __name__}})       # games no other test has: the memory lasts the whole process and others delete the same game (#1394)
     _rows(handler)                                            # the first time is the real export
     seen = _count_aggregations(monkeypatch)
     _rows(handler)
     assert seen == []
-    col = handler.connection.client["BASKETBALL"][FEB]
     col.delete_one({"_id": col.find_one({})["_id"]})
     _rows(handler)
     assert seen

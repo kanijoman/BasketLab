@@ -85,16 +85,18 @@ def _dump(report: Dict[str, Any]) -> str:
 
 
 def seal_file(out_dir: Path, stem: str, plain: str, scopes: Sequence[str], sealer: Sealer, kept: Optional[Dict[str, Any]], subdir: str = "") -> Dict[str, Any]:
-    """Seal ``plain`` into ``<stem>.<sha256 of plain>.json`` for ``scopes`` and return the index fields of the file (``file``, ``bytes``,
-    ``sha256``, the wraps). The name carries the hash of the content, so it never changes in place; ``kept`` (the entry of the previous publication)
-    keeps the same bytes when nothing changed, because sealing is random and rewriting it would invalidate every cache."""
+    """Seal ``plain`` into ``<stem>|<hash of plain>|<hash of the sealed bytes>.json`` for ``scopes`` and return the index fields of the file (``file``, ``bytes``, ``sha256``, the wraps).
+    ``kept`` (the entry of the previous publication) keeps its file when neither the content nor the scopes changed. Sealing is random, so a content that is sealed again is another file and has
+    another name (#1393): a name is always the same bytes, and the copy a browser keeps of it always opens. (The files from before #1393 have no hash of the bytes in their name and keep it.)"""
     sha = hashlib.sha256(plain.encode("utf-8")).hexdigest()
-    file = subdir + file_name(f"{stem}|{sha[:12]}")                  # relative to ``out_dir``; ``subdir`` ends with "/"
+    name = f"{stem}|{sha[:12]}"
     wanted = sealer.scopes_for(scopes) if hasattr(sealer, "scopes_for") else []
-    if kept and kept["sha256"] == sha and kept["file"] == file and (out_dir / file).is_file() and [w["scope"] for w in kept.get("wraps", [])] == wanted:
+    ours = subdir + file_name(name).removesuffix(".json")            # relative to ``out_dir``; ``subdir`` ends with "/"
+    if kept and kept["sha256"] == sha and kept["file"].startswith(ours) and (out_dir / kept["file"]).is_file() and [w["scope"] for w in kept.get("wraps", [])] == wanted:
         return {k: kept[k] for k in ("file", "bytes", "sha256", "wraps") if k in kept}
     envelope, extra = sealer.seal(plain, scopes, compress=True)
     data = json.dumps(envelope, separators=(",", ":")).encode("utf-8")
+    file = subdir + file_name(f"{name}|{hashlib.sha256(data).hexdigest()[:8]}")
     (out_dir / file).parent.mkdir(parents=True, exist_ok=True)
     (out_dir / file).write_bytes(data)
     return {"file": file, "bytes": len(data), "sha256": sha, **extra}

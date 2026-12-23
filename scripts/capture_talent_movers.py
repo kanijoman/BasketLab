@@ -1,13 +1,13 @@
 """Capture a REAL sample of the rows of Talent as a fixture (#891, E1a): ``python scripts/capture_talent_movers.py``.
 
-Reads the publication of ``talent-data`` as the web does (the open key of the beta is in its manifest) and keeps, for a few hundred persons who moved between competitions or stayed in one, only what the
+Reads the publication of ``talent-data`` (with the open key of its manifest or, once it is closed, #1376, with ``TALENT_MASTER_KEY`` in the environment) and keeps, for a few hundred persons who moved between competitions or stayed in one, only what the
 equivalence graph reads: the person, the competition (its family, sex, category and level), the season, whether the player played enough, his age, his minutes and his percentiles on the eight axes of the
 radar. **No names and no birth dates**: only the ids that are already public in the published files. Saved as ``tests/fixtures/talent_rows_movers.json.gz`` (gzip without a timestamp: the same publication gives the
 same bytes). Not run by the CI: the tests read what is committed.
 """
-import base64
 import gzip
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from src.live_prep.package_scopes import open_sealed  # noqa: E402
+from src.market.access import reader_keys  # noqa: E402
 
 BASE = "https://raw.githubusercontent.com/kanijoman/BasketLab/talent-data/"
 OUT = ROOT / "tests" / "fixtures" / "talent_rows_movers.json.gz"
@@ -34,13 +35,13 @@ def get(url: str) -> bytes:
 
 def main() -> None:
     manifest = json.loads(get(BASE + "index.json"))
-    key = base64.b64decode(manifest["open_key"])
+    keys = reader_keys(manifest, os.environ)
     competitions, rows = {}, []
     for entry in manifest["competitions"]:
         if entry.get("category") != "senior" or entry.get("league") != "feb":
             continue
         env = json.loads(get(BASE + urllib.parse.quote(entry["file"])))
-        data = json.loads(open_sealed(env, entry["wraps"], {"abierto": key}))
+        data = json.loads(open_sealed(env, entry["wraps"], keys))
         competitions[entry["key"]] = {k: entry.get(k) for k in KEEP_COMPETITIONS}
         for r in data["rows"] if isinstance(data, dict) else data:
             if r.get("eligible") and r.get("pct") and all(isinstance(r["pct"].get(a), (int, float)) for a in AXES):

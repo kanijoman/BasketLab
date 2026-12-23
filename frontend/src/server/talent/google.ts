@@ -1,5 +1,5 @@
 // What the server asks of Google (#987): the exchange of the code for the ID token (with the PKCE verifier and the secret of the client) and the public keys that sign it.
-import type { Jwk } from '../auth/idToken'
+import type { Jwk } from '../auth/idToken.js'
 
 export const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
 export const CERTS_ENDPOINT = 'https://www.googleapis.com/oauth2/v3/certs'

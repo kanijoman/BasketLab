@@ -10,8 +10,10 @@
  *   /candidatos/informe    → the report of signings of that list, exportable to PDF (#1320)
  *   /mi-equipo?c=&e=       → the squad of a team, its holes and the searches that would fill them (C1 #882)
  *   *   → /
+ * Every page is behind `AccessGate` (#1375): it draws them while the data can be opened, and says why and what to do when it cannot.
  */
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import AccessGate from './AccessGate'
 import ReviewQueuePage from './ReviewQueuePage'
 import talentMark from '@design/brand/talent-mark.svg'
 import BrandLogo from '@/components/BrandLogo'
@@ -25,7 +27,7 @@ import { useCandidates } from './candidatesStore'
 import { compareHref } from './compareMemory'
 import PlayerPage from './PlayerPage'
 import SearchPage from './SearchPage'
-import SessionControl, { AccessDeniedNotice } from './SessionControl'
+import SessionControl, { AccessNotice } from './SessionControl'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-2.5 py-1.5 text-sm sm:px-3 font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
@@ -57,17 +59,19 @@ export default function MarketApp() {
       </header>
       <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus:outline-none">
         <DataFreshnessNotice />
-        <AccessDeniedNotice />
-        <Routes>
-          <Route path="/" element={<SearchPage />} />
-          <Route path="/jugador/:personId" element={<PlayerPage />} />
-          <Route path="/candidatos" element={<CandidatesPage />} />
-          <Route path="/candidatos/informe" element={<CandidatesReportPage />} />
-          <Route path="/comparar" element={<ComparePage />} />
-          <Route path="/mi-equipo" element={<MyTeamPage />} />
-          <Route path="/revision" element={<ReviewQueuePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <AccessNotice />
+        <AccessGate>
+          <Routes>
+            <Route path="/" element={<SearchPage />} />
+            <Route path="/jugador/:personId" element={<PlayerPage />} />
+            <Route path="/candidatos" element={<CandidatesPage />} />
+            <Route path="/candidatos/informe" element={<CandidatesReportPage />} />
+            <Route path="/comparar" element={<ComparePage />} />
+            <Route path="/mi-equipo" element={<MyTeamPage />} />
+            <Route path="/revision" element={<ReviewQueuePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AccessGate>
       </main>
     </div>
   )

@@ -74,7 +74,7 @@ def connection(monkeypatch):
 
 def _open(out, entry):
     envelope = json.loads((out / entry["file"]).read_text(encoding="utf-8"))
-    return json.loads(open_sealed(envelope, entry["wraps"], {"talent": scope_key(MASTER, "talent")}))
+    return json.loads(open_sealed(envelope, entry["wraps"], {w["scope"]: scope_key(MASTER, w["scope"]) for w in entry["wraps"]}))
 
 
 def _publish(connection, out, **kw):

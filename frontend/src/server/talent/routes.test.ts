@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
-import { makeWorld, ORIGIN, setCookie, type World } from '../../test/talentWorld'
+import { makeWorld, MASTER_KEY, ORIGIN, setCookie, type World } from '../../test/talentWorld'
+import { scopeKey } from './readerKey'
 
 interface Person { sub: string; email: string; name?: string }
 const ana: Person = { sub: 'g-ana', email: 'ana@gmail.com', name: 'Ana' }
@@ -48,6 +49,18 @@ describe('the Talent routes (#987)', () => {
     expect(session.status).toBe(200)
     expect(await json(session)).toMatchObject({ clubId: club.id, clubName: 'Club A', role: 'analista', projectAdmin: false })
     expect(setCookie(response, 'bl_login')).toBeNull()                                                       // the login cookie is spent
+  })
+
+  it.each([['the browser asked', false], ['the rewrite of Vercel gives it', true]])('works the same with the address %s: signing in, a route of one segment and one of two (#1397)', async (_name, rewritten) => {
+    w = await makeWorld({ rewritten })
+    const { club, cookie } = await joined(ana, 'Club A')
+    await w.store.invite(club.id, bea.email, 'lector', w.clock.now)
+    await w.signIn(bea)
+    expect(await json(await w.call('GET', '/api/talent/session', { cookie }))).toMatchObject({ clubId: club.id, role: 'admin' })
+    const other = (await w.store.listMembers(club.id)).find(m => m.email === bea.email)!
+    expect((await w.call('PATCH', `/api/talent/members/${other.personId}`, { cookie, body: { role: 'analista' } })).status).toBe(200)
+    expect((await w.store.listMembers(club.id)).find(m => m.email === bea.email)?.role).toBe('analista')
+    expect((await w.call('GET', '/api/talent/', { cookie })).status).toBe(404)
   })
 
   it.each([
@@ -170,5 +183,46 @@ describe('the Talent routes (#987)', () => {
     expect(out.headers.getSetCookie().find(c => c.startsWith('bl_session='))).toMatch(/Max-Age=0/i)
     expect((await w.call('GET', '/api/talent/nothing')).status).toBe(404)
     expect((await w.call('POST', '/api/talent/session', { cookie })).status).toBe(405)
+  })
+})
+
+describe('the key a club reads Talent with (#1375)', () => {
+  const ask = (cookie?: string, path = '/api/talent/key') => w.call('GET', path, cookie === undefined ? {} : { cookie })
+
+  it.each(['lector', 'analista', 'admin'] as const)('a member (%s) gets the one of THEIR club, whatever club the request names, and nothing on the way keeps it', async role => {
+    const other = await w.store.createClub('Club B')
+    const { club, cookie } = await joined(ana, 'Club A', role)
+    const response = await ask(cookie, `/api/talent/key?clubId=${other.id}`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await json(response)).toEqual({ scope: `club:${club.id}`, key: await scopeKey(MASTER_KEY, `club:${club.id}`) })
+  })
+
+  it('two clubs have two keys, and the administrator of the project reads as the project', async () => {
+    const [a, b] = [await joined(ana, 'Club A'), await joined(bea, 'Club B')]
+    const { cookie } = await w.signIn(owner)
+    const keys = await Promise.all([a.cookie, b.cookie, cookie ?? ''].map(async c => (await json(await ask(c)))))
+    expect(new Set(keys.map(k => k.key)).size).toBe(3)
+    expect(keys[2].scope).toBe('proyecto')
+  })
+
+  it('without a session it is a 401; someone removed from the club gets no key on the next request', async () => {
+    expect((await ask()).status).toBe(401)
+    const { club, cookie } = await joined(ana, 'Club A')
+    expect((await ask(cookie)).status).toBe(200)
+    await w.store.removeMember(club.id, (await w.store.findPerson('g-ana'))!.id)
+    expect((await ask(cookie)).status).toBe(403)
+  })
+
+  it('a deploy without the master key has no such route, and the rest works', async () => {
+    w = await makeWorld({ masterKey: undefined })
+    const { cookie } = await joined(ana, 'Club A')
+    expect((await ask(cookie)).status).toBe(404)
+    expect((await w.call('GET', '/api/talent/session', { cookie })).status).toBe(200)
+  })
+
+  it('is only read: any other method is a 405', async () => {
+    const { cookie } = await joined(ana, 'Club A')
+    expect((await w.call('POST', '/api/talent/key', { cookie })).status).toBe(405)
   })
 })

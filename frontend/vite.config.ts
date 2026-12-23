@@ -5,7 +5,7 @@ import { existsSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** BasketLab Talent (#877) is built from this project with `vite build --mode market`: its page is `market.html`, renamed to `index.html` in `dist` so the host's default
- *  document and the rewrite of vercel.json (`/(.*)` -> `/index.html`) serve it exactly like Analytics. Only in that mode: the Analytics build does not change.
+ *  document and the rewrite of vercel.json to `/index.html` serve it exactly like Analytics. Only in that mode: the Analytics build does not change.
  *  It renames the written file (`writeBundle`): Vite emits the page of an HTML entry after the `generateBundle` hooks of the plugins, so a rename in the bundle finds nothing. */
 const talentIndex = (): Plugin => ({
   name: 'talent-index',

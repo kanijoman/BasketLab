@@ -26,7 +26,11 @@ export function setCookie(response: Response, name: string): string | null {
   return line.split(';')[0]
 }
 
-export async function makeWorld(opts: { configured?: boolean } = {}): Promise<World> {
+/** The master key of Talent in this world: long enough and no secret at all. */
+export const MASTER_KEY = 'a-master-secret-of-talent-for-the-tests'
+
+/** ``rewritten``: the function sees the address ``vercel.json`` sends the request to (``/api/talent?path=session``) instead of the one the browser asked (#1397: Vercel does not say which one it gives). */
+export async function makeWorld(opts: { configured?: boolean; masterKey?: string; rewritten?: boolean } = {}): Promise<World> {
   const store = new TalentStore(await memorySql())
   await store.migrate()
   const issuer: TestIssuer = await makeIssuer()
@@ -50,14 +54,15 @@ export async function makeWorld(opts: { configured?: boolean } = {}): Promise<Wo
     return new Response('not found', { status: 404 })
   }
 
-  const deps: TalentDeps = { config: { clientId: CLIENT_ID, clientSecret: 'the-client-secret', sessionSecret: 'a-secret-of-at-least-32-characters-long!!', adminEmails, publicOrigin: ORIGIN }, store, now: () => clock.now, fetch: fetchFake }
+  const deps: TalentDeps = { config: { clientId: CLIENT_ID, clientSecret: 'the-client-secret', sessionSecret: 'a-secret-of-at-least-32-characters-long!!', adminEmails, publicOrigin: ORIGIN, masterKey: 'masterKey' in opts ? opts.masterKey : MASTER_KEY }, store, now: () => clock.now, fetch: fetchFake }
   const call: World['call'] = (method, path, init = {}) => {
     const headers: Record<string, string> = {}
     if (init.cookie) headers.cookie = init.cookie
     if (init.ip) headers['x-forwarded-for'] = init.ip
     if (init.origin !== null) headers.origin = init.origin ?? ORIGIN
     if (init.body !== undefined) headers['content-type'] = 'application/json'
-    return handleTalent(new Request(`${ORIGIN}${path}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), opts.configured === false ? null : deps)
+    const seen = opts.rewritten ? path.replace(/^\/api\/talent\/([^?]*)\??/, '/api/talent?path=$1&') : path
+    return handleTalent(new Request(`${ORIGIN}${seen}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), opts.configured === false ? null : deps)
   }
 
   const signIn: World['signIn'] = async (who, over = {}) => {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { memorySql } from '../../test/pgliteSql'
+import type { Sql } from '../store/sql'
 import { TalentStore } from '../store/talentStore'
 import { decryptBackup } from './backup'
 import { runOps } from './run'
@@ -12,8 +13,8 @@ import { runOps } from './run'
 const NOW = 1_800_000_000
 const PASS = 'a passphrase of the action'
 
-async function populated() {
-  const store = new TalentStore(await memorySql())
+async function populated(sql?: Sql) {
+  const store = new TalentStore(sql ?? (await memorySql()))
   await store.migrate()
   const club = await store.createClub('Club A', NOW)
   await store.invite(club.id, 'ana@club.es', 'analista', NOW)
@@ -34,6 +35,34 @@ describe('the commands of the scheduled action (#1369, #1367)', () => {
     expect(JSON.parse(first)).toEqual({ format: 1, decisions: [{ source: 'fbcyl', external: 'fbcyl:1', feb: 'feb:1', status: 'linked', reason: 'mismo club', by: 'Club A' }] })
     await runOps(['links', out], {}, store)
     expect(readFileSync(out, 'utf-8')).toBe(first)
+  }, 30_000)
+
+  it('«clubs» writes decisions/clubs.json with the ids of the clubs and nothing else: no name, no person (#1375)', async () => {
+    const store = await populated()
+    await store.invite((await store.createClub('Club B', NOW)).id, 'bea@club.es', 'admin', NOW)              // nobody has come yet: its key has to be there when they do
+    const out = join(folder(), 'clubs.json')
+    expect(await runOps(['clubs', out], {}, store)).toBe('clubs: 2')
+    const first = readFileSync(out, 'utf-8')
+    expect(JSON.parse(first)).toEqual({ format: 1, clubs: (await store.listClubs()).map(c => c.id).sort() })
+    expect(first).not.toMatch(/Club|ana@/)
+    await runOps(['clubs', out], {}, store)
+    expect(readFileSync(out, 'utf-8')).toBe(first)
+  }, 30_000)
+
+  it('a club leaves when nobody belongs to it and nobody is invited (#1376, the statements of OPERATIONS): it is not in the file, and the decisions it proposed stay', async () => {
+    const sql = await memorySql()
+    const store = await populated(sql)
+    const [club] = await store.listClubs()
+    await store.invite(club.id, 'eva@club.es', 'lector', NOW)
+    const [clubs, links] = [join(folder(), 'clubs.json'), join(folder(), 'links.json')]
+    await sql.query('DELETE FROM memberships WHERE club_id = $1', [club.id])
+    await runOps(['clubs', clubs], {}, store)
+    expect(JSON.parse(readFileSync(clubs, 'utf-8')).clubs).toEqual([club.id])                                  // somebody is still invited
+    await sql.query('DELETE FROM invitations WHERE club_id = $1 AND used_sec IS NULL', [club.id])
+    await runOps(['clubs', clubs], {}, store)
+    await runOps(['links', links], {}, store)
+    expect(JSON.parse(readFileSync(clubs, 'utf-8'))).toEqual({ format: 1, clubs: [] })
+    expect(JSON.parse(readFileSync(links, 'utf-8')).decisions).toHaveLength(1)
   }, 30_000)
 
   it('«backup» writes the encrypted copy of the day, checks that it opens, and prunes the old ones without touching what is not a copy', async () => {

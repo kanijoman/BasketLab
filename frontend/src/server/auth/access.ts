@@ -1,6 +1,6 @@
 // session → person → membership → role (#985, invariants 1, 2 and 4 of the report of #895). The club and the role are what the STORE says on every request, never the cookie's or the request's:
 // removing someone from a club takes effect on their next request. No session is 401; a person nobody invited, with no club or without the role is 403 (never a 404 that tells it exists).
-import { verifySession } from './session'
+import { verifySession } from './session.js'
 
 export type Role = 'lector' | 'analista' | 'admin'
 export const ROLE_ORDER: Role[] = ['lector', 'analista', 'admin']

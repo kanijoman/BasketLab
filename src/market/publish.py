@@ -1,8 +1,9 @@
 """The Talent publication (B2, #878): one sealed file per competition and season, and a manifest of its own.
 
 A competition's file holds ONE ROW PER PLAYER, TEAM AND COMPETITION (``season_rows`` and the modules around it); competitions are never mixed (``competitions``). The file is sealed for the
-``talent`` scope (and the open one while the beta is open, as in ``web-data``) with the same sealing as the rest of the web (``team_reports.seal_file``): the name carries the hash of the content,
-so it never changes in place, and an unchanged competition keeps its bytes (sealing is random, rewriting it would invalidate every cache). ``index.json`` is the only file that keeps its name.
+``talent`` scope, whose key only the clubs with access and the administrator get (``access``, #1375), and for the open one while the beta is open, with the same sealing as the rest of the web
+(``team_reports.seal_file``): a name is always the same bytes, so a file never changes in place, and an unchanged competition keeps its file (sealing is random, rewriting it would invalidate every
+cache). ``index.json`` is the only file that keeps its name.
 
 The branch carries ``frontend/vercel.json`` (the same guard as ``web-data``): the Vercel projects of the repository build every branch and this one has no project, so the folder exists and its deployments are off.
 
@@ -21,6 +22,7 @@ from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.export import export_collection
 from src.local_data.publication import read_manifest, remove_unreferenced, write_if_changed
 from src.local_data.team_reports import seal_file
+from src.market.access import SCOPE, talent_sealer
 from src.market.advanced import add_advanced, team_context
 from src.market.competitions import EXTERNAL_TALENT, CompetitionSeason, competitions_of
 from src.market.contract import TALENT_SCHEMA
@@ -42,7 +44,6 @@ REVIEW = "review"
 PERSONS = "persons"
 PHOTOS = "photos"
 SUBDIR = "players/"
-SCOPE = "talent"
 FORMAT = 1
 
 
@@ -97,11 +98,6 @@ def competition_rows(connection: Any, members: Sequence[Any], roster_rows: Itera
     return add_profiles(rows)
 
 
-def _read_previous(out_dir: Path) -> Dict[str, Dict[str, Any]]:
-    manifest = read_manifest(out_dir / INDEX, TALENT_SCHEMA)
-    return {e["key"]: e for e in manifest.get("competitions", [])} if manifest else {}
-
-
 def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: CompetitionSeason, members: Sequence[Any], kept: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """The sealed shots-by-zone file of a competition and season (#994, ``zones.py``) apart from the rows, so the search never downloads it; ``None`` when no shot is known."""
     table = competition_zones(connection, [m.collection for m in members])
@@ -109,11 +105,6 @@ def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: Compet
         return None
     plain = json.dumps({"format": FORMAT, "zones": list(ZONE_ORDER), **table}, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     return seal_file(out_dir, f"{competition.key}|zones", plain, [SCOPE], sealer, kept, SUBDIR)
-
-
-def _read_previous_identities(out_dir: Path) -> Optional[Dict[str, Any]]:
-    manifest = read_manifest(out_dir / INDEX, TALENT_SCHEMA)
-    return manifest.get("identities") if manifest else None
 
 
 def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
@@ -130,11 +121,6 @@ def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows
         return None
     plain = json.dumps({"format": FORMAT, "links": links, "by_feb": by_feb}, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     return seal_file(out_dir, IDENTITIES, plain, [SCOPE], sealer, kept, SUBDIR)
-
-
-def _read_previous_entry(out_dir: Path, name: str) -> Optional[Dict[str, Any]]:
-    manifest = read_manifest(out_dir / INDEX, TALENT_SCHEMA)
-    return manifest.get(name) if manifest else None
 
 
 def _modelled(out_dir: Path, sealer: Any, name: str, builder: Callable[..., Optional[Dict[str, Any]]], kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]],
@@ -189,11 +175,13 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
                         roster_rows: Iterable[Mapping[str, Any]] = (), external_bio: Optional[Mapping[str, Any]] = None, links: Optional[Mapping[str, str]] = None, decisions: Optional[Mapping[str, Mapping[str, Any]]] = None, on_competition: Optional[Callable[[CompetitionSeason, int, int], None]] = None,
                         on_unknown: Optional[Callable[[List[str]], None]] = None, on_section: OnSection = None, on_rows: Optional[Callable[[Dict[str, List[Dict[str, Any]]]], None]] = None,
                         on_photos: Optional[Callable[[List[str], Dict[str, Any], Dict[str, List[str]]], None]] = None,
-                        sources: Optional[List[Dict[str, Any]]] = None, images: Optional[Any] = None, review_links: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+                        sources: Optional[List[Dict[str, Any]]] = None, images: Optional[Any] = None, review_links: Optional[Mapping[str, Any]] = None,
+                        clubs: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Write the sealed file of every competition and season of ``names`` and ``index.json`` (returned). Files that are no longer referenced are removed.
 
     ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``decisions`` the staff overrides of the bio (``bio_decisions``, #1027); ``links`` the ``linked`` identity links ``{person id: FEB person id}`` of FBCYL (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
-    their competition nor their season (they are left out, never guessed); ``on_rows({competition key: rows})`` gets the published rows of every competition (the coverage report of the bio, #1314, reads them with no other source); ``on_photos(expected, photos, missing)`` who should have an external photo, who has it published and whose candidate URLs could not be had (with a store of images only, #1314); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``)."""
+    their competition nor their season (they are left out, never guessed); ``on_rows({competition key: rows})`` gets the published rows of every competition (the coverage report of the bio, #1314, reads them with no other source); ``on_photos(expected, photos, missing)`` who should have an external photo, who has it published and whose candidate URLs could not be had (with a store of images only, #1314); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``);
+    ``clubs`` the ids of the clubs with access (#1375, ``access``; ``None``: the ones of the previous publication)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     roster = list(roster_rows)
@@ -201,9 +189,9 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     found, unknown = competitions_of(names, _metas(connection, names), catalogue)
     if unknown and on_unknown:
         on_unknown(unknown)
-    kept = _read_previous(out_dir)
-    kept_identities = _read_previous_identities(out_dir)
-    kept_equivalences, kept_formation = _read_previous_entry(out_dir, "equivalences"), _read_previous_entry(out_dir, "formation")
+    previous = read_manifest(out_dir / INDEX, TALENT_SCHEMA) or {}
+    kept = {e["key"]: e for e in previous.get("competitions", [])}
+    sealer = talent_sealer(sealer, clubs, previous)
     entries = []
     rows_by_key: Dict[str, List[Dict[str, Any]]] = {}
     for competition, members in found.items():
@@ -223,13 +211,13 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
             on_competition(competition, len(rows), len(members))
     if on_rows:
         on_rows(rows_by_key)
-    identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, kept_identities, rows_by_key))
-    equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, kept_equivalences, rows_by_key, entries))
-    formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, kept_formation, rows_by_key, entries))
-    review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, _read_previous_entry(out_dir, REVIEW), rows_by_key, review_links or {}, {e["key"]: str(e["season"]) for e in entries}))
-    persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PERSONS), rows_by_key))     # #1141
+    identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, previous.get(IDENTITIES), rows_by_key))
+    equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, previous.get(EQUIVALENCES), rows_by_key, entries))
+    formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, previous.get(FORMATION), rows_by_key, entries))
+    review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, previous.get(REVIEW), rows_by_key, review_links or {}, {e["key"]: str(e["season"]) for e in entries}))
+    persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, previous.get(PERSONS), rows_by_key))     # #1141
     feb_persons = {str(r.get("linked_to") or r["person_id"]) for rows in rows_by_key.values() for r in rows} if images is not None else set()
-    photos = _timed(on_section, "talent", PHOTOS, lambda: seal_photos(out_dir, sealer, SCOPE, SUBDIR, _read_previous_entry(out_dir, PHOTOS), {p for p in feb_persons if p.startswith("feb:")},
+    photos = _timed(on_section, "talent", PHOTOS, lambda: seal_photos(out_dir, sealer, SCOPE, SUBDIR, previous.get(PHOTOS), {p for p in feb_persons if p.startswith("feb:")},
                                                                       roster, external_bio or {}, images, on_result=on_photos)) if images is not None else None
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
                 **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {}),

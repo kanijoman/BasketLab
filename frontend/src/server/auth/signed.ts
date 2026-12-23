@@ -1,5 +1,5 @@
 // HMAC-SHA256 signed tokens (#985): `base64url(payload).base64url(signature)`. The payload carries its KIND (`typ`): a token of one kind never opens as another (a login cookie is not a session).
-import { fromB64u, toB64u, utf8 } from './base64url'
+import { fromB64u, toB64u, utf8 } from './base64url.js'
 
 const MIN_SECRET = 32
 

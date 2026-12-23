@@ -122,8 +122,8 @@ class TestThePublication:
         from src.live_prep.package_scopes import scope_key
         assert json.loads(open_sealed(envelope, entry["wraps"], {"talent": scope_key("k" * 32, "talent")}))["usable"] == DOC["usable"]
 
-    def test_a_second_run_gives_the_same_file_name(self, tmp_path):
-        assert self._publish(tmp_path)["file"] == self._publish(tmp_path / "again")["file"]
+    def test_a_second_run_gives_the_same_document(self, tmp_path):
+        assert self._publish(tmp_path)["sha256"] == self._publish(tmp_path / "again")["sha256"]
 
     def test_without_a_graph_there_is_no_entry(self, tmp_path):
         assert self._publish(tmp_path, {}) is None

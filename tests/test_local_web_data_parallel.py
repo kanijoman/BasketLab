@@ -41,8 +41,8 @@ def _publish(handler, out, runner=None):
 
 
 def _published(manifest):
-    """What a publication says of every file, but the random part of the sealing (the bytes and the wraps): the file is named after the hash of its content."""
-    return {s: sorted((e["collection"], e["file"], e["sha256"]) for e in manifest.get(s, [])) for s in ["rows", *SECTIONS]}
+    """What a publication says of every file, but the random part of the sealing (the bytes, their hash at the end of the name and the wraps, #1393)."""
+    return {s: sorted((e["collection"], e["file"].rsplit("~7C", 1)[0], e["sha256"]) for e in manifest.get(s, [])) for s in ["rows", *SECTIONS]}
 
 
 def test_with_a_runner_the_publication_is_the_same_as_in_series(handler, tmp_path):

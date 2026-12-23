@@ -1,4 +1,4 @@
-// Entry point of the scheduled action: ``npx tsx src/server/ops/cli.ts <links|backup> <path>``. The database is ``DATABASE_URL_READONLY`` (a role that can only SELECT: if the secret leaks nothing can be written);
+// Entry point of the scheduled action: ``npx tsx src/server/ops/cli.ts <links|clubs|backup> <path>``. The database is ``DATABASE_URL_READONLY`` (a role that can only SELECT: if the secret leaks nothing can be written);
 // it never migrates. Ordinary Postgres here (the runner is not a function of Vercel).
 import pg from 'pg'
 import { sqlFromPool, type PoolLike } from '../talent/production'

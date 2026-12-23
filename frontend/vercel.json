@@ -1,7 +1,12 @@
 {
+  "regions": ["fra1"],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/talent/:path*",
+      "destination": "/api/talent?path=:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

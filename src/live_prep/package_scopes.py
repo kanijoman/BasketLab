@@ -20,7 +20,7 @@ import base64
 import gzip
 import json
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -53,6 +53,20 @@ def scope_key(master: str, scope: str) -> bytes:
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=_SALT, info=scope.encode("utf-8")).derive(master.encode("utf-8"))
 
 
+def wrap_key(key: bytes, scope: str, reader: bytes) -> Dict[str, str]:
+    """``key`` (the CEK of a file, or the key of another scope) wrapped with ``reader``, the key of ``scope``, and authenticated with its name: ``{scope, iv, key}``."""
+    iv = os.urandom(12)
+    return {"scope": scope, "iv": _b64(iv), "key": _b64(AESGCM(reader).encrypt(iv, key, scope.encode("utf-8")))}
+
+
+def unwrap_key(wrap: Mapping[str, str], reader: bytes) -> Optional[bytes]:
+    """The key inside ``wrap``, or ``None`` when ``reader`` is not the key it was wrapped with."""
+    try:
+        return AESGCM(reader).decrypt(base64.b64decode(wrap["iv"]), base64.b64decode(wrap["key"]), wrap["scope"].encode("utf-8"))
+    except InvalidTag:
+        return None
+
+
 def seal(plaintext: str, master: str, scopes: List[str], compress: bool = False) -> Tuple[Dict[str, Any], List[Dict[str, str]]]:
     """``(envelope, wraps)``: the file content and the CEK wrapped for each of ``scopes`` (to put in the index entry of the file)."""
     cek, iv = AESGCM.generate_key(256), os.urandom(12)
@@ -61,12 +75,7 @@ def seal(plaintext: str, master: str, scopes: List[str], compress: bool = False)
         data = gzip.compress(data, mtime=0)
     envelope = {"v": SCOPED_VERSION, "alg": ALG, "iv": _b64(iv), "ciphertext": _b64(AESGCM(cek).encrypt(iv, data, None)),
                 **({"z": "gzip"} if compress else {})}
-    wraps = []
-    for scope in dict.fromkeys(scopes):
-        wrap_iv = os.urandom(12)
-        wraps.append({"scope": scope, "iv": _b64(wrap_iv),
-                      "key": _b64(AESGCM(scope_key(master, scope)).encrypt(wrap_iv, cek, scope.encode("utf-8")))})
-    return envelope, wraps
+    return envelope, [wrap_key(cek, scope, scope_key(master, scope)) for scope in dict.fromkeys(scopes)]
 
 
 def open_sealed(envelope: Dict[str, Any], wraps: List[Dict[str, str]], scope_keys: Dict[str, bytes]) -> str:
@@ -76,15 +85,8 @@ def open_sealed(envelope: Dict[str, Any], wraps: List[Dict[str, str]], scope_key
     if envelope.get("z") is not None and envelope["z"] not in COMPRESSIONS:
         raise DecryptionError("Unsupported package compression.")
     try:
-        cek = None
-        for wrap in wraps:
-            key = scope_keys.get(wrap["scope"])
-            if key is not None:
-                try:
-                    cek = AESGCM(key).decrypt(base64.b64decode(wrap["iv"]), base64.b64decode(wrap["key"]), wrap["scope"].encode("utf-8"))
-                    break
-                except InvalidTag:
-                    continue
+        mine = (unwrap_key(wrap, scope_keys[wrap["scope"]]) for wrap in wraps if scope_keys.get(wrap["scope"]) is not None)
+        cek = next((key for key in mine if key is not None), None)
         if cek is None:
             raise DecryptionError("No key of the reader opens this package.")
         plain = AESGCM(cek).decrypt(base64.b64decode(envelope["iv"]), base64.b64decode(envelope["ciphertext"]), None)

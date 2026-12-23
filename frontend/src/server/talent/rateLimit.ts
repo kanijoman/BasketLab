@@ -1,8 +1,8 @@
 // The rate limit of the routes anybody can reach (#1363): the login and the callback (a flood of logins or of forged callbacks) and the invitations (a flood of invitations to emails). A fixed-window counter per
 // route and client in the database (``TalentStore.hit``): the functions of Vercel keep no memory between calls. The client is the first address of ``x-forwarded-for`` (the one the platform puts); the database
 // keeps only a hash of it, never the address. A refused request is a 429 with ``Retry-After``. The rest of the routes (the session, which the page asks on every load) are not limited.
-import { json } from './http'
-import type { TalentDeps } from './routes'
+import { json } from './http.js'
+import type { TalentDeps } from './routes.js'
 
 /** ``limit`` requests per ``windowSec`` seconds and client. An office behind one address has room: 20 logins a minute, 30 invitations an hour. */
 export const RULES = {

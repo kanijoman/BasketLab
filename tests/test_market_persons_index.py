@@ -35,7 +35,7 @@ def test_the_manifest_has_a_sealed_shard_per_slot_and_satisfies_the_contract(con
     manifest = _publish(connection, tmp_path)
     validate_talent_manifest(manifest)
     assert manifest["persons"]["shards"] == SHARDS and len(manifest["persons"]["files"]) == SHARDS
-    assert all(f["file"].startswith("players/") and f["sha256"][:12] in f["file"] and {w["scope"] for w in f["wraps"]} == {"talent"} for f in manifest["persons"]["files"])
+    assert all(f["file"].startswith("players/") and f["sha256"][:12] in f["file"] and {w["scope"] for w in f["wraps"]} == {manifest["scope"]} for f in manifest["persons"]["files"])
 
 
 def test_each_person_is_in_the_shard_of_his_id_with_the_competitions_where_he_has_rows_and_nowhere_else(connection, tmp_path):

@@ -44,9 +44,12 @@ def test_a_failed_restore_or_rosters_download_turns_the_run_red_and_nothing_is_p
     assert "steps.build.conclusion == 'success'" in publish and "hashFiles('talent-out/index.json') != ''" in publish and "pull_request" in publish
 
 
-def test_the_build_reads_the_ephemeral_mongo_and_the_roster_folder_and_has_the_master_key():
+def test_the_build_reads_the_ephemeral_mongo_and_the_roster_folder_and_has_the_master_key_of_talent():
+    """#1375: Talent is sealed with its own master key; the one of the packages is only for the store of images it shares with Analytics."""
     build = STEPS["Build the artifacts"]
-    assert build["env"]["MONGODB_CONNECTION_STRING"] == "${{ env.EPHEMERAL_MONGO }}" and "PACKAGE_MASTER_KEY" in build["env"]
+    assert build["env"]["MONGODB_CONNECTION_STRING"] == "${{ env.EPHEMERAL_MONGO }}" and build["env"]["TALENT_MASTER_KEY"] == "${{ secrets.TALENT_MASTER_KEY }}"
+    assert "PACKAGE_MASTER_KEY" in build["env"] and "--media web-media" in build["run"]
+    assert "--ext archive-ext" in build["run"], "the clubs with access: archive-ext/decisions/clubs.json"
     assert "--rosters archive-ext/rosters" in build["run"] and "--out talent-out" in build["run"]
     assert WORKFLOW["jobs"]["publish"]["services"]["mongo"]["image"].startswith("mongo:")
 
@@ -58,6 +61,11 @@ def test_it_runs_after_every_refresh_purge_and_roster_sweep_and_when_the_code_th
     assert "src/**" in triggers["push"]["paths"] and "run_talent_data.py" in triggers["push"]["paths"]
     assert not [p for p in triggers["push"]["paths"] if p.startswith(("frontend", "docs", "apps", "tests"))]
     assert "cancelled" in WORKFLOW["jobs"]["publish"]["if"]       # a red refresh does not block it, a cancelled one does
+
+
+def test_closing_the_open_key_is_published_when_it_is_merged():
+    """#1376: ``--closed`` is in the command of this file. If merging it published nothing, the open key would stay there until the next refresh of the archive."""
+    assert ".github/workflows/talent-data.yml" in _triggers()["push"]["paths"]
 
 
 def test_a_pull_request_only_checks_the_entry_points_and_touches_no_secret():

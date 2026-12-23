@@ -1,17 +1,19 @@
-// The routes of Talent under ``/api/talent/*`` (#987), one handler for all of them (a catch-all function of Vercel). With no configuration (``deps`` null) every route is a 404, as if it did not exist:
+// The routes of Talent under ``/api/talent/*`` (#987), one handler for all of them (``api/talent.ts``, the function of Vercel). With no configuration (``deps`` null) every route is a 404, as if it did not exist:
 // the project of Analytics shares the folder and must expose nothing. Permissions are the matrix of #895: the club always comes from the session (``resolveAccess`` asks the store on every request), never from
 // the body or the url; a write from another origin is refused; a person of another club is a 404, the same answer as for nobody.
-import { resolveAccess, ROLE_ORDER, type Access, type Need, type Role } from '../auth/access'
-import { verifyIdToken } from '../auth/idToken'
-import { finishLogin, startLogin } from '../auth/login'
-import { SESSION_TTL_SECONDS, signSession } from '../auth/session'
-import type { TalentStore } from '../store/talentStore'
-import { exchangeCode, googleKeys } from './google'
-import { decisions, moderate, proposals } from './linkRoutes'
-import { limited } from './rateLimit'
-import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http'
+import { resolveAccess, ROLE_ORDER, type Access, type Need, type Role } from '../auth/access.js'
+import { verifyIdToken } from '../auth/idToken.js'
+import { finishLogin, startLogin } from '../auth/login.js'
+import { SESSION_TTL_SECONDS, signSession } from '../auth/session.js'
+import type { TalentStore } from '../store/talentStore.js'
+import { exchangeCode, googleKeys } from './google.js'
+import { decisions, moderate, proposals } from './linkRoutes.js'
+import { limited } from './rateLimit.js'
+import { readerScope, scopeKey } from './readerKey.js'
+import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http.js'
 
-export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string }
+/** ``masterKey`` (#1375) gives each club the key it reads Talent with; without it there is no such route. */
+export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string; masterKey?: string }
 export interface TalentDeps { config: TalentConfig; store: TalentStore; now: () => number; fetch: typeof fetch }
 
 const PREFIX = '/api/talent/'
@@ -63,6 +65,14 @@ async function session(request: Request, deps: TalentDeps): Promise<Response> {
   return json(200, { personId: access.personId, clubId: access.clubId, clubName: club?.name ?? null, role: access.role, projectAdmin: access.projectAdmin })
 }
 
+/** The key this person reads the published data with (#1375): the one of their club, or of the project. Only for this page: ``json`` answers ``no-store`` and the web keeps it in memory. */
+async function key(request: Request, deps: TalentDeps, masterKey: string): Promise<Response> {
+  const access = await authorize(request, deps)
+  if (access instanceof Response) return access
+  const scope = readerScope(access)
+  return scope ? json(200, { scope, key: await scopeKey(masterKey, scope) }) : json(403, { error: 'forbidden' })
+}
+
 async function invite(request: Request, deps: TalentDeps): Promise<Response> {
   const access = await ofClub(request, deps, 'admin')
   if (access instanceof Response) return access
@@ -97,8 +107,11 @@ async function createClub(request: Request, deps: TalentDeps): Promise<Response>
 const guards = { authorize, ofClub }
 const WRITES = new Set(['POST', 'PATCH', 'DELETE'])
 
+/** The route that was asked. ``vercel.json`` sends it to the function as ``/api/talent?path=…`` and Vercel does not say which of the two addresses the function sees: both are the same request (#1397). */
+const pathOf = ({ pathname, searchParams }: URL): string => (`${pathname}/` === PREFIX ? `${PREFIX}${searchParams.get('path') ?? ''}` : pathname)
+
 export async function handleTalent(request: Request, deps: TalentDeps | null): Promise<Response> {
-  const path = new URL(request.url).pathname
+  const path = pathOf(new URL(request.url))
   if (!deps || !path.startsWith(PREFIX)) return new Response('Not found', { status: 404 })
   const origin = deps.config.publicOrigin ?? new URL(request.url).origin
   if (WRITES.has(request.method) && !sameOrigin(request, origin)) return json(403, { error: 'origin' })
@@ -110,6 +123,8 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
     if (route === 'callback' && !id) return only('GET', async () => (await limited(request, deps, 'callback')) ?? callback(request, deps, origin))
     if (route === 'logout' && !id) return only('POST', async () => json(200, { ok: true }, new Headers({ 'set-cookie': cookieLine(SESSION_COOKIE, '', 0, origin) })))
     if (route === 'session' && !id) return only('GET', () => session(request, deps))
+    const { masterKey } = deps.config
+    if (route === 'key' && !id && masterKey) return only('GET', () => key(request, deps, masterKey))
     if (route === 'invitations' && !id) return only('POST', async () => (await limited(request, deps, 'invitations')) ?? invite(request, deps))
     if (route === 'clubs' && !id) return only('POST', () => createClub(request, deps))
     if (route === 'members' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, { members: await deps.store.listMembers(a.clubId) }) })

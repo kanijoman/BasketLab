@@ -57,11 +57,13 @@ export function isScoped(text: string): boolean {
   }
 }
 
-async function unwrap(subtle: SubtleCrypto, wrap: Wrap, key: Uint8Array): Promise<ArrayBuffer | null> {
+/** The key inside a wrap (the CEK of a file or, in Talent, the key of another scope), or `null` when `key` is not the one it was wrapped with. */
+export async function unwrapKey(wrap: Wrap, key: Uint8Array): Promise<Uint8Array | null> {
+  const subtle = globalThis.crypto.subtle
   try {
     const material = await subtle.importKey('raw', key as BufferSource, 'AES-GCM', false, ['decrypt'])
-    return await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(wrap.iv) as BufferSource, additionalData: new TextEncoder().encode(wrap.scope) },
-      material, fromBase64(wrap.key) as BufferSource)
+    return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(wrap.iv) as BufferSource, additionalData: new TextEncoder().encode(wrap.scope) },
+      material, fromBase64(wrap.key) as BufferSource))
   } catch {
     return null
   }
@@ -82,17 +84,17 @@ export async function decryptScoped(text: string, wraps: Wrap[], keys: ScopeKey[
   const subtle = globalThis.crypto.subtle
   const mine = (wraps ?? []).filter(w => keys.some(k => k.scope === w.scope))
   if (mine.length === 0) throw new ScopedAccessError('No tienes acceso a este partido: pega una invitación (clave o enlace) en Partidos.')
-  let cek: ArrayBuffer | null = null
+  let cek: Uint8Array | null = null
   for (const wrap of mine) {
     for (const k of keys.filter(k => k.scope === wrap.scope)) {
-      cek = await unwrap(subtle, wrap, k.key)
+      cek = await unwrapKey(wrap, k.key)
       if (cek) break
     }
     if (cek) break
   }
   if (!cek) throw new ScopedAccessError('No se pudo abrir el partido: la invitación no es válida o ha caducado.')
   try {
-    const material = await subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt'])
+    const material = await subtle.importKey('raw', cek as BufferSource, 'AES-GCM', false, ['decrypt'])
     const plain = await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(env.iv) as BufferSource }, material, fromBase64(env.ciphertext) as BufferSource)
     return new TextDecoder().decode(env.z === 'gzip' ? await gunzip(plain) : plain)
   } catch {
