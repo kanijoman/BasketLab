@@ -4,7 +4,8 @@ Every Friday morning ``live-android-release.yml`` publishes the app with everyth
 the bundle goes to Google Play by hand (#1283). This script holds the decisions in plain Python so they are tested::
 
     python scripts/live_android_release.py decide [--version X.Y.Z] [--force]   # writes release/version/... outputs
-    python scripts/live_android_release.py app-notes --since live-android-vX.Y.Z   # the pull requests that touched the app, as bullets
+    python scripts/live_android_release.py changelog --since live-android-vX.Y.Z [--generated notes.md]   # the body of the release, from the CHANGELOG (#1381)
+    python scripts/live_android_release.py app-notes --since live-android-vX.Y.Z   # its lines as bullets (the PRs that touched the app when there are none)
     python scripts/live_android_release.py play-summary --version X --code N --repo R --tag T < notes.md   # for the manual upload to Play
 
 Standard library only: it runs in CI without installing anything.
@@ -17,7 +18,11 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, List, Mapping, Optional, Sequence, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))          # the sibling module, also when this file is loaded by path
+import live_changelog  # noqa: E402
 
 TAG_PREFIX = "live-android-v"
 _TAG = re.compile(r"^live-android-v(\d+)\.(\d+)\.(\d+)$")
@@ -102,7 +107,7 @@ _FIELD, _RECORD = "\x1f", "\x1e"           # separators of the fields and of the
 PLAY_NOTES_LIMIT = 500                     # characters Play Console accepts in the notes of a release, per language
 PLAY_NOTES_FALLBACK = "• Mejoras internas y de estabilidad."
 _PLUMBING = re.compile(r"^(chore|ci|docs|build|test|refactor|style)(\([^)]*\))?!?:", re.I)
-_PREFIX = re.compile(r"^[a-z]+(\([^)]*\))?!?:\s*", re.I)
+_PREFIX = re.compile(r"^(feat|fix|perf|revert|chore|ci|docs|build|test|refactor|style|live)(\([^)]*\))?!?:\s*", re.I)   # a commit prefix, not «Marcador: …» of the CHANGELOG
 _PR_REF = re.compile(r"\s*\(#\d+\)\s*$")
 _VERSION_CODE = re.compile(r"versionCode\s+(\d+)")
 
@@ -174,6 +179,20 @@ def app_pull_requests(run_git: Callable[..., str], since: Optional[str], until: 
     return titles
 
 
+def _notes(args: argparse.Namespace, run_git: Callable[..., str]) -> str:
+    """What ``app-notes`` and ``changelog`` print. Without CHANGELOG lines (a release made of dependency bumps) the notes are the
+    pull requests that touched the app and the body is GitHub's list, so a release is never empty."""
+    since = args.since or None
+    entries = live_changelog.changelog_entries(run_git, since, args.until)
+    if args.command == "app-notes":
+        lines = [t for _, t in live_changelog.by_importance(entries)] or app_pull_requests(run_git, since, args.until)
+        return "".join(f"* {line}\n" for line in lines)
+    generated = open(args.generated, encoding="utf-8").read() if args.generated else ""
+    if not entries:
+        return generated
+    return live_changelog.release_body(live_changelog.render_release_notes(entries), generated, live_changelog.render_release_notes(entries, limit=None))
+
+
 def _git(*args: str) -> str:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True, encoding="utf-8").stdout
 
@@ -195,9 +214,13 @@ def main(argv: Optional[Sequence[str]] = None, run_git: Optional[Callable[..., s
     decide_parser = sub.add_parser("decide", help="is there anything to publish and which version")
     decide_parser.add_argument("--version", default=None, help="force this version (X.Y.Z, newer than the last one)")
     decide_parser.add_argument("--force", action="store_true", help="publish even without changes in the app")
-    app_parser = sub.add_parser("app-notes", help="the titles of the pull requests that touched the app since a tag, as bullets (what the notes of the release are made of)")
+    app_parser = sub.add_parser("app-notes", help="the new lines of the CHANGELOG since a tag, as bullets (the PRs that touched the app when there are none)")
     app_parser.add_argument("--since", default=None, help="the tag of the previous release (empty: the whole history)")
     app_parser.add_argument("--until", default="HEAD")
+    log_parser = sub.add_parser("changelog", help="the body of the release: the CHANGELOG lines grouped, then the technical list folded")
+    log_parser.add_argument("--since", default=None, help="the tag of the previous release (empty: the whole file)")
+    log_parser.add_argument("--until", default="HEAD")
+    log_parser.add_argument("--generated", default=None, help="file with the list of pull requests to fold below the notes")
     play_parser = sub.add_parser("play-summary", help="what to upload the bundle to Play Console: link, versionCode and notes to paste (the notes on stdin)")
     play_parser.add_argument("--version", required=True)
     play_parser.add_argument("--code", type=int, required=True, help="the versionCode of the bundle")
@@ -206,9 +229,13 @@ def main(argv: Optional[Sequence[str]] = None, run_git: Optional[Callable[..., s
     play_parser.add_argument("--previous-code", type=int, default=None, help="the versionCode of the previous release, if it is known")
     args = parser.parse_args(argv)
 
-    if args.command == "app-notes":
-        for title in app_pull_requests(run_git, args.since or None, args.until):
-            print(f"* {title}")
+    if args.command in ("app-notes", "changelog"):
+        try:
+            print(_notes(args, run_git), end="")
+        except subprocess.CalledProcessError as exc:
+            print(f"Error: no se pudo leer el historial de git entre {args.since or 'el principio'} y {args.until} "
+                  f"(¿falta la etiqueta o el historial en el checkout?): {' '.join(map(str, exc.cmd))}: {(exc.stderr or '').strip()}", file=sys.stderr)
+            return 1
         return 0
     if args.command == "play-summary":
         print(play_summary(args.version, args.code, args.repo, args.tag, sys.stdin.read(), args.previous_code))

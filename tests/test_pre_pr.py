@@ -77,3 +77,33 @@ def test_a_failing_blocking_check_stops_the_pr_and_a_failing_warning_does_not():
 
 def test_the_hook_blocks_with_exit_code_two_because_that_is_what_the_harness_reads_as_a_stop():
     assert pre_pr.exit_code_for(1, hook=True) == 2 and pre_pr.exit_code_for(1, hook=False) == 1 and pre_pr.exit_code_for(0, hook=True) == 0
+
+
+def write(repo, name, text="x"):
+    path = Path(repo) / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    git(repo, "add", name)
+    git(repo, "commit", "-q", "-m", name)
+
+
+@pytest.mark.parametrize("files, ok", [
+    (["apps/live-android/src/ui/App.tsx"], False),                                   # the app changed and the staff is not told
+    (["src/live_core/advice.py"], False),                                            # the engine the app runs
+    (["apps/live-android/src/ui/App.tsx", "apps/live-android/CHANGELOG.md"], True),
+    (["apps/live-android/src/ui/App.test.tsx", "apps/live-android/README.md"], True),  # tests and docs of the app: nothing the staff notices
+    (["frontend/src/App.tsx", "src/services/x.py"], True),                           # not the app
+])
+def test_a_pr_that_changes_the_app_without_a_changelog_line_is_warned_not_blocked_issue_1381(repo, files, ok):
+    for name in files:
+        write(repo, name)
+    result = pre_pr.changelog_check(repo, "main")
+    assert result.ok is ok and result.blocking is False
+    if not ok:
+        assert "apps/live-android/CHANGELOG.md" in result.detail
+
+
+def test_a_diff_it_cannot_read_is_a_warning_not_a_silent_ok_issue_1381(repo):
+    write(repo, "apps/live-android/src/ui/App.tsx")
+    result = pre_pr.changelog_check(repo, "no-such-base")
+    assert result.ok is False and result.blocking is False and "no-such-base" in result.detail

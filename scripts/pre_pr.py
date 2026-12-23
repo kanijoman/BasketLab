@@ -4,7 +4,7 @@
 on stdin, does nothing unless the command is ``gh pr create``, and stops it with exit code 2 (what the harness reads as a stop, with stderr shown to the agent).
 
 Blocking (deterministic): not on main, rebased on the base, ruff clean, ``tests/test_docs_consistency.py`` and the repo-wide guards ``tests/test_no_*.py`` (no hosting platform, no Atlas, no LLMs, no secrets). Warnings (they inform, never stop): uncommitted changes (the red proof
-compares COMMITS) and the red proof itself. Standard library only; the tests are ``tests/test_pre_pr.py``.
+compares COMMITS), the red proof itself and a change of the Live app without its line in the app's CHANGELOG (#1381). Standard library only; the tests are ``tests/test_pre_pr.py``.
 """
 from __future__ import annotations
 
@@ -85,6 +85,22 @@ def _red_proof(repo: Path, base: str) -> Result:
     return Result("prueba de rojo", False, "Prueba de rojo: GREEN" not in out and "no hay prueba de rojo" not in out, "los tests nuevos pasan con el código de la base: no prueban el cambio (python scripts/red_proof.py)")
 
 
+def changelog_check(repo: Path, base: str) -> Result:
+    """A pull request that changes what goes into the Live app (``changed_app_files`` of the release: not its tests or docs) without a line in its CHANGELOG (#1381).
+    Only a warning: an internal change (a refactor, the dependencies) has nothing to tell the staff."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from live_android_release import changed_app_files
+    from live_changelog import CHANGELOG
+
+    diff = _run(repo, "git", "diff", "--name-only", f"{base}...HEAD")
+    if diff.returncode != 0:
+        return Result("línea de CHANGELOG de Live", False, False, f"no se pudo leer el diff con {base}: {diff.stderr.strip()}")
+    files = diff.stdout.splitlines()
+    app = changed_app_files(files)
+    ok = not app or CHANGELOG in (f.strip() for f in files)
+    return Result("línea de CHANGELOG de Live", False, ok, f"el PR toca la app ({len(app)} archivos) sin línea en {CHANGELOG}: añádela si el staff nota el cambio")
+
+
 def checks(repo: Path, base: str) -> List[Callable[[], Result]]:
     py = sys.executable
     return [
@@ -94,6 +110,7 @@ def checks(repo: Path, base: str) -> List[Callable[[], Result]]:
         lambda: _command_check(repo, "docs y guardas del repo", True, py, "-m", "pytest", "-q", "--no-cov", "tests/test_docs_consistency.py", *sorted(str(f.relative_to(repo)).replace(chr(92), "/") for f in (repo / "tests").glob("test_no_*.py"))),
         lambda: _clean_tree(repo),
         lambda: _red_proof(repo, base),
+        lambda: changelog_check(repo, base),
     ]
 
 
