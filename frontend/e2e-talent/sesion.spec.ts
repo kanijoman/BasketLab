@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
-import { open, serveTalent, WIDTHS } from './support'
+import { expectToFit, open, serveTalent, WIDTHS } from './support'
 
 // The session of the staff in the header (#988, epic #1360). The preview serves the page for every path, so with no routes of the server the control draws nothing (the other specs run like that);
 // here the server answers: «Entrar» without a session and a club with a very long name with one. Nothing sticks out of the screen at 320/412/1280 and axe finds nothing in either theme.
@@ -23,8 +23,7 @@ for (const state of ['anonymous', 'in', 'denied'] as const) {
       await open(page, path(state))
       await expect(page.getByRole('button', { name: state === 'in' ? 'Salir' : 'Entrar' })).toBeVisible()
       if (state === 'denied') await expect(page.getByRole('status')).toBeVisible()
-      const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
-      expect(scroll, 'the page scrolls sideways').toBeLessThanOrEqual(client)
+      await expectToFit(page)
     })
   }
 }

@@ -45,19 +45,23 @@ export default function ReviewCase({ source, item, applied, nameOf }: Props) {
         <h3 className="break-words text-sm font-semibold text-ink"><Name id={item.external} name={item.name} birth={item.birth} trail={item.trail} /></h3>
         <Facts birth={item.birth} trail={item.trail} more={[!item.trail?.length && item.clubs.join(' · ')]} />
       </div>
-      <ul aria-label={`Personas de FEB que pueden ser ${item.name ?? item.external}`} className="min-w-0 divide-y divide-line/60">
-        {item.candidates.map(candidate => (
-          <li key={candidate.feb} className="space-y-1 py-3 first:pt-0 last:pb-0">
-            <p className="break-words text-sm font-medium text-ink"><Name id={candidate.feb} name={candidate.name} birth={candidate.birth} trail={candidate.trail} /></p>
-            <Facts birth={candidate.birth} trail={candidate.trail} more={[
-              candidate.shared ? sharedText(source, candidate.shared) : null,
-              candidate.aliases?.length ? `Con otros ids de FEB: ${[...candidate.aliases].sort().join(', ')}` : null,
-            ]} />
-            {takenBy(candidate).length > 0 && <p className="text-xs font-medium text-warn-text">Ya enlazada en {SOURCE_NAME[source]} como {takenBy(candidate).join(', ')}</p>}
-            {applied ? <DecideControl source={source} item={item} candidate={candidate} applied={applied} /> : <ProposeControl source={source} item={item} candidate={candidate} />}
-          </li>
-        ))}
-      </ul>
+      <div className="min-w-0">
+        {/* on a phone the candidates go under the player and look like him; on a wide screen the column says it, and to a screen reader the name of the list */}
+        <p aria-hidden="true" className="mb-2 text-xs font-medium text-ink-muted md:hidden">Puede ser:</p>
+        <ul aria-label={`Personas de FEB que pueden ser ${item.name ?? item.external}`} className="divide-y divide-line/60">
+          {item.candidates.map(candidate => (
+            <li key={candidate.feb} className="space-y-1 py-3 first:pt-0 last:pb-0">
+              <p className="break-words text-sm font-medium text-ink"><Name id={candidate.feb} name={candidate.name} birth={candidate.birth} trail={candidate.trail} /></p>
+              <Facts birth={candidate.birth} trail={candidate.trail} more={[
+                candidate.shared ? sharedText(source, candidate.shared) : null,
+                candidate.aliases?.length ? `Con otros ids de FEB: ${[...candidate.aliases].sort().join(', ')}` : null,
+              ]} />
+              {takenBy(candidate).length > 0 && <p className="text-xs font-medium text-warn-text">Ya enlazada en {SOURCE_NAME[source]} como {takenBy(candidate).join(', ')}</p>}
+              {applied ? <DecideControl source={source} item={item} candidate={candidate} applied={applied} /> : <ProposeControl source={source} item={item} candidate={candidate} />}
+            </li>
+          ))}
+        </ul>
+      </div>
     </li>
   )
 }

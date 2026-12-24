@@ -101,7 +101,7 @@ export function ProposalsPanel({ proposals, moderating, nameOf }: PanelProps) {
       {problem && <p role="alert" className={`rounded-lg border px-3 py-2 text-sm text-ink ${TONE_PANEL.warn}`}>{problem}</p>}
       <ul className="space-y-2">
         {items.map(p => (
-          <li key={p.id} className="rounded-lg border border-line p-3 text-sm">
+          <li key={p.id} className="break-words rounded-lg border border-line p-3 text-sm">
             <span className="font-medium">{nameOf(p.external)} → {nameOf(p.feb)}</span> · {STATUS_LABEL[p.status]}
             <span className="block text-xs text-ink-muted">{p.clubName} · {STATE_LABEL[p.state]} · {p.reason}</span>
             {p.aliases && p.aliases.length > 0 && <span className="block text-xs text-ink-muted">Reconoce los ids: {p.aliases.join(', ')}</span>}
