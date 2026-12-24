@@ -1,7 +1,7 @@
 """One shared word is not proof of club when the clubs are of another kind (#1127): «C.D. LEON» is not «BALONCESTO LEON»."""
 import pytest
 
-from src.market.identity_link import _club_match
+from src.market.link_clubs import club_match
 
 
 @pytest.mark.parametrize("mine, theirs", [
@@ -10,7 +10,7 @@ from src.market.identity_link import _club_match
     ("U.D. BURGOS", "CB BURGOS"),
 ])
 def test_clubs_of_the_same_city_but_another_kind_are_no_proof_regression(mine, theirs):
-    assert _club_match([mine], [theirs]) == []
+    assert club_match([mine], [theirs]) == []
 
 
 @pytest.mark.parametrize("mine, theirs, shared", [
@@ -22,4 +22,4 @@ def test_clubs_of_the_same_city_but_another_kind_are_no_proof_regression(mine, t
     ("C.D. LEON PALENCIA", "BALONCESTO LEON PALENCIA", ["LEON", "PALENCIA"]),   # two distinctive words: as before
 ])
 def test_the_same_kind_of_club_or_two_words_keep_the_proof(mine, theirs, shared):
-    assert _club_match([mine], [theirs]) == shared
+    assert club_match([mine], [theirs]) == shared

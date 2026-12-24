@@ -10,14 +10,15 @@ from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 
 from src.market.countries import FIBA_CODES, nationalities
-from src.market.identity_link import _PARTICLES, _plain
+from src.market.link_names import PARTICLES
+from src.utils.text import plain_words
 
 _SUFFIXES = frozenset({"JR", "SR", "II", "III", "IV", "V"})              # ``Silas Demary Jr.``: a generation, not a surname
 
 
 def _tokens(name: Any) -> List[str]:
     """The words of a name: upper case, no accents, no signs, no suffix of generation and no particle (the same on both sides, so ``Jana El Alfy`` is ``JANA ALFY`` for both)."""
-    return [w for w in _plain(name) if w not in _SUFFIXES and w not in _PARTICLES and len(w) > 1]
+    return [w for w in plain_words(name) if w not in _SUFFIXES and w not in PARTICLES and len(w) > 1]
 
 
 def _in_order(shared: List[str], words: List[str]) -> bool:
@@ -61,7 +62,7 @@ def ncaa_players(rosters: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def with_roster_facts(persons: Mapping[str, Dict[str, List[str]]], rosters: Iterable[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """The FEB persons (``identity_link.feb_persons``) with the seasons they played and their nationalities, from the FEB rosters."""
+    """The FEB persons (``feb_persons``) with the seasons they played and their nationalities, from the FEB rosters."""
     extra: Dict[str, Dict[str, Set[Any]]] = {}
     for row in rosters:
         facts = extra.setdefault(str(row.get("person_id")), {"seasons": set(), "nationalities": set()})

@@ -33,7 +33,9 @@ def _archive_games(folder: Path, fbcyl: bool) -> Iterator[Dict[str, Any]]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     from src.market.external_bio import read_games as _games
-    from src.market.identity_link import external_players, fbcyl_age_groups, fbcyl_players, feb_genders, feb_persons, link_fbcyl, link_players
+    from src.market.feb_persons import feb_genders, feb_persons
+    from src.market.identity_link import external_players, link_players
+    from src.market.identity_link_fbcyl import fbcyl_age_groups, fbcyl_players, link_fbcyl
     from src.market.identity_link_ncaa import link_ncaa, ncaa_players, with_roster_facts
     from src.market.roster_store import read_rosters
     from src.services.competition_catalogue import DEFAULT_CATALOGUE

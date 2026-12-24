@@ -16,7 +16,11 @@ import pytest
 
 from market_helpers import unwrap
 
-from src.market.identity_link import club_words, fbcyl_age_groups, fbcyl_players, feb_genders, feb_persons, link_fbcyl, name_key
+from src.market.feb_persons import feb_genders, feb_persons
+from src.market.identity_link_fbcyl import fbcyl_age_groups, fbcyl_players, link_fbcyl
+from src.market.link_ages import age_fits
+from src.market.link_clubs import club_words
+from src.market.link_names import name_key
 from src.services.competition_catalogue import DEFAULT_CATALOGUE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -344,9 +348,7 @@ class TestTheCommand:
 ])
 def test_minibasket_and_infantil_players_have_an_upper_age_like_cadete_and_junior(group, born, fits):
     """#1025: the widened catalogue brings U12 and U14: a birth that cannot be of that category discards the FEB person (it was «unknown» and discarded nobody)."""
-    from src.market.identity_link import _age_fits
-
-    assert _age_fits({"age_groups": [group], "seasons": [2026]}, [born]) is fits
+    assert age_fits({"age_groups": [group], "seasons": [2026]}, [born]) is fits
 
 
 class TestTheCategoryAndTheSeasonGoTogether:
