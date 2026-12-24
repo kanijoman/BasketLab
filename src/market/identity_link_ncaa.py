@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 
-from src.market.countries import FIBA_CODES, nationalities
+from src.market.countries import known_country, nationalities
 from src.market.link_names import PARTICLES
 from src.utils.text import plain_words
 
@@ -72,12 +72,16 @@ def with_roster_facts(persons: Mapping[str, Dict[str, List[str]]], rosters: Iter
     return {pid: {**data, "seasons": sorted(extra.get(pid, {}).get("seasons", ())), "nationalities": sorted(extra.get(pid, {}).get("nationalities", ()))} for pid, data in persons.items()}
 
 
+_USA = known_country("USA")
+_CONGOS = {known_country("COG"), known_country("COD")}          # ESPN writes «Congo» for the two (10 of its 11 were born in the Democratic Republic, #1405)
+
+
 def _country_agrees(player: Mapping[str, Any], person: Mapping[str, Any]) -> Optional[bool]:
-    """``True``: ESPN's country (not the United States, which says little: a Spaniard can be born there) is a nationality of the FEB person; ``False``: it is not; ``None``: one of the two is not known."""
-    known = [code for code in player["countries"] if code != "USA" and code in FIBA_CODES]
-    if not known or not person.get("nationalities"):
-        return None
-    return any(FIBA_CODES[code] in person["nationalities"] for code in known)
+    """``True``: ESPN's country is a nationality of the FEB person; ``False``: it is not; ``None``: one of the two is not known, or ESPN only says the United States, which rules nobody out (a Spaniard can be born there)."""
+    mine, theirs = {known_country(c) for c in player["countries"]} - {None}, set(person.get("nationalities") or ())
+    if mine and theirs and (mine & theirs or (mine & _CONGOS and theirs & _CONGOS)):
+        return True
+    return False if mine - {_USA} and theirs else None
 
 
 def _age_agrees(player: Mapping[str, Any], person: Mapping[str, Any]) -> Optional[bool]:

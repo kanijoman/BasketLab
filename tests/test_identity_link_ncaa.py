@@ -87,6 +87,17 @@ class TestWhatRulesAPersonOut:
         usa = link_ncaa(persons, [player(1, "Silvia Gonzalez", country="USA")])
         assert [c["shared"] for l in usa for c in l["candidates"]] == [["name", "age", "continuity"]]            # no country proof, but age and continuity speak
 
+    @pytest.mark.parametrize("espn, feb", [("SER", "SERBIA"), ("SS", "SUDÁN DEL SUR"), ("CGO", "R. DEL CONGO"), ("CGO", "REP. DEMOCRÁTICA DEL CONGO"), ("CD", "REP. DEMOCRÁTICA DEL CONGO"), ("USA", "ESTADOS UNIDOS")])
+    def test_the_same_country_written_by_espn_and_by_feb_is_a_proof_regression(self, espn, feb):
+        """#1405: «SER» was unknown, so the country said nothing of a Serbian. ESPN writes «Congo» for the two (10 of its 11 CGO were born in Kinshasa or Lubumbashi), and the United States is a proof when FEB says so."""
+        facts = with_roster_facts({"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}, [{"person_id": "feb:2", "season": "2024", "nationality": feb}])
+        [link] = link_ncaa(facts, [player(1, "Silvia Gonzalez", country=espn)])
+        assert link["status"] == "linked" and "country" in link["shared"]
+
+    def test_a_country_espn_writes_its_own_way_rules_her_out_like_any_other(self):
+        persons = {"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}
+        assert link_ncaa(persons, [player(1, "Silvia Gonzalez", country="SER")]) == []
+
     def test_only_the_name_is_not_enough(self):
         assert link_ncaa(FEB, [player(1, "Ariadna Termis", years=None, country=None)]) == []                      # no year of college, no country: nothing but the name
 
