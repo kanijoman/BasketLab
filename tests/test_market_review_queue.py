@@ -6,11 +6,10 @@ with the review entries the linkers write and the decisions of ``decisions/links
 import json
 
 from src.market.contract import validate_talent_manifest
-from src.market.link_decisions import apply_link_decisions, dump_link_decisions
+from src.market.link_decisions import apply_link_decisions, parse_link_decisions
 from src.market.link_run import settle
 from src.market.publish import review_document
 from src.market.review_queue import FORMAT, read_review_links, review_queue
-from src.market.roster_store import write_season
 from test_market_publish import connection  # noqa: F401  (the fixture of the real publication)
 
 
@@ -72,6 +71,14 @@ def test_a_candidate_on_a_roster_who_never_played_has_the_name_the_birth_and_the
     assert (played["name"], played["birth"]) == ("MARTA RUIZ SANZ", "2004-05-06")                  # who has rows is written as in them
 
 
+def test_the_name_of_the_link_is_only_for_who_has_no_row_and_no_roster():
+    """#1410: the boxes write ``M. RUIZ GIL``; the rows and the rosters know more."""
+    links = {"fbcyl": {"links": [_review("fbcyl:x", "MARTA RUIZ", [{"feb": f"feb:{n}", "shared": [], "name": "M. RUIZ GIL"} for n in (1, 2, 3)])]}}
+    roster = [{"person_id": "feb:2", "season": "2024", "team_id": "1", "name": "MARTA RUIZ GIL", "birth": None}]
+    candidates = review_queue(links, [_row("feb:1", "MARTA RUIZ G.", "2024")], roster)["sources"]["fbcyl"]["items"][0]["candidates"]
+    assert [c["name"] for c in candidates] == ["MARTA RUIZ G.", "MARTA RUIZ GIL", "M. RUIZ GIL"]
+
+
 def test_a_candidate_that_already_is_another_player_of_the_same_source_says_who():
     """A FEB person is one player of FBCYL (644 links, one exception, 23/12/2026): the staff should know before giving him a second one."""
     taken = {"external": "fbcyl:a", "status": "linked", "feb": "feb:1", "method": "name+club", "shared": [], "name": "MARTA RUIZ GIL"}
@@ -87,21 +94,20 @@ def _decision(external, feb, status="linked", **over):
 
 
 def _settled(root, links, decisions):
-    """``links/fbcyl.json`` as ``run_identity_links.py`` leaves it for the publication: ``links`` are what the rules say and ``decisions`` what the staff wrote in the archive at ``root``."""
-    (root / "decisions").mkdir(exist_ok=True)
-    (root / "decisions" / "links.json").write_text(dump_link_decisions(decisions), encoding="utf-8")
-    return {"fbcyl": settle(root, "fbcyl", links)[0]}
+    """``links/fbcyl.json`` as ``run_identity_links.py`` leaves it for the publication: ``links`` are what the rules say and ``decisions`` what the staff wrote."""
+    return {"fbcyl": settle(root, "fbcyl", links, parse_link_decisions(decisions))[0]}
 
 
 def test_what_the_staff_decided_is_told_apart_with_the_people_of_each_decision_so_it_can_be_undone(tmp_path):
     links = [_review("fbcyl:a", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["CLUB"]}, {"feb": "feb:2", "shared": []}]), _review("fbcyl:b", "BEA GIL", [{"feb": "feb:2", "shared": []}, {"feb": "feb:3", "shared": []}]),
              _review("fbcyl:c", "EVA SANZ", [{"feb": "feb:3", "shared": []}])]
-    decisions = [_decision("fbcyl:a", "feb:1", aliases=["feb:7", "feb:8"]), _decision("fbcyl:b", "feb:2", "rejected")]
-    write_season(tmp_path / "rosters", "2025", [{"person_id": pid, "name": "ANA LOPEZ GIL", "birth": "2004-05-06", "season": "2025", "team_id": "1"} for pid in ("feb:1", "feb:8")], teams=["1"])
+    decisions = [_decision("fbcyl:a", "feb:8", aliases=["feb:7"]), _decision("fbcyl:b", "feb:2", "rejected")]
+    (tmp_path / "links").mkdir()
+    (tmp_path / "links" / "feb.json").write_text(json.dumps({"links": [{"external": "feb:8", "status": "linked", "feb": "feb:1"}]}), encoding="utf-8")
     rows = [_row("feb:1", "ANA LOPEZ", "2025"), _row("fbcyl:a", "ANA LÓPEZ", "2026", team_name="CB A", competition="Junior")]
     block = review_queue(_settled(tmp_path, links, decisions), rows)["sources"]["fbcyl"]
     assert [(i["external"], [c["feb"] for c in i["candidates"]]) for i in block["items"]] == [("fbcyl:b", ["feb:3"]), ("fbcyl:c", ["feb:3"])]
-    linked, rejected = block["decided"]                                                            # the ids of the person are the ones he has, not the ones the decision acknowledged
+    linked, rejected = block["decided"]                                                            # it was taken on another id of the person: the ids are the ones he has today, not the ones the decision knew
     assert linked == {"external": "fbcyl:a", "name": "ANA LÓPEZ", "birth": "2004-05-06", "clubs": [], "method": "staff", "trail": [_played(2026, "CB A", "Junior")],
                       "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ", "birth": "2004-05-06", "trail": [_played(2025, "CB EJEMPLO")], "aliases": ["feb:8"]}]}
     assert (rejected["external"], [c["feb"] for c in rejected["candidates"]]) == ("fbcyl:b", ["feb:2"])

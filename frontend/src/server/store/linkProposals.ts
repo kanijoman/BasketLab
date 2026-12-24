@@ -22,7 +22,7 @@ const SELECT = `SELECT l.id, l.club_id, c.name AS club_name, l.source, l.externa
   FROM link_proposals l LEFT JOIN clubs c ON c.id = l.club_id LEFT JOIN persons p ON p.id = l.proposed_by`
 const toProposal = (r: Row): LinkProposal => ({ id: r.id, clubId: r.club_id, clubName: r.club_name, source: r.source, external: r.external, feb: r.feb, status: r.status, reason: r.reason, state: r.state, proposedBy: r.email, createdSec: Number(r.created_sec), aliases: r.aliases ?? [] })
 
-/** The FEB ids that ``lists`` acknowledge, as the column keeps them: sorted, once each, null when there are none. */
+/** The other FEB ids of the person in ``lists``, as the column keeps them: sorted, once each, null when there are none. */
 const aliasColumn = (...lists: Array<string[] | null | undefined>): string | null => {
   const ids = [...new Set(lists.flatMap(l => l ?? []))].sort()
   return ids.length ? JSON.stringify(ids) : null
@@ -64,7 +64,7 @@ export class ProposalStore {
   }
 
   /** The administrator of the project decides a pair (#1400): the decision is applied at once, signed by the project. When a club had already proposed the same, its proposal (the oldest one) is what is applied: the
-   *  club stays the author and sees it applied. The FEB ids that either of them acknowledged count: the pipeline does not apply a decision on a person with an id nobody acknowledged. It answers the decision as the
+   *  club stays the author and sees it applied. The other FEB ids of the person that either of them knew are kept (the pipeline puts the decision on the person, #1407). It answers the decision as the
    *  list has it from now on: whoever decided may not know yet that a club had proposed it. */
   decide(personId: string, d: LinkDecision, nowSec: number): Promise<{ ok: true; decision: LinkProposal } | Conflict> {
     return this.settling(async tx => {

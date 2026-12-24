@@ -59,7 +59,7 @@ describe('proposing a link from the review queue (#980)', () => {
     expect(await screen.findByText(/propuesta enviada/i)).toBeInTheDocument()
   })
 
-  it('a candidate whose person has other FEB ids says so and the proposal acknowledges them (#1370)', async () => {
+  it('a candidate whose person has other FEB ids says so, and so does the proposal (#1370)', async () => {
     const server = serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
     const item = queue.sources.fbcyl!.items[0]
     vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ ...queue, sources: { fbcyl: { items: [{ ...item, candidates: [{ ...item.candidates[0], aliases: ['feb:104', 'feb:103'] }] }] } } })
@@ -144,10 +144,14 @@ describe('moderating the proposals (#898)', () => {
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeDisabled()
   })
 
-  it('the moderator sees the aliases a proposal acknowledges before applying it (#1370)', async () => {
-    serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending({ aliases: ['feb:104'] })] })
+  it('the moderator sees the other ids of the person of a proposal before applying it (#1370), and her name whichever of them it was made on (#1407)', async () => {
+    serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending({ feb: 'feb:104', aliases: ['feb:101'] })] })
+    const item = queue.sources.fbcyl!.items[0]
+    vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ ...queue, sources: { fbcyl: { items: [{ ...item, candidates: [{ ...item.candidates[0], aliases: ['feb:104'] }] }] } } })
     open()
-    expect(await screen.findByText(/reconoce los ids: feb:104/i)).toBeInTheDocument()
+    const panel = (await screen.findByRole('heading', { name: /propuestas por moderar/i })).closest('section')!
+    expect(panel).toHaveTextContent('MARTA RUIZ GIL → M. RUIZ GIL · Es la misma persona')
+    expect(panel).toHaveTextContent('Con otros ids de FEB: feb:101')
   })
 
   it('a conflict (the pipeline would refuse it) is said in words', async () => {

@@ -37,7 +37,7 @@ export function moveCandidate(list: Candidate[], id: string, by: -1 | 1): Candid
   return next
 }
 
-/** Is this person a candidate, whichever of his linked ids was added (`links`: FBCYL id to FEB id, from `identities`)? */
+/** Is this person a candidate, whichever of his linked ids was added (`links`: any other id of a person to her FEB one, from `identities`)? */
 export const isCandidate = (list: Candidate[], id: string, links: Record<string, string>): boolean => list.some(c => canon(c.id, links) === canon(id, links))
 
 /** The list with a linked person shown once, as the FEB person, in the place of the first of his ids and keeping what that first one had (status and note). */

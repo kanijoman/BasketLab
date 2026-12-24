@@ -1,5 +1,5 @@
 """``run_identity_links.py`` with staff decisions and the audit (#1315): ``DIR/decisions/links.json`` is applied after the automatic links, ``--audit FILE`` writes what changed against the previous
-``links/<source>.json`` and which FEB ids look like one person, and an invalid decisions file stops the run without touching the links. Over the NCAA path, with a player whose country says nothing (the United States): her automatic link is a ``review`` (#1329: with country and age it would already be ``linked``)."""
+``links/<source>.json``, and an invalid decisions file stops the run without touching the links. Over the NCAA path, with a player whose country says nothing (the United States): her automatic link is a ``review`` (#1329: with country and age it would already be ``linked``)."""
 import json
 import sys
 from pathlib import Path
@@ -76,29 +76,59 @@ def test_an_invalid_decisions_file_stops_the_run_and_leaves_the_links_as_they_we
     assert (ext / "links" / "ncaa.json").read_bytes() == before and "decisions/links.json" in capsys.readouterr().err
 
 
-def test_the_alias_groups_of_the_rosters_are_in_the_audit(cli, ext, tmp_path):
-    write_season(ext / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023")], teams=["1"])
-    audit = tmp_path / "audit.json"
-    cli.main([*ARGS, str(ext), "--audit", str(audit)])
-    assert json.loads(audit.read_text(encoding="utf-8"))["aliases"] == [["feb:1", "feb:3"]]
+class TestAPersonWithTwoIds:
+    """#1407: ``links/feb.json`` (``--source feb``) says which ids of FEB are one person, and the links of every source and the decisions of the staff are on the person, whatever id they were taken on."""
 
+    @pytest.fixture()
+    def two(self, cli, ext, tmp_path):
+        """Silvia is ``feb:3`` in the roster of 2023 and ``feb:1`` in the one of 2024; Ariadna is only ``feb:2``."""
+        write_season(ext / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023")], teams=["1"])
+        (ext / "archive").mkdir()
+        assert cli.main(["--source", "feb", "--ext", str(ext), "--archive", str(ext / "archive")]) == 0
+        return ext
 
-def test_a_candidate_with_alias_ids_carries_them_so_the_staff_can_acknowledge_them_and_the_decision_then_applies(cli, ext, tmp_path):
-    """#1370: the staff proposes from the queue, which shows what the links say; a decision on a person with an alias that does not list it is ``invalidated``. The links now carry the aliases of each candidate."""
-    write_season(ext / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023")], teams=["1"])
-    cli.main([*ARGS, str(ext)])
-    candidates = _links(ext)[0]["candidates"]
-    assert [(c["feb"], c.get("aliases")) for c in candidates] == [("feb:1", ["feb:3"]), ("feb:3", ["feb:1"])]        # both ids of the one person are candidates
-    first = (ext / "links" / "ncaa.json").read_bytes()
-    cli.main([*ARGS, str(ext)])
-    assert (ext / "links" / "ncaa.json").read_bytes() == first                                    # a repeat changes no byte
-    audit = tmp_path / "audit.json"
-    _decide(ext, STAFF)                                                                          # it does not acknowledge the alias: invalidated, reported
-    cli.main([*ARGS, str(ext), "--audit", str(audit)])
-    assert json.loads(audit.read_text(encoding="utf-8"))["decisions"]["invalidated"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked", "aliases": ["feb:3"]}]
-    _decide(ext, {**STAFF, "aliases": candidates[0]["aliases"]})                    # the one the queue showed: applied
-    cli.main([*ARGS, str(ext), "--audit", str(audit)])
-    assert _links(ext)[0]["status"] == "linked"
+    def test_the_ids_of_a_person_are_one_candidate_that_says_the_others_regression(self, cli, two):
+        """Each id was a candidate, and a player with two candidates is a review for ever: 51 persons were like that."""
+        cli.main([*ARGS, str(two)])
+        [candidate] = _links(two)[0]["candidates"]
+        assert (candidate["feb"], candidate["aliases"]) == ("feb:1", ["feb:3"])
+
+    @pytest.mark.parametrize("decided_on", ["feb:1", "feb:3"])
+    def test_a_decision_is_on_the_person_whatever_id_it_was_taken_on_regression(self, cli, two, decided_on):
+        """#1370 asked the staff to acknowledge the other ids, and a decision on a person who got a new one was not applied until somebody decided again."""
+        _decide(two, {**STAFF, "feb": decided_on})
+        cli.main([*ARGS, str(two)])
+        (link,) = _links(two)
+        assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:1", "staff")
+        waiting, [(external, [she])] = _queue(two)
+        assert waiting == [] and (external, she["feb"], she["aliases"]) == ("ncaa:7", "feb:1", ["feb:3"])
+
+    def test_with_two_decisions_on_the_ids_of_a_person_the_one_on_the_id_that_stays_counts(self, cli, two):
+        _decide(two, {**STAFF, "feb": "feb:3"}, {**STAFF, "status": "rejected"})
+        cli.main([*ARGS, str(two)])
+        (link,) = _links(two)
+        assert link["status"] == "review" and link["candidates"] == []
+
+    def test_a_person_the_staff_says_are_two_are_two_candidates_again(self, cli, two):
+        _decide(two, {**STAFF, "source": "feb", "external": "feb:3", "feb": "feb:1", "status": "rejected"})
+        cli.main(["--source", "feb", "--ext", str(two), "--archive", str(two / "archive")])
+        cli.main([*ARGS, str(two)])
+        assert _links(two, "feb") == [] and [c["feb"] for c in _links(two)[0]["candidates"]] == ["feb:1", "feb:3"]
+
+    def test_the_audit_of_the_ids_says_what_changed_and_what_was_done_with_the_decisions(self, cli, two, tmp_path):
+        audit = tmp_path / "audit.json"
+        pair = {**STAFF, "source": "feb", "external": "feb:3", "feb": "feb:1", "status": "rejected"}
+        _decide(two, pair, {**pair, "external": "feb:1", "feb": "feb:404", "status": "linked"})
+        cli.main(["--source", "feb", "--ext", str(two), "--archive", str(two / "archive"), "--audit", str(audit)])
+        report = json.loads(audit.read_text(encoding="utf-8"))
+        assert [(c["external"], c["change"]) for c in report["changes"]] == [("feb:3", "disappeared")] and report["alerts"] == 1
+        assert report["decisions"] == {"applied": [{"external": "feb:3", "feb": "feb:1", "status": "rejected"}], "orphans": [{"external": "feb:1", "feb": "feb:404", "status": "linked"}]}
+
+    def test_a_second_run_changes_no_byte_and_without_the_archive_it_is_an_error(self, cli, two, capsys):
+        first = (two / "links" / "feb.json").read_bytes()
+        cli.main(["--source", "feb", "--ext", str(two), "--archive", str(two / "archive")])
+        assert (two / "links" / "feb.json").read_bytes() == first and "1 linked, 0 to review" in capsys.readouterr().out
+        assert cli.main(["--source", "feb", "--ext", str(two)]) == 1
 
 
 def _queue(root):
@@ -107,18 +137,12 @@ def _queue(root):
     return [[(i["external"], i["candidates"]) for i in block.get(group, [])] for group in ("items", "decided")]
 
 
-def test_a_staff_link_that_stopped_counting_shows_in_the_queue_the_new_id_of_a_person_no_rule_proposes_regression(cli, ext):
-    """Review of #1402: the queue copied the ids that the decision acknowledged. When FEB gives that person another one the pipeline no longer applies the link and, if no rule proposes her, nothing said it: the page
-    took the case as decided, and the player lost his link for ever without anybody knowing."""
+def test_a_staff_link_to_a_person_no_rule_proposes_shows_her_in_the_queue_to_undo_it_regression(cli, ext):
+    """Review of #1402: a person the rule does not see is only in the decision, and it has to be in the queue or nobody could take it back."""
     _decide(ext, {**STAFF, "feb": "feb:2"})                                                       # the rule only sees feb:1
     cli.main([*ARGS, str(ext)])
     _, [(_, [she])] = _queue(ext)
     assert _links(ext)[0]["feb"] == she["feb"] == "feb:2" and "aliases" not in she
-    write_season(ext / "rosters", "2023", [feb(3, "ARIADNA TERMIS CASAS", "2006-03-02", season="2023")], teams=["1"])
-    cli.main([*ARGS, str(ext)])
-    waiting, [(external, [she])] = _queue(ext)
-    assert [(e, [c["feb"] for c in candidates]) for e, candidates in waiting] == [("ncaa:7", ["feb:1"])]                # not applied: he waits again
-    assert (external, she["feb"], she["aliases"]) == ("ncaa:7", "feb:2", ["feb:3"])
 
 
 def test_a_decision_with_nobody_left_to_apply_it_to_stays_in_the_queue_and_says_it_regression(cli, ext):
@@ -148,7 +172,7 @@ def test_the_links_file_has_the_decisions_of_its_source_only_and_no_key_without_
     assert "decisions" not in read()
     _decide(ext, STAFF, {**STAFF, "source": "fiba", "external": "fiba:7"})
     cli.main([*ARGS, str(ext)])
-    assert read()["decisions"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked"}]     # neither the reason nor who decided: nobody reads them here
+    assert read()["decisions"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked", "name": "SILVIA GONZALEZ NAVARRO"}]     # neither the reason nor who decided: nobody reads them here
 
 
 def test_a_candidate_without_aliases_has_no_aliases_key(cli, ext):

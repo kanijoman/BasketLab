@@ -123,7 +123,8 @@ export const loadCompetitionRows = (key: string): Promise<TalentCompetition> =>
     return { manifest, wraps: entry.wraps, text: await talent.fetchText(entry.file) }
   }, 'El fichero')
 
-/** Who is who across leagues (#996): `links` maps a FBCYL, FIBA or NCAA person (#1330) to the FEB person she IS; `by_feb` says which of those competitions hold rows of a FEB person, so his profile opens only those. */
+/** Who is who across leagues (#996): `links` maps a FBCYL, FIBA or NCAA person (#1330), or an id FEB no longer uses (#1407), to the FEB person she IS; `by_feb` says which competitions of the other leagues hold rows of a
+ *  FEB person, so his profile opens only those. */
 export interface TalentIdentities { format: number; links: Record<string, string>; by_feb: Record<string, string[]> }
 
 const NO_IDENTITIES: TalentIdentities = { format: 1, links: {}, by_feb: {} }

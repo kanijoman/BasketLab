@@ -1,8 +1,7 @@
 """Decisions of the staff on the identity links (#1315, phase 1 of the business plan, no screen): ``decisions/links.json`` of the external archive, per (source, external id, FEB id).
 
-Applied AFTER the automatic links (the staff always wins), with an explicit ``rejected`` (a wrong automatic link goes back to ``review`` and the rejected person leaves its candidates), invalidated when
-its FEB id receives an alias the decision did not know (the person may be another id now) and reported as an orphan when the link or the person no longer exists. The players are the REAL ones of the
-FIBA fixtures and the roster rows are written the way FEB writes them."""
+Applied AFTER the automatic links (the staff always wins), with an explicit ``rejected`` (a wrong automatic link goes back to ``review`` and the rejected person leaves its candidates) and reported as an orphan
+when the link or the person no longer exists. The players are the REAL ones of the FIBA fixtures and the roster rows are written the way FEB writes them."""
 import gzip
 import json
 from pathlib import Path
@@ -86,7 +85,7 @@ class TestApply:
     def test_the_decisions_of_another_source_are_not_applied(self, world):
         links, known, _ = world
         out, outcome = apply_link_decisions(links, [_d(links[0]["external"], links[0]["feb"], source="acb")], "fiba", known)
-        assert out == links and outcome == {"applied": [], "orphans": [], "invalidated": []}
+        assert out == links and outcome == {"applied": [], "orphans": []}
 
     def test_a_decision_on_a_link_that_is_gone_or_a_person_that_is_gone_is_an_orphan_and_changes_nothing(self, world):
         links, known, _ = world
@@ -94,15 +93,6 @@ class TestApply:
         out, outcome = apply_link_decisions(links, entries, "fiba", known)
         assert out == links and not outcome["applied"]
         assert [o["external"] for o in outcome["orphans"]] == sorted(["fiba:nobody", links[0]["external"]])
-
-    def test_a_decision_is_invalidated_when_its_feb_person_has_an_alias_it_did_not_know(self, world):
-        links, known, _ = world
-        entry = _d(links[0]["external"], "feb:1003", status="linked")
-        aliases = {"feb:1003": ["feb:1004"], "feb:1004": ["feb:1003"]}
-        out, outcome = apply_link_decisions(links, [entry], "fiba", known | {"feb:1004"}, aliases)
-        assert out == links and outcome["invalidated"][0]["feb"] == "feb:1003" and outcome["invalidated"][0]["aliases"] == ["feb:1004"]
-        out, outcome = apply_link_decisions(links, [{**entry, "aliases": ["feb:1004"]}], "fiba", known | {"feb:1004"}, aliases)       # the staff knew it: it applies
-        assert next(l for l in out if l["external"] == links[0]["external"])["feb"] == "feb:1003" and not outcome["invalidated"]
 
     def test_the_result_does_not_depend_on_the_order_of_the_decisions_and_repeating_it_changes_nothing(self, world):
         links, known, _ = world
@@ -112,7 +102,7 @@ class TestApply:
 
     def test_no_decisions_returns_the_same_links(self, world):
         links, known, _ = world
-        assert apply_link_decisions(links, [], "fiba", known) == (links, {"applied": [], "orphans": [], "invalidated": []})
+        assert apply_link_decisions(links, [], "fiba", known) == (links, {"applied": [], "orphans": []})
 
 
 class TestFile:
@@ -126,6 +116,8 @@ class TestFile:
         _d("fiba:1", "feb:1", by=" "),
         _d("", "feb:1"),
         _d("fiba:1", "feb:1", source="mars"),
+        _d("fiba:1", "feb:1", source="feb"),                 # the ids of FEB that are one person (#1407): two of FEB
+        _d("feb:1", "feb:1", source="feb"),
     ])
     def test_an_invalid_decision_fails_loudly(self, tmp_path, bad):
         with pytest.raises(ValueError):
@@ -145,6 +137,24 @@ class TestFile:
         (tmp_path / "decisions").mkdir()
         (tmp_path / "decisions" / "links.json").write_text(first, encoding="utf-8")
         assert dump_link_decisions(read_link_decisions(tmp_path)) == first
+
+
+class TestTwoIdsOfFeb:
+    """The source ``feb`` (#1407): the pair has no order."""
+
+    def test_the_staff_can_say_that_they_are_one_person_or_two(self, tmp_path):
+        pairs = [_d("feb:1", "feb:2", source="feb", status="linked"), _d("feb:3", "feb:4", source="feb")]
+        assert [(d["external"], d["feb"], d["status"]) for d in read_link_decisions(_write(tmp_path, *pairs))] == [("feb:1", "feb:2", "linked"), ("feb:3", "feb:4", "rejected")]
+
+    @pytest.mark.parametrize("second", [("feb:1", "feb:3"), ("feb:3", "feb:1")])
+    def test_a_person_can_have_three(self, tmp_path, second):
+        """Review of #1415: «one link per player» is for the other sources; here the same three ids were an error or not depending on how each pair was written, and an invalid file stops every source."""
+        assert len(read_link_decisions(_write(tmp_path, _d("feb:1", "feb:2", source="feb", status="linked"), _d(*second, source="feb", status="linked")))) == 2
+
+    @pytest.mark.parametrize("status", ["linked", "rejected"])
+    def test_a_pair_decided_twice_is_an_error_whichever_way_it_is_written(self, tmp_path, status):
+        with pytest.raises(ValueError):
+            read_link_decisions(_write(tmp_path, _d("feb:1", "feb:2", source="feb", status="linked"), _d("feb:2", "feb:1", source="feb", status=status)))
 
 
 class TestStrictFile:

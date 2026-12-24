@@ -16,6 +16,19 @@ def test_a_country_is_the_same_whatever_the_source_writes(raw, expected):
     assert country(raw) == expected
 
 
+@pytest.mark.parametrize("raw,expected", [
+    ("REP. DEMOCRÁTICA DEL CONGO", "REPÚBLICA DEMOCRÁTICA DEL CONGO"), ("R. DEL CONGO", "CONGO"), ("R. CHECA", "REPÚBLICA CHECA"), ("BOSNIA-HERZERGOVINA", "BOSNIA Y HERZEGOVINA"),
+    ("MACEDONIA", "MACEDONIA DEL NORTE"), ("R. P. CHINA", "CHINA"), ("SAN CRISTOBAL Y NIEVES", "SAN CRISTÓBAL Y NIEVES"),
+    ("SER", "SERBIA"), ("SS", "SUDÁN DEL SUR"), ("MTG", "MONTENEGRO"), ("CGO", "CONGO"), ("CD", "REPÚBLICA DEMOCRÁTICA DEL CONGO"), ("ROM", "RUMANÍA"), ("TWN", "TAIPÉI CHINO"),
+    ("LIB", "LÍBANO"), ("MGL", "MONGOLIA"), ("SCT", "ESCOCIA"), ("SKO", "COREA DEL SUR"), ("TRI", "TRINIDAD Y TOBAGO"),
+    ("CNI", "ESPAÑA"),                                                    # «Santa Cruz de Tenerife, Canary Islands»
+])
+def test_the_ways_feb_and_espn_write_a_country_are_not_another_nationality_regression(raw, expected):
+    """#1405: the forms of the real rosters. FEB writes some countries its own way (``R. CHECA``, 52 rows) and ESPN has codes of its own (``SER``, 71 players; what each one means is checked against the
+    birthplace it writes next to it): the table did not know them, so a person with FIBA's code and FEB's name had two passports and an NCAA player was from «SER»."""
+    assert country(raw) == expected and nationalities([raw, expected]) == [expected]
+
+
 def test_what_the_table_does_not_know_is_kept_as_it_came_and_nothing_says_nothing():
     assert country("ZZZ") == "ZZZ" and country("Atlántida") == "ATLÁNTIDA"
     assert country(None) is None and country("") is None and country("   ") is None

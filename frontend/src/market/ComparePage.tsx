@@ -24,11 +24,11 @@ const Back = () => <Link to="/" className="inline-flex items-center gap-1 text-s
 
 export default function ComparePage() {
   const [params, setParams] = useSearchParams()
-  const ids = useMemo(() => parseCompare(params.get('j')), [params])
+  const asked = useMemo(() => parseCompare(params.get('j')), [params])
   const [typed, setTyped] = useState('')
-  useEffect(() => { rememberCompare(ids) }, [ids])          // the navigation brings the comparison back (#1007)
   const searching = typed.trim().length >= 2
-  const { manifest, identities, where, loaded, rows } = usePersonRows(ids, searching)
+  const { manifest, identities, people: ids, where, loaded, rows } = usePersonRows(asked, searching)          // by the id of the person, whichever the address has: it is the one that is taken out
+  useEffect(() => { rememberCompare(ids) }, [ids])          // the navigation brings the comparison back (#1007)
   const { players, missing } = useMemo(() => comparePlayers(rows, ids), [rows, ids])
   const axes = useMemo(() => parseAxes(params.get('ejes')), [params])          // the axes of the radar that are chosen (#1014)
   const lines = useMemo(() => compareLines(players, axes), [players, axes])

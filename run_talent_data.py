@@ -23,7 +23,8 @@ def read_external_bio(root):
 
 
 def read_links(root):
-    """``{external person id: FEB person id}`` of the ``linked`` links of every source whose rows are published: FBCYL (#996), FIBA and NCAA (#1330), from ``links/<source>.json`` of the archive at ``root``."""
+    """``{id: FEB person id}`` of the ``linked`` links of every source whose rows are published, from ``links/<source>.json`` of the archive at ``root``: FBCYL (#996), FIBA and NCAA (#1330), and the persons of FEB
+    with several ids (#1407)."""
     from src.market.external_rows import read_row_links
 
     return read_row_links(root)
@@ -40,7 +41,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Publish the sealed player rows of BasketLab Talent")
     parser.add_argument("--out", required=True)
     parser.add_argument("--rosters", help="folder with rosters/<season>.json (default: no rosters)")
-    parser.add_argument("--ext", help="the external archive (basketlab-archive-ext) with links/fiba.json and fiba/ (the linked players lend their bio, #979) and links/fbcyl.json (the FBCYL players linked to a FEB person, #996), and decisions/clubs.json (the clubs with access, #1375)")
+    parser.add_argument("--ext", help="the external archive (basketlab-archive-ext) with links/fiba.json and fiba/ (the linked players lend their bio, #979) and links/fbcyl.json (the FBCYL players linked to a FEB person, #996), links/feb.json (the FEB persons with several ids, #1407) and decisions/clubs.json (the clubs with access, #1375)")
     parser.add_argument("--collection", action="append", help="only this collection (repeatable); only for tests: the competitions of the others are not published")
     parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1251)")
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
@@ -111,7 +112,7 @@ def main(argv=None) -> int:
         from src.market.bio_coverage import coverage_report, dump_report
 
         Path(args.coverage).write_text(dump_report(coverage_report(covered, photos=photo_result or None)), encoding="utf-8")
-    print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} FBCYL links, {sum(len(f) for f in decisions.values())} staff bio decisions, {len(manifest['grants']) - 1} clubs with access, {time.time() - started:.0f} s")
+    print(f"{len(manifest['competitions'])} competitions, {size / 1024:.0f} KB, {sum(e['players'] for e in manifest['competitions'])} rows, {len(roster)} roster rows, {len(external)} persons with external bio, {len(links)} identity links, {sum(len(f) for f in decisions.values())} staff bio decisions, {len(manifest['grants']) - 1} clubs with access, {time.time() - started:.0f} s")
     return 0
 
 

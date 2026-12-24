@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
-import type { ReviewQueueDocument } from '../src/market/reviewQueue'
+import type { ReviewItem, ReviewQueueDocument } from '../src/market/reviewQueue'
 import { expectToFit, open, serveTalent, WIDTHS } from './support'
 
 // The staff decides the links on the review queue (#1400, epic #1360), over the queue of the real publication: the rest of Talent runs with no server, so here `/api/talent` is a small one in memory. What it checks is
@@ -78,17 +78,18 @@ test.describe('deciding (#1400)', () => {
   })
 })
 
-/** Everything the page can show at once, with names as long as the real ones get: decided, undone by another id of FEB, waiting, already linked to somebody and proposed by a club with a link as its reason. */
+/** Everything the page can show at once, with names as long as the real ones get: decided, decided on a pair that is no longer possible, waiting, already linked to somebody and proposed by a club with a link as its reason. */
 const NAME = 'MARÍA DE LOS ÁNGELES FERNÁNDEZ DE LA VEGA-RODRÍGUEZ SANTAMARÍA'
 const longNames = (queue: ReviewQueueDocument): ReviewQueueDocument => {
   const trail = [2026, 2025, 2024, 2023].map(year => ({ season: `${year}/${year - 1999}`, team: TEAM, competition: 'Campeonato de España de Clubes Junior Femenino' }))
-  return { ...queue, sources: Object.fromEntries(Object.entries(queue.sources).map(([source, block]) => [source, { ...block, items: block.items.map(item => ({
-    ...item, name: `${NAME} ${item.external}`, trail, clubs: [TEAM], candidates: item.candidates.map(c => ({ ...c, name: NAME, trail, shared: [TEAM], aliases: ['feb:2183112', 'feb:2183113', 'feb:2183114'], taken_by: [NAME, NAME] })),
-  })) }])) }
+  const long = (item: ReviewItem, orphan?: true): ReviewItem => ({
+    ...item, name: `${NAME} ${item.external}`, trail, clubs: [TEAM], candidates: item.candidates.map(c => ({ ...c, name: NAME, trail, shared: [TEAM], aliases: ['feb:2183112', 'feb:2183113', 'feb:2183114'], taken_by: [NAME, NAME], orphan })),
+  })
+  return { ...queue, sources: Object.fromEntries(Object.entries(queue.sources).map(([source, block]) => [source, { items: block.items.map(item => long(item)), decided: block.decided?.map(item => long(item, true)) }])) }
 }
 const pair = (external: string, feb: string) => ({ source: external.split(':')[0], external, feb, status: 'linked', reason: 'Revisión manual', proposedBy: null })
 const EVERYTHING: Decision[] = [
-  { id: 'old', state: 'applied', clubName: TEAM, ...pair('fbcyl:34002-01', 'feb:10101') },
+  { id: 'old', state: 'applied', clubName: TEAM, ...pair('fbcyl:34001-04', 'feb:10103') },
   { id: 'club', state: 'pending', clubName: TEAM, ...pair('fiba:191093', 'feb:10200'), reason: `https://www.ejemplo.es/ficha?id=${'a1B2c3D4'.repeat(9)}`, aliases: ['feb:2183112'] },
 ]
 const VIEWS: Array<[string, (page: Page) => Promise<void>]> = [
@@ -97,7 +98,7 @@ const VIEWS: Array<[string, (page: Page) => Promise<void>]> = [
     await open(page, '/revision')
     await caseOf(page, 'fbcyl:34003-02').getByRole('button', { name: 'No es esta persona' }).first().click()
     await expect(caseOf(page, 'fbcyl:34003-02').getByRole('button', { name: 'Deshacer' })).toBeVisible()
-    await expect(page.getByText(/Ya no cuenta: FEB le ha dado otro id/)).toBeVisible()
+    await expect(page.getByText(/Ya no cuenta: la regla ya no ve posible esta pareja/)).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Propuestas por moderar' })).toBeVisible()
   }],
   ['an analyst who is writing the reason', async page => {

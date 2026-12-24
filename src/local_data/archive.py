@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from bson import json_util
 
@@ -46,7 +46,12 @@ def working_set(names: Iterable[str]) -> Callable[[str], bool]:
 
 
 def _file(name: str) -> str:
-    return quote(name, safe="").replace("%", "~") + SUFFIX
+    return quote(name, safe="").replace("~", "%7E").replace("%", "~") + SUFFIX          # ``quote`` leaves the ``~`` of a name as it is
+
+
+def collection_of(file_name: str) -> str:
+    """The collection that a file of the archive holds: the inverse of ``_file``."""
+    return unquote(file_name[:-len(SUFFIX)].replace("~", "%"))
 
 
 def _games_collections(db: Any) -> List[str]:

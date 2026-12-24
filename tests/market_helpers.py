@@ -1,4 +1,4 @@
-"""Helpers of the tests of the external sources (#884): a real FEB game as the canonical document of a source."""
+"""Helpers of the tests of the external sources (#884): a real FEB game as the canonical document of a source, and the persons of FEB as its games and its rosters write them (#978)."""
 import copy
 import json
 import sys
@@ -37,6 +37,29 @@ def badged(game: dict, source: str) -> dict:
             if line.get(key) not in (None, ""):
                 line[key] = source_id(source, line[key])
     return doc
+
+
+def feb_game(sample: dict, rows: list, competition: str = "LF ENDESA", collection: str = "", when: str = "") -> dict:
+    """The real FEB sample game whose first team's players are ``rows`` = ``[(idPlayer, "X. SURNAMES", club[, shirt])]``. ``competition`` is the label its page had, ``collection`` where the archive keeps it and
+    ``when`` its date (``dd-mm-yyyy - HH:MM``)."""
+    game = copy.deepcopy(sample)
+    team = game["BOXSCORE"]["TEAM"][0]
+    team["PLAYER"] = [{**team["PLAYER"][0], "id": pid, "name": name, **({"no": shirt[0]} if shirt else {})} for pid, name, _club, *shirt in rows]
+    game["HEADER"]["TEAM"][0].update({"name": rows[0][2], "id": team["id"]})
+    game["HEADER"]["starttime"] = when or game["HEADER"].get("starttime")
+    game["_competition"] = competition
+    return {**game, "_collection": collection} if collection else game
+
+
+def feb_name(player: dict) -> str:
+    """The way FEB writes the name of a player of another source: ``X. SURNAME1 SURNAME2``."""
+    first, *surnames = player["name"].split()
+    return f"{first[0]}. {' '.join(surnames)}"
+
+
+def roster(pid: int, name: str, birth: str, season: str = "2026", team: str = "1", shirt: str = "") -> dict:
+    """A row of the FEB rosters as ``run_roster_sweep.py`` writes it."""
+    return {"person_id": f"feb:{pid}", "name": name, "birth": birth, "season": season, "team_id": team, "nationality": "ESPAÑA", **({"dorsal": shirt} if shirt else {})}
 
 
 class FixtureSource:

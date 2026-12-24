@@ -14,7 +14,7 @@ const STATE_LABEL = { pending: 'Pendiente', applied: 'Aplicada', dismissed: 'Des
 const STATUS_LABEL = { linked: 'Es la misma persona', rejected: 'No es la misma persona' }
 
 interface PairProps { source: ReviewSource; item: ReviewItem; candidate: ReviewCandidate }
-/** The pair as the server wants it. It acknowledges the other FEB ids of the person, which the page shows: a decision that does not know of them is not applied (#1370). */
+/** The pair as the server wants it, with the other FEB ids of the person, which the page shows (#1370): the decision keeps who she was when it was taken. */
 const pairOf = ({ source, item, candidate }: PairProps): Pair => ({ source, external: item.external, feb: candidate.feb, ...(candidate.aliases?.length ? { aliases: [...candidate.aliases].sort() } : {}) })
 /** Every button here is replaced by another when the answer arrives («Deshacer» where «Es esta persona» was, the next proposal where this one was): the second click of a double click falls on it and is not an answer. */
 const once = (run: () => void) => (e: MouseEvent) => { if (e.detail < 2) run() }
@@ -81,7 +81,7 @@ export function DecideControl({ applied, ...pair }: PairProps & { applied: Appli
         <Button ref={focus} size="sm" variant="ghost" loading={undo.isPending} onClick={press(() => undo.mutate(decision.id))}>Deshacer</Button>
       </div>
       {decision.clubName && <p className="text-xs text-ink-muted">A propuesta de {decision.clubName}</p>}
-      {lapsed && <p className="text-xs text-warn-text">Ya no cuenta: {lapsed}</p>}
+      {lapsed && <p className="text-xs text-warn-text">Ya no cuenta: la regla ya no ve posible esta pareja, o uno de los dos ya no está en los datos. Puedes deshacerla.</p>}
       {problem}
     </div>
   )
@@ -112,7 +112,7 @@ export function ProposalsPanel({ proposals, moderating, nameOf }: PanelProps) {
             <li key={p.id} className="break-words rounded-lg border border-line p-3 text-sm">
               <span className="font-medium">{nameOf(p.external)} → {nameOf(p.feb)}</span> · {STATUS_LABEL[p.status]}
               <span className="block text-xs text-ink-muted">{p.clubName} · {STATE_LABEL[p.state]} · {p.reason}</span>
-              {p.aliases && p.aliases.length > 0 && <span className="block text-xs text-ink-muted">Reconoce los ids: {p.aliases.join(', ')}</span>}
+              {p.aliases && p.aliases.length > 0 && <span className="block text-xs text-ink-muted">Con otros ids de FEB: {p.aliases.join(', ')}</span>}
               {moderating && (
                 <span className="mt-2 flex gap-2">
                   <Button size="sm" disabled={resolve.isPending} onClick={once(() => resolve.mutate({ id: p.id, state: 'applied' }))}>Aplicar</Button>

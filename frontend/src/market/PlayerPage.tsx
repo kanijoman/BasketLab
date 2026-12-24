@@ -87,7 +87,7 @@ export default function PlayerPage() {
   // #1274: the photo of the most recent source when it is not the one of FEB, opened from the store of images; none (or one that cannot be had) leaves the one of FEB
   const { data: photo = null } = useQuery({ queryKey: ['talent-person-photo', personId], queryFn: async () => imageDataUrl(await loadPersonPhoto(personId).catch(() => null)), enabled: league !== null })
   // the competitions where he has rows (the index of persons) and the FBCYL ones that hold rows linked to him (`identities`); a publication without the index opens every competition of his league, as before it
-  // (a FBCYL person who is linked is redirected below)
+  // (who has another id, of FBCYL or one FEB no longer uses, is redirected below)
   const entries = useMemo(() => {
     if (where.isPending && league !== null) return []                                  // nothing is opened until the index says where he plays (not every competition of his league meanwhile)
     const linked = identities.data?.by_feb[personId] ?? []

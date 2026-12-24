@@ -84,6 +84,11 @@ describe('the profile page', () => {
     await waitFor(() => expect(host.requested).toContain(fbcyl.file))
   })
 
+  it('an id FEB no longer uses opens the profile of the person: a link somebody saved is still good (#1407)', async () => {
+    open('feb:10199')
+    expect(await screen.findByRole('heading', { level: 1, name: /J2\. ALPHA/ })).toBeInTheDocument()
+  })
+
   it('does not guess the league of an id with an unknown prefix: no competition is opened for it (#1162)', async () => {
     host.requested.length = 0
     open('nba:1')

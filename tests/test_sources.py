@@ -63,13 +63,18 @@ def test_the_file_is_the_one_the_web_reads():
     assert json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))["sources"] == sources.SOURCES
 
 
-def test_the_season_rows_and_the_zones_name_a_player_the_same_way():
-    """Review of #1236: ``season_rows._person`` and ``zones.zone_table`` must agree for the two leagues Talent publishes (a source other than them is not named after itself in only one of the tables)."""
+@pytest.mark.parametrize("links, named", [
+    ({}, {"feb": "feb:77", "fbcyl": "fbcyl:77"}),
+    ({"feb:77": "feb:12", "fbcyl:77": "feb:12"}, {"feb": "feb:12", "fbcyl": "fbcyl:77"}),
+], ids=["the id of the source", "several ids in FEB"])
+def test_the_season_rows_and_the_zones_name_a_player_the_same_way(links, named):
+    """Review of #1236: ``season_rows._person`` and ``zones.zone_table`` must agree for the two leagues Talent publishes (a source other than them is not named after itself in only one of the tables),
+    also on a person of FEB with several ids: the one that stays in both, and a linked player of FBCYL keeps hers (#1407)."""
     from src.market.season_rows import _person
     from src.market.zones import zone_table
 
     shot = ("T1", "77", 0.0, 0.0, True, "restricted_area")      # OwnedShot: team, player, x, y, made, zone
-    for fbcyl, league in ((False, "feb"), (True, "fbcyl")):
-        row = {"player_id": "77", "player_uuid": "77"}
-        keys = list(zone_table([shot], fbcyl)["players"])
-        assert keys and keys[0].split("|")[0] == _person(row, league)
+    row = {"player_id": "77", "player_uuid": "77"}
+    for league, person in named.items():
+        keys = list(zone_table([shot], league == "fbcyl", links=links)["players"])
+        assert [key.split("|")[0] for key in keys] == [person] == [_person(row, league, links)]

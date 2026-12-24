@@ -9,15 +9,16 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 
-from src.market.countries import FIBA_CODES, nationalities
-from src.market.identity_link import _PARTICLES, _plain
+from src.market.countries import known_country, nationalities
+from src.market.link_names import PARTICLES
+from src.utils.text import plain_words
 
 _SUFFIXES = frozenset({"JR", "SR", "II", "III", "IV", "V"})              # ``Silas Demary Jr.``: a generation, not a surname
 
 
 def _tokens(name: Any) -> List[str]:
     """The words of a name: upper case, no accents, no signs, no suffix of generation and no particle (the same on both sides, so ``Jana El Alfy`` is ``JANA ALFY`` for both)."""
-    return [w for w in _plain(name) if w not in _SUFFIXES and w not in _PARTICLES and len(w) > 1]
+    return [w for w in plain_words(name) if w not in _SUFFIXES and w not in PARTICLES and len(w) > 1]
 
 
 def _in_order(shared: List[str], words: List[str]) -> bool:
@@ -27,16 +28,13 @@ def _in_order(shared: List[str], words: List[str]) -> bool:
 
 def same_person_name(ncaa: Any, feb: Any) -> bool:
     """Whether the name ESPN gives a player and the full name of a FEB person can be the same one. The given name must be THE SAME (the initial that FBCYL's link accepts would join Silvia and Sergio);
-    ESPN keeps the first surname only or the compound given name, FEB the two surnames, so the last word of one has to be a surname of the other, the shared surnames in the same order, and a name of
-    two words (given name and one surname) has to be the FIRST surname of the FEB person. A name of one word is not a name."""
+    ESPN keeps the first surname only, FEB the two, so every word of the shorter name has to be in the longer one, in the same order (#1404: with only the second surname in common they are two people), and the
+    surname of a name of two words has to be the FIRST one of the other. A name of one word is not a name."""
     mine, theirs = _tokens(ncaa), _tokens(feb)
     if len(mine) < 2 or len(theirs) < 2 or mine[0] != theirs[0]:
         return False
     (short, long_) = (mine, theirs) if len(mine) <= len(theirs) else (theirs, mine)
-    if len(short) == 2:
-        return short[1] == long_[1]
-    shared = [w for w in short[1:] if w in long_[1:]]
-    return bool(shared) and short[-1] in long_[1:] and _in_order(shared, long_[1:])
+    return short[1] == long_[1] if len(short) == 2 else _in_order(short[1:], long_[1:])
 
 
 METHOD = "name+origin+age"
@@ -61,7 +59,7 @@ def ncaa_players(rosters: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def with_roster_facts(persons: Mapping[str, Dict[str, List[str]]], rosters: Iterable[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """The FEB persons (``identity_link.feb_persons``) with the seasons they played and their nationalities, from the FEB rosters."""
+    """The FEB persons (``feb_persons``) with the seasons they played and their nationalities, from the FEB rosters."""
     extra: Dict[str, Dict[str, Set[Any]]] = {}
     for row in rosters:
         facts = extra.setdefault(str(row.get("person_id")), {"seasons": set(), "nationalities": set()})
@@ -71,12 +69,16 @@ def with_roster_facts(persons: Mapping[str, Dict[str, List[str]]], rosters: Iter
     return {pid: {**data, "seasons": sorted(extra.get(pid, {}).get("seasons", ())), "nationalities": sorted(extra.get(pid, {}).get("nationalities", ()))} for pid, data in persons.items()}
 
 
+_USA = known_country("USA")
+_CONGOS = {known_country("COG"), known_country("COD")}          # ESPN writes «Congo» for the two (10 of its 11 were born in the Democratic Republic, #1405)
+
+
 def _country_agrees(player: Mapping[str, Any], person: Mapping[str, Any]) -> Optional[bool]:
-    """``True``: ESPN's country (not the United States, which says little: a Spaniard can be born there) is a nationality of the FEB person; ``False``: it is not; ``None``: one of the two is not known."""
-    known = [code for code in player["countries"] if code != "USA" and code in FIBA_CODES]
-    if not known or not person.get("nationalities"):
-        return None
-    return any(FIBA_CODES[code] in person["nationalities"] for code in known)
+    """``True``: ESPN's country is a nationality of the FEB person; ``False``: it is not; ``None``: one of the two is not known, or ESPN only says the United States, which rules nobody out (a Spaniard can be born there)."""
+    mine, theirs = ({known_country(c) for c in countries or ()} - {None} for countries in (player["countries"], person.get("nationalities")))
+    if mine and theirs and (mine & theirs or (mine & _CONGOS and theirs & _CONGOS)):
+        return True
+    return False if mine - {_USA} and theirs else None
 
 
 def _age_agrees(player: Mapping[str, Any], person: Mapping[str, Any]) -> Optional[bool]:

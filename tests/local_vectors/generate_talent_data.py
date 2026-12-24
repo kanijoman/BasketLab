@@ -38,7 +38,8 @@ ROSTER = [
     {"person_id": "feb:10299", "season": "2025", "team_id": "102", "name": "CARLA PRUEBA TRES", "birth": "2006-02-01", "height": None, "position": None, "nationality": "ESPAÑA", "formacion": True, "dorsal": 21},      # she never played
 ]
 
-LINKS = {"fbcyl:34004-08": "feb:10100"}          # a linked FBCYL player (#996): her rows say who she is and the profile of Ana puts the two trajectories together
+# a linked FBCYL player (#996): her rows say who she is and the profile of Ana puts the two trajectories together; and a person of FEB who had another id (#1407): what was saved with it is still hers
+LINKS = {"fbcyl:34004-08": "feb:10100", "feb:10199": "feb:10102"}
 # #1401: the review queue, as ``links/<source>.json`` leaves it after the decisions of the staff: what waits (with a candidate who never played, one that already is another player of FBCYL and one with two FEB ids),
 # a player of FIBA with no published row, and one decided by the staff, whose only candidate was rejected
 REVIEW = {

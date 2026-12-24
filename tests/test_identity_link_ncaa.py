@@ -12,7 +12,7 @@ class TestTheNameOfAnAmericanWrittenSpanish:
     @pytest.mark.parametrize("ncaa,feb", [
         ("Silvia Gonzalez", "SILVIA GONZALEZ NAVARRO"),                       # ESPN writes the first surname only
         ("Agar Farres Garcia", "AGAR FARRES GARCIA"),
-        ("Maria Jose Lopez", "MARIA LOPEZ PEREZ"),                            # a compound given name ESPN keeps and FEB shortens
+        ("Maria Jose Lopez", "MARIA JOSE LOPEZ PEREZ"),
         ("Elena Alvarez", "Elena Álvarez Castellanos"),                       # accents and case do not count
         ("Jana El Alfy", "JANA EL ALFY"),
         ("Silas Demary Jr.", "SILAS DEMARY"),                                 # a suffix is not a surname
@@ -24,6 +24,8 @@ class TestTheNameOfAnAmericanWrittenSpanish:
         ("Silvia Gonzalez", "SERGIO GONZALEZ FERNANDEZ"),                     # the initial of FBCYL's matching was enough here: not the given name
         ("Amparo Lopez", "ARTURO LOPEZ FERNANDEZ"),
         ("Silvia Gonzalez", "SILVIA NAVARRO GONZALEZ"),                       # the surnames out of order
+        ("Silvia Navarro Gonzalez", "SILVIA GONZALEZ PEREZ"),                 # #1404: two automatic links had only the second surname of ESPN in common; the first one is another
+        ("Silvia Navarro Gonzalez", "SILVIA PEREZ GONZALEZ"),
         ("Gonzalez", "SILVIA GONZALEZ"),                                      # one word is not a name
         ("", "SILVIA GONZALEZ"),
     ])
@@ -86,6 +88,23 @@ class TestWhatRulesAPersonOut:
         assert link_ncaa(persons, [player(1, "Silvia Gonzalez", country="FRA")]) == []
         usa = link_ncaa(persons, [player(1, "Silvia Gonzalez", country="USA")])
         assert [c["shared"] for l in usa for c in l["candidates"]] == [["name", "age", "continuity"]]            # no country proof, but age and continuity speak
+
+    @pytest.mark.parametrize("espn, feb", [("SER", "SERBIA"), ("SS", "SUDÁN DEL SUR"), ("CGO", "R. DEL CONGO"), ("CGO", "REP. DEMOCRÁTICA DEL CONGO"), ("CD", "REP. DEMOCRÁTICA DEL CONGO"), ("USA", "ESTADOS UNIDOS")])
+    def test_the_same_country_written_by_espn_and_by_feb_is_a_proof_regression(self, espn, feb):
+        """#1405: «SER» was unknown, so the country said nothing of a Serbian. ESPN writes «Congo» for the two (10 of its 11 CGO were born in Kinshasa or Lubumbashi), and the United States is a proof when FEB says so."""
+        facts = with_roster_facts({"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}, [{"person_id": "feb:2", "season": "2024", "nationality": feb}])
+        [link] = link_ncaa(facts, [player(1, "Silvia Gonzalez", country=espn)])
+        assert link["status"] == "linked" and "country" in link["shared"]
+
+    def test_a_country_espn_writes_its_own_way_rules_her_out_like_any_other(self):
+        persons = {"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}
+        assert link_ncaa(persons, [player(1, "Silvia Gonzalez", country="SER")]) == []
+
+    def test_a_country_of_feb_the_table_does_not_know_rules_nobody_out(self):
+        """Review of #1415: it is kept as FEB writes it, and it was another country than any of ESPN's."""
+        facts = with_roster_facts({"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}, [{"person_id": "feb:2", "season": "2024", "nationality": "ISLAS VIRGENES"}])
+        [link] = link_ncaa(facts, [player(1, "Silvia Gonzalez", country="SER")])
+        assert [c["shared"] for c in link["candidates"]] == [["name", "age", "continuity"]]
 
     def test_only_the_name_is_not_enough(self):
         assert link_ncaa(FEB, [player(1, "Ariadna Termis", years=None, country=None)]) == []                      # no year of college, no country: nothing but the name
