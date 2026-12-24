@@ -121,6 +121,28 @@ describe('who gives access to Talent (#1395)', () => {
     expect(screen.queryByText('Tu club estará listo en unas horas')).not.toBeInTheDocument()
   })
 
+  it.each([['the administrator of a club', 'admin', 'Usuarios'], ['the administrator of the project', 'project', 'Clubes']] as const)('the guide explains every page %s has in the navigation, and is always one of them (#1378)', async (_who, role, theirs) => {
+    await signedIn(role)
+    at('/guia')
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(await within(nav).findByRole('link', { name: theirs })).toBeInTheDocument()
+    const pages = (el: HTMLElement) => within(el).getAllByRole('link').map(a => [a.textContent, a.getAttribute('href')])
+    const guide = screen.getByRole('list', { name: 'Pantallas de Talent' })
+    expect(pages(guide)).toEqual(pages(nav).filter(([name]) => name !== 'Guía'))
+    expect(within(nav).getByRole('link', { name: 'Guía' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('the guide is there while the data are behind the door: it is what somebody of a club that is not published yet can read meanwhile (#1378)', async () => {
+    forgetStaffKey()
+    serveTalentData().override['index.json'] = closedManifest()
+    await signedIn('lector')
+    at('/')
+    expect(await screen.findByText('Tu club estará listo en unas horas')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Guía' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Guía de Talent' })).toBeInTheDocument()
+    expect(screen.queryByText('Tu club estará listo en unas horas')).not.toBeInTheDocument()
+  })
+
   it('opens the clubs at /clubes for the administrator of the project, and marks them in the navigation', async () => {
     await signedIn('project')
     at('/clubes')

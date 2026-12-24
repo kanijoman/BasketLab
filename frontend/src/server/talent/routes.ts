@@ -19,6 +19,8 @@ export interface TalentDeps { config: TalentConfig; store: TalentStore; now: () 
 
 const PREFIX = '/api/talent/'
 const DENIED = '/?acceso=denegado'
+/** Where somebody lands the first time, with the invitation they have just used (#1378): the page that says what Talent is. */
+const GUIDE = '/guia'
 
 async function login(deps: TalentDeps, origin: string): Promise<Response> {
   const { url, cookie } = await startLogin({ clientId: deps.config.clientId, redirectUri: `${origin}${PREFIX}callback` }, deps.config.sessionSecret, deps.now())
@@ -38,9 +40,10 @@ async function callback(request: Request, deps: TalentDeps, origin: string): Pro
   const who = checked.identity
   await store.ensureProjectAdmin(who, config.adminEmails, deps.now())
   const person = await store.findPerson(who.sub)
-  if ((!person || (!person.membership && !person.projectAdmin)) && !(await store.joinWithInvitation(who, deps.now())).ok) return denied()
+  const known = Boolean(person?.membership || person?.projectAdmin)
+  if (!known && !(await store.joinWithInvitation(who, deps.now())).ok) return denied()
   const session = await signSession(who.sub, config.sessionSecret, deps.now())
-  return redirect('/', [cookieLine(SESSION_COOKIE, session, SESSION_TTL_SECONDS, origin), cookieLine(LOGIN_COOKIE, '', 0, origin)])
+  return redirect(known ? '/' : GUIDE, [cookieLine(SESSION_COOKIE, session, SESSION_TTL_SECONDS, origin), cookieLine(LOGIN_COOKIE, '', 0, origin)])
 }
 
 type Allowed = Extract<Access, { status: 200 }>

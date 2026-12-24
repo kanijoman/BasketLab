@@ -98,6 +98,7 @@ export const PAGES: [string, string][] = [
   ['revision', '/revision'],
   ['usuarios-sin-sesion', '/usuarios'],
   ['clubes-sin-sesion', '/clubes'],
+  ['guia', '/guia'],
 ]
 
 /** The page never scrolls sideways and nothing sticks out of the screen, except what scrolls on purpose (a table in its own scrolling region). What scrolls in Talent is `main`, not the document, and an element that

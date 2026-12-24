@@ -11,9 +11,10 @@
  *   /mi-equipo?c=&e=       → the squad of a team, its holes and the searches that would fill them (C1 #882)
  *   /revision              → the links between sources that no automatic rule decided (#980)
  *   /usuarios, /clubes     → who enters with a club, for its administrator, and which clubs there are, for the one of the project (#1395)
+ *   /guia                 → what each page is and how to read the data (#1378); the server sends here who comes in for the first time
  *   *   → /
- * Every page with data is behind `AccessGate` (#1375): it draws them while the data can be opened, and says why and what to do when it cannot. The ones that give access are not: the administrator of a new club invites
- * their people before the publication has its key.
+ * Every page with data is behind `AccessGate` (#1375): it draws them while the data can be opened, and says why and what to do when it cannot. The ones that give access and the guide are not: the
+ * administrator of a new club invites their people, and they can read what Talent is, before the publication has its key.
  */
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import AccessGate from './AccessGate'
@@ -26,6 +27,7 @@ import CandidatesReportPage from './CandidatesReportPage'
 import ClubsPage from './ClubsPage'
 import ComparePage from './ComparePage'
 import DataFreshnessNotice from './DataFreshnessNotice'
+import GuidePage from './GuidePage'
 import MembersPage from './MembersPage'
 import MyTeamPage from './MyTeamPage'
 import { useCandidates } from './candidatesStore'
@@ -52,6 +54,7 @@ function MainNav({ className = '' }: { className?: string }) {
       <NavLink to="/revision" className={linkClass}>Revisión</NavLink>
       {canManageClub(session) && <NavLink to="/usuarios" className={linkClass}>Usuarios</NavLink>}
       {canModerate(session) && <NavLink to="/clubes" className={linkClass}>Clubes</NavLink>}
+      <NavLink to="/guia" className={linkClass}>Guía</NavLink>
     </nav>
   )
 }
@@ -72,6 +75,7 @@ export default function MarketApp() {
         <Routes>
           <Route path="/usuarios" element={<MembersPage />} />
           <Route path="/clubes" element={<ClubsPage />} />
+          <Route path="/guia" element={<GuidePage />} />
           <Route element={<AccessGate><Outlet /></AccessGate>}>
             <Route path="/" element={<SearchPage />} />
             <Route path="/jugador/:personId" element={<PlayerPage />} />
