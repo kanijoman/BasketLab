@@ -34,10 +34,36 @@ FEB escribe algunos países a su manera y ESPN usa códigos propios. `CNI` son l
 
 **Efecto en los enlaces**: ninguno cambia de persona y salen solos de la cola los casos que tenían dos candidatas que eran la misma persona: 8 de FBCYL, 2 de FIBA y 1 de la NCAA.
 
+## Prueba por candidata en FBCYL (#1408)
+
+La prueba solo se buscaba cuando había una candidata. Ahora se busca en cada una y se enlaza la única que la tiene.
+
+**Cuánto vale cada prueba.** Jugadoras con una sola candidata por inicial, apellidos, sexo y edad, y con el nombre de pila escrito entero en las dos partes, sin dejar que la regla lo mire: el nombre dice después si era la misma persona.
+
+| Lo que las une, además de la clave | Casos | Era otra persona |
+|---|---|---|
+| Palabras del club en común | 190 | 3 |
+| Sin ellas, clubes con dos personas en común o más | 266 | 0 |
+| Sin ellas, clubes con una persona en común | 31 | 2 |
+| Nada | 54 | 9 |
+
+Da igual que enseñen los clubes todos los enlaces o solo los que no dependen del club: el resultado es el mismo.
+
+**Apellidos únicos y corrientes.** Con nombres barajados (300 veces los segundos apellidos de FBCYL, dentro de cada sexo) se cuenta cuántas jugadoras inventadas encuentran una candidata única sin más prueba. «Desconocidas» son las personas de FEB que llevarían esa inicial y esos apellidos por azar.
+
+| Desconocidas esperadas | Enlaces reales solo por los apellidos | Con nombres barajados |
+|---|---|---|
+| Menos de 0,02 | 41 | 1,0 |
+| 0,02 o más | 1 | 1,3 |
+
+Por eso el límite está en 0,02: por encima, los enlaces no se distinguen del azar.
+
+**Lo que queda en la cola**: 33 casos. En 27 hay una sola candidata y nada la prueba (en 21, alguien más lleva esos dos apellidos) y en 6 hay varias.
+
 ## Resultado
 
-| Enlazados / por revisar | Publicado el 24/12 | #1404-#1406 | + #1407 |
-|---|---|---|---|
-| FBCYL | 648 / 96 | 655 / 59 | 663 / 51 |
-| FIBA | 391 / 28 | 391 / 28 | 393 / 26 |
-| NCAA | 171 / 27 | 183 / 15 | 184 / 14 |
+| Enlazados / por revisar | Publicado el 24/12 | #1404-#1406 | + #1407 | + #1408 |
+|---|---|---|---|---|
+| FBCYL | 648 / 96 | 655 / 59 | 663 / 51 | 681 / 33 |
+| FIBA | 391 / 28 | 391 / 28 | 393 / 26 | 393 / 26 |
+| NCAA | 171 / 27 | 183 / 15 | 184 / 14 | 184 / 14 |

@@ -233,17 +233,54 @@ class TestTheFullNameAndTheBirth:
         assert link_of(persons, player)["status"] == "linked"
 
 
+class TestEachCandidateBringsItsProof:
+    """#1408: the proof was only looked for when there was ONE candidate; with two, the case went to the queue although one had the club and the full name and the other nothing."""
+
+    ELSEWHERE = "CLUB DISTINTO DEL TODO"
+
+    def link(self, sample, player, clubs, rosters=()):
+        """The link of ``player`` with a person of FEB in each of ``clubs`` (``feb:100``, ``feb:101``...), all of them with her name as FEB writes it."""
+        games = [feb_game(sample, [(100 + i, feb_name(player), club)]) for i, club in enumerate(clubs)]
+        return link_of(feb_persons(games, rosters=rosters, competitions=COMPETITIONS), player)
+
+    def test_the_only_one_with_the_club_is_linked(self, sample, players):
+        link = self.link(sample, players[0], [self.ELSEWHERE, players[0]["clubs"][0]])
+        assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:101", "name+club")
+
+    def test_the_only_one_with_the_full_name_and_a_birth_that_fits_is_linked(self, doc, sample):
+        player = cadete(doc)[0]
+        link = self.link(sample, player, [self.ELSEWHERE, "OTRO CLUB"], [roster(101, player["name"], "2011-09-09")])
+        assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:101", "name+birth")
+
+    @pytest.mark.parametrize("homonym", [False, True])
+    def test_of_two_with_the_club_the_only_one_with_her_full_name_too_is_linked(self, doc, sample, homonym):
+        """Also when FEB repeats that full name in another club: the name alone would be no proof, with the club it tells the two apart."""
+        player = cadete(doc)[0]
+        rosters = [roster(101, player["name"], "2011-09-09"), *([roster(300, player["name"], "2011-01-01")] if homonym else [])]
+        link = self.link(sample, player, [player["clubs"][0], player["clubs"][0]], rosters)
+        assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:101", "name+club")
+
+    def test_the_club_of_one_and_the_full_name_of_the_other_contradict_each_other(self, doc, sample):
+        player = cadete(doc)[0]
+        assert self.link(sample, player, [player["clubs"][0], self.ELSEWHERE], [roster(101, player["name"], "2011-09-09")])["status"] == "review"
+
+    def test_two_with_the_same_proofs_go_to_review(self, doc, sample):
+        player = cadete(doc)[0]
+        rosters = [roster(100, player["name"], "2011-09-09"), roster(101, player["name"], "2011-01-01")]
+        assert self.link(sample, player, [player["clubs"][0], player["clubs"][0]], rosters)["status"] == "review"
+
+
 class TestTheAnswer:
-    def test_two_persons_of_feb_that_fit_go_to_review(self, sample, players):
+    def test_two_persons_of_feb_that_fit_with_no_proof_go_to_review(self, sample, players):
         player = players[0]
-        game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), "OTRO CLUB DISTINTO")])
-        link = link_of(feb_persons([game], competitions=COMPETITIONS), player)
-        assert link["status"] == "review" and sorted(c["feb"] for c in link["candidates"]) == ["feb:100", "feb:101"]
+        games = [feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")]), feb_game(sample, [(101, feb_name(player), "OTRO CLUB DISTINTO")])]
+        link = link_of(feb_persons(games, competitions=COMPETITIONS), player)
+        assert link["status"] == "review" and link["feb"] is None and sorted(c["feb"] for c in link["candidates"]) == ["feb:100", "feb:101"]
 
     def test_a_review_says_the_name_and_the_clubs_of_the_player_so_the_staff_can_recognise_her(self, sample, players):
         player = players[0]
-        game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), "OTRO CLUB DISTINTO")])
-        link = link_of(feb_persons([game], competitions=COMPETITIONS), player)
+        games = [feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")]), feb_game(sample, [(101, feb_name(player), "OTRO CLUB DISTINTO")])]
+        link = link_of(feb_persons(games, competitions=COMPETITIONS), player)
         assert link["status"] == "review" and link["name"] == player["name"] and link["clubs"] == player["clubs"]
 
     def test_a_link_says_the_name_and_the_clubs_of_the_player_so_a_rejection_can_send_it_to_the_queue_regression(self, sample, players):
