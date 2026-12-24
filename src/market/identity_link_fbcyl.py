@@ -1,6 +1,6 @@
 """The link of the players of FBCYL to the person of FEB (#978).
 
-FBCYL has no date of birth: the name key finds the candidates, the sex and the category of the player discard those that cannot be her, and the club or the full name with a birth that fits corroborates the
+FBCYL has no date of birth: the name key finds the candidates, the sex, the category of the player and the given name, when both sides write it, discard those that cannot be her, and the club or the full name with a birth that fits corroborates the
 only one left. Measured on the whole archive (docs/evaluaciones/2026-11-18_enlace-fiba-feb.md). Pure functions, no I/O.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from src.market.feb_persons import Persons
 from src.market.link_ages import SENIOR, age_fits
 from src.market.link_clubs import club_match
-from src.market.link_names import full_name, name_key, surname_pairs
+from src.market.link_names import another_given_name, full_name, name_key, surname_pairs
 
 CLUB_METHOD, BIRTH_METHOD, REVIEW_METHOD, UNIQUE_METHOD = "name+club", "name+birth", "name", "name+unique"
 _MAX_CANDIDATES = 5
@@ -58,10 +58,15 @@ def fbcyl_players(docs: Iterable[Dict[str, Any]], age_groups: Optional[Dict[str,
     return [{"id": f"fbcyl:{uuid}", "uuid": uuid, "name": sorted(p["names"])[0], **{k: sorted(v) for k, v in p.items() if k != "periods"}, "periods": [list(x) for x in sorted(p["periods"])]} for uuid, p in sorted(found.items())]
 
 
+def _names(player: Dict[str, Any]) -> List[str]:
+    return player.get("names") or [player.get("name")]
+
+
 def _could_be(player: Dict[str, Any], person: Dict[str, List[str]]) -> bool:
-    """The same sex (when both are known) and a birth that does not rule out the category of the player."""
+    """The same sex (when both are known), a birth that does not rule out the category of the player and no other given name (#1404)."""
     mine, theirs = set(player.get("genders", [])), set(person.get("genders", []))
-    return (not mine or not theirs or bool(mine & theirs)) and age_fits(player, person.get("births", [])) is not False
+    same_sex = not mine or not theirs or bool(mine & theirs)
+    return same_sex and age_fits(player, person.get("births", [])) is not False and not another_given_name(_names(player), [*person["names"], *person["full_names"]])
 
 
 def _index(persons: Persons) -> Dict[str, Any]:
@@ -86,7 +91,7 @@ def _index(persons: Persons) -> Dict[str, Any]:
 
 def _candidates(player: Dict[str, Any], index: Dict[str, Any]) -> Set[str]:
     found: Set[str] = set()
-    for name in player.get("names") or [player.get("name")]:
+    for name in _names(player):
         key, full = name_key(name), full_name(name)
         if key:
             found |= index["key"].get(key, set())
@@ -109,7 +114,7 @@ def _evidence(player: Dict[str, Any], person: Dict[str, List[str]], homonyms: Se
 def _unique_pair(player: Dict[str, Any], person: Dict[str, List[str]], pid: str, feb_pairs: Dict[Tuple[str, str], Set[str]], fbcyl_pairs: Dict[Tuple[str, str], Set[str]]) -> Optional[List[str]]:
     """The two surnames when they are UNIQUE: the only person of FEB (any initial, any sex) and the only player of FBCYL that has them, and both of the same KNOWN sex; ``None`` otherwise, also when the name
     has no pair (#1327). Every spelling of the player must be unique, so the answer does not depend on which one is read first."""
-    pairs = surname_pairs(player.get("names") or [player.get("name")])
+    pairs = surname_pairs(_names(player))
     if not set(player.get("genders", [])) & set(person.get("genders", [])):
         return None
     unique = pairs and all(feb_pairs.get(pair) == {pid} and fbcyl_pairs.get(pair) == {str(player["id"])} for pair in pairs)
@@ -124,7 +129,7 @@ def link_fbcyl(persons: Persons, players: Iterable[Dict[str, Any]]) -> List[Dict
     players = sorted(players, key=lambda p: str(p["id"]))
     fbcyl_pairs: Dict[Tuple[str, str], Set[str]] = {}
     for player in players:
-        for pair in surname_pairs(player.get("names") or [player.get("name")]):
+        for pair in surname_pairs(_names(player)):
             fbcyl_pairs.setdefault(pair, set()).add(str(player["id"]))
     links: List[Dict[str, Any]] = []
     for player in players:

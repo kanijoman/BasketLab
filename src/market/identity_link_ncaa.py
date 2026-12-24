@@ -28,16 +28,13 @@ def _in_order(shared: List[str], words: List[str]) -> bool:
 
 def same_person_name(ncaa: Any, feb: Any) -> bool:
     """Whether the name ESPN gives a player and the full name of a FEB person can be the same one. The given name must be THE SAME (the initial that FBCYL's link accepts would join Silvia and Sergio);
-    ESPN keeps the first surname only or the compound given name, FEB the two surnames, so the last word of one has to be a surname of the other, the shared surnames in the same order, and a name of
-    two words (given name and one surname) has to be the FIRST surname of the FEB person. A name of one word is not a name."""
+    ESPN keeps the first surname only, FEB the two, so every word of the shorter name has to be in the longer one, in the same order (#1404: with only the second surname in common they are two people), and the
+    surname of a name of two words has to be the FIRST one of the other. A name of one word is not a name."""
     mine, theirs = _tokens(ncaa), _tokens(feb)
     if len(mine) < 2 or len(theirs) < 2 or mine[0] != theirs[0]:
         return False
     (short, long_) = (mine, theirs) if len(mine) <= len(theirs) else (theirs, mine)
-    if len(short) == 2:
-        return short[1] == long_[1]
-    shared = [w for w in short[1:] if w in long_[1:]]
-    return bool(shared) and short[-1] in long_[1:] and _in_order(shared, long_[1:])
+    return short[1] == long_[1] if len(short) == 2 else _in_order(short[1:], long_[1:])
 
 
 METHOD = "name+origin+age"

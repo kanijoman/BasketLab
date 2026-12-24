@@ -20,7 +20,7 @@ from src.market.feb_persons import feb_genders, feb_persons
 from src.market.identity_link_fbcyl import fbcyl_age_groups, fbcyl_players, link_fbcyl
 from src.market.link_ages import age_fits
 from src.market.link_clubs import club_words
-from src.market.link_names import name_key
+from src.market.link_names import another_given_name, name_key
 from src.services.competition_catalogue import DEFAULT_CATALOGUE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,6 +180,34 @@ class TestWhoCanBeTheSamePerson:
         game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), player["clubs"][0])])
         persons = feb_persons([game], rosters=[roster(100, player["name"] + " MAYOR", "2006-02-01"), roster(101, player["name"], "2011-09-09")], genders=GENDERS)
         assert (link_of(persons, player)["status"], link_of(persons, player)["feb"]) == ("linked", "feb:101")
+
+    def test_a_brother_with_the_same_initial_in_the_same_club_is_not_a_candidate_regression(self, doc, sample):
+        """#1404: seven automatic links joined two people whose given names, written in full on both sides, are different: the key only has the initial and brothers share the surnames and the club."""
+        player = cadete(doc)[0]
+        given, *surnames = player["name"].split()
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, " ".join([given[0] + "XANDRA", *surnames]), "2011-09-09")], genders=GENDERS)
+        assert link_of(persons, player) is None
+
+    def test_two_brothers_with_the_same_initial_are_told_apart_by_the_given_name(self, doc, sample):
+        """They were two candidates and the case waited in the queue, with nothing that a person needs to look at."""
+        player = cadete(doc)[0]
+        given, *surnames = player["name"].split()
+        game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), player["clubs"][0])])
+        persons = feb_persons([game], rosters=[roster(100, " ".join([given[0] + "XANDRA", *surnames]), "2011-09-09"), roster(101, player["name"], "2012-01-10")], genders=GENDERS)
+        assert (link_of(persons, player)["status"], link_of(persons, player)["feb"]) == ("linked", "feb:101")
+
+    @pytest.mark.parametrize("fbcyl, feb", [
+        ("MARIA JOSE GARCIA LOPEZ", "MARIA GARCIA LOPEZ"), ("JOSE GARCIA LOPEZ", "MARIA JOSE GARCIA LOPEZ"),        # one of them shortens a compound given name
+        ("MARIA JOSE GARCIA LOPEZ", "Mª JOSE GARCIA LOPEZ"),                                                         # an abbreviation is not a name
+        ("M. GARCIA LOPEZ", "MARTA GARCIA LOPEZ"), ("(REF) MARTA GARCÍA LÓPEZ", "MARTA GARCIA LOPEZ"),
+        ("MARIA GARCIA LOPEZ", "MARIA GARCIA"),                                                                      # one surname on one side
+    ])
+    def test_a_given_name_that_is_shortened_or_not_written_does_not_contradict(self, fbcyl, feb):
+        assert not another_given_name([fbcyl], [feb]) and not another_given_name([feb], [fbcyl])
+
+    def test_a_person_written_with_two_given_names_is_another_only_when_none_agrees(self):
+        assert another_given_name(["MARIA GARCIA LOPEZ"], ["MARTA GARCIA LOPEZ"]) and not another_given_name(["MARIA GARCIA LOPEZ"], ["MARTA GARCIA LOPEZ", "MARIA GARCIA LOPEZ"])
+        assert not another_given_name(["MARIA GARCIA LOPEZ"], []) and not another_given_name([], [])
 
     def test_without_a_known_category_or_birth_the_age_does_not_exclude_anybody(self, doc, sample):
         unknown = copy.deepcopy(doc)

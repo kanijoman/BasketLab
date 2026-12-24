@@ -12,7 +12,7 @@ class TestTheNameOfAnAmericanWrittenSpanish:
     @pytest.mark.parametrize("ncaa,feb", [
         ("Silvia Gonzalez", "SILVIA GONZALEZ NAVARRO"),                       # ESPN writes the first surname only
         ("Agar Farres Garcia", "AGAR FARRES GARCIA"),
-        ("Maria Jose Lopez", "MARIA LOPEZ PEREZ"),                            # a compound given name ESPN keeps and FEB shortens
+        ("Maria Jose Lopez", "MARIA JOSE LOPEZ PEREZ"),
         ("Elena Alvarez", "Elena Álvarez Castellanos"),                       # accents and case do not count
         ("Jana El Alfy", "JANA EL ALFY"),
         ("Silas Demary Jr.", "SILAS DEMARY"),                                 # a suffix is not a surname
@@ -24,6 +24,8 @@ class TestTheNameOfAnAmericanWrittenSpanish:
         ("Silvia Gonzalez", "SERGIO GONZALEZ FERNANDEZ"),                     # the initial of FBCYL's matching was enough here: not the given name
         ("Amparo Lopez", "ARTURO LOPEZ FERNANDEZ"),
         ("Silvia Gonzalez", "SILVIA NAVARRO GONZALEZ"),                       # the surnames out of order
+        ("Silvia Navarro Gonzalez", "SILVIA GONZALEZ PEREZ"),                 # #1404: two automatic links had only the second surname of ESPN in common; the first one is another
+        ("Silvia Navarro Gonzalez", "SILVIA PEREZ GONZALEZ"),
         ("Gonzalez", "SILVIA GONZALEZ"),                                      # one word is not a name
         ("", "SILVIA GONZALEZ"),
     ])
