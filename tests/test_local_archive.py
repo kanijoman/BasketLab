@@ -12,7 +12,7 @@ import pytest
 from bson import ObjectId
 from db_helpers import new_mock_db
 
-from src.local_data.archive import dump_archive, load_archive, working_set
+from src.local_data.archive import collection_of, dump_archive, load_archive, working_set
 
 NAMES = ["PRIMERA_FEB_2024_2025_Liga_Regular_\u00danico", "PRIMERA_FEB_2025_2026_Liga_Regular_\u00danico", "PRIMERA_FEB_2026_2027_Liga_Regular_\u00danico",
          "FBCYL_2026_2027_Liga_Regular_A"]
@@ -47,6 +47,14 @@ def test_round_trip_keeps_every_type_and_field(db, tmp_path):
 def test_only_games_collections_are_archived(db, tmp_path):
     manifest = dump_archive(db, tmp_path, light=lambda name: False)
     assert sorted(c["name"] for c in manifest["collections"]) == sorted(NAMES)
+
+
+def test_the_name_of_a_file_gives_back_its_collection(db, tmp_path):
+    """Who reads the files one by one (the identity links, #1406) needs the name, and the names have accents, ``ª`` and spaces."""
+    names = [*NAMES, "FBCYL_1ª_DIV_CADETE_FEM_-_FASE PREVIA_CLASIFICACIÓN_2026_"]
+    db[names[-1]].insert_one(_game(1))
+    dump_archive(db, tmp_path, light=lambda name: False)
+    assert sorted(collection_of(p.name) for p in tmp_path.glob("*.jsonl.gz")) == sorted(names)
 
 
 def test_unchanged_database_writes_the_same_bytes(db, tmp_path):

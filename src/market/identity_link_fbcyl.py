@@ -63,10 +63,10 @@ def _names(player: Dict[str, Any]) -> List[str]:
 
 
 def _could_be(player: Dict[str, Any], person: Dict[str, List[str]]) -> bool:
-    """The same sex (when both are known), a birth that does not rule out the category of the player and no other given name (#1404)."""
+    """The same sex (when both are known), a birth, or without it the categories she played in FEB, that does not rule out the category of the player (#1406), and no other given name (#1404)."""
     mine, theirs = set(player.get("genders", [])), set(person.get("genders", []))
     same_sex = not mine or not theirs or bool(mine & theirs)
-    return same_sex and age_fits(player, person.get("births", [])) is not False and not another_given_name(_names(player), [*person["names"], *person["full_names"]])
+    return same_sex and age_fits(player, person) is not False and not another_given_name(_names(player), [*person["names"], *person["full_names"]])
 
 
 def _index(persons: Persons) -> Dict[str, Any]:
@@ -108,7 +108,7 @@ def _evidence(player: Dict[str, Any], person: Dict[str, List[str]], homonyms: Se
     if shared:
         return CLUB_METHOD, shared
     same = sorted(({full_name(n) for n in player.get("names", [])} & {full_name(n) for n in person.get("full_names", [])}) - homonyms - {None})
-    return (BIRTH_METHOD, list(same[0])) if same and age_fits(player, person.get("births", [])) else None
+    return (BIRTH_METHOD, list(same[0])) if same and age_fits(player, person) else None
 
 
 def _unique_pair(player: Dict[str, Any], person: Dict[str, List[str]], pid: str, feb_pairs: Dict[Tuple[str, str], Set[str]], fbcyl_pairs: Dict[Tuple[str, str], Set[str]]) -> Optional[List[str]]:

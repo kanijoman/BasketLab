@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from market_helpers import unwrap
+from market_helpers import feb_game, feb_name, roster, unwrap
 
-from src.market.feb_persons import feb_genders, feb_persons
+from src.market.feb_persons import feb_competitions, feb_persons
 from src.market.identity_link_fbcyl import fbcyl_age_groups, fbcyl_players, link_fbcyl
 from src.market.link_ages import age_fits
 from src.market.link_clubs import club_words
@@ -26,7 +26,7 @@ from src.services.competition_catalogue import DEFAULT_CATALOGUE
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = json.loads((ROOT / DEFAULT_CATALOGUE).read_text(encoding="utf-8"))["competitions"]
 AGES = fbcyl_age_groups(CATALOGUE)
-GENDERS = feb_genders(CATALOGUE)
+COMPETITIONS = feb_competitions(CATALOGUE)
 CADETE = next(e["fbcyl"]["competition_id"] for e in CATALOGUE if e.get("league") == "fbcyl" and e.get("age_group") == "U16")
 
 
@@ -43,25 +43,6 @@ def players(doc):
 @pytest.fixture(scope="module")
 def sample():
     return unwrap(json.loads((ROOT / "src" / "JSON_samples" / "feb_game.json").read_text(encoding="utf-8")))
-
-
-def feb_game(sample, rows, competition="LF ENDESA"):
-    """The real FEB sample game whose first team's players are ``rows`` = ``[(idPlayer, "X. SURNAMES", club)]``, in a competition of the catalogue (its gender)."""
-    game = copy.deepcopy(sample)
-    team = game["BOXSCORE"]["TEAM"][0]
-    team["PLAYER"] = [{**team["PLAYER"][0], "id": pid, "name": name} for pid, name, _club in rows]
-    game["HEADER"]["TEAM"][0].update({"name": rows[0][2], "id": team["id"]})
-    game["_competition"] = competition
-    return game
-
-
-def feb_name(player):
-    first, *surnames = player["name"].split()
-    return f"{first[0]}. {' '.join(surnames)}"
-
-
-def roster(pid, name, birth):
-    return {"person_id": f"feb:{pid}", "name": name, "birth": birth, "season": "2026", "team_id": "1", "nationality": "ESPAÑA"}
 
 
 def cadete(doc):
@@ -141,51 +122,51 @@ class TestClub:
 
     def test_the_same_key_in_a_club_with_the_same_words_is_linked(self, sample, players):
         player = players[0]
-        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], genders=GENDERS), player)
+        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], competitions=COMPETITIONS), player)
         assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:100", "name+club") and len(link["shared"]) >= 2
 
     def test_the_same_short_club_name_corroborates(self, sample, players):
         """Real case: ``BALONCESTO LA FLECHA`` in both leagues has a single word that is not generic, and it is the same club."""
         player = {**players[0], "clubs": ["BALONCESTO LA FLECHA"]}
-        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "BALONCESTO LA FLECHA")])], genders=GENDERS), player)
+        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "BALONCESTO LA FLECHA")])], competitions=COMPETITIONS), player)
         assert link["status"] == "linked" and link["shared"] == ["FLECHA"]
 
     def test_two_clubs_that_share_only_generic_words_do_not_corroborate(self, sample, players):
         player = {**players[0], "clubs": ["BALONCESTO LA FLECHA"]}
-        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB BALONCESTO OTRO")])], genders=GENDERS), player)
+        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB BALONCESTO OTRO")])], competitions=COMPETITIONS), player)
         assert link["method"] != "name+club"                              # the generic words are no proof of the club; what links her (she is alone in the list) is her unique pair of surnames (#1327)
 
     def test_a_person_in_two_clubs_is_corroborated_by_either(self, sample, players):
         player = players[0]
         games = [feb_game(sample, [(100, feb_name(player), "OTRO CLUB DISTINTO")]), feb_game(sample, [(100, feb_name(player), player["clubs"][0])])]
-        assert link_of(feb_persons(games, genders=GENDERS), player)["status"] == "linked"
+        assert link_of(feb_persons(games, competitions=COMPETITIONS), player)["status"] == "linked"
 
 
 class TestWhoCanBeTheSamePerson:
     def test_a_candidate_of_the_other_sex_is_not_a_candidate(self, sample, players):
         """Real case: ``ALVARO MARTIN PEREZ`` (FBCYL, men) and ``A. MARTÍN PÉREZ`` (FEB, women's leagues). Not even a review."""
         player = players[0]                                                  # a woman (Primera Nacional Femenina)
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])], competition="PRIMERA FEB")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])], competition="PRIMERA FEB")], competitions=COMPETITIONS)
         assert link_of(persons, player) is None
 
     def test_a_candidate_too_old_for_the_category_is_not_a_candidate(self, doc, sample):
         """Real case: ``ANGELA PEREZ ALONSO`` (FBCYL cadete) and ``A. PEREZ ALONSO`` born in 1993."""
         player = cadete(doc)[0]
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"], "1993-05-01")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"], "1993-05-01")], competitions=COMPETITIONS)
         assert link_of(persons, player) is None
 
     def test_two_sisters_of_the_same_club_are_told_apart_by_the_birth(self, doc, sample):
         """The risk of the club rule: two sisters with the same initial in the same club. Only the one whose birth fits a cadete of 2026/27 can be her."""
         player = cadete(doc)[0]
         game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), player["clubs"][0])])
-        persons = feb_persons([game], rosters=[roster(100, player["name"] + " MAYOR", "2006-02-01"), roster(101, player["name"], "2011-09-09")], genders=GENDERS)
+        persons = feb_persons([game], rosters=[roster(100, player["name"] + " MAYOR", "2006-02-01"), roster(101, player["name"], "2011-09-09")], competitions=COMPETITIONS)
         assert (link_of(persons, player)["status"], link_of(persons, player)["feb"]) == ("linked", "feb:101")
 
     def test_a_brother_with_the_same_initial_in_the_same_club_is_not_a_candidate_regression(self, doc, sample):
         """#1404: seven automatic links joined two people whose given names, written in full on both sides, are different: the key only has the initial and brothers share the surnames and the club."""
         player = cadete(doc)[0]
         given, *surnames = player["name"].split()
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, " ".join([given[0] + "XANDRA", *surnames]), "2011-09-09")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, " ".join([given[0] + "XANDRA", *surnames]), "2011-09-09")], competitions=COMPETITIONS)
         assert link_of(persons, player) is None
 
     def test_two_brothers_with_the_same_initial_are_told_apart_by_the_given_name(self, doc, sample):
@@ -193,7 +174,7 @@ class TestWhoCanBeTheSamePerson:
         player = cadete(doc)[0]
         given, *surnames = player["name"].split()
         game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), player["clubs"][0])])
-        persons = feb_persons([game], rosters=[roster(100, " ".join([given[0] + "XANDRA", *surnames]), "2011-09-09"), roster(101, player["name"], "2012-01-10")], genders=GENDERS)
+        persons = feb_persons([game], rosters=[roster(100, " ".join([given[0] + "XANDRA", *surnames]), "2011-09-09"), roster(101, player["name"], "2012-01-10")], competitions=COMPETITIONS)
         assert (link_of(persons, player)["status"], link_of(persons, player)["feb"]) == ("linked", "feb:101")
 
     @pytest.mark.parametrize("fbcyl, feb", [
@@ -213,32 +194,32 @@ class TestWhoCanBeTheSamePerson:
         unknown = copy.deepcopy(doc)
         unknown["_competition"] = "no-esta-en-el-catalogo"
         player = fbcyl_players([unknown], AGES)[0]
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"], "1993-05-01")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"], "1993-05-01")], competitions=COMPETITIONS)
         assert link_of(persons, player)["status"] == "linked"
 
 
 class TestTheFullNameAndTheBirth:
     def test_the_full_name_with_a_birth_that_fits_corroborates_when_the_club_does_not(self, doc, sample):
         player = cadete(doc)[0]
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], rosters=[roster(100, player["name"], "2011-09-09")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], rosters=[roster(100, player["name"], "2011-09-09")], competitions=COMPETITIONS)
         link = link_of(persons, player)
         assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:100", "name+birth")
 
     def test_a_person_known_only_by_the_roster_can_be_linked_by_the_full_name(self, doc):
         player = cadete(doc)[0]
-        assert link_of(feb_persons([], rosters=[roster(100, player["name"], "2011-09-09")], genders=GENDERS), player)["status"] == "linked"
+        assert link_of(feb_persons([], rosters=[roster(100, player["name"], "2011-09-09")], competitions=COMPETITIONS), player)["status"] == "linked"
 
     def test_the_full_name_is_no_evidence_when_feb_has_another_person_with_it(self, doc, sample):
         """Real case: two ``MARIA GARCIA RODRIGUEZ`` born in 2008 in the FEB rosters. If FEB itself repeats the full name, it identifies nobody."""
         player = cadete(doc)[0]
         rosters = [roster(100, player["name"], "2011-09-09"), roster(200, player["name"], "1990-01-01")]
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], rosters=rosters, genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], rosters=rosters, competitions=COMPETITIONS)
         assert link_of(persons, player)["status"] == "review"
 
     def test_the_same_key_with_another_club_and_no_birth_goes_to_review_when_the_surnames_are_not_unique(self, sample, players):
         """Two sisters of the real fixture (``E MARIN LUENGO`` and ``S MARIN LUENGO``) share both surnames: the name alone does not tell which one is the person of FEB."""
         player = named(players, "E MARIN LUENGO")
-        link = link_among(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS), players, player)
+        link = link_among(feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], competitions=COMPETITIONS), players, player)
         assert link["status"] == "review" and link["feb"] is None and [c["feb"] for c in link["candidates"]] == ["feb:100"]
 
     def test_a_compound_given_name_finds_the_initial_form_of_feb(self, doc, sample):
@@ -248,7 +229,7 @@ class TestTheFullNameAndTheBirth:
         given, *surnames = first["name"].split()
         first["name"] = " ".join([given, "JOSE", *surnames])
         player = next(p for p in fbcyl_players([compound], AGES) if p["uuid"] == first["uuid"])
-        persons = feb_persons([feb_game(sample, [(100, f"{given[0]}. {' '.join(surnames)}", player["clubs"][0])])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, f"{given[0]}. {' '.join(surnames)}", player["clubs"][0])])], competitions=COMPETITIONS)
         assert link_of(persons, player)["status"] == "linked"
 
 
@@ -256,26 +237,26 @@ class TestTheAnswer:
     def test_two_persons_of_feb_that_fit_go_to_review(self, sample, players):
         player = players[0]
         game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), "OTRO CLUB DISTINTO")])
-        link = link_of(feb_persons([game], genders=GENDERS), player)
+        link = link_of(feb_persons([game], competitions=COMPETITIONS), player)
         assert link["status"] == "review" and sorted(c["feb"] for c in link["candidates"]) == ["feb:100", "feb:101"]
 
     def test_a_review_says_the_name_and_the_clubs_of_the_player_so_the_staff_can_recognise_her(self, sample, players):
         player = players[0]
         game = feb_game(sample, [(100, feb_name(player), player["clubs"][0]), (101, feb_name(player), "OTRO CLUB DISTINTO")])
-        link = link_of(feb_persons([game], genders=GENDERS), player)
+        link = link_of(feb_persons([game], competitions=COMPETITIONS), player)
         assert link["status"] == "review" and link["name"] == player["name"] and link["clubs"] == player["clubs"]
 
     def test_a_link_says_the_name_and_the_clubs_of_the_player_so_a_rejection_can_send_it_to_the_queue_regression(self, sample, players):
         player = players[0]
-        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], genders=GENDERS), player)
+        link = link_of(feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], competitions=COMPETITIONS), player)
         assert link["status"] == "linked" and link["name"] == player["name"] and link["clubs"] == player["clubs"]
 
     def test_a_key_that_is_not_in_feb_has_no_link(self, sample, players):
-        persons = feb_persons([feb_game(sample, [(100, feb_name(players[0]), players[0]["clubs"][0])])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(players[0]), players[0]["clubs"][0])])], competitions=COMPETITIONS)
         assert link_fbcyl(persons, players[5:6]) == []
 
     def test_the_answer_does_not_depend_on_the_order_of_the_inputs(self, sample, players):
-        persons = feb_persons([feb_game(sample, [(100 + i, feb_name(p), p["clubs"][0]) for i, p in enumerate(players[:6])])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100 + i, feb_name(p), p["clubs"][0]) for i, p in enumerate(players[:6])])], competitions=COMPETITIONS)
         assert link_fbcyl(persons, players) == link_fbcyl(persons, list(reversed(players)))
 
 
@@ -285,27 +266,27 @@ class TestUniqueName:
 
     def test_a_unique_pair_of_surnames_with_one_candidate_links_without_club_or_birth(self, sample, players):
         player = named(players, "A ANTOLIN ORTIZ")
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], competitions=COMPETITIONS)
         link = link_among(persons, players, player)
         assert (link["status"], link["feb"], link["method"], link["shared"]) == ("linked", "feb:100", "name+unique", ["ANTOLIN", "ORTIZ"])
 
     def test_the_sisters_of_fbcyl_with_the_same_surnames_are_not_unique(self, sample, players):
         player = named(players, "E MARIN LUENGO")
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], competitions=COMPETITIONS)
         assert link_among(persons, players, player)["status"] == "review"
 
     def test_a_person_of_feb_with_the_same_surnames_and_another_initial_makes_the_pair_not_unique_and_a_late_one_degrades_the_link(self, sample, players):
         """A brother or a sister of FEB with the same two surnames (any initial, any sex): the link that was unique goes back to review when it appears."""
         player = named(players, "A ANTOLIN ORTIZ")
-        alone = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        alone = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")])], competitions=COMPETITIONS)
         brother = feb_game(sample, [(200, "J. ANTOLIN ORTIZ", "OTRO CLUB")], competition="PRIMERA FEB")
-        with_brother = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")]), brother], genders=GENDERS)
+        with_brother = feb_persons([feb_game(sample, [(100, feb_name(player), "CLUB DISTINTO DEL TODO")]), brother], competitions=COMPETITIONS)
         assert (link_among(alone, players, player)["status"], link_among(with_brother, players, player)["status"]) == ("linked", "review")
 
     def test_a_person_of_feb_whose_sex_is_unknown_is_not_linked_by_the_unique_name(self, players):
         """The sex of a FEB person comes from the competitions she played; a person only known by the rosters has none, and without the sex the pair of surnames is not enough."""
         player = named(players, "A ANTOLIN ORTIZ")
-        persons = feb_persons([], rosters=[roster(100, "ANA ANTOLIN ORTIZ", "1995-01-01")], genders=GENDERS)
+        persons = feb_persons([], rosters=[roster(100, "ANA ANTOLIN ORTIZ", "1995-01-01")], competitions=COMPETITIONS)
         assert persons["feb:100"]["genders"] == []
         assert link_among(persons, players, player)["status"] == "review"
 
@@ -315,22 +296,22 @@ class TestUniqueName:
         first["name"] = "ALBA SILJADE"
         players = fbcyl_players([single], AGES)
         player = next(p for p in players if p["uuid"] == first["uuid"])
-        persons = feb_persons([feb_game(sample, [(100, "A. SILJADE", "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, "A. SILJADE", "CLUB DISTINTO DEL TODO")])], competitions=COMPETITIONS)
         assert link_among(persons, players, player)["status"] == "review"
 
     def test_a_compound_given_name_counts_the_last_two_surnames(self, sample, players):
         player = named(players, "MARIA INES FERNANDEZ COTRINA")
-        persons = feb_persons([feb_game(sample, [(100, "M. FERNANDEZ COTRINA", "CLUB DISTINTO DEL TODO")])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, "M. FERNANDEZ COTRINA", "CLUB DISTINTO DEL TODO")])], competitions=COMPETITIONS)
         link = link_among(persons, players, player)
         assert (link["status"], link["method"], link["shared"]) == ("linked", "name+unique", ["FERNANDEZ", "COTRINA"])
 
     def test_the_club_still_wins_as_the_method_and_the_unique_pair_only_fills_in_where_nothing_corroborated(self, sample, players):
         player = named(players, "A ANTOLIN ORTIZ")
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], competitions=COMPETITIONS)
         assert link_among(persons, players, player)["method"] == "name+club"
 
     def test_the_answer_does_not_depend_on_the_order_of_the_players(self, sample, players):
-        persons = feb_persons([feb_game(sample, [(100 + i, feb_name(p), "CLUB DISTINTO DEL TODO") for i, p in enumerate(players)])], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100 + i, feb_name(p), "CLUB DISTINTO DEL TODO") for i, p in enumerate(players)])], competitions=COMPETITIONS)
         assert link_fbcyl(persons, players) == link_fbcyl(persons, list(reversed(players)))
 
 
@@ -366,6 +347,15 @@ class TestTheCommand:
         cli.main(args)
         assert (ext / "links" / "fbcyl.json").read_bytes() == first
 
+    def test_the_sex_of_a_game_is_the_one_of_its_collection_not_of_the_old_name_of_its_page_regression(self, cli, folders, players, sample):
+        """#1406: ``LIGA EBA`` (Tercera FEB, men) is not in the catalogue, so its players had no sex and one of them was linked to a woman of the same key and club."""
+        archive, ext = folders
+        player = full_form(players)[3]
+        with gzip.open(archive / "TERCERA_FEB_2021_2022_Liga_Regular_~C3~9Anico.jsonl.gz", "wt", encoding="utf-8") as handle:
+            handle.write(json.dumps(feb_game(sample, [(400, feb_name(player), player["clubs"][0])], competition="LIGA EBA")) + "\n")
+        assert cli.main(["--source", "fbcyl", "--archive", str(archive), "--ext", str(ext)]) == 0
+        assert player["id"] not in {l["external"] for l in json.loads((ext / "links" / "fbcyl.json").read_text(encoding="utf-8"))["links"]}
+
     def test_without_the_archive_it_is_an_error(self, cli, tmp_path):
         assert cli.main(["--source", "fbcyl", "--ext", str(tmp_path)]) == 1
 
@@ -376,7 +366,7 @@ class TestTheCommand:
 ])
 def test_minibasket_and_infantil_players_have_an_upper_age_like_cadete_and_junior(group, born, fits):
     """#1025: the widened catalogue brings U12 and U14: a birth that cannot be of that category discards the FEB person (it was «unknown» and discarded nobody)."""
-    assert age_fits({"age_groups": [group], "seasons": [2026]}, [born]) is fits
+    assert age_fits({"periods": [[group, 2026]]}, {"births": [born]}) is fits
 
 
 class TestTheCategoryAndTheSeasonGoTogether:
@@ -391,7 +381,7 @@ class TestTheCategoryAndTheSeasonGoTogether:
 
     def test_a_u16_who_also_plays_senior_is_not_her_adult_sister_regression(self, doc, sample):
         player = self.both_categories(doc)
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"] + " MAYOR", "2004-02-01")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"] + " MAYOR", "2004-02-01")], competitions=COMPETITIONS)
 
         assert {"U16", "senior"} <= set(player["age_groups"])
         assert link_of(persons, player) is None
@@ -399,6 +389,6 @@ class TestTheCategoryAndTheSeasonGoTogether:
     def test_a_young_player_who_plays_up_keeps_her_link(self, doc, sample):
         """Born in 2011 she is a cadete and can play senior: every pair fits."""
         player = self.both_categories(doc)
-        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"], "2011-09-09")], genders=GENDERS)
+        persons = feb_persons([feb_game(sample, [(100, feb_name(player), player["clubs"][0])])], rosters=[roster(100, player["name"], "2011-09-09")], competitions=COMPETITIONS)
 
         assert link_of(persons, player)["status"] == "linked"

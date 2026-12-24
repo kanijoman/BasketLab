@@ -17,13 +17,13 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
-from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from src.live_prep.season_seed import CompetitionSeeds, Game, GroupSeason, group_of, parse_collection, seeds_for  # noqa: E402
 from src.live_prep.team_rating import CARRY_VARIANCE, TeamRatings  # noqa: E402
+from src.local_data.archive import collection_of  # noqa: E402
 
 SIGMA = {"M": 15.0, "F": 14.0}
 HOME = {"M": 7.0, "F": 5.0}
@@ -49,7 +49,7 @@ def load_archive(directory: Path) -> List[GroupSeason]:
     """The regular leagues of the ladder of the archive in ``directory``, their games in the order they were played (a game without final score or code-less teams are kept: the rating needs only the score)."""
     out: List[GroupSeason] = []
     for path in sorted(Path(directory).glob("*.jsonl.gz")):
-        name = unquote(path.name[: -len(".jsonl.gz")].replace("~", "%"))
+        name = collection_of(path.name)
         if not parse_collection(name):                         # FBCYL and the rest have no HEADER.TEAM: only the regular leagues of the ladder are read
             continue
         rows = []

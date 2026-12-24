@@ -21,19 +21,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 
 def _archive_games(folder: Path, fbcyl: bool) -> Iterator[Dict[str, Any]]:
-    """The games of the archive of FEB and FBCYL: the collections ``FBCYL_*`` (``fbcyl``) or all the others."""
+    """The games of the archive of FEB and FBCYL: the collections ``FBCYL_*`` (``fbcyl``) or all the others, each game with the collection that holds it (``_collection``), which says its competition (#1406)."""
+    from src.local_data.archive import collection_of
+
     for path in sorted(folder.glob("*.jsonl.gz")):
         if path.name.startswith("COLLECTION_META") or path.name.startswith("FBCYL_") != fbcyl:
             continue
         with gzip.open(path, "rt", encoding="utf-8") as handle:
             for line in handle:
                 if line.strip():
-                    yield json.loads(line)
+                    yield {**json.loads(line), "_collection": collection_of(path.name)}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     from src.market.external_bio import read_games as _games
-    from src.market.feb_persons import feb_genders, feb_persons
+    from src.market.feb_persons import feb_competitions, feb_persons
     from src.market.identity_link import external_players, link_players
     from src.market.identity_link_fbcyl import fbcyl_age_groups, fbcyl_players, link_fbcyl
     from src.market.identity_link_ncaa import link_ncaa, ncaa_players, with_roster_facts
@@ -53,7 +55,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             print("--source fbcyl needs --archive with the games of FEB and FBCYL")
             return 1
         folder, catalogue = Path(args.archive), json.loads(Path(args.catalogue).read_text(encoding="utf-8"))["competitions"]
-        persons = feb_persons(_archive_games(folder, False), rosters=read_rosters(root / "rosters"), genders=feb_genders(catalogue))
+        persons = feb_persons(_archive_games(folder, False), rosters=read_rosters(root / "rosters"), competitions=feb_competitions(catalogue))
         links = link_fbcyl(persons, fbcyl_players(_archive_games(folder, True), fbcyl_age_groups(catalogue)))
     elif args.source == "ncaa":
         rows = read_rosters(root / "ncaa-rosters")
@@ -61,11 +63,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"no rosters of the NCAA in {root / 'ncaa-rosters'} (run_ncaa_roster_sweep.py)")
             return 1
         feb_rows = read_rosters(root / "rosters")
-        games, genders = (), None
+        games, competitions = (), None
         if args.archive and Path(args.archive).is_dir():
             games = _archive_games(Path(args.archive), False)
-            genders = feb_genders(json.loads(Path(args.catalogue).read_text(encoding="utf-8"))["competitions"])
-        links = link_ncaa(with_roster_facts(feb_persons(games, rosters=feb_rows, genders=genders), feb_rows), ncaa_players(rows))
+            competitions = feb_competitions(json.loads(Path(args.catalogue).read_text(encoding="utf-8"))["competitions"])
+        links = link_ncaa(with_roster_facts(feb_persons(games, rosters=feb_rows, competitions=competitions), feb_rows), ncaa_players(rows))
     elif not (root / args.source).is_dir():
         print(f"no archive of {args.source} in {root}")
         return 1

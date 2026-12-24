@@ -71,7 +71,8 @@ def _external_index(catalogue: Iterable[Mapping[str, Any]]) -> Dict[str, Tuple[C
     return index
 
 
-def _feb(collection: str, meta: Optional[Mapping[str, Any]]) -> Optional[Tuple[CompetitionSeason, str]]:
+def feb_competition(collection: str, meta: Optional[Mapping[str, Any]] = None) -> Optional[Tuple[CompetitionSeason, str]]:
+    """``(competition, group label)`` of a FEB collection, by its metadata or by its name; ``None`` when neither says it."""
     meta = meta or {}
     named = _NAME.match(collection)
     label = meta.get("competition_label") or (named.group("competition").replace("_", " ") if named else None)
@@ -96,7 +97,7 @@ def competitions_of(collections: Iterable[str], metas: Mapping[str, Mapping[str,
         elif source_of(collection):
             hit = external.get(collection)
         else:
-            hit = _feb(collection, metas.get(collection))
+            hit = feb_competition(collection, metas.get(collection))
         if hit is None:
             unknown.append(collection)
             continue
