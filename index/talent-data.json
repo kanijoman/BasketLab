@@ -19,6 +19,12 @@
 "size": 182346,
 "type": "jpeg"
 },
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5176260.png": {
+"media": "m/eed20c4156d9f955dab6e7b7a81c7047.bin",
+"sha": "39c351358e0d3afbae9ade09b8cd33cd708317dcc8c65694edf33ddfd0ff3c13",
+"size": 185597,
+"type": "jpeg"
+},
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5176529.png": {
 "media": "m/fb4c6ea4e6121036db2ab08b13dd6683.bin",
 "sha": "f4ae1d5f6eb1fb428aafeea759eb221d94ba9f069b1fb688077e5c11c14034d5",
@@ -157,6 +163,18 @@
 "size": 188610,
 "type": "jpeg"
 },
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5347090.png": {
+"media": "m/39a26c0355961ccc9f4ca621c3032762.bin",
+"sha": "9141b70b567a134c8f6c1b04f70598e55e6da73e86a7fefc4f43434900eb8b07",
+"size": 230269,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5369499.png": {
+"media": "m/cb239524e52593cb8add5b1ea13b7b3e.bin",
+"sha": "8b1efa6fcdce1ffcba6e79d4c8314ee05aeeaa923c3bee239f7946c246c5e0cd",
+"size": 170388,
+"type": "jpeg"
+},
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5383766.png": {
 "media": "m/c4c373034b1c3789e865570825addcb8.bin",
 "sha": "ebbbea5465f5f883bdff7954d8e309a9d9d4c5d31572cdedc386afaeb5e3451d",
@@ -223,6 +241,12 @@
 "size": 169987,
 "type": "jpeg"
 },
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5458700.png": {
+"media": "m/9ed6a6f51744482352bd7af49f19c851.bin",
+"sha": "6a774f2c76e2ed739509436665c9f01de4a7a2d7ff9adaba2553f59c5e6707b5",
+"size": 169940,
+"type": "jpeg"
+},
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5458830.png": {
 "media": "m/4963ed7e6b3d34257a801758bee35555.bin",
 "sha": "13dd851f66202c0c677df4e734bd1a7ac4b7a3a4f17fd4d1e7cf5f8d00b0101e",
@@ -263,6 +287,12 @@
 "media": "m/37ebe67c729b1374c2d79f0bad723289.bin",
 "sha": "30475315acb06b168bdf38e194ab7da565bf0daf042448ca81f11c6cfc8a79df",
 "size": 180977,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5461690.png": {
+"media": "m/0c1563d8fedea7c645e5797baa5c0b86.bin",
+"sha": "3ce85f1c8eda7f9a5c8184b5de1e26236bcf65490bc5f65ae48fb364089c0a00",
+"size": 192287,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5461727.png": {
@@ -481,6 +511,12 @@
 "size": 212005,
 "type": "jpeg"
 },
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5239443.png": {
+"media": "m/a441ac195ac998b8ba8b5dab9cfdd17c.bin",
+"sha": "ed7353abb1ae8bf926b2924c9885c461c506f3ab1bc640608b4ac8c13d2d5e8d",
+"size": 236438,
+"type": "jpeg"
+},
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5239989.png": {
 "media": "m/9afa89649d0d903873c06e1a9704be7b.bin",
 "sha": "b8f5518eac1ee93f38a551d4e9b0774a5ea5a55b4955f9ab901ae28444c75b80",
@@ -497,6 +533,12 @@
 "media": "m/22594fe10a592de89f6b32eec80b869a.bin",
 "sha": "804869be79063020befa0a004e15603e3bfb6ec81fb33624391640cb1b498188",
 "size": 293045,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5240716.png": {
+"media": "m/52f5316390d129487104bfe5ac509622.bin",
+"sha": "a00f09a13c445018180b370efb2711cb11eada8b81a0aad3a7af9dd059553cab",
+"size": 229835,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5240796.png": {
@@ -539,6 +581,12 @@
 "media": "m/342baa6ba50870eafcba4f60848ab365.bin",
 "sha": "0a1f8db5ad66adda2bbbe6243ac2491408ec293074172b00fb9dcb841d44902f",
 "size": 208810,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5243329.png": {
+"media": "m/1f6da161398f9ac3d01c05e8b432476c.bin",
+"sha": "72835c584d106d3e9907fd2244c83e7117ab1a0a41c7f7e26a28b6c89674028d",
+"size": 227795,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5248633.png": {
@@ -605,6 +653,12 @@
 "media": "m/933b0b8d028dd59ac3f39cef56205a8a.bin",
 "sha": "b79bc29169ebef709fa5a67b06abe969b91349420a2e424753d7cc54cc4d6948",
 "size": 217535,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5312991.png": {
+"media": "m/9af0957ed55cbd5efc4675403535443c.bin",
+"sha": "76399a514e53a8c020ef488a3468a93fcbaac4140459054cc9f953cb872149c0",
+"size": 266682,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5313023.png": {
@@ -715,6 +769,12 @@
 "size": 253794,
 "type": "jpeg"
 },
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5316858.png": {
+"media": "m/76fa166d6d1ce77fbdcf40c032c1df06.bin",
+"sha": "f585e0ca4cde88fe5d31ce1ad4e14bcd31f6cee9caf857abf37363bd315cf512",
+"size": 208748,
+"type": "jpeg"
+},
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5320180.png": {
 "media": "m/f481b240e5a10d00ba7eb11185e785a6.bin",
 "sha": "807d4bfcc1b37200bf0952428bc5b0eae677096d3bec6b50f34f1021b896eb5e",
@@ -737,6 +797,12 @@
 "media": "m/005e71f6f761c53455dabdd8e87c3734.bin",
 "sha": "445962fe120bd04cb613ac2101951f790d5e56770cc30549f5d66c795934e678",
 "size": 274308,
+"type": "jpeg"
+},
+"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5458156.png": {
+"media": "m/1bb8715839593310fa3f7ef092b8adcc.bin",
+"sha": "36f5423482f5bac0866972129152462a3f398ed38866f05563729ec04ae7fd56",
+"size": 197002,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5458375.png": {
@@ -779,12 +845,6 @@
 "media": "m/7f35efea58cf080bcc47e897bac94704.bin",
 "sha": "5f1ef4c71e2e31a08cbd3f830d8b62495c897601b54d2ff3fcae1a4d11081f35",
 "size": 224459,
-"type": "jpeg"
-},
-"https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5459315.png": {
-"media": "m/608f453d1835d09186c7ff7c0b34d2e3.bin",
-"sha": "edba3363ef1d4f524fe3dc71b8d373c31ffb2be75ddbe127f15f4bd8b868d852",
-"size": 160405,
 "type": "jpeg"
 },
 "https://a.espncdn.com/i/headshots/womens-college-basketball/players/full/5459328.png": {
@@ -881,6 +941,12 @@
 "media": "m/8d77487d7a0e4695d3c98fddb5fdb022.bin",
 "sha": "27b99b04ff1999b0e4296eabd9e82ffef5913940a53831502d1d7db067d0222e",
 "size": 17258,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_155664": {
+"media": "m/f535bfc5317e64c346219a0b76976da8.bin",
+"sha": "277ab75dac6c25c38c43496435a59bd8a7e2ba512183a43c2b546a2e361b6bdb",
+"size": 11675,
 "type": "jpeg"
 },
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_155931": {
@@ -1159,6 +1225,12 @@
 "size": 14634,
 "type": "jpeg"
 },
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_205195": {
+"media": "m/ec9601f0861f5ace034c7ffc4ceb6618.bin",
+"sha": "f689637b6a6357b3529e720b2e94ef764bd83adba683bb02501295c5b1ae86c3",
+"size": 12533,
+"type": "jpeg"
+},
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_205418": {
 "media": "m/c96d3a0534e5c97aecd03d9c728d43cd.bin",
 "sha": "a7dfe8dd12304f68071a533fa8692305ab6778842588afe9dd9f1669d07d0eca",
@@ -1229,6 +1301,12 @@
 "media": "m/f41fb2ee5e72e700bd494d3f5f4233b4.bin",
 "sha": "b7f26c1cb2bfc861b357490fbfdae3332f7ccd868cf2dc2911e27baa9ddf8387",
 "size": 18913,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_211910": {
+"media": "m/6ad6c87abd54ffb0708c0620f5d1e68a.bin",
+"sha": "163187e5b945d36d4e9aff444fb702c4ff001898746c54cf5bb7e29b157230f9",
+"size": 20652,
 "type": "jpeg"
 },
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_215071": {
@@ -1337,6 +1415,12 @@
 "media": "m/ab9a1755ef4f149644410607c792e90d.bin",
 "sha": "df9d332a6068e00b4a44609e01c5313b475515a2156a87ac260bc831045ad3ad",
 "size": 20208,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_227873": {
+"media": "m/e7587c24777ccca1d7372e62391eb595.bin",
+"sha": "2e850c6681090a6beea6cbd83a29ffa78bd77253fe07a81614fe5fec59ad3433",
+"size": 11664,
 "type": "jpeg"
 },
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_237379": {
@@ -1505,6 +1589,12 @@
 "media": "m/755a89d67c4464d1f98ae7dffe470c1f.bin",
 "sha": "922c5b3feb41230da649955fd4b9a0a39d8a90ca63dfd88abe16121ff363678e",
 "size": 18709,
+"type": "jpeg"
+},
+"https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_285267": {
+"media": "m/ec171dd65732d09e28142acc001054d8.bin",
+"sha": "8024ba902b30919b2710efeda962752ba329989dec68bf68fdd9ec95a659f8f6",
+"size": 16391,
 "type": "jpeg"
 },
 "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_288777": {
