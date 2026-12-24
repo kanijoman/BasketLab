@@ -71,6 +71,14 @@ def test_a_candidate_on_a_roster_who_never_played_has_the_name_the_birth_and_the
     assert (played["name"], played["birth"]) == ("MARTA RUIZ SANZ", "2004-05-06")                  # who has rows is written as in them
 
 
+def test_the_name_of_the_link_is_only_for_who_has_no_row_and_no_roster():
+    """#1410: the boxes write ``M. RUIZ GIL``; the rows and the rosters know more."""
+    links = {"fbcyl": {"links": [_review("fbcyl:x", "MARTA RUIZ", [{"feb": f"feb:{n}", "shared": [], "name": "M. RUIZ GIL"} for n in (1, 2, 3)])]}}
+    roster = [{"person_id": "feb:2", "season": "2024", "team_id": "1", "name": "MARTA RUIZ GIL", "birth": None}]
+    candidates = review_queue(links, [_row("feb:1", "MARTA RUIZ G.", "2024")], roster)["sources"]["fbcyl"]["items"][0]["candidates"]
+    assert [c["name"] for c in candidates] == ["MARTA RUIZ G.", "MARTA RUIZ GIL", "M. RUIZ GIL"]
+
+
 def test_a_candidate_that_already_is_another_player_of_the_same_source_says_who():
     """A FEB person is one player of FBCYL (644 links, one exception, 23/12/2026): the staff should know before giving him a second one."""
     taken = {"external": "fbcyl:a", "status": "linked", "feb": "feb:1", "method": "name+club", "shared": [], "name": "MARTA RUIZ GIL"}

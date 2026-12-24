@@ -65,7 +65,7 @@ def _decided(block: Mapping[str, Any]) -> List[Dict[str, Any]]:
     links = {str(link["external"]): link for link in block.get("links") or []}
     people: Dict[str, List[Dict[str, Any]]] = {}
     for decision in block.get("decisions") or []:
-        people.setdefault(decision["external"], []).append({k: decision[k] for k in ("feb", "aliases", "orphan") if k in decision})
+        people.setdefault(decision["external"], []).append({k: decision[k] for k in ("feb", "name", "aliases", "orphan") if k in decision})
     return [{**links.get(external, {"external": external}), "candidates": candidates} for external, candidates in people.items()]
 
 
@@ -76,7 +76,7 @@ def _item(link: Mapping[str, Any], people: Mapping[str, Dict[str, Any]], linked:
         feb = str(entry["feb"])
         aliases = sorted(str(a) for a in entry.get("aliases") or [])            # the other FEB ids of the same person (#1370): the staff acknowledges them in its decision
         others = sorted(name for other, name in linked.get(feb, []) if other != external)
-        return {"feb": feb, **people.get(feb, {"name": None, "birth": None, "trail": []}), **({"shared": list(entry["shared"] or [])} if "shared" in entry else {}),
+        return {"feb": feb, **people.get(feb, {"name": entry.get("name"), "birth": None, "trail": []}), **({"shared": list(entry["shared"] or [])} if "shared" in entry else {}),
                 **({"aliases": aliases} if aliases else {}), **({"orphan": True} if entry.get("orphan") else {}), **({"taken_by": others} if others else {})}
 
     played = people.get(external, {})                               # never its birth: the rows of a linked player have the one of his FEB person, and here it would pass for a proof

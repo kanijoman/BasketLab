@@ -393,6 +393,35 @@ class TestTheCommand:
         assert cli.main(["--source", "fbcyl", "--archive", str(archive), "--ext", str(ext)]) == 0
         assert player["id"] not in {l["external"] for l in json.loads((ext / "links" / "fbcyl.json").read_text(encoding="utf-8"))["links"]}
 
+    @pytest.fixture()
+    def only_in_the_boxes(self, cli, folders, sample):
+        """``run(name, *decisions)``: the command with ``feb:500``, whom no roster lists, in a game of the archive with that name and the decisions of the staff on her; it gives the queue."""
+        from src.market.review_queue import read_review_links, review_queue
+
+        archive, ext = folders
+
+        def run(name, *decisions):
+            with gzip.open(archive / "LF_test_2.jsonl.gz", "wt", encoding="utf-8") as handle:
+                handle.write(json.dumps(feb_game(sample, [(500, name, "CLUB DISTINTO DEL TODO")])) + "\n")
+            staff = [{"source": "fbcyl", "external": external, "feb": "feb:500", "status": status, "reason": "Visto", "by": "staff"} for external, status in decisions]
+            (ext / "decisions").mkdir()
+            (ext / "decisions" / "links.json").write_text(json.dumps({"format": 1, "decisions": staff}), encoding="utf-8")
+            assert cli.main(["--source", "fbcyl", "--archive", str(archive), "--ext", str(ext)]) == 0
+            return review_queue(read_review_links(ext), [])["sources"]["fbcyl"]
+        return run
+
+    @pytest.mark.parametrize("decisions, group", [([], "items"), (["rejected"], "decided")])
+    def test_a_candidate_who_is_only_in_the_boxes_reaches_the_queue_with_her_name_regression(self, only_in_the_boxes, players, decisions, group):
+        """#1410: with 0 minutes she has no published row and her team did not list her, so the queue showed ``feb:500`` and nobody can decide on a number. The link knows the name: it is why she is a candidate."""
+        player = named(players, "E MARIN LUENGO")                                      # her sister is in the same game: the surnames are not unique
+        (item,) = only_in_the_boxes("E. MARIN LUENGO", *[(player["id"], status) for status in decisions])[group]
+        assert (item["external"], [(c["feb"], c["name"]) for c in item["candidates"]]) == (player["id"], [("feb:500", "E. MARIN LUENGO")])
+
+    def test_a_decision_on_who_is_only_in_the_boxes_holds_when_no_rule_proposes_her(self, only_in_the_boxes, players):
+        """She exists: the decision is an orphan only when the person is not in the archive any more. The rule links this player to another person, by the club."""
+        (item,) = only_in_the_boxes("X. OTRO NOMBRE", (full_form(players)[0]["id"], "linked"))["decided"]
+        assert [(c["feb"], c["name"], c.get("orphan")) for c in item["candidates"]] == [("feb:500", "X. OTRO NOMBRE", None)] and item["method"] == "staff"
+
     def test_without_the_archive_it_is_an_error(self, cli, tmp_path):
         assert cli.main(["--source", "fbcyl", "--ext", str(tmp_path)]) == 1
 

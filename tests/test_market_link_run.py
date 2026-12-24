@@ -172,7 +172,7 @@ def test_the_links_file_has_the_decisions_of_its_source_only_and_no_key_without_
     assert "decisions" not in read()
     _decide(ext, STAFF, {**STAFF, "source": "fiba", "external": "fiba:7"})
     cli.main([*ARGS, str(ext)])
-    assert read()["decisions"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked"}]     # neither the reason nor who decided: nobody reads them here
+    assert read()["decisions"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked", "name": "SILVIA GONZALEZ NAVARRO"}]     # neither the reason nor who decided: nobody reads them here
 
 
 def test_a_candidate_without_aliases_has_no_aliases_key(cli, ext):

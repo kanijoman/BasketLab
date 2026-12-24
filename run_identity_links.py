@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 Links = List[Dict[str, Any]]
+Found = Tuple[Links, Dict[str, str]]        # the links and the names of the persons of FEB, which the review queue needs of who is only in the boxes (#1410)
 
 
 class NoData(Exception):
@@ -64,24 +65,26 @@ def _feb_persons(args: argparse.Namespace, games: Iterable[Dict[str, Any]], rost
     return feb_persons(games, rosters=rosters, competitions=feb_competitions(_catalogue(args)), ids=ids)
 
 
-def _by_birth(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Links:
+def _by_birth(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Found:
     from src.market.external_bio import read_games
     from src.market.identity_link import external_players, link_players
 
     if not (root / args.source).is_dir():
         raise NoData(f"no archive of {args.source} in {root}")
-    return link_players(_rosters(root, ids), external_players(read_games(root / args.source)))
+    return link_players(_rosters(root, ids), external_players(read_games(root / args.source))), {}         # its persons are the ones of the rosters
 
 
-def _fbcyl(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Links:
+def _fbcyl(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Found:
+    from src.market.feb_persons import written_names
     from src.market.identity_link_fbcyl import fbcyl_age_groups, fbcyl_players, link_fbcyl
 
     folder = _archive(args)
     persons = _feb_persons(args, _archive_games(folder, False), _rosters(root, ids), ids)
-    return link_fbcyl(persons, fbcyl_players(_archive_games(folder, True), fbcyl_age_groups(_catalogue(args))))
+    return link_fbcyl(persons, fbcyl_players(_archive_games(folder, True), fbcyl_age_groups(_catalogue(args)))), written_names(persons)
 
 
-def _ncaa(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Links:
+def _ncaa(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Found:
+    from src.market.feb_persons import written_names
     from src.market.identity_link_ncaa import link_ncaa, ncaa_players, with_roster_facts
     from src.market.roster_store import read_rosters
 
@@ -90,7 +93,8 @@ def _ncaa(args: argparse.Namespace, root: Path, ids: Mapping[str, str]) -> Links
         raise NoData(f"no rosters of the NCAA in {root / 'ncaa-rosters'} (run_ncaa_roster_sweep.py)")
     games = _archive_games(_archive(args), False) if args.archive else ()
     rosters = _rosters(root, ids)
-    return link_ncaa(with_roster_facts(_feb_persons(args, games, rosters, ids), rosters), ncaa_players(players))
+    persons = _feb_persons(args, games, rosters, ids)
+    return link_ncaa(with_roster_facts(persons, rosters), ncaa_players(players)), written_names(persons)
 
 
 def _run(args: argparse.Namespace, root: Path, decisions: List[Dict[str, Any]]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
@@ -99,8 +103,8 @@ def _run(args: argparse.Namespace, root: Path, decisions: List[Dict[str, Any]]) 
 
     if args.source == "feb":
         return settle_feb(root, _archive_games(_archive(args), False), decisions)
-    automatic = {"fbcyl": _fbcyl, "ncaa": _ncaa}.get(args.source, _by_birth)
-    return settle(root, args.source, automatic(args, root, read_person_links(root, "feb")), decisions)
+    links, names = {"fbcyl": _fbcyl, "ncaa": _ncaa}.get(args.source, _by_birth)(args, root, read_person_links(root, "feb"))
+    return settle(root, args.source, links, decisions, names)
 
 
 def _write(root: Path, source: str, document: Mapping[str, Any]) -> None:

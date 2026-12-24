@@ -36,6 +36,11 @@ def _played(game: Dict[str, Any], competitions: Competitions) -> Tuple[Optional[
     return sex, group, int(season) if season.isdigit() else None
 
 
+def written_names(persons: Persons) -> Dict[str, str]:
+    """``{feb:<idPlayer>: name}``: the longest one of the rosters or, for who is in none, of the boxes (``M. RUIZ GIL``)."""
+    return {pid: max(data["full_names"] or data["names"], key=lambda name: (len(name), name)) for pid, data in persons.items() if data["full_names"] or data["names"]}
+
+
 def feb_persons(games: Iterable[Dict[str, Any]], rosters: Iterable[Dict[str, Any]] = (), competitions: Optional[Competitions] = None, ids: Optional[Mapping[str, str]] = None) -> Persons:
     """``{feb:<idPlayer>: {names, full_names, clubs, genders, births, played}}``: every spelling of the name and every club (``HEADER.TEAM[].name``) of the FEB boxes, the sex of their competitions and the
     ``[age group, season]`` pairs played in them (``feb_competitions``), and the full name and date of birth of the FEB rosters (``run_roster_sweep.py``). Who has several ids (``ids``, ``links/feb.json``, #1407) is one

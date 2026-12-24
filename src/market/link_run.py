@@ -1,13 +1,14 @@
 """The staff decisions and the audit of one ``run_identity_links.py`` run (#1315): the automatic links of a source go in, what ``links/<source>.json`` says (the links with the decisions of ``decisions/links.json``
 applied, and those decisions as this run saw them, for the review queue) and the audit come out.
 
-A person of FEB may have several ids (``links/feb.json``, #1407): the decisions count for the person, whatever id they were taken on, and the candidates and the decisions say the others (``aliases``). The previous run
+A person of FEB may have several ids (``links/feb.json``, #1407): the decisions count for the person, whatever id they were taken on. The candidates and the decisions say what the review queue cannot find by itself: the
+other ids (``aliases``) and the ``name``, which for who is in no roster and has no minutes is only in the boxes (#1410). The previous run
 is the ``links/<source>.json`` that is about to be replaced (none the first time, or in CI, where the file is not written back: then there are no changes, only decisions)."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from src.market.external_bio import linked_persons, read_person_links
 from src.market.identity_link_feb import SOURCE as FEB_SOURCE, link_feb
@@ -36,21 +37,23 @@ def _of_the_person(decisions: Decisions, ids: Mapping[str, str]) -> List[Dict[st
     return list(out.values())
 
 
-def _with_aliases(links: List[Dict[str, Any]], aliases: Mapping[str, List[str]]) -> List[Dict[str, Any]]:
-    """The review candidates that have other ids of FEB say them (``aliases``, #1370): a decision of the staff may be on any of them. The others are untouched."""
-    out = []
-    for link in links:
-        candidates = [{**c, "aliases": aliases[c["feb"]]} if aliases.get(c.get("feb")) else c for c in link.get("candidates") or []]
-        out.append({**link, "candidates": candidates} if link.get("candidates") else link)
-    return out
+def _facts(ids: Mapping[str, str], names: Mapping[str, str]) -> Dict[str, Dict[str, Any]]:
+    """``{person of FEB: {name, aliases}}``: his name and his other ids (#1370: a decision of the staff may be on any of them), each one only if there is."""
+    facts: Dict[str, Dict[str, Any]] = {person: {"name": name} for person, name in names.items()}
+    for pid in sorted(ids):
+        facts.setdefault(ids[pid], {}).setdefault("aliases", []).append(pid)
+    return facts
 
 
-def _seen(decisions: Decisions, aliases: Mapping[str, List[str]], orphans: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
-    """The decisions of the staff as this run saw them (#1400): each with the other ids of its person and ``orphan`` when the player or the person is no longer there to apply it to. Without the reason and the author,
-    which nobody reads here."""
+def _with_facts(links: List[Dict[str, Any]], facts: Mapping[str, Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    return [{**link, "candidates": [{**c, **facts.get(c["feb"], {})} for c in link["candidates"]]} if link.get("candidates") else link for link in links]
+
+
+def _seen(decisions: Decisions, facts: Mapping[str, Mapping[str, Any]], orphans: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    """The decisions of the staff as this run saw them (#1400): each with the facts of its person and ``orphan`` when the player or the person is no longer there to apply it to. Without the reason and the author, which
+    nobody reads here."""
     gone = {(who["external"], who["feb"]) for who in orphans}
-    return [{"external": d["external"], "feb": d["feb"], "status": d["status"], **({"aliases": aliases[d["feb"]]} if aliases.get(d["feb"]) else {}),
-             **({"orphan": True} if (d["external"], d["feb"]) in gone else {})} for d in decisions]
+    return [{"external": d["external"], "feb": d["feb"], "status": d["status"], **facts.get(d["feb"], {}), **({"orphan": True} if (d["external"], d["feb"]) in gone else {})} for d in decisions]
 
 
 def _previous(root: Path, source: str) -> Any:
@@ -58,15 +61,15 @@ def _previous(root: Path, source: str) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
-def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Decisions) -> Run:
-    """``(document, audit report)``: ``document`` is what ``links/<source>.json`` says, the ``links`` with the ``decisions`` of the staff on the source on top and, when there are any, those decisions (``_seen``)."""
+def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Decisions, names: Optional[Mapping[str, str]] = None) -> Run:
+    """``(document, audit report)``: ``document`` is what ``links/<source>.json`` says, the ``links`` with the ``decisions`` of the staff on the source on top and, when there are any, those decisions (``_seen``).
+    ``names``: the ones of the persons of FEB the rule saw (``feb_persons.written_names``)."""
     ids = read_person_links(root, FEB_SOURCE)
-    aliases: Dict[str, List[str]] = {}
-    for pid in sorted(ids):
-        aliases.setdefault(ids[pid], []).append(pid)
+    facts = _facts(ids, names or {})
     of_the_person = _of_the_person(decisions, ids)
-    settled, outcome = apply_link_decisions(links, of_the_person, source, _known_feb(links, rows_with_one_id(read_rosters(root / "rosters"), ids)))
-    document = {"links": _with_aliases(settled, aliases), **({"decisions": _seen(of_the_person, aliases, outcome["orphans"])} if of_the_person else {})}
+    known = _known_feb(links, rows_with_one_id(read_rosters(root / "rosters"), ids)) | set(names or {})
+    settled, outcome = apply_link_decisions(links, of_the_person, source, known)
+    document = {"links": _with_facts(settled, facts), **({"decisions": _seen(of_the_person, facts, outcome["orphans"])} if of_the_person else {})}
     return document, audit_report(source, link_changes(_previous(root, source), document), outcome)
 
 
