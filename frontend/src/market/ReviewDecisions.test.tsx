@@ -8,6 +8,7 @@ import { resetTalentData, setTalentBase } from './data'
 import ReviewQueuePage from './ReviewQueuePage'
 import type { ReviewCandidate, ReviewItem, ReviewQueueDocument } from './reviewQueue'
 import type { LinkDecision } from '../server/store/linkProposals'
+import { staffBrowser, type StaffBrowser } from '@/test/staffBrowser'
 import { serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 import { makeWorld, type World } from '@/test/talentWorld'
 
@@ -20,26 +21,16 @@ const [BRAVO, CARLOS, BEATRIZ, ALFA] = ['JUGADOR01 BRAVO01 PEREZ', 'JUGADOR02 CA
 const LIST = '/api/talent/link-proposals'
 
 let w: World
-let cookie: string
+let browser: StaffBrowser
 let adminId: string
-let writes: string[]
-let answer: ((method: string, url: string) => Response | Promise<Response> | null)
 beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); resetTalentData(); setTalentBase(TALENT_BASE)
   serveTalentData()
   w = await makeWorld()
-  cookie = (await w.signIn(owner)).cookie ?? ''
+  browser = staffBrowser(w)
+  browser.cookie = (await w.signIn(owner)).cookie ?? ''
   adminId = (await w.store.findPerson(owner.sub))!.id
   await w.store.proposals.decide(adminId, REJECTED, w.clock.now)
-  writes = []
-  answer = () => null
-  const files = globalThis.fetch
-  globalThis.fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    const [url, method] = [String(input), init?.method ?? 'GET']
-    if (!url.startsWith('/api/talent/')) return files(input, init)
-    if (method !== 'GET') writes.push(method)
-    return (await answer(method, url)) ?? w.call(method, url, { cookie, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-  }) as unknown as typeof fetch
 })
 afterEach(() => { vi.restoreAllMocks() })
 
@@ -114,7 +105,7 @@ describe('the administrator of the project decides on the queue (#1400)', () => 
     await press(row, 'No es esta persona')
     fireEvent.click(await within(row).findByRole('button', { name: 'Deshacer' }), { detail: 2 })
     await new Promise(resolve => setTimeout(resolve, 30))
-    expect([writes, buttons(row)]).toEqual([['POST'], ['Deshacer']])
+    expect([browser.writes, buttons(row)]).toEqual([['POST'], ['Deshacer']])
   })
 
   it('nor does a double click on «Deshacer» link the player to who appears under the pointer', async () => {
@@ -125,7 +116,7 @@ describe('the administrator of the project decides on the queue (#1400)', () => 
     await userEvent.click(await within(row).findByRole('button', { name: 'Deshacer' }))
     fireEvent.click(await within(row).findByRole('button', { name: 'Es esta persona' }), { detail: 2 })
     await new Promise(resolve => setTimeout(resolve, 30))
-    expect([writes, await file()]).toEqual([['POST', 'DELETE'], []])
+    expect([browser.writes, await file()]).toEqual([['POST', 'DELETE'], []])
   })
 })
 
@@ -246,10 +237,10 @@ describe('deciding together with the clubs (#1400)', () => {
     await ready()
     const [saving, reading] = [held(), held()]
     let reads = 0
-    answer = async (method, url) => {
+    browser.answer = async (method, url) => {
       if (method === 'POST' && during) await saving.gate
       if (method !== 'GET' || url !== LIST || (reads += 1) > 1) return null as unknown as Response
-      const now = await w.call(method, url, { cookie })                                             // what there is at this moment, with the proposal answered and the pair undecided
+      const now = await w.call(method, url, { cookie: browser.cookie })                                             // what there is at this moment, with the proposal answered and the pair undecided
       await reading.gate
       return now
     }
@@ -279,7 +270,7 @@ describe('deciding together with the clubs (#1400)', () => {
     await proposed('feb:10101')
     open()
     await ready()
-    answer = async method => {
+    browser.answer = async method => {
       if (method !== 'PATCH') return null as unknown as Response
       await w.store.proposals.resolve((await w.store.proposals.listForProject()).find(p => p.state === 'pending')!.id, adminId, state, w.clock.now)
       throw new Error('the connection was cut')
@@ -310,7 +301,7 @@ describe('when a decision cannot be saved (#1400)', () => {
   ])('%s: it says so and the buttons are still there', async (_name, reply, said) => {
     open()
     await ready()
-    answer = method => (method === 'POST' ? reply() : null)
+    browser.answer = method => (method === 'POST' ? reply() : null)
     const row = await caseOf(BEATRIZ)
     await press(row, 'Es esta persona')
     expect(await within(row).findByRole('alert')).toHaveTextContent(said)
@@ -320,7 +311,7 @@ describe('when a decision cannot be saved (#1400)', () => {
   it('the answer got lost but the server had saved it: the list is read again and shows the decision', async () => {
     open()
     await ready()
-    answer = async method => {
+    browser.answer = async method => {
       if (method !== 'POST') return null as unknown as Response
       await w.store.proposals.decide(adminId, { source: 'fiba', external: 'fiba:191093', feb: 'feb:10200', status: 'linked', reason: 'x' }, w.clock.now)
       throw new Error('the connection was cut')
@@ -340,11 +331,11 @@ describe('when a decision cannot be saved (#1400)', () => {
     const row = await caseOf(BEATRIZ)
     await press(row, 'Es esta persona')
     await within(row).findByRole('button', { name: 'Deshacer' })
-    answer = method => (method === 'DELETE' ? new Response('x', { status: 500 }) : null)
+    browser.answer = method => (method === 'DELETE' ? new Response('x', { status: 500 }) : null)
     await press(row, 'Deshacer')
     expect(await within(row).findByRole('alert')).toHaveTextContent(/no se ha podido guardar/i)
     expect(buttons(row)).toEqual(['Deshacer'])
-    answer = async method => {
+    browser.answer = async method => {
       if (method !== 'DELETE') return null as unknown as Response
       await w.store.proposals.undo((await w.store.proposals.listForProject()).find(p => p.external === 'fiba:191093')!.id, adminId, w.clock.now)
       throw new Error('the connection was cut')
@@ -352,7 +343,7 @@ describe('when a decision cannot be saved (#1400)', () => {
     await press(row, 'Deshacer')
     await waitFor(() => expect(buttons(row)).toEqual(['Es esta persona', 'No es esta persona']))
     expect(within(row).queryByRole('alert')).not.toBeInTheDocument()
-    answer = () => null
+    browser.answer = () => null
     await press(row, 'No es esta persona')
     await within(row).findByRole('button', { name: 'Deshacer' })
     expect(within(row).queryByRole('alert')).not.toBeInTheDocument()
@@ -375,14 +366,14 @@ describe('when a decision cannot be saved (#1400)', () => {
     await ready()
     const names = () => screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
     const before = names()
-    answer = (_method, url) => (url === LIST || url.includes('link-decisions') ? new Response('x', { status: 500 }) : null)          // neither saves nor reads
+    browser.answer = (_method, url) => (url === LIST || url.includes('link-decisions') ? new Response('x', { status: 500 }) : null)          // neither saves nor reads
     const row = await caseOf(BEATRIZ)
     await press(row, 'Es esta persona')
     expect(await screen.findByText(/no se ha podido actualizar/i)).toHaveTextContent('No se ha podido actualizar la lista: puede faltar lo último que se ha decidido.')
     expect(screen.queryByText(/no se puede decidir/i)).not.toBeInTheDocument()
     expect([names(), buttons(row)]).toEqual([before, ['Es esta persona', 'No es esta persona']])
     await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:34002-01', feb: 'feb:10101', status: 'linked', reason: 'x' }, w.clock.now)          // meanwhile, in another tab
-    answer = () => null
+    browser.answer = () => null
     await press(row, 'Es esta persona')                                                              // here, without going up to «Reintentar»
     await within(row).findByRole('button', { name: 'Deshacer' })
     await waitFor(() => expect(screen.queryByText(/no se ha podido actualizar/i)).not.toBeInTheDocument())
@@ -391,14 +382,14 @@ describe('when a decision cannot be saved (#1400)', () => {
 
   it('if what is decided cannot be read there is nothing to press: nobody decides on a list that may be behind; it is asked once, and again with «Reintentar»', async () => {
     let asked = 0
-    answer = (method, url) => (method === 'GET' && url === '/api/talent/link-proposals' ? (asked += 1, new Response('x', { status: 500 })) : null)
+    browser.answer = (method, url) => (method === 'GET' && url === '/api/talent/link-proposals' ? (asked += 1, new Response('x', { status: 500 })) : null)
     open()
     expect(await screen.findByRole('alert')).toHaveTextContent(/no se han podido cargar.*no se puede decidir/i)
     expect(await caseOf(BRAVO)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Es esta persona' })).not.toBeInTheDocument()
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(asked).toBe(1)                                                                            // a panel that asked again each time it appeared would never stop
-    answer = () => null
+    browser.answer = () => null
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     await ready()
   })

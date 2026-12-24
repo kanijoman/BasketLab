@@ -44,7 +44,7 @@ describe('the access to Talent (#1375)', () => {
   })
 
   it.each([
-    ['an account with no club is told to ask for an invitation', refusal(403), /no pertenece a ningún club/],
+    ['an account with no club is told to ask for an invitation, which is not an email they receive (#1395)', refusal(403), /no pertenece a ningún club.*que invite a ese correo/],
     ['a club that is not in the publication yet is told when it will be', () => keyOf('club:new'), /siguiente publicación/],
   ])('%s, and has no button that does nothing', async (_name, answer, words) => {
     close()

@@ -10,8 +10,8 @@ import { onTalentReset, resetTalentData, whyNoAccess } from './data'
 import type { NoAccess } from './staffKey'
 
 const TEXT: Record<NoAccess, { title: string; description: string }> = {
-  login: { title: 'Entra para ver los datos', description: 'Talent es para los clubes con acceso. Usa la cuenta de Google del correo en el que recibiste la invitación.' },
-  'no-club': { title: 'Tu cuenta no tiene acceso', description: 'Esta cuenta de Google no pertenece a ningún club. Pide al administrador de tu club que te envíe una invitación a ese correo.' },
+  login: { title: 'Entra para ver los datos', description: 'Talent es para los clubes con acceso. Usa la cuenta de Google del correo que ha invitado tu club.' },
+  'no-club': { title: 'Tu cuenta no tiene acceso', description: 'Esta cuenta de Google no pertenece a ningún club. Pide al administrador de tu club que invite a ese correo.' },
   'not-published': { title: 'Tu club estará listo en unas horas', description: 'Tu cuenta es correcta: el acceso de tu club llega con la siguiente publicación de los datos.' },
   unavailable: { title: 'No se ha podido comprobar tu acceso', description: 'El servidor no ha respondido como se esperaba. Prueba de nuevo en unos minutos.' },
 }

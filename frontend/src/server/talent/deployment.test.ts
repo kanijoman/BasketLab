@@ -23,6 +23,7 @@ describe('the function of Talent in Vercel (#1397)', () => {
   it.each([
     ['/api/talent/session', '/api/talent?path=session'],
     ['/api/talent/members/0b6f0c1e', '/api/talent?path=members/0b6f0c1e'],
+    ['/api/talent/clubs/0b6f0c1e/invitations/7d2a', '/api/talent?path=clubs/0b6f0c1e/invitations/7d2a'],
     ['/', '/index.html'],
     ['/jugador/feb%3A10100', '/index.html'],
     ['/candidatos/informe', '/index.html'],

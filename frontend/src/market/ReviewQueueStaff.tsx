@@ -1,14 +1,15 @@
 // What the staff does on the review queue (#980): an analyst or a club admin PROPOSES a decision for a pair (this player IS / is NOT that FEB person) with a reason; the administrator of the project applies or
 // dismisses the ones that wait (#898), decides a pair with no proposal and takes a decision back (#1400). The requests are in `useProposals.ts` and what the decisions make of a case in `reviewDecisions.ts`.
-import { useCallback, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Field, Input } from '@/components/ui/Field'
 import { TONE_PANEL } from '@/components/ui/tone'
 import { decisionOn, isLinked, type Applied } from './reviewDecisions'
 import type { ReviewCandidate, ReviewItem, ReviewSource } from './reviewQueue'
+import { once, statusOf } from './staffApi'
 import { canPropose, useTalentSession } from './talentSession'
-import { refusal, statusOf, useModeration, useProposing, type LinkStatus, type Pair, type useProposals } from './useProposals'
+import { refusal, useModeration, useProposing, type LinkStatus, type Pair, type useProposals } from './useProposals'
 
 const STATE_LABEL = { pending: 'Pendiente', applied: 'Aplicada', dismissed: 'Descartada' }
 const STATUS_LABEL = { linked: 'Es la misma persona', rejected: 'No es la misma persona' }
@@ -16,8 +17,7 @@ const STATUS_LABEL = { linked: 'Es la misma persona', rejected: 'No es la misma 
 interface PairProps { source: ReviewSource; item: ReviewItem; candidate: ReviewCandidate }
 /** The pair as the server wants it, with the other FEB ids of the person, which the page shows (#1370): the decision keeps who she was when it was taken. */
 const pairOf = ({ source, item, candidate }: PairProps): Pair => ({ source, external: item.external, feb: candidate.feb, ...(candidate.aliases?.length ? { aliases: [...candidate.aliases].sort() } : {}) })
-/** Every button here is replaced by another when the answer arrives («Deshacer» where «Es esta persona» was, the next proposal where this one was): the second click of a double click falls on it and is not an answer. */
-const once = (run: () => void) => (e: MouseEvent) => { if (e.detail < 2) run() }
+// Every button here is replaced by another when the answer arrives («Deshacer» where «Es esta persona» was, the next proposal where this one was): hence `once`.
 const Problem = ({ text }: { text: string | null }) => (text ? <p role="alert" className="text-xs text-bad">{text}</p> : null)
 
 export function ProposeControl(pair: PairProps) {

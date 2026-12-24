@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
 import { memorySql } from '../../test/pgliteSql'
+import type { Sql } from './sql'
 import { TalentStore } from './talentStore'
 
 const NOW = 1_800_000_000
@@ -8,9 +9,11 @@ const ana = { sub: 'g-ana', email: 'ana@club.es', name: 'Ana', emailAuthoritativ
 const bea = { sub: 'g-bea', email: 'bea@otro.es', name: 'Bea', emailAuthoritative: true }
 const DAY = 24 * 3600
 
+let sql: Sql
 let store: TalentStore
 beforeEach(async () => {
-  store = new TalentStore(await memorySql())
+  sql = await memorySql()
+  store = new TalentStore(sql)
   await store.migrate()
 })
 
@@ -71,6 +74,23 @@ describe('the store of the staff (#986)', () => {
     expect((await store.findPerson('g-ana'))!.membership).toBeNull()
     await store.invite(club.id, 'ana@club.es', 'lector', NOW + 200)
     expect((await store.joinWithInvitation(ana, NOW + 210)).ok).toBe(true)
+  })
+
+  it('a person removed has no way back in, not even with an invitation from before each one replaced the last (#1395)', async () => {
+    const { club } = await member(ana, 'Club A')
+    const old = "INSERT INTO invitations (id, club_id, email, role, created_sec) VALUES ($1, $2, 'ana@club.es', 'admin', $3)"
+    await sql.query(old, ['left-over', club.id, NOW + 1])
+    const other = await store.createClub('Club B')
+    await sql.query(old, ['of-another-club', other.id, NOW])
+    await store.removeMember(club.id, (await store.findPerson('g-ana'))!.id)
+    expect(await store.listInvitations(club.id, NOW)).toEqual([])
+    expect(await store.joinWithInvitation(ana, NOW + 90)).toEqual({ ok: true, clubId: other.id, role: 'admin' })              // what another club offers is not this one's to take away
+  })
+
+  it('a club is opened with its first administrator invited, or not at all: a failure leaves no club that nobody can enter (#1395)', async () => {
+    await expect(store.openClub('Club A', 'ana\0@club.es', NOW)).rejects.toThrow()                                          // Postgres refuses the character
+    expect(await store.listClubs()).toEqual([])
+    expect((await store.openClub('Club A', 'ana@club.es', NOW)).ok).toBe(true)
   })
 
   it('deleting a person erases the email, the name and the sub everywhere (RGPD)', async () => {

@@ -5,7 +5,7 @@ export type SessionState =
   | { status: 'unavailable' }
   | { status: 'anonymous' }
   | { status: 'no-access' }
-  | { status: 'in'; label: string; role: string | null; projectAdmin: boolean }
+  | { status: 'in'; personId: string; clubName: string | null; label: string; role: string | null; projectAdmin: boolean }
 
 export const ROLE_NAME: Record<string, string> = { lector: 'Lector', analista: 'Analista', admin: 'Administrador' }
 const SESSION_KEY = ['talent-session']
@@ -16,10 +16,11 @@ export async function readSession(): Promise<SessionState> {
     if (response.status === 401) return { status: 'anonymous' }
     if (response.status === 403) return { status: 'no-access' }
     if (!response.ok || !(response.headers.get('content-type') ?? '').includes('json')) return { status: 'unavailable' }
-    const body = (await response.json()) as { clubName?: string | null; role?: string | null; projectAdmin?: boolean }
-    const projectAdmin = Boolean(body.projectAdmin)
-    if (projectAdmin && !body.clubName) return { status: 'in', label: 'Administrador del proyecto', role: null, projectAdmin }
-    return { status: 'in', label: `${body.clubName ?? 'Sin club'} · ${ROLE_NAME[body.role ?? ''] ?? 'Lector'}`, role: body.role ?? null, projectAdmin }
+    const body = (await response.json()) as { personId?: string; clubName?: string | null; role?: string | null; projectAdmin?: boolean }
+    const [projectAdmin, clubName] = [Boolean(body.projectAdmin), body.clubName ?? null]
+    const who = { status: 'in' as const, personId: body.personId ?? '', clubName, projectAdmin }
+    if (projectAdmin && !clubName) return { ...who, label: 'Administrador del proyecto', role: null }
+    return { ...who, label: `${clubName ?? 'Sin club'} · ${ROLE_NAME[body.role ?? ''] ?? 'Lector'}`, role: body.role ?? null }
   } catch {
     return { status: 'unavailable' }
   }
@@ -32,3 +33,5 @@ export function useTalentSession(): SessionState | undefined {
 /** Who writes proposals: an analyst or a club admin (the administrator of the project moderates instead). */
 export const canPropose = (s: SessionState | undefined): boolean => s?.status === 'in' && !s.projectAdmin && (s.role === 'analista' || s.role === 'admin')
 export const canModerate = (s: SessionState | undefined): boolean => s?.status === 'in' && s.projectAdmin
+/** Who says who enters with a club (#1395): its administrator, or the one of the project when they belong to one, as in the server. */
+export const canManageClub = (s: SessionState | undefined): boolean => s?.status === 'in' && s.clubName !== null && (s.role === 'admin' || s.projectAdmin)
