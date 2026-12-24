@@ -97,12 +97,14 @@ def test_the_six_youth_championships_of_the_real_catalogue_are_formacion_with_th
     youth = [e for e in CATALOGUE if e.get("category") == "formacion" and e["league"] == "feb"]
     assert {e["competition"] for e in youth} == FORMATION
     assert all(e["age_group"] in ("U12", "U14", "U16", "U18") and e["label"] for e in youth)
-    assert {e["age_group"] for e in youth if "INF" in e["competition"].upper()} == {"U14"} and {e["age_group"] for e in youth if "MINI" in e["competition"].upper()} == {"U12"}
+    assert {e["age_group"] for e in youth if "INF" in e["competition"].upper()} == {"U14"} and {e["age_group"] for e in youth if "MINI" in e["competition"].upper() and "MINICOPA" not in e["competition"]} == {"U12"}
     seasons = {e["season_value"] for e in youth}
     assert all({e["season_value"] for e in youth if e["competition"] == name} == seasons for name in FORMATION - {"MINICOPA LF ENDESA"})          # every championship has every season, as the cadete ones; the minicopa has none in 2020
     assert {e["age_group"] for e in youth if "CAD" in e["competition"] or "Cadete" in e["competition"]} == {"U16"}
     assert {e["age_group"] for e in youth if "JR" in e["competition"]} == {"U18"}
     assert all(e.get("category", "senior") == "senior" for e in CATALOGUE if e["league"] == "feb" and e["competition"] not in FORMATION)
+    # #1414: the Minicopa is infantil, not minibásket: 748 of its 917 player-seasons were 13 years old (the rosters of FEB)
+    assert {(e["age_group"], e["label"]) for e in youth if e["competition"] == "MINICOPA LF ENDESA"} == {("U14", "Minicopa LF Endesa · Infantil femenino")}
     fbcyl_youth = [e for e in CATALOGUE if e["league"] == "fbcyl" and e.get("category") == "formacion"]
     assert fbcyl_youth and {e["age_group"] for e in fbcyl_youth} == {"U12", "U14", "U16", "U18"} and all(e["label"] and e["group_label"] for e in fbcyl_youth)      # #920 and 20/11/2026: minibásket to júnior
 
