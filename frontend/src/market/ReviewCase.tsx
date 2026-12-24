@@ -2,7 +2,8 @@
 // the list is not lost. The words and the types are in `reviewQueue.ts`; the buttons of the staff in `ReviewQueueStaff.tsx`.
 import { ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ProposeControl } from './ReviewQueueStaff'
+import { linkedTo, type Applied } from './reviewDecisions'
+import { DecideControl, ProposeControl } from './ReviewQueueStaff'
 import { sharedText, SOURCE_NAME, type ReviewItem, type ReviewSeason, type ReviewSource } from './reviewQueue'
 
 const LINES = 3
@@ -27,12 +28,21 @@ function Facts({ birth, trail = [], more = [] }: Omit<Person, 'id' | 'name'> & {
   return <ul className="space-y-0.5 text-xs text-ink-muted">{lines.filter(Boolean).map((line, i) => <li key={i} className="break-words">{line}</li>)}</ul>
 }
 
-export default function ReviewCase({ source, item }: { source: ReviewSource; item: ReviewItem }) {
-  const title = `review-${item.external}`
+interface Props {
+  source: ReviewSource
+  item: ReviewItem
+  /** What is decided, for the administrator of the project: who gets it decides here (#1400); the others propose, or only read. */
+  applied: Applied | null
+  /** The name of another player of the queue. */
+  nameOf: (id: string) => string
+}
+
+export default function ReviewCase({ source, item, applied, nameOf }: Props) {
+  const takenBy = (c: ReviewItem['candidates'][number]) => [...new Set([...(c.taken_by ?? []), ...(applied ? linkedTo(applied, source, c.feb, item.external).map(nameOf) : [])])]
   return (
     <li className="card grid gap-3 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-1">
-        <h3 id={title} className="break-words text-sm font-semibold text-ink"><Name id={item.external} name={item.name} birth={item.birth} trail={item.trail} /></h3>
+        <h3 className="break-words text-sm font-semibold text-ink"><Name id={item.external} name={item.name} birth={item.birth} trail={item.trail} /></h3>
         <Facts birth={item.birth} trail={item.trail} more={[!item.trail?.length && item.clubs.join(' · ')]} />
       </div>
       <ul aria-label={`Personas de FEB que pueden ser ${item.name ?? item.external}`} className="min-w-0 divide-y divide-line/60">
@@ -43,8 +53,8 @@ export default function ReviewCase({ source, item }: { source: ReviewSource; ite
               candidate.shared ? sharedText(source, candidate.shared) : null,
               candidate.aliases?.length ? `Con otros ids de FEB: ${[...candidate.aliases].sort().join(', ')}` : null,
             ]} />
-            {candidate.taken_by?.length ? <p className="text-xs font-medium text-warn-text">Ya enlazada en {SOURCE_NAME[source]} como {candidate.taken_by.join(', ')}</p> : null}
-            <ProposeControl source={source} item={item} candidate={candidate} />
+            {takenBy(candidate).length > 0 && <p className="text-xs font-medium text-warn-text">Ya enlazada en {SOURCE_NAME[source]} como {takenBy(candidate).join(', ')}</p>}
+            {applied ? <DecideControl source={source} item={item} candidate={candidate} applied={applied} /> : <ProposeControl source={source} item={item} candidate={candidate} />}
           </li>
         ))}
       </ul>

@@ -31,7 +31,8 @@ export interface ReviewItem {
 
 export interface ReviewQueueDocument {
   format: number
-  sources: Partial<Record<ReviewSource, { items: ReviewItem[] }>>
+  /** `items` wait; `decided` are the ones the staff decided before the publication, with the persons of its decisions (#1400). */
+  sources: Partial<Record<ReviewSource, { items: ReviewItem[]; decided?: ReviewItem[] }>>
 }
 
 /** The sources in the order the page shows them, with the name a person knows them by. */
@@ -51,6 +52,13 @@ const SHARED_LABEL: Record<string, string> = { name: 'nombre', country: 'país',
 export function sharedText(source: ReviewSource, shared: string[]): string | null {
   if (source === 'fbcyl') return shared.length ? `Club en común: ${shared.join(', ')}` : 'Ningún club en común'
   return shared.length ? `Coincide: ${shared.map(word => SHARED_LABEL[word] ?? word).join(', ')}` : null
+}
+
+/** What to call an id of the queue, a player's or a person's: the name, or the id of who has none or is not in it. */
+export function namesIn(queue: ReviewQueueDocument | null | undefined): (id: string) => string {
+  const cases = Object.values(queue?.sources ?? {}).flatMap(s => [...s.items, ...(s.decided ?? [])])
+  const names = new Map(cases.flatMap(c => [[c.external, c.name], ...c.candidates.map(p => [p.feb, p.name])] as Array<[string, string | null]>))
+  return id => names.get(id) ?? id
 }
 
 /** By name: two players who share a candidate because they are called the same are together. */

@@ -40,7 +40,6 @@ describe('proposing a link from the review queue (#980)', () => {
   it.each([
     ['nobody signed in', null],
     ['a lector (reads, does not write)', { clubName: 'Club A', role: 'lector', projectAdmin: false }],
-    ['the administrator of the project (moderates, has no club to propose from)', { clubName: null, role: null, projectAdmin: true }],
   ])('offers no button to propose to %s', async (_who, session) => {
     serve(session)
     open()
@@ -102,12 +101,13 @@ describe('proposing a link from the review queue (#980)', () => {
     expect(screen.getByRole('textbox', { name: /motivo/i })).toHaveValue('motivo')
   })
 
-  it('the club sees its own proposals with their state', async () => {
+  it('the club sees its own proposals with their state and by name, or by the id of who the queue no longer has', async () => {
     serve({ clubName: 'Club A', role: 'analista', projectAdmin: false }, { proposals: [pending(), pending({ id: 'p2', feb: 'feb:102', state: 'applied', status: 'rejected' })] })
     open()
     const panel = (await screen.findByRole('heading', { name: /propuestas de tu club/i })).closest('section')!
     expect(within(panel).getByText(/pendiente/i)).toBeInTheDocument()
     expect(within(panel).getByText(/aplicada/i)).toBeInTheDocument()
+    expect(within(panel).getAllByRole('listitem').map(li => li.firstElementChild?.textContent)).toEqual(['MARTA RUIZ GIL → M. RUIZ GIL', 'MARTA RUIZ GIL → feb:102'])
     expect(within(panel).queryByRole('button', { name: /aplicar/i })).not.toBeInTheDocument()
   })
 })
@@ -124,6 +124,24 @@ describe('moderating the proposals (#898)', () => {
     await waitFor(() => expect(within(panel).queryByText(/Club A/)).not.toBeInTheDocument())
     await userEvent.click(within(panel).getByRole('button', { name: 'Descartar' }))
     await waitFor(() => expect(server.calls).toContainEqual(['PATCH', '/api/talent/link-proposals/p2', { state: 'dismissed' }]))
+  })
+
+  it('a double click sends the answer once: a second one would say it could not be saved when it was', async () => {
+    const server = serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending()] })
+    open()
+    await userEvent.dblClick(await screen.findByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(server.calls.filter(c => c[0] === 'GET' && c[1] === '/api/talent/link-proposals').length).toBeGreaterThan(1))
+    expect(server.calls.filter(c => c[0] === 'PATCH')).toHaveLength(1)
+  })
+
+  it('while an answer is on its way there is nothing else to press', async () => {
+    serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending()] })
+    const base = fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? new Promise<Response>(() => {}) : base(url, init))))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeDisabled()
   })
 
   it('the moderator sees the aliases a proposal acknowledges before applying it (#1370)', async () => {
@@ -145,7 +163,7 @@ describe('moderating the proposals (#898)', () => {
     vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? Promise.reject(new Error('offline')) : base(url, init))))
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Aplicar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no se ha podido resolver/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no se ha podido guardar/i)
     expect(server.calls.filter(c => c[0] === 'GET' && c[1] === '/api/talent/link-proposals').length).toBeGreaterThan(1)
   })
 
