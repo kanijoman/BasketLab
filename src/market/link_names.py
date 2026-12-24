@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 from typing import Any, Iterable, List, Optional, Set, Tuple
 
 from src.utils.text import plain_words
@@ -14,6 +15,16 @@ NameKey = Tuple[str, Tuple[str, ...]]
 def identifying_words(name: Any) -> Set[str]:
     """The words of a name that identify a person: without accents, upper case, signs as spaces, no initials and no particles."""
     return {w for w in plain_words(name) if len(w) > 1 and w not in PARTICLES}
+
+
+def name_words(name: Any) -> List[str]:
+    """The words of a name in their order, initials too, without particles: the first one is the given name in every source."""
+    return [w for w in plain_words(name) if w not in PARTICLES]
+
+
+def similarity(a: str, b: str) -> float:
+    """How alike two words of a name are, 0 to 1: the same letters in the same order. A word inside the other (three letters or more: ``VLAD``, ``VLADYSLAV``) is the same name."""
+    return 1.0 if min(len(a), len(b)) >= 3 and (a in b or b in a) else SequenceMatcher(None, a, b).ratio()
 
 
 def _written(name: Any) -> List[str]:

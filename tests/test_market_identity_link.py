@@ -28,9 +28,9 @@ def players(doc):
     return external_players([doc])
 
 
-def feb_row(player, person_id, name=None, birth=None):
+def feb_row(player, person_id, name=None, birth=None, country="ESPAÑA"):
     """The roster row FEB would have for this player: the same person written the FEB way, with a second surname."""
-    return {"person_id": f"feb:{person_id}", "name": name or f"{player['name'].upper()} SEGUNDO", "birth": birth or player["birth"], "season": "2025", "team_id": "1", "nationality": "ESPAÑA"}
+    return {"person_id": f"feb:{person_id}", "name": name or f"{player['name'].upper()} SEGUNDO", "birth": birth or player["birth"], "season": "2025", "team_id": "1", "nationality": country}
 
 
 def only(links, external):
@@ -75,7 +75,7 @@ class TestTheRule:
     def test_one_word_in_common_goes_to_review_with_its_candidate(self, players):
         player = players[0]
         first = player["name"].upper().split()[0]
-        link = only(link_players([feb_row(player, 1005, name=f"{first} OTRO APELLIDO")], players), player["id"])[0]
+        link = only(link_players([feb_row(player, 1005, name=f"{first} OTRO APELLIDO", country="AUSTRIA")], players), player["id"])[0]       # his country
         assert link["status"] == "review" and link["feb"] is None and [c["feb"] for c in link["candidates"]] == ["feb:1005"]
 
     def test_a_review_says_the_name_of_the_player_so_the_staff_can_recognise_him(self, players):

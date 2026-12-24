@@ -20,6 +20,8 @@ Medido el 18/11/2026 sobre los 1.293 jugadores con minutos de los 356 partidos d
 2. **A revisión** (`review`): misma fecha y una sola palabra en común, o varios candidatos con dos palabras. 4 jugadores hoy.
 3. **Nunca enlaza**: fecha de nacimiento sin coincidencia de nombre.
 
+**Ampliada el 24/12/2026 (#1409)**: con una sola palabra en común deciden el país y el resto del nombre. Medida y regla en [2026-12-24_identidades.md](2026-12-24_identidades.md).
+
 Limitaciones: FIBA solo trae biografía de los partidos cargados desde #975 (el refresco diario completa el resto); un jugador que no está en las plantillas de FEB de esas temporadas no puede enlazarse. FBCYL↔FEB sigue con la medición de la evaluación del 12/11 (clave exacta de inicial y dos apellidos: 25 únicas, 21 corroboradas por club, provincia o doble licencia, 4 a revisión), porque FBCYL no trae nacimiento.
 
 ## FBCYL ↔ FEB (#978)

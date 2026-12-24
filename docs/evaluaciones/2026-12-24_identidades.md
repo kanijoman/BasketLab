@@ -60,10 +60,26 @@ Por eso el límite está en 0,02: por encima, los enlaces no se distinguen del a
 
 **Lo que queda en la cola**: 33 casos. En 27 hay una sola candidata y nada la prueba (en 21, alguien más lleva esos dos apellidos) y en 6 hay varias.
 
+## Una sola palabra del nombre en FIBA (#1409)
+
+FIBA y FEB dan la fecha de nacimiento. De los 3.505 jugadores de FIBA, 394 comparten la fecha y dos palabras del nombre o más con alguien de FEB. Los otros 3.111 iban a la cola si compartían una, y ahí el azar pesa: la fecha sola ya coincide con alguien muchas veces.
+
+**Control**: la misma regla con todas las fechas de FIBA movidas entre 3 y 150 días, en los dos sentidos (296 veces). Lo que salga así es coincidencia.
+
+| Una palabra en común, y además | Jugadores | Con las fechas movidas | Qué se hace |
+|---|---|---|---|
+| Mismo país y el resto del nombre parecido | 7 | 0,003 | Se enlaza |
+| Mismo país y otro nombre, u otro país y el resto parecido | 8 | 0,4 | A la cola |
+| Otro país y otro nombre | 10 | 9,7 | No se propone |
+
+**La inicial no basta.** En las plantillas de FEB hay 160 parejas de gemelos (misma fecha, mismos dos apellidos) y 21 comparten la inicial. Ninguno de los 393 enlaces por dos palabras depende solo de ella, así que ahora se exige el nombre de pila entero o una forma suya. Tres jugadores con el apellido, el país y solo la inicial se quedan en la cola.
+
+**Erratas en la fecha.** Cuatro jugadores tienen en FEB su nombre, su país y una fecha que difiere en una sola parte: no salían en ningún sitio y ahora van a la cola. Los seis homónimos del mismo país con otra fecha cualquiera no se proponen.
+
 ## Resultado
 
-| Enlazados / por revisar | Publicado el 24/12 | #1404-#1406 | + #1407 | + #1408 |
-|---|---|---|---|---|
-| FBCYL | 648 / 96 | 655 / 59 | 663 / 51 | 681 / 33 |
-| FIBA | 391 / 28 | 391 / 28 | 393 / 26 | 393 / 26 |
-| NCAA | 171 / 27 | 183 / 15 | 184 / 14 | 184 / 14 |
+| Enlazados / por revisar | Publicado el 24/12 | #1404-#1406 | + #1407 | + #1408 | + #1409 |
+|---|---|---|---|---|---|
+| FBCYL | 648 / 96 | 655 / 59 | 663 / 51 | 681 / 33 | 681 / 33 |
+| FIBA | 391 / 28 | 391 / 28 | 393 / 26 | 393 / 26 | 400 / 13 |
+| NCAA | 171 / 27 | 183 / 15 | 184 / 14 | 184 / 14 | 184 / 14 |

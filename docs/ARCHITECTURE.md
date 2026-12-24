@@ -223,16 +223,16 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 - **Quién lo lee**: `person_ids` pone el id que queda en las filas, las zonas, las plantillas y las decisiones de la ficha (`publish_talent_data(links=)`), y las demás fuentes ven a cada persona una vez. `identities.links` lleva también los ids que sobran, así que la ficha, la comparación o el candidato que alguien guardó con uno siguen abriendo a la persona. Solo Talent: Analytics (`person_bio`) lee las plantillas por `idPlayer`.
 
 #### Enlace de identidades externas con FEB (`identity_link`, #885, #886)
-- **`identity_link` (#885, D1)**: enlaza los jugadores de una fuente externa con la persona de FEB por **fecha de nacimiento y al menos dos palabras del nombre en común** (sin partículas) y candidato único (`linked`)
+- **`identity_link` (#885, #1409)**: enlaza los jugadores de una fuente que da la fecha de nacimiento con la persona de FEB que tiene **la misma fecha y el mismo nombre** (`linked`): al menos dos palabras en común (sin partículas) o, con una sola, el **mismo país** y el resto del nombre parecido (el apellido y una forma del nombre de pila, «Vlad» y «Vladyslav»; o el nombre de pila y el apellido con otra grafía). Si encajan varias, la que comparte más palabras; si empatan, `review`
+- **A la cola, cada candidato con lo que le falta (`reason`, #1409)**: otro nombre de pila (`given_name`), una sola palabra en común (`one_word`) o, si no hay a quién enlazar, quien tiene el nombre y el país y una fecha que difiere en una sola parte o con el día y el mes cambiados (`birth`; nunca se enlaza sola). Una palabra en común y otro país no se propone, salvo que el resto del nombre se parezca: sale igual con las fechas movidas ([medición](evaluaciones/2026-12-24_identidades.md))
 - **Reglas contra falsas fusiones (E2, #1125-#1129)**:
-  - el enlace por nacimiento exige además el **nombre de pila o su inicial** (alguno de los nombres del jugador con alguno de la persona); si no, `review` con `reason: given_name` (#1126);
+  - el enlace por nacimiento exige además el **nombre de pila** o una forma suya (alguno de los nombres del jugador con alguno de la persona; #1126); la inicial solo vale si una de las dos partes no escribe más, porque los gemelos la comparten (#1409);
   - una sola palabra del club solo es prueba si los dos clubes son de la misma clase (`CB`/`BALONCESTO` frente a `C.D.`; #1127);
   - en FBCYL el filtro de edad exige que encajen **todos** los pares (categoría, temporada) reales del jugador (`periods`; #1125);
   - dos ids FBCYL enlazados al mismo id FEB en una competición y temporada no se funden: `linked_to` None y `link_conflict` con los otros (`season_rows.attach_bio`; #1129);
-  - `external_players` toma el valor más repetido (fecha corregida en un partido posterior), a igualdad el menor.
+  - `external_players` toma el valor más repetido (fecha corregida en un partido posterior), a igualdad el menor, y todos los países que dicen sus partidos.
 - **ACB (#886) usa el mismo enlace**: su caja trae `name` (como se conoce al jugador: «Facu Campazzo») y `full_name` (el de su ficha: «Facundo Campazzo», como lo escribe FEB), y el enlace junta las palabras de los dos
 - la biografía que presta ahora incluye la **posición** (`external_bio.FIELDS`) y `read_external_bios` junta la de FIBA, la de ACB y la de la NCAA (#1350)
-- una palabra o varios candidatos van a `review`
 - la fecha sola nunca enlaza ([medición](evaluaciones/2026-11-18_enlace-fiba-feb.md): el 80 % de los extranjeros comparte fecha con alguien de FEB por casualidad).
 
 #### Enlace de FBCYL sin nacimiento (#978)
