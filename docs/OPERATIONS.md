@@ -30,40 +30,48 @@ La web se despliega sola en Vercel (integración nativa de GitHub, con una vista
 ### Variables de las cuentas de Talent (épica #1360; las acciones externas completas, en #989)
 - En el proyecto **`basketlab-talent`** de Vercel (la función `frontend/api/talent.ts` existe también en Analytics y allí responde 404 al no tener estas variables): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con la URI de redirección `https://<host>/api/talent/callback`), `SESSION_SECRET` (≥ 32 caracteres aleatorios; rotarlo cierra todas las sesiones), `DATABASE_URL` (Neon, UE) y `TALENT_ADMIN_EMAILS` (emails separados por comas de los administradores del proyecto; solo valen con un email del que Google es autoritativo: `gmail.com` o el dominio de Workspace). Opcionales: `TALENT_PUBLIC_ORIGIN` (origen público si el de la petición no es el registrado) y `TALENT_MASTER_KEY` (la clave de lectura de cada club, [abajo](#talent_master_key-quién-puede-leer-los-datos-1375); sin ella `/api/talent/key` responde 404 y lo demás funciona igual). Sin alguna de las cuatro primeras la autenticación queda inerte.
 - Las vistas previas de PR necesitan su propia URI de redirección y una base separada (no compartir la de producción).
-- **Comprobar que el inicio de sesión funciona** (tras cambiar una variable —cuentan desde el siguiente despliegue— o la función): `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://basketlab-talent.vercel.app/api/talent/session`
+- **Comprobar que el inicio de sesión funciona** (tras cambiar la función o una variable, que cuenta desde el siguiente despliegue: *Deployments* → *Redeploy*): `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://basketlab-talent.vercel.app/api/talent/session`
 
   | Respuesta | Qué significa |
   |---|---|
   | `401 application/json` | Todo en su sitio: pide una sesión. Con `/key` en lugar de `/session`, un 404 dice que falta `TALENT_MASTER_KEY` |
   | `404 text/plain` | Falta alguna de las cuatro primeras variables, o `SESSION_SECRET` tiene menos de 32 caracteres |
-  | `500` | La base no responde (`DATABASE_URL`) o la función no arranca: *Logs* del proyecto en Vercel |
+  | `500` | La base no responde o la función no arranca; el motivo está en *Logs* del proyecto en Vercel (tabla siguiente) |
   | `200 text/html` | La ruta no llega a la función: `frontend/vercel.json` (#1397) |
+
+  | En *Logs* | Qué corregir en `DATABASE_URL` |
+  |---|---|
+  | `Invalid URL` | No es una cadena de conexión: sobra algo (comillas, `psql` delante) o falta un trozo |
+  | `password authentication failed` | La contraseña no es la de ese rol: vuelve a copiar la cadena entera |
+  | `permission denied for schema public`, `must be owner of table` | Es el rol de solo lectura: la función crea y migra las tablas, y necesita el propietario |
 
   Si Google contesta `redirect_uri_mismatch`, la dirección que muestra es la que hay que registrar en su cliente (o fijar con `TALENT_PUBLIC_ORIGIN`).
 
 #### Crear el cliente OAuth de Google
-1. Ve a [Google Cloud Console](https://console.cloud.google.com); crea o abre el proyecto de BasketLab.
-2. Desde *Credenciales* → *Crear credencial* → *ID de cliente de OAuth*:
-   - Tipo: **Aplicación web**.
+1. Abre [Google Auth Platform](https://console.cloud.google.com/auth/clients) con el proyecto de BasketLab elegido arriba. En un proyecto nuevo hay que registrar antes la aplicación (*Comenzar*: nombre, público **Externo** y correo de contacto); hasta entonces el menú no enseña *Clientes*.
+2. *Clientes* → *Crear cliente*:
+   - Tipo: **Aplicación web**, sin orígenes de JavaScript.
    - **URIs de redirección autorizadas**: la ruta es siempre `<origen>/api/talent/callback` (`routes.ts`), una por origen que uses:
      - Producción: `https://basketlab-talent.vercel.app/api/talent/callback`
      - Cada vista previa que se pruebe: `https://<host-de-la-vista-previa>/api/talent/callback`.
-   - Guarda el ID de cliente y el secreto.
+   - Guarda el ID de cliente y el secreto, que solo se enseña al crearlo.
 3. En el proyecto `basketlab-talent` de Vercel: variables `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
-- El código pide un ID token OIDC con PKCE; Google puede pedir antes configurar la pantalla de consentimiento (paso de la consola de Google, no del repositorio).
+- **No hace falta publicar la aplicación ni pasar la verificación de Google**: solo se pide `openid email` (`server/auth/login.ts`), y con eso [cualquier cuenta puede entrar](https://support.google.com/cloud/answer/15549945) aunque esté en modo de prueba, sin aviso y sin apuntarla como usuario de prueba. Pedir algún permiso más lo cambiaría.
+- **El proyecto no tiene facturación, a propósito** ([Mis proyectos](https://console.cloud.google.com/billing/projects) → *Acciones* → *Inhabilitar facturación*): el inicio de sesión no la necesita (el 24/12/2026, ya sin ella, Google seguía aceptando el cliente), y con la de la prueba gratuita Google habría detenido el proyecto al acabarse.
+- Google [borra el cliente que lleve seis meses sin usarse](https://support.google.com/cloud/answer/15549257); avisa por correo 30 días antes.
 
 #### Neon: base de datos en la UE (plan gratuito)
 1. Ve a [Neon Console](https://console.neon.tech).
 2. Crea un proyecto en una **región de la UE** (el de producción está en Europa Central, Fráncfort) y comprueba que el plan gratuito cubre el volumen previsto (< 50 MB, < 100 usuarios, #895): es lo que queda por confirmar de la decisión de producto.
-3. Copia la cadena de conexión (`postgresql://…`).
-4. En Vercel, proyecto `basketlab-talent`: variable `DATABASE_URL` con esa cadena (sin ella, la autenticación queda inerte).
+3. En *Connect*, elige el rol propietario (`neondb_owner`) con *Connection pooling* y copia la cadena entera (`postgresql://…?sslmode=require&channel_binding=require`).
+4. En Vercel, proyecto `basketlab-talent`: variable `DATABASE_URL` con esa cadena, sin comillas (sin ella, la autenticación queda inerte). No es la de `DATABASE_URL_READONLY`, el secreto de GitHub, que solo puede leer.
 5. No hay migración manual: cada instancia de la función ejecuta `store.migrate()` al arrancar, con el esquema idempotente de `frontend/src/server/store/schema.ts` (`productionDeps`).
 - **La función corre en la misma región** (#1379): `"regions": ["fra1"]` en `frontend/vercel.json`, que manda sobre el panel de Vercel. Sin esa línea correría en Washington. Los datos del staff solo se leen fuera de ahí en la copia en frío diaria, que corre en máquinas de GitHub ([abajo](#datos-del-staff-decisiones-de-enlaces-y-copia-en-frío-1369-1367)). Si la base cambia de región, cambia también esa línea. La cabecera `X-Vercel-Id` de `/api/talent/session` nombra la región en la que se ha ejecutado.
 - Copia en frío y decisiones: las hace `talent-staff-data.yml`, ver [la sección de abajo](#datos-del-staff-decisiones-de-enlaces-y-copia-en-frío-1369-1367).
 
 #### SESSION_SECRET y TALENT_ADMIN_EMAILS
 - **SESSION_SECRET**: genera ≥ 32 caracteres aleatorios (p. ej., `openssl rand -base64 32`). Cambiar este valor cierra todas las sesiones activas. Guárdalo en Vercel, proyecto `basketlab-talent`.
-- **TALENT_ADMIN_EMAILS**: emails separados por comas de los administradores del proyecto (crear clubes e invitar a su primer admin y moderar las propuestas de enlaces, #898). Solo valen si Google es autoritativo para ese email: `gmail.com` o el dominio del claim `hd` de Workspace (`idToken.ts`); cualquier otro dominio no hereda administración.
+- **TALENT_ADMIN_EMAILS**: emails separados por comas de los administradores del proyecto (crear clubes e invitar a su primer admin y decidir los enlaces, #1400). Solo valen si Google es autoritativo para ese email: `gmail.com` o el dominio del claim `hd` de Workspace (`idToken.ts`); cualquier otro dominio no hereda administración.
 
 #### TALENT_MASTER_KEY: quién puede leer los datos (#1375)
 - **Qué es**: la clave maestra de Talent, solo suya (la de Live y Analytics es `PACKAGE_MASTER_KEY`), de ≥ 32 caracteres al azar (p. ej. `openssl rand -base64 32`). Va en dos sitios y **tiene que ser la misma**: secreto del repositorio (con ella cifra `talent-data.yml`) y variable del proyecto `basketlab-talent` de Vercel (con ella la función calcula la clave de cada club; las variables cuentan desde el siguiente despliegue). Guárdala también en un gestor de contraseñas: GitHub no la vuelve a enseñar y Vercel tampoco si se marca como sensible.
@@ -84,7 +92,7 @@ Mientras el manifiesto publique `open_key`, cualquiera lee Talent. Cerrarla deja
 - **Límites**: quien guardara el manifiesto y los ficheros de antes los sigue abriendo, y GitHub conserva un tiempo el commit anterior, accesible para quien sepa su SHA. Los estudios que leen lo publicado (`scripts/equivalence_pilot.py`, `scripts/capture_talent_movers.py`) necesitan entonces `TALENT_MASTER_KEY` en el entorno.
 
 #### Datos del staff: decisiones de enlaces y copia en frío (#1369, #1367)
-`talent-staff-data.yml` (diaria a las 06:30 UTC, antes de `Talent rosters` y `Talent data`, y a mano) **lee** la base con un rol de solo `SELECT` y escribe en `basketlab-archive-ext` (`ARCHIVE_EXT_DEPLOY_KEY`), siendo el **único escritor** de tres rutas: `decisions/links.json` (las decisiones aplicadas por el administrador del proyecto; ordenado y sin marcas de tiempo, repetir no cambia un byte; `Talent data` lo aplica al regenerar los enlaces), `decisions/clubs.json` (los ids de los clubes con acceso —con alguien dentro o invitado—, sin nombres; cuando cambia, y siempre que se lanza a mano o se reejecuta, este workflow lanza `Talent data`, #1375) y `backups/talent-AAAA-MM-DD.bin` **en su propia rama `staff-backups`**. Sin `DATABASE_URL_READONLY` no hace nada y queda en verde.
+`talent-staff-data.yml` (diaria a las 06:30 UTC, antes de `Talent rosters` y `Talent data`, y a mano) **lee** la base con un rol de solo `SELECT` y escribe en `basketlab-archive-ext` (`ARCHIVE_EXT_DEPLOY_KEY`), siendo el **único escritor** de tres rutas: `decisions/links.json` (las decisiones aplicadas por el administrador del proyecto; ordenado y sin marcas de tiempo, repetir no cambia un byte; `Talent data` lo aplica al regenerar los enlaces), `decisions/clubs.json` (los ids de los clubes con acceso —con alguien dentro o invitado—, sin nombres, #1375) y `backups/talent-AAAA-MM-DD.bin` **en su propia rama `staff-backups`**. Cuando cambia alguno de los dos ficheros de `decisions/`, y siempre que se lanza a mano o se reejecuta, lanza `Talent data`. Sin `DATABASE_URL_READONLY` no hace nada y queda en verde.
 - **Copia**: toda la base en JSON (`exportAll`, una instantánea) **cifrada antes de salir del runner** (AES-256-GCM, clave derivada con scrypt de `BACKUP_PASSPHRASE`, ≥ 16 caracteres; la copia lleva emails y `sub`). Tras escribirla, la abre y comprueba que tiene todas las tablas: una copia que no se abre falla ese día, no el día que hace falta. **Retención**: 30 días más la primera de cada uno de los últimos 12 meses; nada que no sea `talent-*.bin` se toca. **Destino** (decisión del 15/12/2026): un repositorio privado de GitHub, que **no acredita región UE**; por eso solo guarda texto cifrado y la clave vive en los secretos y fuera de GitHub. La máquina que la hace tampoco (las tres últimas al medirlo, el 23/12/2026, en EE. UU.), y en su memoria los datos están sin cifrar mientras dura el paso. Si un día se exige región UE, hacen falta las dos cosas: un bucket en la UE y hacer la copia desde una máquina de la UE.
 - **La rama se reescribe entera cada día** como un único commit (`scripts/publish_staff_backups.sh`, push forzado a `staff-backups`; `main` no se toca): así una copia caducada no sigue alcanzable en commits antiguos. La rama **no debe protegerse contra force-push**. Queda el residuo de que GitHub conserva objetos huérfanos un tiempo antes de recogerlos, inaccesibles por rama (cifrados con la misma clave).
 - **RGPD**: `deletePerson` borra a la persona de la base al instante; en las copias ya hechas sigue, cifrada, hasta que caducan, **12 meses como máximo** (la mensual más vieja). Las copias no se editan. Hay que decirlo en la política de privacidad antes de abrir a clubes reales.
@@ -212,7 +220,7 @@ Mientras el manifiesto publique `open_key`, cualquiera lee Talent. Cerrarla deja
 - NCAA (#1293): `python run_identity_links.py --source ncaa --ext DIR [--archive DIR_ARCHIVO]` lee las plantillas de ESPN de `DIR/ncaa-rosters/` (`run_ncaa_roster_sweep.py`: curso y país de nacimiento) y las de FEB de `DIR/rosters/` (con `--archive`, el sexo de sus competiciones) y escribe `links/ncaa.json`: `linked` con un único candidato con país y edad (#1329), el resto `review` (sin plantillas de la NCAA termina con error y no escribe nada). Criterio en [ARCHITECTURE](ARCHITECTURE.md). `talent-data.yml` lo ejecuta en el paso «Link the NCAA players» (solo si hay plantillas de la NCAA en `archive-ext/ncaa-rosters/`; archivo derivado del run, nunca se escribe de vuelta).
 - FBCYL (#978): `python run_identity_links.py --source fbcyl --archive DIR_ARCHIVO --ext DIR` (los partidos de FEB y FBCYL del archivo privado, las plantillas de FEB de `DIR/rosters/` y el catálogo, `--catalogue`, para el sexo y la categoría) escribe `links/fbcyl.json`; sobre el archivo del 10/12/2026: 640 personas de FBCYL enlazadas (228 por club, 331 por nombre completo y nacimiento y 81 por nombre único, #1327) y 93 a revisión.
 - **Consumo (#979):** `talent-data.yml` regenera `links/fiba.json` en cada ejecución (paso «Link the external players», tras bajar el archivo externo y antes de construir; es un fichero derivado de esa ejecución y **no se escribe de vuelta** a `basketlab-archive-ext`, que sigue con un escritor por carpeta; sin partidos de FIBA aún, el paso no hace nada) y `run_talent_data.py --ext archive-ext` da a las filas de FEB la biografía de FIBA de los jugadores **`linked`** (nacimiento, altura y nacionalidad; por campo gana la temporada más reciente de cualquier fuente, decisión del 01/12/2026; `bio_from` dice de dónde salió);
-  - los `review` no se usan hasta que el staff los resuelva (#980): propone el club en `/revision`, aplica el administrador del proyecto y `GET /api/talent/link-decisions` da el `decisions/links.json` resultante; lo lleva a `basketlab-archive-ext` la acción `talent-staff-data.yml` (#1369).
+  - los `review` no se usan hasta que el staff los resuelva en `/revision` de Talent (#980, #1400): el administrador del proyecto decide y deshace, o aplica lo que propone un club. Se guarda al momento y **llega a las fichas con la siguiente publicación**: la acción diaria `talent-staff-data.yml` lo lleva a `decisions/links.json` y publica (#1369); para no esperar, lánzala a mano.
 
 ### Zonas de tiro, enlaces de FBCYL y recuadre de lo no fiable (#994, #996, #887)
 

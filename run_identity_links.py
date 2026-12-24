@@ -74,7 +74,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     games = _archive_games(Path(args.archive), False) if args.archive and Path(args.archive).is_dir() else ()
     try:
-        links, report = settle(root, args.source, links, games)
+        document, report = settle(root, args.source, links, games)
     except ValueError as error:
         print(f"decisions/links.json: {error}", file=sys.stderr)
         return 2
@@ -83,10 +83,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     out = root / "links"
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"{args.source}.json"
-    text = json.dumps({"format": 1, "source": args.source, "links": links}, ensure_ascii=False, indent=1) + "\n"
+    text = json.dumps({"format": 1, "source": args.source, **document}, ensure_ascii=False, indent=1) + "\n"
     if not target.is_file() or target.read_text(encoding="utf-8") != text:
         target.write_text(text, encoding="utf-8")
-    print(f"{args.source}: {sum(1 for l in links if l['status'] == 'linked')} linked, {sum(1 for l in links if l['status'] == 'review')} to review")
+    print(f"{args.source}: {sum(1 for l in document['links'] if l['status'] == 'linked')} linked, {sum(1 for l in document['links'] if l['status'] == 'review')} to review")
     if report["alerts"] or report["aliases"] or report["decisions"]["orphans"] or report["decisions"]["invalidated"]:
         print(f"audit: {report['alerts']} links lost their state, {len(report['aliases'])} FEB alias groups, {len(report['decisions']['orphans'])} orphan and {len(report['decisions']['invalidated'])} invalidated decisions")
     return 0

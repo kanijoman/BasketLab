@@ -12,7 +12,7 @@ import { TALENT_BASE } from '@/test/talentDataHost'
 /** The staff decides on the queue (#980) and the administrator of the project moderates it (#898): the page writes only through `/api/talent`, and only for who may. */
 const queue: ReviewQueueDocument = {
   format: 1,
-  sources: { fbcyl: { items: [{ external: 'fbcyl:uuid-1', name: 'MARTA RUIZ GIL', birth: null, clubs: ['CB ALFA'], method: 'name', candidates: [{ feb: 'feb:101', name: 'M. RUIZ GIL', birth: null, team: 'CB ALFA', season: '2025', shared: ['CB ALFA'] }] }] } },
+  sources: { fbcyl: { items: [{ external: 'fbcyl:uuid-1', name: 'MARTA RUIZ GIL', birth: null, clubs: ['CB ALFA'], method: 'name', candidates: [{ feb: 'feb:101', name: 'M. RUIZ GIL', birth: null, trail: [], shared: ['CB ALFA'] }] }] } },
 }
 type Session = { clubName: string | null; role: string | null; projectAdmin: boolean } | null
 interface Server { calls: Array<[string, string, unknown]>; proposals: Array<Record<string, unknown>>; post: number; patch: number }
@@ -40,7 +40,6 @@ describe('proposing a link from the review queue (#980)', () => {
   it.each([
     ['nobody signed in', null],
     ['a lector (reads, does not write)', { clubName: 'Club A', role: 'lector', projectAdmin: false }],
-    ['the administrator of the project (moderates, has no club to propose from)', { clubName: null, role: null, projectAdmin: true }],
   ])('offers no button to propose to %s', async (_who, session) => {
     serve(session)
     open()
@@ -52,7 +51,7 @@ describe('proposing a link from the review queue (#980)', () => {
   it('an analyst confirms a candidate asking the reason, and the server gets the decision of that pair', async () => {
     const server = serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
     open()
-    const row = within(await screen.findByRole('row', { name: /MARTA RUIZ GIL/ })).getByText(/M\. RUIZ GIL/).closest('li')!
+    const row = (await screen.findByText('M. RUIZ GIL')).closest('li')!
     await userEvent.click(await within(row).findByRole('button', { name: 'Es esta persona' }))
     await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'mismo club y misma categoría')
     await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
@@ -65,8 +64,8 @@ describe('proposing a link from the review queue (#980)', () => {
     const item = queue.sources.fbcyl!.items[0]
     vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ ...queue, sources: { fbcyl: { items: [{ ...item, candidates: [{ ...item.candidates[0], aliases: ['feb:104', 'feb:103'] }] }] } } })
     open()
+    expect(await screen.findByText('Con otros ids de FEB: feb:103, feb:104')).toBeInTheDocument()                // before deciding, not after
     await userEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }))
-    expect(screen.getByText(/otros ids de FEB: feb:103, feb:104/i)).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'misma persona')
     await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
     await waitFor(() => expect(server.calls).toContainEqual(['POST', '/api/talent/link-proposals', expect.objectContaining({ feb: 'feb:101', aliases: ['feb:103', 'feb:104'] })]))
@@ -102,12 +101,13 @@ describe('proposing a link from the review queue (#980)', () => {
     expect(screen.getByRole('textbox', { name: /motivo/i })).toHaveValue('motivo')
   })
 
-  it('the club sees its own proposals with their state', async () => {
+  it('the club sees its own proposals with their state and by name, or by the id of who the queue no longer has', async () => {
     serve({ clubName: 'Club A', role: 'analista', projectAdmin: false }, { proposals: [pending(), pending({ id: 'p2', feb: 'feb:102', state: 'applied', status: 'rejected' })] })
     open()
     const panel = (await screen.findByRole('heading', { name: /propuestas de tu club/i })).closest('section')!
     expect(within(panel).getByText(/pendiente/i)).toBeInTheDocument()
     expect(within(panel).getByText(/aplicada/i)).toBeInTheDocument()
+    expect(within(panel).getAllByRole('listitem').map(li => li.firstElementChild?.textContent)).toEqual(['MARTA RUIZ GIL → M. RUIZ GIL', 'MARTA RUIZ GIL → feb:102'])
     expect(within(panel).queryByRole('button', { name: /aplicar/i })).not.toBeInTheDocument()
   })
 })
@@ -124,6 +124,24 @@ describe('moderating the proposals (#898)', () => {
     await waitFor(() => expect(within(panel).queryByText(/Club A/)).not.toBeInTheDocument())
     await userEvent.click(within(panel).getByRole('button', { name: 'Descartar' }))
     await waitFor(() => expect(server.calls).toContainEqual(['PATCH', '/api/talent/link-proposals/p2', { state: 'dismissed' }]))
+  })
+
+  it('a double click sends the answer once: a second one would say it could not be saved when it was', async () => {
+    const server = serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending()] })
+    open()
+    await userEvent.dblClick(await screen.findByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(server.calls.filter(c => c[0] === 'GET' && c[1] === '/api/talent/link-proposals').length).toBeGreaterThan(1))
+    expect(server.calls.filter(c => c[0] === 'PATCH')).toHaveLength(1)
+  })
+
+  it('while an answer is on its way there is nothing else to press', async () => {
+    serve({ clubName: null, role: null, projectAdmin: true }, { proposals: [pending()] })
+    const base = fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? new Promise<Response>(() => {}) : base(url, init))))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeDisabled()
   })
 
   it('the moderator sees the aliases a proposal acknowledges before applying it (#1370)', async () => {
@@ -145,7 +163,7 @@ describe('moderating the proposals (#898)', () => {
     vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? Promise.reject(new Error('offline')) : base(url, init))))
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Aplicar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no se ha podido resolver/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no se ha podido guardar/i)
     expect(server.calls.filter(c => c[0] === 'GET' && c[1] === '/api/talent/link-proposals').length).toBeGreaterThan(1)
   })
 

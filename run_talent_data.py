@@ -30,7 +30,7 @@ def read_links(root):
 
 
 def read_review(root):
-    """The links of FBCYL, FIBA and NCAA the staff has still to decide, as ``links/<source>.json`` of the external archive at ``root`` (#980: read-only, nothing is linked from them)."""
+    """The links of FBCYL, FIBA and NCAA (``links/<source>.json`` of the external archive at ``root``) with the decisions of the staff on them, for the review queue (#980: read-only, nothing is linked from them)."""
     from src.market.review_queue import read_review_links
 
     return read_review_links(root)

@@ -62,6 +62,17 @@ def test_the_committed_identities_say_who_the_linked_fbcyl_player_is(today):
     assert _rows(vectors.OUT, committed) == _rows(today, fresh) == {"format": 1, "links": vectors.LINKS, "by_feb": {"feb:10100": ["fbcyl|1129-1|2026"]}}
 
 
+def test_the_committed_review_queue_is_the_one_the_exporter_makes_today_with_every_case_the_page_draws_1401(today):
+    """The e2e and the tests of the page go through this queue: several candidates and one, somebody on a roster who never played, a player with no published row, one that is already another player and one decided."""
+    review = _rows(vectors.OUT, _manifest(vectors.OUT)["review"])
+    assert review == _rows(today, _manifest(today)["review"]), "regenerate with python tests/local_vectors/generate_talent_data.py"
+    waiting = [i for block in review["sources"].values() for i in block["items"]]
+    candidates = [c for i in waiting for c in i["candidates"]]
+    assert list(review["sources"]) == ["fbcyl", "fiba"] and {len(i["candidates"]) for i in waiting} == {1, 2} and {bool(i["trail"]) for i in waiting} == {True, False}
+    assert any(c["trail"][0]["competition"] is None and c["name"] for c in candidates) and any("taken_by" in c for c in candidates) and any("aliases" in c for c in candidates)
+    assert [i["external"] for i in review["sources"]["fbcyl"]["decided"]] == ["fbcyl:34001-04"]
+
+
 def _same(a, b, path="") -> None:
     """Equal structure and strings; numbers within 2e-5 (the document is rounded to 5 decimals and the least squares of numpy differs in the last bits between platforms: the CI is Linux)."""
     if isinstance(a, dict):

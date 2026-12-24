@@ -35,9 +35,27 @@ CATALOGUE = [
 ROSTER = [
     {"person_id": "feb:10100", "season": "2025", "team_id": "101", "name": "ANA PRUEBA UNO", "birth": "2004-05-06", "height": 178, "position": "Base", "nationality": "ESPAÑA", "formacion": True, "dorsal": 7},
     {"person_id": "feb:10200", "season": "2025", "team_id": "102", "name": "BEA PRUEBA DOS", "birth": "2001-11-20", "height": 185, "position": "Alero", "nationality": "ESPAÑA", "formacion": False, "dorsal": 9},
+    {"person_id": "feb:10299", "season": "2025", "team_id": "102", "name": "CARLA PRUEBA TRES", "birth": "2006-02-01", "height": None, "position": None, "nationality": "ESPAÑA", "formacion": True, "dorsal": 21},      # she never played
 ]
 
 LINKS = {"fbcyl:34004-08": "feb:10100"}          # a linked FBCYL player (#996): her rows say who she is and the profile of Ana puts the two trajectories together
+# #1401: the review queue, as ``links/<source>.json`` leaves it after the decisions of the staff: what waits (with a candidate who never played, one that already is another player of FBCYL and one with two FEB ids),
+# a player of FIBA with no published row, and one decided by the staff, whose only candidate was rejected
+REVIEW = {
+    "fbcyl": {
+        "links": [
+            {"external": "fbcyl:34004-08", "status": "linked", "feb": "feb:10100", "method": "name+club", "shared": ["DELTA"], "name": "JUGADOR08 DELTA08 PEREZ", "clubs": ["DELTA"]},
+            {"external": "fbcyl:34002-01", "status": "review", "feb": None, "method": "name", "shared": [], "name": "JUGADOR01 BRAVO01 PEREZ", "clubs": ["BRAVO"],
+             "candidates": [{"feb": "feb:10101", "shared": []}, {"feb": "feb:10299", "shared": ["BRAVO"]}]},
+            {"external": "fbcyl:34003-02", "status": "review", "feb": None, "method": "name", "shared": [], "name": "JUGADOR02 CARLOS02 PEREZ", "clubs": ["CARLOS"],
+             "candidates": [{"feb": "feb:10100", "shared": []}, {"feb": "feb:10102", "shared": [], "aliases": ["feb:10199"]}]},
+            {"external": "fbcyl:34001-04", "status": "review", "feb": None, "method": "name", "shared": [], "name": "JUGADOR04 ALFA04 PEREZ", "clubs": ["ALFA"], "candidates": []},
+        ],
+        "decisions": [{"external": "fbcyl:34001-04", "feb": "feb:10103", "status": "rejected"}],
+    },
+    "fiba": {"links": [{"external": "fiba:191093", "status": "review", "feb": None, "method": "birth+name", "shared": [], "name": "BEATRIZ PRUEBA", "birth": "2001-11-20",
+                        "candidates": [{"feb": "feb:10200", "shared": ["PRUEBA"]}]}]},
+}
 # #1274: Bea is linked to a player of FIBA of 2026, more recent than her last FEB roster (2025): Talent publishes the photo of FIBA, from the store of images
 FIBA_PHOTO = "https://assets.fiba.basketball/image/upload/h_400/f_jpg/q_auto/.headshot--person_191093"
 EXTERNAL = {"feb:10200": [{"source": "fiba", "season": "2026", "photo": FIBA_PHOTO}]}
@@ -75,7 +93,7 @@ def publish(out: Path, media: Path) -> dict:
     images = FixtureImages()
     images.media = MediaStore(media, SECRET, "talent-data")
     manifest = publish_talent_data(fixture_connection(), out, ScopedSealer(SECRET, open_access=True), [FEB, FBCYL], CATALOGUE, roster_rows=ROSTER, links=LINKS, external_bio=EXTERNAL,
-                                   images=images, clubs=[CLUB])
+                                   images=images, clubs=[CLUB], review_links=REVIEW)
     images.media.save_index()
     return manifest
 

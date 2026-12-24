@@ -10,11 +10,13 @@ export const SCHEMA = [
      role text NOT NULL CHECK (role IN ('lector','analista','admin')), created_sec bigint NOT NULL, used_sec bigint,
      used_by text REFERENCES persons(id) ON DELETE CASCADE)`,
   `CREATE INDEX IF NOT EXISTS invitations_email ON invitations (email)`,
-  // Proposals of identity links (#980, #898): an analyst proposes, the administrator of the project applies. The people are SET NULL on delete: a removed person leaves the proposal anonymous (RGPD).
-  `CREATE TABLE IF NOT EXISTS link_proposals (id text PRIMARY KEY, club_id text NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, source text NOT NULL, external text NOT NULL, feb text NOT NULL,
+  // Proposals of identity links (#980, #898): an analyst proposes, the administrator of the project applies, or decides with no proposal and then there is no club (#1400). The people are SET NULL on delete: a
+  // removed person leaves the proposal anonymous (RGPD).
+  `CREATE TABLE IF NOT EXISTS link_proposals (id text PRIMARY KEY, club_id text REFERENCES clubs(id) ON DELETE CASCADE, source text NOT NULL, external text NOT NULL, feb text NOT NULL,
      status text NOT NULL CHECK (status IN ('linked','rejected')), reason text NOT NULL, proposed_by text REFERENCES persons(id) ON DELETE SET NULL, created_sec bigint NOT NULL,
      state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','applied','dismissed')), resolved_by text REFERENCES persons(id) ON DELETE SET NULL, resolved_sec bigint)`,
   `ALTER TABLE link_proposals ADD COLUMN IF NOT EXISTS aliases jsonb`,                      // #1370: the FEB ids of the same person the proposal acknowledges (null = none; the column came later)
+  `ALTER TABLE link_proposals ALTER COLUMN club_id DROP NOT NULL`,                          // #1400: the tables made before it; on the others it changes nothing
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_pending ON link_proposals (club_id, source, external, feb, status) WHERE state = 'pending'`,
   // What the pipeline would refuse in links.json cannot exist even if two moderations commit at once (the check of ``resolve`` reads only what is committed): one decision per pair, one staff link per external.
   // Rate limit (#1363): hits per bucket (route and a hash of the client) and fixed window; old windows are deleted as new ones start. Not part of the cold backup (it is not data of the staff).

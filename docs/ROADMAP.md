@@ -53,7 +53,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - **Decidido (13/11/2026)**: NCAA se publicará **por conferencia y temporada**, una competición por conferencia (criterio en #884 y #888), no como una lista plana de cientos de equipos y el resto.
 - Orden A→B→C→D→E.
 - El optimizador de quintetos sigue descartado (#138).
-- **Escritura del staff decidida (19/11/2026, #895, [informe](evaluaciones/2026-11-19_escritura-del-staff-895.md))**: OIDC Google, base gestionada pequeña en la UE, espacio por club con tres roles y correcciones de identidad moderadas; pendiente su implementación (F2 #896, F3 #897, F4 #898, #980).
+- **Escritura del staff decidida (19/11/2026, #895, [informe](evaluaciones/2026-11-19_escritura-del-staff-895.md))**: OIDC Google, base gestionada pequeña en la UE, espacio por club con tres roles y correcciones de identidad moderadas. Hechas las cuentas (F2 #896) y las decisiones sobre los enlaces (F4 #898, #980, #1400); pendientes los comentarios y el seguimiento en la ficha (F3 #897).
 - **`web-data` solo publica la temporada actual y la anterior (19/11/2026, #991)**: el histórico completo queda en el archivo y en `talent-data`.
 - **Ficha de jugador (B4, #880)**: trayectoria, datos personales y radar de percentiles; las zonas de tiro, hechas en #994 (fichero propio por competición, tabla en la ficha; un mapa de la cancha queda como mejora).
 - **Comparador (B5, #881)**: 2 o 3 jugadores de cualquier liga, cada uno en su competición.
@@ -71,7 +71,7 @@ Actualizar al cerrar cada entrega (regla de [CLAUDE.md](../CLAUDE.md)). Estado d
 - **Ficha (#1010)**: hechas la foto, los jugadores parecidos, «minutos suficientes» (10 min/partido y un tercio de los partidos del equipo), el mapa de la cancha, las anclas y el PDF.
 - **Identidades consumidas (#996, D1b)**: los jugadores de FBCYL con enlace `linked` son la misma persona que la de FEB (`linked_to`, ficha unificada con redirección, biografía heredada); biografía por la temporada más reciente entre fuentes (01/12/2026), nacimiento inmutable con `bio_conflict` y todas las nacionalidades.
 - **Acceso por club y pilotos (épica #1374, fase 3 del plan)**: cada club lee con la clave que recibe al entrar (#1375, hecho); el cierre de la clave común está preparado y ensayable y falta su fecha (#1376, OPERATIONS); pendiente el recorrido del piloto (#1377, #1378, #1379).
-- Pendiente: filas de FIBA en Talent (competiciones pausadas) (la cola de revisión, su moderación, los alias y la limitación de ritmo están hechos: #980, #898, #1370, #1363, y el traslado de las decisiones al archivo, #1369; la copia en frío diaria cifrada, #1367, necesita los secretos `DATABASE_URL_READONLY` y `BACKUP_PASSPHRASE`).
+- Pendiente: filas de FIBA en Talent (competiciones pausadas) (la cola de revisión, decidir en ella, su moderación, los alias y la limitación de ritmo están hechos: #980, #1400, #898, #1370, #1363, y el traslado de las decisiones al archivo, #1369; la copia en frío diaria cifrada, #1367, necesita los secretos `DATABASE_URL_READONLY` y `BACKUP_PASSPHRASE`).
 
 ### 7. Rework de UI (épica #187)
 - **Rework de UI** (épica #187, **en curso**: primer tramo U0–U3 acordado el 27/10/2026, U4 fuera por ahora): sistema de diseño con tokens y tema claro/oscuro, marca nueva, componentes base, `TeamCell`/DataTable (#184), shell móvil y migración de todas las páginas.

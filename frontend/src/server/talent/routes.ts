@@ -7,7 +7,7 @@ import { finishLogin, startLogin } from '../auth/login.js'
 import { SESSION_TTL_SECONDS, signSession } from '../auth/session.js'
 import type { TalentStore } from '../store/talentStore.js'
 import { exchangeCode, googleKeys } from './google.js'
-import { decisions, moderate, proposals } from './linkRoutes.js'
+import { decisions, moderate, proposals, undo } from './linkRoutes.js'
 import { limited } from './rateLimit.js'
 import { readerScope, scopeKey } from './readerKey.js'
 import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http.js'
@@ -131,7 +131,8 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
     if (route === 'members' && id) return method === 'PATCH' || method === 'DELETE' ? member(request, deps, decodeURIComponent(id)) : json(405, { error: 'method' })
     if (route === 'link-proposals' && !id) return method === 'GET' || method === 'POST' ? proposals(request, deps, guards) : json(405, { error: 'method' })
     if (route === 'link-proposals' && id) return only('PATCH', () => moderate(request, deps, guards, decodeURIComponent(id)))
-    if (route === 'link-decisions' && !id) return only('GET', () => decisions(request, deps, guards))
+    if (route === 'link-decisions' && !id) return method === 'GET' || method === 'POST' ? decisions(request, deps, guards) : json(405, { error: 'method' })
+    if (route === 'link-decisions' && id) return only('DELETE', () => undo(request, deps, guards, decodeURIComponent(id)))
     if (route === 'export' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, await deps.store.exportClub(a.clubId)) })
   }
   return new Response('Not found', { status: 404 })

@@ -1,4 +1,5 @@
-"""The staff decisions and the audit of one ``run_identity_links.py`` run (#1315): the automatic links of a source go in, the links with the decisions of ``decisions/links.json`` applied and the audit come out.
+"""The staff decisions and the audit of one ``run_identity_links.py`` run (#1315): the automatic links of a source go in, what ``links/<source>.json`` says (the links with the decisions of ``decisions/links.json``
+applied, and those decisions as this run saw them, for the review queue) and the audit come out.
 
 The aliases are looked for in the FEB rosters of the external archive; with the games of FEB (``games``) the groups where two ids shared a box are dropped (two people). The previous run is the
 ``links/<source>.json`` that is about to be replaced (none the first time, or in CI, where the file is not written back: then there are no changes, only aliases and decisions)."""
@@ -29,9 +30,18 @@ def _with_aliases(links: List[Dict[str, Any]], aliases: Dict[str, List[str]]) ->
     return out
 
 
-def settle(root: Path, source: str, links: List[Dict[str, Any]], games: Iterable[Dict[str, Any]] = ()) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    """``(links with the staff decisions on top, audit report)``. An invalid ``decisions/links.json`` raises ``ValueError`` before anything is written."""
-    decisions = read_link_decisions(root)
+def _seen(decisions: Iterable[Dict[str, Any]], aliases: Dict[str, List[str]], orphans: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The decisions of the staff as this run saw them (#1400): each with the aliases its person has TODAY (the decision itself keeps the ones it acknowledged: with a new one it is not applied) and ``orphan`` when the
+    player or the person is no longer there to apply it to. Without the reason and the author, which nobody reads here."""
+    gone = {(who["external"], who["feb"]) for who in orphans}
+    return [{"external": d["external"], "feb": d["feb"], "status": d["status"], **({"aliases": aliases[d["feb"]]} if aliases.get(d["feb"]) else {}),
+             **({"orphan": True} if (d["external"], d["feb"]) in gone else {})} for d in decisions]
+
+
+def settle(root: Path, source: str, links: List[Dict[str, Any]], games: Iterable[Dict[str, Any]] = ()) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """``(document, audit report)``: ``document`` is what ``links/<source>.json`` says, the ``links`` with the staff decisions on top and the ``decisions`` on its players, when there are any (``_seen``). An invalid
+    ``decisions/links.json`` raises ``ValueError`` before anything is written."""
+    decisions = [d for d in read_link_decisions(root) if d["source"] == source]
     rosters = read_rosters(root / "rosters")
     groups = alias_groups(rosters)
     if groups:
@@ -42,4 +52,5 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], games: Iterable
     settled = _with_aliases(settled, aliases)
     target = root / "links" / f"{source}.json"
     previous = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else None
-    return settled, audit_report(source, link_changes(previous, {"links": settled}), groups, outcome)
+    document = {"links": settled, **({"decisions": _seen(decisions, aliases, outcome["orphans"])} if decisions else {})}
+    return document, audit_report(source, link_changes(previous, document), groups, outcome)
