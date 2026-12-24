@@ -83,7 +83,7 @@ describe('the administrator of the project decides on the queue (#1400)', () => 
     expect((await file()).map(d => [d.feb, d.status])).toEqual([['feb:10101', 'rejected'], ['feb:10299', 'rejected']])
   })
 
-  it('the decision acknowledges the other FEB ids the page shows, or the pipeline would not apply it (#1370)', async () => {
+  it('the decision says the other FEB ids of the person, which the page shows (#1370)', async () => {
     open()
     await ready()
     const row = await caseOf(CARLOS)
@@ -182,15 +182,26 @@ describe('what is already decided does not get in the way and can be undone (#14
     expect(screen.queryByText('No hay enlaces pendientes de revisión.')).not.toBeInTheDocument()
   })
 
-  it('a decision that no longer counts because FEB gave the person another id is not hidden: it says so and the case waits', async () => {
-    await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:34003-02', feb: 'feb:10102', status: 'linked', reason: 'x' }, w.clock.now)          // it did not know of feb:10199
+  it.each(['feb:10102', 'feb:10199'])('a decision is on the person, whichever of her FEB ids it was taken on (%s): it counts and can be undone, as in the pipeline (#1407)', async feb => {
+    await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:34003-02', feb, status: 'linked', reason: 'x' }, w.clock.now)                      // it did not know of the other id
+    open()
+    await ready()
+    expect(screen.getByRole('heading', { level: 2, name: 'FBCYL: 1 jugador por revisar' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (2)' }))
+    const row = await caseOf(CARLOS)
+    expect(personOf(row, 'J2. ALPHA')).toHaveTextContent('Es esta persona')
+    expect(row).not.toHaveTextContent('Ya no cuenta')
+    await press(row, 'Deshacer')
+    await waitFor(() => expect(buttons(personOf(row, 'J2. ALPHA'))).toEqual(['Es esta persona', 'No es esta persona']))
+    expect(await file()).toEqual([])
+  })
+
+  it('with a decision on two of her ids, the one on the id she has today is the one that counts, as in the pipeline (#1407)', async () => {
+    for (const [feb, status] of [['feb:10199', 'linked'], ['feb:10102', 'rejected']] as const) await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:34003-02', feb, status, reason: 'x' }, w.clock.now)
     open()
     await ready()
     expect(screen.getByRole('heading', { level: 2, name: 'FBCYL: 2 jugadores por revisar' })).toBeInTheDocument()
-    const row = await caseOf(CARLOS)
-    expect(personOf(row, 'J2. ALPHA')).toHaveTextContent('Ya no cuenta: FEB le ha dado otro id (feb:10199). Deshazla y decide de nuevo.')
-    await press(row, 'Deshacer')
-    await waitFor(() => expect(buttons(personOf(row, 'J2. ALPHA'))).toEqual(['Es esta persona', 'No es esta persona']))
+    expect(personOf(await caseOf(CARLOS), 'J2. ALPHA')).toHaveTextContent('No es esta persona')
   })
 })
 
@@ -420,5 +431,13 @@ describe('with a queue made by hand, for what the vectors do not have', () => {
     await press(await caseOf('MARTA'), 'Es esta persona')
     await waitFor(async () => expect(await caseOf('MARIO')).toHaveTextContent('Ya enlazada en FBCYL como MARTA RUIZ GIL'))
     expect(await caseOf('MARTA')).not.toHaveTextContent('Ya enlazada')
+  })
+
+  it('also when the first one was linked to another FEB id of hers (#1407)', async () => {
+    serveQueue({ items: [player('fbcyl:a', 'MARIO RUIZ GIL', { aliases: ['feb:9'] }), player('fbcyl:b', 'MARTA RUIZ GIL', { aliases: ['feb:9'] })] })
+    await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:b', feb: 'feb:9', status: 'linked', reason: 'x' }, w.clock.now)
+    open()
+    await ready()
+    expect(await caseOf('MARIO')).toHaveTextContent('Ya enlazada en FBCYL como MARTA RUIZ GIL')
   })
 })

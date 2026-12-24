@@ -38,7 +38,7 @@ interface Props {
 }
 
 export default function ReviewCase({ source, item, applied, nameOf }: Props) {
-  const takenBy = (c: ReviewItem['candidates'][number]) => [...new Set([...(c.taken_by ?? []), ...(applied ? linkedTo(applied, source, c.feb, item.external).map(nameOf) : [])])]
+  const takenBy = (c: ReviewItem['candidates'][number]) => [...new Set([...(c.taken_by ?? []), ...(applied ? linkedTo(applied, source, item, c).map(nameOf) : [])])]
   return (
     <li className="card grid gap-3 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-1">

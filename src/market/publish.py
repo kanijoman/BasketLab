@@ -29,6 +29,7 @@ from src.market.contract import TALENT_SCHEMA
 from src.market.equivalence_publish import build_document
 from src.market.formation_publish import build_document as build_formation
 from src.market.review_queue import review_queue
+from src.market.person_ids import decisions_with_one_id, feb_ids, rows_with_one_id
 from src.market.persons_publish import seal_persons
 from src.market.photos_publish import seal_photos
 from src.market.profile import add_profiles
@@ -92,24 +93,26 @@ def competition_rows(connection: Any, members: Sequence[Any], roster_rows: Itera
     parts = []
     for member in members:
         parts.append((member.group, export_collection(connection.get_collection(member.collection), member.collection, played_only=False)))      # with the players of no minutes: the games the box did not record are counted (#1182)
-    rows = season_player_rows(parts)
+    rows = season_player_rows(parts, links)
     rows = attach_bio(rows, roster_rows, season, external=external_bio, linked=links, decisions=decisions)
     rows = add_advanced(rows, team_context(r for _, payload in parts for r in payload["team_rows"]))
     return add_profiles(rows)
 
 
-def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: CompetitionSeason, members: Sequence[Any], kept: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: CompetitionSeason, members: Sequence[Any], kept: Optional[Dict[str, Any]], links: Mapping[str, str]) -> Optional[Dict[str, Any]]:
     """The sealed shots-by-zone file of a competition and season (#994, ``zones.py``) apart from the rows, so the search never downloads it; ``None`` when no shot is known."""
-    table = competition_zones(connection, [m.collection for m in members])
+    table = competition_zones(connection, [m.collection for m in members], links)
     if not any(table["league"]):
         return None
     plain = json.dumps({"format": FORMAT, "zones": list(ZONE_ORDER), **table}, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     return seal_file(out_dir, f"{competition.key}|zones", plain, [SCOPE], sealer, kept, SUBDIR)
 
 
-def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
-    """The sealed ``identities`` file (#996): ``links`` (FBCYL id to FEB id) and ``by_feb`` (the competitions that hold rows of each FEB person), only for the links whose rows are published; ``None`` when there is none."""
-    links: Dict[str, str] = {}
+def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], known: Mapping[str, str]) -> Optional[Dict[str, Any]]:
+    """The sealed ``identities`` file (#996): ``links`` (the id of another source, or another id of FEB (#1407, ``known``), to the FEB id of the rows) and ``by_feb`` (the competitions of the other sources that hold
+    rows of each FEB person), only for the persons whose rows are published; ``None`` when there is none."""
+    published = {row["person_id"] for rows in rows_by_key.values() for row in rows}
+    links: Dict[str, str] = {pid: person for pid, person in feb_ids(known).items() if person in published}
     by_feb: Dict[str, List[str]] = {}
     for key in sorted(rows_by_key):
         for row in rows_by_key[key]:
@@ -178,12 +181,13 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
                         clubs: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Write the sealed file of every competition and season of ``names`` and ``index.json`` (returned). Files that are no longer referenced are removed.
 
-    ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``decisions`` the staff overrides of the bio (``bio_decisions``, #1027); ``links`` the ``linked`` identity links ``{person id: FEB person id}`` of FBCYL (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
+    ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``decisions`` the staff overrides of the bio (``bio_decisions``, #1027); ``links`` the ``linked`` identity links ``{id: FEB person id}``: of FBCYL and the other sources (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who) and of the FEB persons with several ids (#1407: the rows, the zones, the rosters and the decisions are of the one that stays); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
     their competition nor their season (they are left out, never guessed); ``on_rows({competition key: rows})`` gets the published rows of every competition (the coverage report of the bio, #1314, reads them with no other source); ``on_photos(expected, photos, missing)`` who should have an external photo, who has it published and whose candidate URLs could not be had (with a store of images only, #1314); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``);
     ``clubs`` the ids of the clubs with access (#1375, ``access``; ``None``: the ones of the previous publication)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    roster = list(roster_rows)
+    links = links or {}
+    roster, decisions = rows_with_one_id(roster_rows, links), decisions_with_one_id(decisions or {}, links)
     names = list(names)
     found, unknown = competitions_of(names, _metas(connection, names), catalogue)
     if unknown and on_unknown:
@@ -203,14 +207,14 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
             return rows, seal_file(out_dir, competition.key, plain, [SCOPE], sealer, kept.get(competition.key), SUBDIR)
 
         rows, fields = _timed(on_section, competition.key, "rows", sealed_rows)
-        zones = _timed(on_section, competition.key, "zones", lambda: _zones_file(out_dir, sealer, connection, competition, members, (kept.get(competition.key) or {}).get("zones")))
+        zones = _timed(on_section, competition.key, "zones", lambda: _zones_file(out_dir, sealer, connection, competition, members, (kept.get(competition.key) or {}).get("zones"), links))
         entries.append({**head, "players": len(rows), **fields, **({"zones": zones} if zones else {})})
         rows_by_key[competition.key] = rows
         if on_competition:
             on_competition(competition, len(rows), len(members))
     if on_rows:
         on_rows(rows_by_key)
-    identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, previous.get(IDENTITIES), rows_by_key))
+    identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, previous.get(IDENTITIES), rows_by_key, links))
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, previous.get(EQUIVALENCES), rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, previous.get(FORMATION), rows_by_key, entries))
     review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, previous.get(REVIEW), review_document(rows_by_key, entries, review_links or {}, roster)))

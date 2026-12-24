@@ -36,7 +36,8 @@ class TalentCompetitionEntry(FileEntry):
 
 
 class TalentIdentitiesEntry(FileEntry):
-    """The sealed ``identities`` file (#996): ``links`` (FBCYL person id to the FEB one it IS) and ``by_feb`` (the competitions with rows of each FEB person that has FBCYL ones linked)."""
+    """The sealed ``identities`` file (#996): ``links`` (the id of a person in another source, or one FEB no longer uses, #1407, to the FEB one it IS) and ``by_feb`` (the competitions of the other sources with rows of each
+    FEB person)."""
     wraps: List[Wrap]
 
 

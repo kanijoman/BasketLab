@@ -14,7 +14,7 @@ from src.market.competitions import EXTERNAL_TALENT
 from src.market.external_bio import read_person_links
 from src.utils.collection_utils import source_of
 
-LINKED_SOURCES = ("fbcyl", *EXTERNAL_TALENT)          # the sources whose players can be a person of FEB and whose rows are published
+LINKED_SOURCES = ("feb", "fbcyl", *EXTERNAL_TALENT)          # the sources whose players can be a person of FEB (under another id, those of FEB: #1407) and whose rows are published
 
 
 def restore_external(root: Any, db: Any) -> List[str]:

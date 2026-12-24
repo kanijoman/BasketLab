@@ -15,7 +15,7 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS link_proposals (id text PRIMARY KEY, club_id text REFERENCES clubs(id) ON DELETE CASCADE, source text NOT NULL, external text NOT NULL, feb text NOT NULL,
      status text NOT NULL CHECK (status IN ('linked','rejected')), reason text NOT NULL, proposed_by text REFERENCES persons(id) ON DELETE SET NULL, created_sec bigint NOT NULL,
      state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','applied','dismissed')), resolved_by text REFERENCES persons(id) ON DELETE SET NULL, resolved_sec bigint)`,
-  `ALTER TABLE link_proposals ADD COLUMN IF NOT EXISTS aliases jsonb`,                      // #1370: the FEB ids of the same person the proposal acknowledges (null = none; the column came later)
+  `ALTER TABLE link_proposals ADD COLUMN IF NOT EXISTS aliases jsonb`,                      // #1370: the other FEB ids the person of the proposal had (null = none; the column came later)
   `ALTER TABLE link_proposals ALTER COLUMN club_id DROP NOT NULL`,                          // #1400: the tables made before it; on the others it changes nothing
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_pending ON link_proposals (club_id, source, external, feb, status) WHERE state = 'pending'`,
   // What the pipeline would refuse in links.json cannot exist even if two moderations commit at once (the check of ``resolve`` reads only what is committed): one decision per pair, one staff link per external.

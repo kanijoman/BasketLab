@@ -15,6 +15,7 @@ from src.market.bio import HEIGHT_CONFLICT_CM, canonical_position, normalize_hei
 from src.market.bio_decisions import apply_decisions
 from src.market.competitions import EXTERNAL_TALENT
 from src.market.countries import country, nationalities
+from src.market.person_ids import one_id
 from src.utils.sources import person_id
 
 COUNTS = ("pts", "p1m", "p1a", "p2m", "p2a", "p3m", "p3a", "assist", "ro", "rd", "rt", "st", "to", "bs", "pf", "rf", "val", "pllss")
@@ -48,19 +49,20 @@ def _whole(value: float) -> Any:
     return int(value) if float(value).is_integer() else value
 
 
-def _person(row: Mapping[str, Any], league: str) -> str:
+def _person(row: Mapping[str, Any], league: str, links: Mapping[str, str]) -> str:
     if league in EXTERNAL_TALENT:
         return str(row["player_id"])          # the canonical documents of an external source already carry the prefix of their ids (``ncaa:401``, #884)
     fbcyl = league == "fbcyl"          # the same rule as the zones (``zones.zone_table``): the two tables of a competition name a player the same way
-    return person_id("fbcyl" if fbcyl else "feb", row["player_uuid"] if fbcyl else row["player_id"])
+    return one_id(person_id("fbcyl" if fbcyl else "feb", row["player_uuid"] if fbcyl else row["player_id"]), links)
 
 
-def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[Dict[str, Any]]:
+def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]], links: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
     """``[{person_id, name, team_id, team_name, league, groups, games, minutes, <counts>}]`` of one competition and season, sorted by person and team.
 
     ``parts`` is ``(group label, export payload)`` for each collection of the competition (the payload of ``export_collection(..., played_only=False)``: it keeps the players with no minutes). A row
     without minutes is not a game of the player. If nobody of his team has minutes in that game, the box did not record them (about half of the youth games of FBCYL): it is counted apart
-    (``games_without_minutes``, #1182), not lost without a mark. A player who simply did not play (his team does have minutes) has no game and no mark, and one with no game with minutes at all has no row."""
+    (``games_without_minutes``, #1182), not lost without a mark. A player who simply did not play (his team does have minutes) has no game and no mark, and one with no game with minutes at all has no row.
+    A person of FEB with several ids is one player, under the id that stays (``links``, #1407)."""
     totals: Dict[Tuple[str, str], Dict[str, Any]] = {}
     for group, payload in parts:
         league = payload.get("league", "feb")
@@ -71,7 +73,7 @@ def season_player_rows(parts: Iterable[Tuple[str, Mapping[str, Any]]]) -> List[D
             unrecorded = minutes <= 0 and (str(row["match_id"]), str(row["team_id"])) not in recorded
             if minutes <= 0 and not unrecorded:
                 continue                                                  # did not play
-            key = (_person(row, league), str(row["team_id"]))
+            key = (_person(row, league, links or {}), str(row["team_id"]))
             entry = totals.setdefault(key, {"league": league, "groups": set(), "last": (), "teams": Counter(), "games": 0, "games_without_minutes": 0, "minutes": 0.0, **{c: 0.0 for c in COUNTS}})
             if unrecorded:
                 entry["games_without_minutes"] += 1

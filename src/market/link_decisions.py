@@ -2,19 +2,20 @@
 ``talent-staff-data.yml``.
 
 A decision is per (source, external id, FEB id) and is ``linked`` (the staff says it IS that person) or ``rejected`` (it is NOT: a wrong automatic link goes back to ``review`` and the person leaves its
-candidates). They are applied AFTER the automatic links, so the staff always wins and the result does not depend on the order of the decisions. A decision whose FEB person has an alias it did not
-acknowledge (its ``aliases`` list: the other ids of the same person it knew of) is ``invalidated`` and not applied (the person may be another id now), and one whose link or person no longer exists is an
-``orphan``; both are reported, never silently dropped. The file is sorted and has no timestamp (repeating a run changes no byte) and an invalid one stops the run. Pure functions except ``read_link_decisions``.
+candidates). They are applied AFTER the automatic links, so the staff always wins and the result does not depend on the order of the decisions. One whose link or person no longer exists is an ``orphan``, reported and
+never silently dropped. With the source ``feb`` the pair is two ids of FEB, in no order: ``linked`` says they are one person and ``rejected`` that they are two (``identity_link_feb``, #1407). ``aliases`` are the other
+ids of FEB the person had when it was decided; ``link_run`` puts every decision on the person, whatever id it was taken on. The file is sorted and has no timestamp (repeating a run changes no byte) and an invalid one
+stops the run. Pure functions except ``read_link_decisions``.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple, Union
+from typing import Any, Dict, Iterable, List, Mapping, Tuple, Union
 
 FORMAT = 1
 RELATIVE = Path("decisions") / "links.json"
-SOURCES = ("fiba", "acb", "fbcyl", "ncaa")
+SOURCES = ("fiba", "acb", "fbcyl", "ncaa", "feb")
 STATUSES = ("linked", "rejected")
 STAFF_METHOD = "staff"
 
@@ -42,6 +43,8 @@ def _check(entry: Any) -> Dict[str, Any]:
     if not isinstance(aliases, list) or not all(isinstance(a, str) and a.startswith("feb:") for a in aliases):
         raise ValueError(f"aliases must be a list of FEB person ids: {aliases!r}")
     out = {"source": source, "external": _text(entry, "external"), "feb": feb, "status": status, "reason": _text(entry, "reason"), "by": _text(entry, "by")}
+    if source == "feb" and (not out["external"].startswith("feb:") or out["external"] == feb):
+        raise ValueError(f"a decision on the ids of FEB needs two of them: {dict(entry)!r}")
     return {**out, **({"aliases": sorted(set(aliases))} if aliases else {})}
 
 
@@ -90,24 +93,19 @@ def _reject(link: Dict[str, Any], feb: str) -> Tuple[Dict[str, Any], bool]:
     return link, False
 
 
-def apply_link_decisions(links: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]], source: str, known_feb: Iterable[str],
-                         aliases: Optional[Mapping[str, Iterable[str]]] = None) -> Tuple[List[Dict[str, Any]], Outcome]:
+def apply_link_decisions(links: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]], source: str, known_feb: Iterable[str]) -> Tuple[List[Dict[str, Any]], Outcome]:
     """``(links, outcome)``: the automatic ``links`` of ``source`` with the staff decisions applied on top (rejections first, then the staff links) and what happened to each decision.
 
-    ``known_feb`` are the FEB persons that exist (a decision on another is an orphan) and ``aliases`` is ``{FEB id: the other ids of the same person}`` (``link_audit.alias_groups``)."""
+    ``known_feb`` are the FEB persons that exist (a decision on another is an orphan)."""
     by_external = {str(l["external"]): dict(l) for l in links}
     order = [str(l["external"]) for l in links]
-    known, aliases = set(known_feb), {k: sorted(v) for k, v in (aliases or {}).items()}
-    outcome: Outcome = {"applied": [], "orphans": [], "invalidated": []}
+    known = set(known_feb)
+    outcome: Outcome = {"applied": [], "orphans": []}
     mine = [d for d in parse_link_decisions(decisions) if d["source"] == source]
     for d in sorted(mine, key=lambda d: (d["status"] != "rejected", d["external"], d["feb"])):
         who = {"external": d["external"], "feb": d["feb"], "status": d["status"]}
         if d["external"] not in by_external or d["feb"] not in known:
             outcome["orphans"].append(who)
-            continue
-        unknown = sorted(set(aliases.get(d["feb"], [])) - set(d.get("aliases", [])))
-        if unknown:
-            outcome["invalidated"].append({**who, "aliases": unknown})
             continue
         if d["status"] == "linked":
             link = {k: v for k, v in by_external[d["external"]].items() if k != "candidates"}
@@ -118,7 +116,6 @@ def apply_link_decisions(links: Iterable[Mapping[str, Any]], decisions: Iterable
             by_external[d["external"]] = changed
             if did:
                 outcome["applied"].append(who)
-    outcome["applied"].sort(key=lambda w: (w["external"], w["feb"], w["status"]))
-    for key in ("orphans", "invalidated"):
-        outcome[key].sort(key=lambda w: (w["external"], w["feb"], w["status"]))
+    for told in outcome.values():
+        told.sort(key=lambda w: (w["external"], w["feb"], w["status"]))
     return [by_external[e] for e in order], outcome

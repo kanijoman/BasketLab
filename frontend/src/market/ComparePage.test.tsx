@@ -130,6 +130,20 @@ describe('the comparison page', () => {
     await waitFor(() => expect(screen.getByTestId('where')).not.toHaveTextContent(/10100/))
   })
 
+  it.each([
+    ['an id FEB no longer uses (#1407)', 'feb:10199', 'J2. ALPHA', /10102|10199/],
+    ['the FBCYL id of a person of FEB', 'fbcyl:34004-08', 'ANA PRUEBA UNO', /10100|34004/],
+  ])('an address with %s compares the person, and takes her out when asked', async (_what, id, name, inAddress) => {
+    open(`?j=${id},feb:10200`)
+    const table = await screen.findByRole('table', { name: /Comparación de jugadores/ })
+    expect(within(table).getByRole('columnheader', { name: new RegExp(name) })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`Quitar ${name}`) }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: new RegExp(`Quitar ${name}`) })).not.toBeInTheDocument())
+    expect(screen.getByTestId('where')).not.toHaveTextContent(inAddress)
+    expect(screen.getByRole('button', { name: /Quitar BEA PRUEBA DOS/ })).toBeInTheDocument()
+  })
+
   it('does not take a fourth player: with three the box is off and says why', async () => {
     open('?j=feb:10100,feb:10200,fbcyl:34001-00')
     await screen.findByRole('table', { name: /Comparación de jugadores/ })

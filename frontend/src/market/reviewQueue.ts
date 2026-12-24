@@ -13,7 +13,7 @@ export interface ReviewCandidate {
   trail?: ReviewSeason[]
   /** What the candidate and the player share, besides the name for FBCYL: a club; the surnames for FIBA; the proofs of the rule for NCAA. */
   shared?: string[]
-  /** The other FEB ids of the same person (#1370): the decision of the staff acknowledges them. */
+  /** The other FEB ids of the same person (#1370): a decision may have been taken on any of them (#1407). */
   aliases?: string[]
   /** The players of this same source who already are this person. */
   taken_by?: string[]
@@ -59,7 +59,7 @@ export function sharedText(source: ReviewSource, shared: string[]): string | nul
 /** What to call an id of the queue, a player's or a person's: the name, or the id of who has none or is not in it. */
 export function namesIn(queue: ReviewQueueDocument | null | undefined): (id: string) => string {
   const cases = Object.values(queue?.sources ?? {}).flatMap(s => [...s.items, ...(s.decided ?? [])])
-  const names = new Map(cases.flatMap(c => [[c.external, c.name], ...c.candidates.map(p => [p.feb, p.name])] as Array<[string, string | null]>))
+  const names = new Map(cases.flatMap(c => [[c.external, c.name], ...c.candidates.flatMap(p => [p.feb, ...(p.aliases ?? [])].map(id => [id, p.name]))] as Array<[string, string | null]>))
   return id => names.get(id) ?? id
 }
 

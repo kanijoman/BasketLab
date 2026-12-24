@@ -1,0 +1,132 @@
+"""The ids of FEB that are one person (#1407): FEB gives a player another ``idPlayer`` now and then, and the box and the roster of a team do not always use the same one. Measured on the whole archive, 24/12/2026: 424
+persons under two or more ids (447 ids too many), and each one had her career, her profile and her links cut in two.
+
+What says that two ids are one person: the same full name and date of birth in the rosters, or the same team and season with the same name and a shirt number that does not say otherwise. Two ids that share a game
+are two people, and so are two with a record of their own. The control are the 79 pairs of the archive with the same team, season and name key and two records with another full name or birth (brothers and sisters, most
+of them): 77 played some game together, so an id with no record that never did is somebody else's only once in a while.
+"""
+import itertools
+import json
+from pathlib import Path
+
+import pytest
+
+from market_helpers import feb_game, roster, unwrap
+
+from src.market.identity_link_feb import link_feb
+
+ROOT = Path(__file__).resolve().parents[1]
+SEASON = "L_F_-2_2024_2025_LIGA_REGULAR_B"
+LATER = "L_F_-2_2025_2026_LIGA_REGULAR_B"
+CLUB = "CLUB DE CASTILLA"
+SHORT, FULL = "A. ANTOLIN ORTIZ", "ALBA ANTOLIN ORTIZ"
+
+
+@pytest.fixture(scope="module")
+def sample():
+    return unwrap(json.loads((ROOT / "src" / "JSON_samples" / "feb_game.json").read_text(encoding="utf-8")))
+
+
+@pytest.fixture(scope="module")
+def team(sample):
+    """The id of the team of ``feb_game``: the one its rosters have to say."""
+    return str(sample["BOXSCORE"]["TEAM"][0]["id"])
+
+
+def joined(games, rosters=(), decisions=()):
+    """``{id: the id of the same person that stays}``."""
+    return {link["external"]: link["feb"] for link in link_feb(games, rosters, decisions)}
+
+
+class TestTheSameRecord:
+    def test_the_same_full_name_and_birth_under_two_ids_is_one_person_with_the_id_of_the_last_roster(self):
+        rosters = [roster(100, FULL, "2003-02-01", season="2022"), roster(200, "Antolín Ortiz, Alba", "2003-02-01", season="2024")]
+        assert joined([], rosters) == {"feb:100": "feb:200"}
+
+    def test_the_same_name_with_another_birth_or_the_same_birth_with_another_name_are_two_people(self):
+        assert joined([], [roster(100, FULL, "2003-02-01"), roster(200, FULL, "2004-02-01"), roster(300, "ANA ANTOLIN ORTIZ", "2003-02-01")]) == {}
+
+    def test_a_row_without_a_name_or_a_birth_proves_nothing_and_the_seasons_of_one_id_are_one_person(self):
+        assert joined([], [roster(100, FULL, "2003-02-01", season="2022"), roster(100, FULL, "2003-02-01", season="2024"), roster(200, FULL, None), roster(300, None, "2003-02-01")]) == {}
+
+    def test_two_ids_of_the_same_record_that_share_a_game_are_two_people(self, sample):
+        rosters = [roster(100, FULL, "2003-02-01"), roster(200, FULL, "2003-02-01")]
+        assert joined([feb_game(sample, [(100, SHORT, CLUB, "7"), (200, SHORT, CLUB, "8")], collection=SEASON)], rosters) == {}
+
+
+class TestTheSameTeamAndSeason:
+    def test_two_ids_with_the_same_name_and_shirt_that_never_play_together_are_one_person(self, sample):
+        """Neither has a record: the last one to play stays."""
+        games = [feb_game(sample, [(200, SHORT, CLUB, "7")], collection=SEASON, when="05-10-2024 - 18:00"), feb_game(sample, [(100, SHORT, CLUB, "07")], collection=SEASON, when="12-10-2024 - 18:00")]
+        assert joined(games) == {"feb:200": "feb:100"}
+
+    def test_the_id_of_the_box_is_the_one_of_the_roster_that_never_plays_regression(self, sample, team):
+        """The box of the team uses an id with no record and its roster has another one for the same player: the bio, the photo and the links were of the second, the games of the first."""
+        assert joined([feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)], [roster(200, FULL, "2003-02-01", season="2024", team=team)]) == {"feb:100": "feb:200"}
+
+    @pytest.mark.parametrize("name, shirt, other_season", [
+        (SHORT, "9", False),                       # another shirt in the same season
+        ("B. ANTOLIN ORTIZ", "7", False),          # another initial
+        ("A. ORTIZ ANTOLIN", "7", False),          # the surnames the other way round
+        (SHORT, "7", True),                        # another season: brothers inherit the team and the shirt (one pair in twenty of the archive)
+    ])
+    def test_what_is_not_the_same_name_shirt_team_and_season_is_not_joined(self, sample, name, shirt, other_season):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON), feb_game(sample, [(200, name, CLUB, shirt)], collection=LATER if other_season else SEASON)]
+        assert joined(games) == {}
+
+    def test_two_ids_that_share_a_game_are_two_people(self, sample):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7"), (200, SHORT, CLUB, "8")], collection=SEASON), feb_game(sample, [(200, SHORT, CLUB, "7")], collection=SEASON)]
+        assert joined(games) == {}
+
+    def test_two_ids_with_a_record_of_their_own_are_two_people(self, sample, team):
+        """Two sisters of the same team with the same initial who never played the same day: both have their birth in the rosters."""
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON), feb_game(sample, [(200, SHORT, CLUB, "7")], collection=SEASON)]
+        assert joined(games, [roster(100, FULL, "2003-02-01", season="2024", team=team), roster(200, "ANA ANTOLIN ORTIZ", "2005-02-01", season="2024", team=team)]) == {}
+
+    def test_an_id_that_could_be_either_of_two_people_is_nobody(self, sample, team):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)]
+        rosters = [roster(200, FULL, "2003-02-01", season="2024", team=team), roster(300, "ANA ANTOLIN ORTIZ", "2005-02-01", season="2024", team=team)]
+        assert joined(games, rosters) == {}
+
+    def test_the_season_is_the_one_of_the_collection(self, sample, team):
+        """The championship of 2020/21 was played in September of 2021 and its games say ``_season`` 2021: its rosters are the ones of 2020."""
+        game = {**feb_game(sample, [(100, SHORT, CLUB, "7")], collection="CE_SSAA_Cadete_Fem_2020_2021_EF3A-3B_EF3A-3B"), "_season": "2021"}
+        assert joined([game], [roster(200, FULL, "2005-02-01", season="2020", team=team, shirt="7")]) == {"feb:100": "feb:200"}
+
+
+class TestAPersonWithMoreIds:
+    def test_the_two_proofs_together_join_three_ids_into_the_one_of_the_last_roster(self, sample, team):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)]
+        rosters = [roster(300, FULL, "2003-02-01", season="2024", team=team), roster(200, FULL, "2003-02-01", season="2025")]
+        assert joined(games, rosters) == {"feb:100": "feb:200", "feb:300": "feb:200"}
+
+    def test_a_link_says_the_proof_and_the_name(self, sample, team):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)]
+        rosters = [roster(300, FULL, "2003-02-01", season="2024", team=team), roster(200, FULL, "2003-02-01", season="2025")]
+        assert link_feb(games, rosters) == [
+            {"external": "feb:100", "status": "linked", "feb": "feb:200", "method": "name+team", "name": SHORT}, {"external": "feb:300", "status": "linked", "feb": "feb:200", "method": "name+birth", "name": FULL}]
+
+    def test_the_answer_does_not_depend_on_the_order(self, sample, team):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON, when="05-10-2024 - 18:00"), feb_game(sample, [(400, SHORT, CLUB, "7")], collection=SEASON, when="05-10-2024 - 18:00")]
+        rosters = [roster(300, FULL, "2003-02-01", season="2024", team=team), roster(200, FULL, "2003-02-01", season="2024")]
+        answers = [link_feb(g, r) for g in itertools.permutations(games) for r in itertools.permutations(rosters)]
+        assert all(answer == answers[0] for answer in answers) and len(answers[0]) == 3
+
+
+class TestTheDecisionsOfTheStaff:
+    """``decisions/links.json`` with the source ``feb``: the pair has no order, ``rejected`` says they are two people and ``linked`` that they are one."""
+
+    def decision(self, one, other, status):
+        return {"source": "feb", "external": f"feb:{one}", "feb": f"feb:{other}", "status": status, "reason": "revisado", "by": "staff"}
+
+    def test_two_ids_the_staff_says_are_two_people_are_not_joined_by_any_proof(self):
+        rosters = [roster(100, FULL, "2003-02-01", season="2022"), roster(200, FULL, "2003-02-01", season="2024")]
+        assert joined([], rosters, [self.decision(200, 100, "rejected")]) == {}
+
+    def test_two_ids_the_staff_says_are_one_person_are_joined_without_proof_and_even_if_they_share_a_game(self, sample):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7"), (200, "A. ANTOLIN", CLUB, "8")], collection=SEASON)]
+        [link] = link_feb(games, [], [self.decision(100, 200, "linked")])
+        assert (link["external"], link["feb"], link["method"]) == ("feb:100", "feb:200", "staff")
+
+    def test_a_decision_on_an_id_that_is_not_in_the_data_joins_nobody(self, sample):
+        assert joined([feb_game(sample, [(100, SHORT, CLUB)], collection=SEASON)], [], [self.decision(100, 999, "linked")]) == {}

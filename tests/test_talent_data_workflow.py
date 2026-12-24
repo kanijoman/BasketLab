@@ -92,6 +92,15 @@ def test_it_links_the_external_players_before_the_build_and_the_build_reads_them
     assert "run_identity_links.py" in _triggers()["push"]["paths"]
 
 
+def test_the_ids_of_feb_that_are_one_person_are_joined_before_any_other_link_and_the_archive_is_read_only_where_it_is_needed_regression_1407():
+    """Every source reads ``links/feb.json``: after the others, their links would be on ids that no published row has. FIBA and ACB read the whole archive again only to look for two ids in one game."""
+    links = [name for name in ORDER if "run_identity_links.py" in STEPS[name].get("run", "")]
+    join = STEPS[links[0]]
+    assert links[0] == "Join the ids of FEB that are one person" and len(links) == 5 and ORDER.index("Download the rosters") < ORDER.index(links[0]) and ORDER.index(links[-1]) < ORDER.index("Build the artifacts")
+    assert join["run"].strip() == "python run_identity_links.py --ext archive-ext --source feb --archive archive" and join["if"] == "github.event_name != 'pull_request'"
+    assert [name for name in links if "--archive archive" in STEPS[name]["run"].replace("--ext archive-ext", "")] == [links[0], "Link the FBCYL players", "Link the NCAA players"]
+
+
 def test_a_source_with_no_games_yet_does_not_turn_the_run_red_but_a_failing_link_does():
     run = STEPS["Link the external players"]["run"]
     assert "[ -d archive-ext/fiba ]" in run and "||" not in run.split("python run_identity_links.py")[1].splitlines()[0]

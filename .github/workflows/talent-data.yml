@@ -86,13 +86,18 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ext_key -o IdentitiesOnly=yes"
           git clone -q --depth 1 "git@github.com:${OWNER}/basketlab-archive-ext.git" archive-ext || { echo "::error::basketlab-archive-ext cannot be cloned"; exit 1; }
           mkdir -p archive-ext/rosters
+      - name: Join the ids of FEB that are one person
+        if: github.event_name != 'pull_request'
+        # #1407: FEB gives a player another id now and then (`links/feb.json`, from the games and the rosters): it goes before the other links and the build, which read it and see each person of FEB once. A derived file of
+        # THIS run, never written back; a failing command turns the run red: without it the profiles would be split again.
+        run: python run_identity_links.py --ext archive-ext --source feb --archive archive
       - name: Link the external players
         if: github.event_name != 'pull_request'
         # #979: the links of FIBA's players to the persons of FEB (`run_identity_links.py`, deterministic) are regenerated here from the archives already downloaded; they are a derived file of THIS run, never written
         # back to basketlab-archive-ext (one writer per folder). Until FIBA has games in the archive there is nothing to link; a failing command does turn the run red (no silent publication without that bio)
         run: |
           if [ -d archive-ext/fiba ]; then
-            python run_identity_links.py --ext archive-ext --source fiba --archive archive
+            python run_identity_links.py --ext archive-ext --source fiba
           else
             echo "No FIBA games in the external archive yet: nothing to link"
           fi
@@ -102,7 +107,7 @@ jobs:
         # (one writer per folder). Until ACB has games in the archive there is nothing to link; a failing command does turn the run red.
         run: |
           if [ -d archive-ext/acb ]; then
-            python run_identity_links.py --ext archive-ext --source acb --archive archive
+            python run_identity_links.py --ext archive-ext --source acb
           else
             echo "No ACB games in the external archive yet: nothing to link"
           fi
