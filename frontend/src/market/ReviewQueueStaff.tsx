@@ -30,7 +30,7 @@ export function ProposeControl(pair: PairProps) {
   if (done) return <p role="status" className="text-xs text-ok">Propuesta enviada: la decide el administrador del proyecto.</p>
   const code = statusOf(propose.error)
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 pt-1">
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={() => setStatus('linked')}>Es esta persona</Button>
         <Button size="sm" variant="ghost" onClick={() => setStatus('rejected')}>No es esta persona</Button>

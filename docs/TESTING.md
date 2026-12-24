@@ -342,7 +342,7 @@ Para evitar avisos de permiso en lo habitual se puede añadir `permissions.allow
   - `maquetacion.spec.ts` (cada página a 320, 412 y 1280 px: la página no se desplaza de lado y nada sale de la pantalla salvo lo que se desplaza en su región; nombre largo; la tabla del comparador se alcanza con teclado)
   - `accesibilidad.spec.ts` (axe WCAG A y AA, tema claro y oscuro, 390 y 1280 px)
   - `sesion.spec.ts` (la sesión en la cabecera, #988)
-  - `revision.spec.ts` (#1400, con las rutas simuladas: decidir y deshacer con el teclado y dónde queda el foco, un doble clic de verdad, la ficha en otra pestaña, y la cola de quien administra el proyecto con nombres largos a 320, 412 y 1280 px y con axe)
+  - `revision.spec.ts` (#1400, con las rutas simuladas: decidir y deshacer con el teclado y dónde queda el foco, un doble clic de verdad, la ficha en otra pestaña, y la cola de quien administra y la de quien propone, con nombres largos, a 320, 412 y 1280 px y con axe)
   - y `acceso.spec.ts` (#1375: la publicación sin clave abierta, `serveTalent(page, {closed: true})`: los cuatro avisos a 320, 412 y 1280 px y con axe, un club que lee con su clave real, «Salir», que no deja nada, y el ensayo `?acceso=cerrado` con la publicación abierta, entrando —que vuelve a `/`— y saliendo).
   - Local: `npm run e2e:talent` (construye y ejecuta; ≈ 35 s).
   - **Trampa**: en Talent desplaza `main`, no el documento, así que `document.documentElement.scrollWidth` no crece nunca: que algo cabe se comprueba con `expectToFit` (`support.ts`).
