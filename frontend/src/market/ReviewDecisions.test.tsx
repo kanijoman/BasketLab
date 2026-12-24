@@ -17,7 +17,10 @@ const owner = { sub: 'g-owner', email: 'owner@basketlab.es', name: 'Owner', hd: 
 const REJECTED: LinkDecision = { source: 'fbcyl', external: 'fbcyl:34001-04', feb: 'feb:10103', status: 'rejected', reason: 'Revisión manual' }
 const [BRAVO, CARLOS, BEATRIZ, ALFA] = ['JUGADOR01 BRAVO01 PEREZ', 'JUGADOR02 CARLOS02 PEREZ', 'BEATRIZ PRUEBA', 'JUGADOR04 ALFA04 PEREZ']
 
+const LIST = '/api/talent/link-proposals'
+
 let w: World
+let cookie: string
 let adminId: string
 let writes: string[]
 let answer: ((method: string, url: string) => Response | Promise<Response> | null)
@@ -25,7 +28,7 @@ beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); resetTalentData(); setTalentBase(TALENT_BASE)
   serveTalentData()
   w = await makeWorld()
-  const cookie = (await w.signIn(owner)).cookie ?? ''
+  cookie = (await w.signIn(owner)).cookie ?? ''
   adminId = (await w.store.findPerson(owner.sub))!.id
   await w.store.proposals.decide(adminId, REJECTED, w.clock.now)
   writes = []
@@ -48,6 +51,9 @@ const buttons = (el: HTMLElement) => within(el).queryAllByRole('button').map(b =
 const press = (el: HTMLElement, name: string) => userEvent.click(within(el).getByRole('button', { name }))
 const file = async () => (await w.store.proposals.appliedDecisions()).filter(d => d.external !== REJECTED.external)
 const ready = async () => { await screen.findAllByRole('button', { name: 'Es esta persona' }) }
+/** An answer that waits until the test lets it pass. */
+const held = () => { let pass = () => {}; const gate = new Promise<void>(resolve => { pass = resolve }); return { gate, pass: () => pass() } }
+const soon = () => new Promise(resolve => setTimeout(resolve, 30))
 
 describe('the administrator of the project decides on the queue (#1400)', () => {
   it('in one step and with no reason to write: the case says it, its other people are no longer offered and there is one less to review', async () => {
@@ -141,6 +147,21 @@ describe('what is already decided does not get in the way and can be undone (#14
     expect(screen.queryByText(new RegExp(BRAVO))).not.toBeInTheDocument()
   })
 
+  it('what was decided before, undone and decided again is of this visit: it does not vanish on being saved (review of #1402)', async () => {
+    await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:34002-01', feb: 'feb:10101', status: 'linked', reason: 'x' }, w.clock.now)
+    open()
+    await ready()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (2)' }))
+    const row = await caseOf(ALFA)
+    await press(row, 'Deshacer')
+    await within(row).findByRole('button', { name: 'Es esta persona' })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (1)' }))
+    await press(await caseOf(ALFA), 'No es esta persona')                                            // the same answer as the first time
+    await screen.findByRole('heading', { level: 2, name: 'FBCYL: 1 jugador por revisar' })
+    expect(buttons(await caseOf(ALFA))).toEqual(['Deshacer'])
+    expect(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (1)' })).toBeInTheDocument()
+  })
+
   it('what is decided now stays where it was: the list does not move under the pointer', async () => {
     open()
     await ready()
@@ -195,12 +216,68 @@ describe('deciding together with the clubs (#1400)', () => {
     expect((await file()).map(d => d.by)).toEqual(['Club A'])
   })
 
+  it('says whose it is too when the club proposed it after the page was opened (review of #1402)', async () => {
+    open()
+    await ready()
+    await proposed('feb:10101')
+    const row = await caseOf(BRAVO)
+    await press(personOf(row, 'J1. ALPHA'), 'Es esta persona')
+    await within(row).findByRole('button', { name: 'Deshacer' })
+    expect(personOf(row, 'J1. ALPHA')).toHaveTextContent('A propuesta de Club A')
+  })
+
+  it.each<[string, boolean]>([
+    ['began while the decision was being saved', true],
+    ['had begun just before', false],
+  ])('a list that %s says neither that it is undecided nor that the proposal still waits, however late it arrives (review of #1402)', async (_name, during) => {
+    await proposed('feb:10101', 'rejected')
+    open()
+    await ready()
+    const [saving, reading] = [held(), held()]
+    let reads = 0
+    answer = async (method, url) => {
+      if (method === 'POST' && during) await saving.gate
+      if (method !== 'GET' || url !== LIST || (reads += 1) > 1) return null as unknown as Response
+      const now = await w.call(method, url, { cookie })                                             // what there is at this moment, with the proposal answered and the pair undecided
+      await reading.gate
+      return now
+    }
+    const row = await caseOf(BEATRIZ)
+    if (during) await press(row, 'Es esta persona')
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    await waitFor(() => expect(reads).toBe(1))
+    if (!during) await press(row, 'Es esta persona')
+    await soon()
+    saving.pass()
+    await within(row).findByRole('button', { name: 'Deshacer' })
+    reading.pass()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Propuestas por moderar' })).not.toBeInTheDocument())
+    await soon()
+    expect(buttons(row)).toEqual(['Deshacer'])
+  })
+
   it('applying a proposal decides its case on the list', async () => {
     await proposed('feb:10101')
     open()
     await ready()
     await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     expect(await within(await caseOf(BRAVO)).findByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+  })
+
+  it.each<[string, 'applied' | 'dismissed']>([['Aplicar', 'applied'], ['Descartar', 'dismissed']])('«%s» whose answer got lost after it was saved: nothing failed, and nothing says so (review of #1402)', async (button, state) => {
+    await proposed('feb:10101')
+    open()
+    await ready()
+    answer = async method => {
+      if (method !== 'PATCH') return null as unknown as Response
+      await w.store.proposals.resolve((await w.store.proposals.listForProject()).find(p => p.state === 'pending')!.id, adminId, state, w.clock.now)
+      throw new Error('the connection was cut')
+    }
+    await userEvent.click(screen.getByRole('button', { name: button }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument())
+    await soon()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(buttons(personOf(await caseOf(BRAVO), 'J1. ALPHA'))).toEqual(state === 'applied' ? ['Deshacer'] : ['Es esta persona', 'No es esta persona'])
   })
 })
 
@@ -239,7 +316,66 @@ describe('when a decision cannot be saved (#1400)', () => {
     }
     const row = await caseOf(BEATRIZ)
     await press(row, 'Es esta persona')
-    expect(await within(row).findByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+    const undo = await within(row).findByRole('button', { name: 'Deshacer' })
+    expect(within(row).queryByRole('alert')).not.toBeInTheDocument()                                 // «no se ha podido guardar» would be false: it is there (review of #1402)
+    await userEvent.click(undo)
+    await waitFor(() => expect(buttons(row)).toEqual(['Es esta persona', 'No es esta persona']))
+    expect(within(row).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('the same with «Deshacer»: if it was done there is nothing to tell, now or after deciding again; if it was not, it says so (review of #1402)', async () => {
+    open()
+    await ready()
+    const row = await caseOf(BEATRIZ)
+    await press(row, 'Es esta persona')
+    await within(row).findByRole('button', { name: 'Deshacer' })
+    answer = method => (method === 'DELETE' ? new Response('x', { status: 500 }) : null)
+    await press(row, 'Deshacer')
+    expect(await within(row).findByRole('alert')).toHaveTextContent(/no se ha podido guardar/i)
+    expect(buttons(row)).toEqual(['Deshacer'])
+    answer = async method => {
+      if (method !== 'DELETE') return null as unknown as Response
+      await w.store.proposals.undo((await w.store.proposals.listForProject()).find(p => p.external === 'fiba:191093')!.id, adminId, w.clock.now)
+      throw new Error('the connection was cut')
+    }
+    await press(row, 'Deshacer')
+    await waitFor(() => expect(buttons(row)).toEqual(['Es esta persona', 'No es esta persona']))
+    expect(within(row).queryByRole('alert')).not.toBeInTheDocument()
+    answer = () => null
+    await press(row, 'No es esta persona')
+    await within(row).findByRole('button', { name: 'Deshacer' })
+    expect(within(row).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('another tab decided the opposite on the same pair: it shows that decision and why this one was not saved', async () => {
+    open()
+    await ready()
+    await w.store.proposals.decide(adminId, { source: 'fiba', external: 'fiba:191093', feb: 'feb:10200', status: 'rejected', reason: 'x' }, w.clock.now)
+    const row = await caseOf(BEATRIZ)
+    await press(row, 'Es esta persona')
+    expect(await within(row).findByRole('alert')).toHaveTextContent(/contradice otra ya aplicada/i)
+    await waitFor(() => expect(buttons(row)).toEqual(['Deshacer']))
+    expect(row).toHaveTextContent('No es esta persona')
+    expect(within(row).getByRole('alert')).toBeInTheDocument()
+  })
+
+  it('with no network for a while the list stays as it was, says that it may be behind and lets one go on: the server refuses what contradicts it (review of #1402)', async () => {
+    open()
+    await ready()
+    const names = () => screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
+    const before = names()
+    answer = (_method, url) => (url === LIST || url.includes('link-decisions') ? new Response('x', { status: 500 }) : null)          // neither saves nor reads
+    const row = await caseOf(BEATRIZ)
+    await press(row, 'Es esta persona')
+    expect(await screen.findByText(/no se ha podido actualizar/i)).toHaveTextContent('No se ha podido actualizar la lista: puede faltar lo último que se ha decidido.')
+    expect(screen.queryByText(/no se puede decidir/i)).not.toBeInTheDocument()
+    expect([names(), buttons(row)]).toEqual([before, ['Es esta persona', 'No es esta persona']])
+    await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:34002-01', feb: 'feb:10101', status: 'linked', reason: 'x' }, w.clock.now)          // meanwhile, in another tab
+    answer = () => null
+    await press(row, 'Es esta persona')                                                              // here, without going up to «Reintentar»
+    await within(row).findByRole('button', { name: 'Deshacer' })
+    await waitFor(() => expect(screen.queryByText(/no se ha podido actualizar/i)).not.toBeInTheDocument())
+    expect(buttons(personOf(await caseOf(BRAVO), 'J1. ALPHA'))).toEqual(['Deshacer'])                // and it caught up with the rest
   })
 
   it('if what is decided cannot be read there is nothing to press: nobody decides on a list that may be behind; it is asked once, and again with «Reintentar»', async () => {
@@ -257,12 +393,28 @@ describe('when a decision cannot be saved (#1400)', () => {
   })
 })
 
-describe('two players of one source with the same person (#1401)', () => {
-  it('once linked to one, the other case says it before giving her a second one', async () => {
-    const person = (over: Partial<ReviewCandidate> = {}): ReviewCandidate => ({ feb: 'feb:1', name: 'M. RUIZ GIL', birth: null, trail: [], shared: [], ...over })
-    const player = (external: string, name: string): ReviewItem => ({ external, name, birth: null, clubs: [], method: 'name', trail: [], candidates: [person()] })
-    const queue: ReviewQueueDocument = { format: 2, sources: { fbcyl: { items: [player('fbcyl:a', 'MARIO RUIZ GIL'), player('fbcyl:b', 'MARTA RUIZ GIL')] } } }
-    vi.spyOn(data, 'loadReviewQueue').mockResolvedValue(queue)
+describe('with a queue made by hand, for what the vectors do not have', () => {
+  const person = (over: Partial<ReviewCandidate> = {}): ReviewCandidate => ({ feb: 'feb:1', name: 'M. RUIZ GIL', birth: null, trail: [], shared: [], ...over })
+  const player = (external: string, name: string | null, over: Partial<ReviewCandidate> = {}): ReviewItem => ({ external, name, birth: null, clubs: [], method: 'name', trail: [], candidates: [person(over)] })
+  const serveQueue = (block: ReviewQueueDocument['sources']['fbcyl']) => vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ format: 2, sources: { fbcyl: block } })
+
+  it('a link the pipeline has nobody to apply to is not given for decided: it says so and can be undone; «no es esta persona» needs nobody (review of #1402)', async () => {
+    serveQueue({ items: [], decided: [player('fbcyl:a', 'MARIO RUIZ GIL', { orphan: true }), player('fbcyl:b', null, { orphan: true })] })
+    for (const [external, status] of [['fbcyl:a', 'linked'], ['fbcyl:b', 'rejected']] as const) await w.store.proposals.decide(adminId, { source: 'fbcyl', external, feb: 'feb:1', status, reason: 'x' }, w.clock.now)
+    open()
+    expect(await screen.findByRole('heading', { level: 2, name: 'FBCYL: 1 jugador por revisar' })).toBeInTheDocument()
+    const row = await caseOf('MARIO')
+    expect(row).toHaveTextContent('Ya no cuenta: la regla ya no ve posible esta pareja, o uno de los dos ya no está en los datos. Puedes deshacerla.')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (1)' }))
+    const nameless = await caseOf('fbcyl:b')
+    expect(nameless).toHaveTextContent('No es esta persona')
+    expect(nameless).not.toHaveTextContent('Ya no cuenta')
+    await press(row, 'Deshacer')
+    await waitFor(() => expect(buttons(row)).toEqual(['Es esta persona', 'No es esta persona']))
+  })
+
+  it('once a player is linked to a person, the other case that has her says it before giving her a second one (#1401)', async () => {
+    serveQueue({ items: [player('fbcyl:a', 'MARIO RUIZ GIL'), player('fbcyl:b', 'MARTA RUIZ GIL')] })
     open()
     await ready()
     await press(await caseOf('MARTA'), 'Es esta persona')

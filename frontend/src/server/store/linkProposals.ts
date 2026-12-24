@@ -64,21 +64,23 @@ export class ProposalStore {
   }
 
   /** The administrator of the project decides a pair (#1400): the decision is applied at once, signed by the project. When a club had already proposed the same, its proposal (the oldest one) is what is applied: the
-   *  club stays the author and sees it applied. The FEB ids that either of them acknowledged count: the pipeline does not apply a decision on a person with an id nobody acknowledged. */
-  decide(personId: string, d: LinkDecision, nowSec: number): Promise<{ ok: true; id: string } | Conflict> {
+   *  club stays the author and sees it applied. The FEB ids that either of them acknowledged count: the pipeline does not apply a decision on a person with an id nobody acknowledged. It answers the decision as the
+   *  list has it from now on: whoever decided may not know yet that a club had proposed it. */
+  decide(personId: string, d: LinkDecision, nowSec: number): Promise<{ ok: true; decision: LinkProposal } | Conflict> {
     return this.settling(async tx => {
+      const applied = async (id: string) => ({ ok: true as const, decision: toProposal((await tx.query<Row>(`${SELECT} WHERE l.id = $1`, [id])).rows[0]) })
       if (await clashes(tx, d)) return CONFLICT
       const proposed = (await tx.query<Pick<Row, 'id' | 'aliases'>>(
         `SELECT id, aliases FROM link_proposals WHERE state = 'pending' AND source = $1 AND external = $2 AND feb = $3 AND status = $4 ORDER BY created_sec, id LIMIT 1 FOR UPDATE`, [d.source, d.external, d.feb, d.status])).rows[0]
       if (proposed) {
         await tx.query(`UPDATE link_proposals SET state = 'applied', aliases = $2::jsonb, resolved_by = $3, resolved_sec = $4 WHERE id = $1`, [proposed.id, aliasColumn(proposed.aliases, d.aliases), personId, nowSec])
-        return { ok: true, id: proposed.id }
+        return applied(proposed.id)
       }
       const id = crypto.randomUUID()
       await tx.query(
         `INSERT INTO link_proposals (id, source, external, feb, status, reason, proposed_by, created_sec, state, resolved_by, resolved_sec, aliases) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'applied', $7, $8, $9::jsonb)`,
         [id, d.source, d.external, d.feb, d.status, d.reason, personId, nowSec, aliasColumn(d.aliases)])
-      return { ok: true, id }
+      return applied(id)
     })
   }
 

@@ -9,7 +9,7 @@ import PageHeader from '@/components/ui/PageHeader'
 import Spinner from '@/components/ui/Spinner'
 import { loadReviewQueue } from './data'
 import ReviewCase from './ReviewCase'
-import { appliedOf, casesOf, isDecided, type Applied } from './reviewDecisions'
+import { appliedOf, casesOf, isDecided, isUntouched, type Applied } from './reviewDecisions'
 import { ProposalsPanel } from './ReviewQueueStaff'
 import { byName, namesIn, REVIEW_SOURCES, ruleOf } from './reviewQueue'
 import { canModerate, useTalentSession } from './talentSession'
@@ -38,7 +38,7 @@ export default function ReviewQueuePage() {
     const block = queue.data?.sources[key]
     const cases = (applied ? casesOf(block) : [...(block?.items ?? [])]).sort(byName)
     // what is decided during the visit stays in its place, with its «Deshacer»; only what already was when it began gets out of the way
-    const old = applied && before ? cases.filter(c => isDecided(applied, key, c) && isDecided(before, key, c)) : []
+    const old = applied && before ? cases.filter(c => isDecided(applied, key, c) && isUntouched(before, applied, key, c)) : []
     return { key, label, rule: ruleOf(cases), waiting: applied ? cases.filter(c => !isDecided(applied, key, c)).length : cases.length, hidden: old.length, shown: all ? cases : cases.filter(c => !old.includes(c)) }
   })
   const groups = sources.filter(s => s.shown.length > 0)

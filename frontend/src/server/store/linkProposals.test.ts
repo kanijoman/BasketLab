@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
 import { memorySql } from '../../test/pgliteSql'
-import type { LinkDecision } from './linkProposals'
+import type { LinkDecision, LinkProposal } from './linkProposals'
 import { TalentStore } from './talentStore'
 
 /** The proposals of identity links (#980) and their moderation (#898): an analyst PROPOSES, the administrator of the project APPLIES; what is applied is what the pipeline reads (`decisions/links.json`). */
@@ -178,12 +178,14 @@ describe('moderation of the proposals (#898)', () => {
 
 describe('the administrator of the project decides without a proposal and can undo it (#1400)', () => {
   const decide = (adminId: string, over: Partial<LinkDecision> = {}, at = NOW + 10) => store.proposals.decide(adminId, { ...link, ...over }, at)
+  const decided = async (adminId: string, over: Partial<LinkDecision> = {}) => ((await decide(adminId, over)) as { decision: LinkProposal }).decision
 
-  it('the decision is applied at once, with the project as author: no club and no person in the file', async () => {
+  it('the decision is applied at once, with the project as author: no club and no person in the file; and it answers what the list says from now on', async () => {
     const adminId = await admin()
     const made = await decide(adminId, { aliases: ['feb:9', 'feb:4', 'feb:9'] })
-    expect(made).toEqual({ ok: true, id: expect.any(String) })
-    expect(await store.proposals.listForProject()).toEqual([expect.objectContaining({ ...link, id: (made as { id: string }).id, state: 'applied', clubId: null, clubName: null, aliases: ['feb:4', 'feb:9'] })])
+    const listed = await store.proposals.listForProject()
+    expect(listed).toEqual([expect.objectContaining({ ...link, id: expect.any(String), state: 'applied', clubId: null, clubName: null, aliases: ['feb:4', 'feb:9'] })])
+    expect(made).toEqual({ ok: true, decision: listed[0] })
     expect(await store.proposals.appliedDecisions()).toEqual([{ ...link, by: 'Administrador del proyecto', aliases: ['feb:4', 'feb:9'] }])
   })
 
@@ -193,7 +195,7 @@ describe('the administrator of the project decides without a proposal and can un
     const adminId = await admin()
     const first = (await store.proposals.propose(a.club.id, a.personId, { ...link, reason: 'jugó en el club', aliases: ['feb:4'] }, NOW)) as { id: string }
     await store.proposals.propose(b.club.id, b.personId, link, NOW + 1)
-    expect(await decide(adminId, { reason: 'revisión', aliases: ['feb:9'] })).toEqual({ ok: true, id: first.id })
+    expect(await decided(adminId, { reason: 'revisión', aliases: ['feb:9'] })).toMatchObject({ id: first.id, clubName: 'Club A', proposedBy: ana.email, reason: 'jugó en el club', state: 'applied', aliases: ['feb:4', 'feb:9'] })
     expect(await store.proposals.listForClub(a.club.id)).toEqual([expect.objectContaining({ id: first.id, state: 'applied' })])
     expect(await store.proposals.appliedDecisions()).toEqual([{ ...link, reason: 'jugó en el club', by: 'Club A', aliases: ['feb:4', 'feb:9'] }])
   })
@@ -227,7 +229,7 @@ describe('the administrator of the project decides without a proposal and can un
   it('undone, the pair is undecided again and can be decided the other way round, whoever had proposed it', async () => {
     const a = await member(ana, 'Club A')
     const adminId = await admin()
-    const mine = (await decide(adminId)) as { id: string }
+    const mine = await decided(adminId)
     expect(await store.proposals.undo(mine.id, adminId, NOW + 20)).toBe(true)
     expect([await store.proposals.appliedDecisions(), await store.proposals.listForProject()]).toEqual([[], []])
     expect(await decide(adminId, { status: 'rejected' }, NOW + 30)).toMatchObject({ ok: true })
@@ -244,7 +246,7 @@ describe('the administrator of the project decides without a proposal and can un
     const pending = (await store.proposals.propose(a.club.id, a.personId, link, NOW)) as { id: string }
     expect(await store.proposals.undo(pending.id, adminId, NOW + 1)).toBe(false)
     expect((await store.proposals.listForClub(a.club.id)).map(p => p.state)).toEqual(['pending'])
-    const mine = (await decide(adminId, { external: 'fbcyl:uuid-2' })) as { id: string }
+    const mine = await decided(adminId, { external: 'fbcyl:uuid-2' })
     expect([await store.proposals.undo(mine.id, adminId, NOW + 2), await store.proposals.undo(mine.id, adminId, NOW + 3), await store.proposals.undo('nope', adminId, NOW + 3)]).toEqual([true, false, false])
   })
 

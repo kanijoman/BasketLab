@@ -39,22 +39,24 @@ export function useProposals() {
 }
 
 /** The answers of the administrator of the project: apply or dismiss what a club proposed, decide a pair with no proposal and take a decision back. A decision and its undoing change the list with the answer of the
- *  server, without reading it again (it goes case after case); whatever fails reads it again, because somebody else may have decided or the answer may have got lost. */
+ *  server, without reading it again (it goes case after case), unless the list is behind: a read on its way may have begun before this, and after one that failed anything can be missing. Whatever fails reads it again,
+ *  because somebody else may have decided or the answer may have got lost. */
 export function useModeration() {
   const client = useQueryClient()
-  const change = (update: (list: Proposal[]) => Proposal[]) => client.setQueryData<Proposal[]>(PROPOSALS, list => list && update(list))
-  const again = () => client.invalidateQueries({ queryKey: PROPOSALS })
-  const direct = { onMutate: () => client.cancelQueries({ queryKey: PROPOSALS }), onError: again }          // a list that was on its way would not have this decision
+  const again = () => client.invalidateQueries({ queryKey: PROPOSALS })                                         // and it drops the read that was on its way
+  const change = (update: (list: Proposal[]) => Proposal[]) => {
+    const read = client.getQueryState(PROPOSALS)
+    const behind = read?.fetchStatus === 'fetching' || read?.status === 'error'
+    client.setQueryData<Proposal[]>(PROPOSALS, list => list && update(list))
+    if (behind) void again()
+  }
   const resolve = useMutation({ mutationFn: ({ id, state }: { id: string; state: 'applied' | 'dismissed' }) => request('PATCH', `${PROPOSALS_URL}/${encodeURIComponent(id)}`, { state }), onSettled: again })
   const decide = useMutation({
-    mutationFn: async (d: Pair & { status: LinkStatus }) => ((await (await request('POST', DECISIONS_URL, { ...d, reason: 'Revisión manual' })).json()) as { id: string }).id,
-    onSuccess: (id, d) => change(list => {
-      const proposed = list.find(p => p.id === id)                                                            // the server applied what a club had already proposed
-      return [...list.filter(p => p.id !== id), { reason: 'Revisión manual', clubName: null, proposedBy: null, ...proposed, ...d, id, state: 'applied' }]
-    }),
-    ...direct,
+    mutationFn: async (d: Pair & { status: LinkStatus }) => (await (await request('POST', DECISIONS_URL, { ...d, reason: 'Revisión manual' })).json()) as Proposal,
+    onSuccess: done => change(list => [...list.filter(p => p.id !== done.id), done]),                           // it may be what a club had proposed, in the list or not yet
+    onError: again,
   })
-  const undo = useMutation({ mutationFn: (id: string) => request('DELETE', `${DECISIONS_URL}/${encodeURIComponent(id)}`), onSuccess: (_done, id) => change(list => list.filter(p => p.id !== id)), ...direct })
+  const undo = useMutation({ mutationFn: (id: string) => request('DELETE', `${DECISIONS_URL}/${encodeURIComponent(id)}`), onSuccess: (_done, id) => change(list => list.filter(p => p.id !== id)), onError: again })
   return { resolve, decide, undo }
 }
 

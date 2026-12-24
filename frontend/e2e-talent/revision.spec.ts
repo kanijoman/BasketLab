@@ -18,9 +18,9 @@ async function serveStaff(page: Page, session: object = ADMINISTRATOR, decisions
     if (path === 'session') return route.fulfill({ json: session })
     if (path === 'link-proposals') return route.fulfill({ json: { proposals: server.decisions } })
     if (method === 'POST' && path === 'link-decisions') {
-      const id = `d${server.writes.length}`
-      server.decisions = [...server.decisions, { ...route.request().postDataJSON(), id, state: 'applied', clubName: null, proposedBy: null }]
-      return route.fulfill({ status: 201, json: { id } })
+      const made: Decision = { ...route.request().postDataJSON(), id: `d${server.writes.length}`, state: 'applied', clubName: null, proposedBy: null }
+      server.decisions = [...server.decisions, made]
+      return route.fulfill({ status: 201, json: made })
     }
     if (method === 'DELETE' && path.startsWith('link-decisions/')) {
       server.decisions = server.decisions.filter(d => d.id !== path.split('/')[1])

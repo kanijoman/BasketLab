@@ -8,20 +8,30 @@ const pairKey = (source: string, external: string, feb: string) => `${source}|${
 
 export const appliedOf = (proposals: Proposal[]): Applied => new Map(proposals.filter(p => p.state === 'applied').map(p => [pairKey(p.source, p.external, p.feb), p]))
 
-/** The decision on a pair, with the FEB ids of the person that it did not know of: with any, the pipeline does not apply it (`link_decisions.apply_link_decisions`) and the case waits again. */
-export function decisionOn(applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): { decision: Proposal; unknown: string[] } | null {
+/** The decision on a pair and, when the pipeline does not apply it (`link_decisions.apply_link_decisions`), why, in words: then it is as if there were none and the case waits again. */
+export function decisionOn(applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): { decision: Proposal; lapsed: string | null } | null {
   const decision = applied.get(pairKey(source, item.external, candidate.feb))
-  return decision ? { decision, unknown: (candidate.aliases ?? []).filter(id => !decision.aliases?.includes(id)) } : null
+  if (!decision) return null
+  const unknown = (candidate.aliases ?? []).filter(id => !decision.aliases?.includes(id))
+  if (unknown.length) return { decision, lapsed: `FEB le ha dado otro id (${unknown.join(', ')}). Deshazla y decide de nuevo.` }
+  const orphan = candidate.orphan && decision.status === 'linked'                                               // a «no es esta persona» stands: with nobody to link, nobody is linked
+  return { decision, lapsed: orphan ? 'la regla ya no ve posible esta pareja, o uno de los dos ya no está en los datos. Puedes deshacerla.' : null }
 }
 
 const standing = (applied: Applied, source: ReviewSource, item: ReviewItem) => item.candidates.map(c => {
   const found = decisionOn(applied, source, item, c)
-  return found && !found.unknown.length ? found.decision.status : null
+  return found && !found.lapsed ? found.decision.status : null
 })
 /** The player is somebody already: his other people are not him. */
 export const isLinked = (applied: Applied, source: ReviewSource, item: ReviewItem): boolean => standing(applied, source, item).includes('linked')
 /** Nobody has to look at the case: the player is linked, or none of the people it has is him. */
 export const isDecided = (applied: Applied, source: ReviewSource, item: ReviewItem): boolean => isLinked(applied, source, item) || standing(applied, source, item).every(status => status === 'rejected')
+
+/** Nobody decided on the case, or took a decision back, between the two moments. The same answer given again is another decision. */
+export const isUntouched = (before: Applied, now: Applied, source: ReviewSource, item: ReviewItem): boolean => item.candidates.every(c => {
+  const pair = pairKey(source, item.external, c.feb)
+  return before.get(pair)?.id === now.get(pair)?.id
+})
 
 /** The players of `source` the staff linked to a person, other than `external`. */
 export const linkedTo = (applied: Applied, source: ReviewSource, feb: string, external: string): string[] =>

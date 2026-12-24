@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from src.market.roster_store import write_season
+from src.market.review_queue import read_review_links, review_queue
+from src.market.roster_store import read_rosters, write_season
 
 ROOT = Path(__file__).resolve().parents[1]
 ARGS = ["--source", "ncaa", "--ext"]
@@ -98,6 +99,56 @@ def test_a_candidate_with_alias_ids_carries_them_so_the_staff_can_acknowledge_th
     _decide(ext, {**STAFF, "aliases": candidates[0]["aliases"]})                    # the one the queue showed: applied
     cli.main([*ARGS, str(ext), "--audit", str(audit)])
     assert _links(ext)[0]["status"] == "linked"
+
+
+def _queue(root):
+    """What the publication says of the NCAA players from what the run left in the archive: ``(who waits, who is decided)``, each with his candidates."""
+    block = review_queue(read_review_links(root), [], read_rosters(root / "rosters"))["sources"]["ncaa"]
+    return [[(i["external"], i["candidates"]) for i in block.get(group, [])] for group in ("items", "decided")]
+
+
+def test_a_staff_link_that_stopped_counting_shows_in_the_queue_the_new_id_of_a_person_no_rule_proposes_regression(cli, ext):
+    """Review of #1402: the queue copied the ids that the decision acknowledged. When FEB gives that person another one the pipeline no longer applies the link and, if no rule proposes her, nothing said it: the page
+    took the case as decided, and the player lost his link for ever without anybody knowing."""
+    _decide(ext, {**STAFF, "feb": "feb:2"})                                                       # the rule only sees feb:1
+    cli.main([*ARGS, str(ext)])
+    _, [(_, [she])] = _queue(ext)
+    assert _links(ext)[0]["feb"] == she["feb"] == "feb:2" and "aliases" not in she
+    write_season(ext / "rosters", "2023", [feb(3, "ARIADNA TERMIS CASAS", "2006-03-02", season="2023")], teams=["1"])
+    cli.main([*ARGS, str(ext)])
+    waiting, [(external, [she])] = _queue(ext)
+    assert [(e, [c["feb"] for c in candidates]) for e, candidates in waiting] == [("ncaa:7", ["feb:1"])]                # not applied: he waits again
+    assert (external, she["feb"], she["aliases"]) == ("ncaa:7", "feb:2", ["feb:3"])
+
+
+def test_a_decision_with_nobody_left_to_apply_it_to_stays_in_the_queue_and_says_it_regression(cli, ext):
+    """Review of #1402: a player no rule finds a candidate for is not in the links, so his decision left the queue with no way to undo it. Here FEB corrects a birth and the age no longer fits."""
+    _decide(ext, STAFF)
+    cli.main([*ARGS, str(ext)])
+    assert _links(ext)[0]["status"] == "linked" and "orphan" not in _queue(ext)[1][0][1][0]
+    write_season(ext / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "1986-02-09")], teams=["1"])
+    cli.main([*ARGS, str(ext)])
+    waiting, [(external, [she])] = _queue(ext)
+    assert _links(ext) == [] and waiting == []
+    assert (external, she["feb"], she["orphan"]) == ("ncaa:7", "feb:1", True)
+
+
+def test_a_decision_on_a_person_that_does_not_exist_is_told_apart_and_the_player_still_waits(cli, ext):
+    _decide(ext, {**STAFF, "feb": "feb:404"})
+    cli.main([*ARGS, str(ext)])
+    waiting, [(external, [nobody])] = _queue(ext)
+    assert [(e, [c["feb"] for c in candidates]) for e, candidates in waiting] == [("ncaa:7", ["feb:1"])]
+    assert (external, nobody["feb"], nobody["name"], nobody["orphan"]) == ("ncaa:7", "feb:404", None, True)
+
+
+def test_the_links_file_has_the_decisions_of_its_source_only_and_no_key_without_them(cli, ext):
+    read = lambda: json.loads((ext / "links" / "ncaa.json").read_text(encoding="utf-8"))
+    _decide(ext, {**STAFF, "source": "fiba", "external": "fiba:7"})
+    cli.main([*ARGS, str(ext)])
+    assert "decisions" not in read()
+    _decide(ext, STAFF, {**STAFF, "source": "fiba", "external": "fiba:7"})
+    cli.main([*ARGS, str(ext)])
+    assert read()["decisions"] == [{"external": "ncaa:7", "feb": "feb:1", "status": "linked"}]     # neither the reason nor who decided: nobody reads them here
 
 
 def test_a_candidate_without_aliases_has_no_aliases_key(cli, ext):

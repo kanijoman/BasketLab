@@ -51,7 +51,7 @@ REVIEW = {
              "candidates": [{"feb": "feb:10100", "shared": []}, {"feb": "feb:10102", "shared": [], "aliases": ["feb:10199"]}]},
             {"external": "fbcyl:34001-04", "status": "review", "feb": None, "method": "name", "shared": [], "name": "JUGADOR04 ALFA04 PEREZ", "clubs": ["ALFA"], "candidates": []},
         ],
-        "decisions": [{"source": "fbcyl", "external": "fbcyl:34001-04", "feb": "feb:10103", "status": "rejected", "reason": "Revisión manual", "by": "Administrador del proyecto"}],
+        "decisions": [{"external": "fbcyl:34001-04", "feb": "feb:10103", "status": "rejected"}],
     },
     "fiba": {"links": [{"external": "fiba:191093", "status": "review", "feb": None, "method": "birth+name", "shared": [], "name": "BEATRIZ PRUEBA", "birth": "2001-11-20",
                         "candidates": [{"feb": "feb:10200", "shared": ["PRUEBA"]}]}]},

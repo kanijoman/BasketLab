@@ -50,7 +50,8 @@ export async function moderate(request: Request, deps: TalentDeps, guards: Guard
   return done.reason === 'conflict' ? json(409, { error: 'conflict' }) : json(404, { error: 'not_found' })
 }
 
-/** GET: ``decisions/links.json`` as the pipeline reads it (format 1 and the applied decisions, sorted, no timestamp). POST: a decision of the administrator of the project, applied at once (#1400). */
+/** GET: ``decisions/links.json`` as the pipeline reads it (format 1 and the applied decisions, sorted, no timestamp). POST: a decision of the administrator of the project, applied at once (#1400); it answers the
+ *  decision as the list of the proposals has it. */
 export async function decisions(request: Request, deps: TalentDeps, guards: Guards): Promise<Response> {
   const access = await guards.authorize(request, deps, { projectAdmin: true })
   if (access instanceof Response) return access
@@ -58,7 +59,7 @@ export async function decisions(request: Request, deps: TalentDeps, guards: Guar
   const decision = parseDecision(await readBody(request))
   if (!decision) return json(400, { error: 'invalid' })
   const made = await deps.store.proposals.decide(access.personId, decision, deps.now())
-  return made.ok ? json(201, { id: made.id }) : json(409, { error: made.reason })
+  return made.ok ? json(201, made.decision) : json(409, { error: made.reason })
 }
 
 /** The administrator of the project takes back an applied decision, whoever proposed it (#1400). */

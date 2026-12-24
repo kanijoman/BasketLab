@@ -54,9 +54,11 @@ export function DecideControl({ applied, ...pair }: PairProps & { applied: Appli
   // the button that was pressed is gone when the pair changes: the focus goes to the first one that replaces it, or the keyboard would start again from the top of the page
   const pressed = useRef(false)
   const focus = useCallback((button: HTMLButtonElement | null) => { if (button && pressed.current) { pressed.current = false; button.focus() } }, [])
-  const press = (run: () => void) => once(() => { pressed.current = true; run() })
+  const press = (run: () => void) => once(() => { pressed.current = true; decide.reset(); undo.reset(); run() })
   const found = decisionOn(applied, pair.source, pair.item, pair.candidate)
-  const problem = <Problem text={refusal(decide.error ?? undo.error)} />
+  // the server may have done what it did not answer to, and the list, read again, says so: then nothing failed
+  const failed = found ? undo.error ?? (decide.variables?.status === found.decision.status ? null : decide.error) : decide.error
+  const problem = <Problem text={refusal(failed)} />
   if (!found) {
     if (isLinked(applied, pair.source, pair.item)) return problem
     const choose = (status: LinkStatus) => press(() => decide.mutate({ ...pairOf(pair), status }))
@@ -71,15 +73,15 @@ export function DecideControl({ applied, ...pair }: PairProps & { applied: Appli
       </div>
     )
   }
-  const { decision, unknown } = found
+  const { decision, lapsed } = found
   return (
     <div className="space-y-2 pt-1">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={unknown.length ? 'warn' : decision.status === 'linked' ? 'ok' : 'neutral'}>{decision.status === 'linked' ? 'Es esta persona' : 'No es esta persona'}</Badge>
+        <Badge tone={lapsed ? 'warn' : decision.status === 'linked' ? 'ok' : 'neutral'}>{decision.status === 'linked' ? 'Es esta persona' : 'No es esta persona'}</Badge>
         <Button ref={focus} size="sm" variant="ghost" loading={undo.isPending} onClick={press(() => undo.mutate(decision.id))}>Deshacer</Button>
       </div>
       {decision.clubName && <p className="text-xs text-ink-muted">A propuesta de {decision.clubName}</p>}
-      {unknown.length > 0 && <p className="text-xs text-warn-text">Ya no cuenta: FEB le ha dado otro id ({unknown.join(', ')}). Deshazla y decide de nuevo.</p>}
+      {lapsed && <p className="text-xs text-warn-text">Ya no cuenta: {lapsed}</p>}
       {problem}
     </div>
   )
@@ -88,32 +90,39 @@ export function DecideControl({ applied, ...pair }: PairProps & { applied: Appli
 interface PanelProps { proposals: ReturnType<typeof useProposals>; moderating: boolean; nameOf: (id: string) => string }
 
 /** The proposals: the administrator of the project (`moderating`) answers the ones that wait; a club sees its own with their state. They come from the page, which is who asks for them: a panel that asked too would do
- *  it again each time the page put it back after a failure. */
+ *  it again each time the page put it back after a failure. With no list there is nothing to decide on; with one that could not be read again there is, because the server refuses what contradicts what it lacks. */
 export function ProposalsPanel({ proposals, moderating, nameOf }: PanelProps) {
   const { resolve } = useModeration()
-  if (proposals.isError) return <p role="alert" className="text-sm text-bad">No se han podido cargar las propuestas{moderating && ' ni lo ya decidido, y sin eso no se puede decidir'}. <Button size="sm" variant="ghost" onClick={() => void proposals.refetch()}>Reintentar</Button></p>
+  const retry = <Button size="sm" variant="ghost" loading={proposals.isFetching} onClick={() => void proposals.refetch()}>Reintentar</Button>
+  if (proposals.isLoadingError) return <p role="alert" className="text-sm text-bad">No se han podido cargar las propuestas{moderating && ' ni lo ya decidido, y sin eso no se puede decidir'}. {retry}</p>
+  const behind = proposals.isRefetchError && <p role="alert" className="text-sm text-warn-text">No se ha podido actualizar la lista: puede faltar lo último que se ha decidido. {retry}</p>
   const items = (proposals.data ?? []).filter(p => !moderating || p.state === 'pending')
-  const problem = refusal(resolve.error)
-  if (items.length === 0 && !problem) return null
+  const asked = resolve.variables
+  const saved = asked && (proposals.data?.find(p => p.id === asked.id)?.state ?? 'dismissed') === asked.state          // as in a pair; the list does not have what was dismissed
+  const problem = saved ? null : refusal(resolve.error)
+  if (items.length === 0 && !problem) return behind || null
   return (
-    <section aria-labelledby="proposals-title" className="space-y-2">
-      <h2 id="proposals-title" className="text-lg font-semibold">{moderating ? 'Propuestas por moderar' : 'Propuestas de tu club'}</h2>
-      {problem && <p role="alert" className={`rounded-lg border px-3 py-2 text-sm text-ink ${TONE_PANEL.warn}`}>{problem}</p>}
-      <ul className="space-y-2">
-        {items.map(p => (
-          <li key={p.id} className="break-words rounded-lg border border-line p-3 text-sm">
-            <span className="font-medium">{nameOf(p.external)} → {nameOf(p.feb)}</span> · {STATUS_LABEL[p.status]}
-            <span className="block text-xs text-ink-muted">{p.clubName} · {STATE_LABEL[p.state]} · {p.reason}</span>
-            {p.aliases && p.aliases.length > 0 && <span className="block text-xs text-ink-muted">Reconoce los ids: {p.aliases.join(', ')}</span>}
-            {moderating && (
-              <span className="mt-2 flex gap-2">
-                <Button size="sm" disabled={resolve.isPending} onClick={once(() => resolve.mutate({ id: p.id, state: 'applied' }))}>Aplicar</Button>
-                <Button size="sm" variant="ghost" disabled={resolve.isPending} onClick={once(() => resolve.mutate({ id: p.id, state: 'dismissed' }))}>Descartar</Button>
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      {behind}
+      <section aria-labelledby="proposals-title" className="space-y-2">
+        <h2 id="proposals-title" className="text-lg font-semibold">{moderating ? 'Propuestas por moderar' : 'Propuestas de tu club'}</h2>
+        {problem && <p role="alert" className={`rounded-lg border px-3 py-2 text-sm text-ink ${TONE_PANEL.warn}`}>{problem}</p>}
+        <ul className="space-y-2">
+          {items.map(p => (
+            <li key={p.id} className="break-words rounded-lg border border-line p-3 text-sm">
+              <span className="font-medium">{nameOf(p.external)} → {nameOf(p.feb)}</span> · {STATUS_LABEL[p.status]}
+              <span className="block text-xs text-ink-muted">{p.clubName} · {STATE_LABEL[p.state]} · {p.reason}</span>
+              {p.aliases && p.aliases.length > 0 && <span className="block text-xs text-ink-muted">Reconoce los ids: {p.aliases.join(', ')}</span>}
+              {moderating && (
+                <span className="mt-2 flex gap-2">
+                  <Button size="sm" disabled={resolve.isPending} onClick={once(() => resolve.mutate({ id: p.id, state: 'applied' }))}>Aplicar</Button>
+                  <Button size="sm" variant="ghost" disabled={resolve.isPending} onClick={once(() => resolve.mutate({ id: p.id, state: 'dismissed' }))}>Descartar</Button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }

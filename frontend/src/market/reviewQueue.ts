@@ -17,6 +17,8 @@ export interface ReviewCandidate {
   aliases?: string[]
   /** The players of this same source who already are this person. */
   taken_by?: string[]
+  /** Only in what is `decided`: the player or the person is no longer in what the rules link, so the pipeline has nobody to apply the decision to. */
+  orphan?: boolean
 }
 
 export interface ReviewItem {

@@ -110,12 +110,14 @@ describe('the administrator of the project decides without a proposal and undoes
   const undo = (cookie: string, id: string, origin?: string) => w.call('DELETE', `/api/talent/link-decisions/${encodeURIComponent(id)}`, { cookie, ...(origin ? { origin } : {}) })
   const root = async () => (await w.signIn(owner)).cookie ?? ''
 
-  it('decides at once and sees it in the list; undone, it is gone from the list and from the file', async () => {
+  it('decides at once and the answer is the decision as the list has it; undone, it is gone from the list and from the file', async () => {
     const cookie = await root()
     const made = await decide(cookie, { aliases: ['feb:4'] })
     expect(made.status).toBe(201)
-    const { id } = (await made.json()) as { id: string }
-    expect((await body(await w.call('GET', '/api/talent/link-proposals', { cookie }))).proposals).toEqual([expect.objectContaining({ ...proposal, id, state: 'applied', clubId: null, clubName: null, aliases: ['feb:4'] })])
+    const decision = (await made.json()) as { id: string }
+    const { id } = decision
+    expect(decision).toMatchObject({ ...proposal, state: 'applied', clubId: null, clubName: null, aliases: ['feb:4'] })
+    expect((await body(await w.call('GET', '/api/talent/link-proposals', { cookie }))).proposals).toEqual([decision])
     expect((await body(await w.call('GET', '/api/talent/link-decisions', { cookie }))).decisions).toEqual([{ ...proposal, by: 'Administrador del proyecto', aliases: ['feb:4'] }])
     expect([(await undo(cookie, id)).status, (await undo(cookie, id)).status]).toEqual([200, 404])
     expect((await body(await w.call('GET', '/api/talent/link-proposals', { cookie }))).proposals).toEqual([])

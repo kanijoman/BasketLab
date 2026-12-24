@@ -1,14 +1,16 @@
 """The review queue of the identity links, read-only (#980): the players of FBCYL, FIBA and NCAA that the automatic rules did not decide, with their candidates in FEB, as ``talent-data`` publishes it as ``review``.
 
 The rows are the ones the publication really writes, with the season and the competition of their entry of the manifest (``review_document``); the links are the documents ``links/<source>.json`` of the archive,
-with the review entries the linkers write, and the decisions the ones of ``decisions/links.json``. Nothing here links or decides.
+with the review entries the linkers write and the decisions of ``decisions/links.json`` as the run leaves them (``link_run.settle``). Nothing here links or decides.
 """
 import json
 
 from src.market.contract import validate_talent_manifest
 from src.market.link_decisions import apply_link_decisions, dump_link_decisions
+from src.market.link_run import settle
 from src.market.publish import review_document
 from src.market.review_queue import FORMAT, read_review_links, review_queue
+from src.market.roster_store import write_season
 from test_market_publish import connection  # noqa: F401  (the fixture of the real publication)
 
 
@@ -84,29 +86,43 @@ def _decision(external, feb, status="linked", **over):
     return {"source": external.split(":")[0], "external": external, "feb": feb, "status": status, "reason": "revisado", "by": "Administrador del proyecto", **over}
 
 
-def _settled(links, decisions, known=("feb:1", "feb:2", "feb:3")):
-    """``links/fbcyl.json`` and its decisions as ``run_identity_links.py`` leaves them for the publication."""
-    return {"fbcyl": {"links": apply_link_decisions(links, decisions, "fbcyl", known)[0], "decisions": decisions}}
+def _settled(root, links, decisions):
+    """``links/fbcyl.json`` as ``run_identity_links.py`` leaves it for the publication: ``links`` are what the rules say and ``decisions`` what the staff wrote in the archive at ``root``."""
+    (root / "decisions").mkdir(exist_ok=True)
+    (root / "decisions" / "links.json").write_text(dump_link_decisions(decisions), encoding="utf-8")
+    return {"fbcyl": settle(root, "fbcyl", links)[0]}
 
 
-def test_what_the_staff_decided_is_told_apart_with_the_people_of_each_decision_so_it_can_be_undone():
+def test_what_the_staff_decided_is_told_apart_with_the_people_of_each_decision_so_it_can_be_undone(tmp_path):
     links = [_review("fbcyl:a", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["CLUB"]}, {"feb": "feb:2", "shared": []}]), _review("fbcyl:b", "BEA GIL", [{"feb": "feb:2", "shared": []}, {"feb": "feb:3", "shared": []}]),
              _review("fbcyl:c", "EVA SANZ", [{"feb": "feb:3", "shared": []}])]
-    decisions = [_decision("fbcyl:a", "feb:1", aliases=["feb:8"]), _decision("fbcyl:b", "feb:2", "rejected"), _decision("fbcyl:gone", "feb:3", "rejected")]
+    decisions = [_decision("fbcyl:a", "feb:1", aliases=["feb:7", "feb:8"]), _decision("fbcyl:b", "feb:2", "rejected")]
+    write_season(tmp_path / "rosters", "2025", [{"person_id": pid, "name": "ANA LOPEZ GIL", "birth": "2004-05-06", "season": "2025", "team_id": "1"} for pid in ("feb:1", "feb:8")], teams=["1"])
     rows = [_row("feb:1", "ANA LOPEZ", "2025"), _row("fbcyl:a", "ANA LÓPEZ", "2026", team_name="CB A", competition="Junior")]
-    block = review_queue(_settled(links, decisions), rows)["sources"]["fbcyl"]
+    block = review_queue(_settled(tmp_path, links, decisions), rows)["sources"]["fbcyl"]
     assert [(i["external"], [c["feb"] for c in i["candidates"]]) for i in block["items"]] == [("fbcyl:b", ["feb:3"]), ("fbcyl:c", ["feb:3"])]
-    linked, rejected = block["decided"]                                                            # not the one of a player that is no longer there
+    linked, rejected = block["decided"]                                                            # the ids of the person are the ones he has, not the ones the decision acknowledged
     assert linked == {"external": "fbcyl:a", "name": "ANA LÓPEZ", "birth": "2004-05-06", "clubs": [], "method": "staff", "trail": [_played(2026, "CB A", "Junior")],
                       "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ", "birth": "2004-05-06", "trail": [_played(2025, "CB EJEMPLO")], "aliases": ["feb:8"]}]}
     assert (rejected["external"], [c["feb"] for c in rejected["candidates"]]) == ("fbcyl:b", ["feb:2"])
 
 
-def test_with_everything_decided_the_queue_is_still_published_because_it_is_where_a_decision_is_undone():
+def test_who_the_rules_no_longer_see_is_decided_too_with_the_name_of_his_rows_or_none_and_no_birth_regression(tmp_path):
+    """Review of #1402: a player with no candidate is not in the links and his decision could not be undone. His birth is not taken from his rows: a linked player has there the one of his FEB person, and next to it, it
+    would look like a proof."""
+    decisions = [_decision("fbcyl:played", "feb:1"), _decision("fbcyl:unknown", "feb:2", "rejected")]
+    block = review_queue(_settled(tmp_path, [], decisions), [_row("fbcyl:played", "EVA SANZ", "2026", team_name="CB A", competition="Junior")])["sources"]["fbcyl"]
+    nobody = {"birth": None, "clubs": [], "method": None}
+    candidate = lambda feb: {"feb": feb, "name": None, "birth": None, "trail": [], "orphan": True}
+    assert block == {"items": [], "decided": [{"external": "fbcyl:played", "name": "EVA SANZ", **nobody, "trail": [_played(2026, "CB A", "Junior")], "candidates": [candidate("feb:1")]},
+                                              {"external": "fbcyl:unknown", "name": None, **nobody, "trail": [], "candidates": [candidate("feb:2")]}]}
+
+
+def test_with_everything_decided_the_queue_is_still_published_because_it_is_where_a_decision_is_undone(tmp_path):
     links = [_review("fbcyl:a", "ANA", [{"feb": "feb:1", "shared": []}])]
-    block = review_queue(_settled(links, [_decision("fbcyl:a", "feb:1", "rejected")]), [])["sources"]["fbcyl"]
+    block = review_queue(_settled(tmp_path, links, [_decision("fbcyl:a", "feb:1", "rejected")]), [])["sources"]["fbcyl"]
     assert block["items"] == [] and [i["external"] for i in block["decided"]] == ["fbcyl:a"]
-    assert "decided" not in review_queue(_settled(links, []), [])["sources"]["fbcyl"]
+    assert "decided" not in review_queue(_settled(tmp_path, links, []), [])["sources"]["fbcyl"]
 
 
 def test_only_the_reviews_are_in_the_queue_and_a_linked_or_empty_source_is_not():
@@ -156,10 +172,6 @@ def test_the_links_of_the_archive_are_read_per_source_and_a_missing_one_is_nobod
     (tmp_path / "links" / "fiba.json").write_text(json.dumps({"links": []}), encoding="utf-8")
     assert read_review_links(tmp_path) == {"fiba": {"links": []}}
     assert read_review_links(tmp_path / "no-such-archive") == {}
-    (tmp_path / "decisions").mkdir()
-    mine, other = _decision("fiba:9", "feb:1"), _decision("ncaa:7", "feb:2")
-    (tmp_path / "decisions" / "links.json").write_text(dump_link_decisions([other, mine]), encoding="utf-8")
-    assert read_review_links(tmp_path) == {"fiba": {"links": [], "decisions": [mine]}}             # each source with the decisions on its players; one with no links has nothing to show
 
 
 def test_the_publication_writes_the_queue_sealed_and_says_it_in_the_manifest(connection, tmp_path):

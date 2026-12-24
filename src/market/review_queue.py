@@ -2,9 +2,10 @@
 candidates in FEB, and what the staff needs to decide: the words they share, the birth, and where each one played (#1401). ``talent-data`` publishes it as ``review``; nothing here links or decides (the decisions are
 ``decisions/links.json``, taken on the page of the queue).
 
-``review_queue(links, rows, roster)`` is pure: ``links`` is ``{source: links/<source>.json document}``, each with the ``decisions`` of the staff on its players when there are any; ``rows`` the published rows with
-their season and competition (``publish.review_document``) and ``roster`` the rows of the FEB rosters. A source has its ``items`` (the players that wait) and, when the staff decided some, its ``decided`` ones: the
-same shape with the persons of the decisions as candidates, so a decision can be undone after it left the queue (#1400). ``read_review_links`` reads the documents of the archive (a missing one is nobody, not an error).
+``review_queue(links, rows, roster)`` is pure: ``links`` is ``{source: links/<source>.json document}``, with its ``links`` and, when the staff decided some, its ``decisions`` (``link_run.settle``); ``rows`` the
+published rows with their season and competition (``publish.review_document``) and ``roster`` the rows of the FEB rosters. A source has its ``items`` (the players that wait) and, when the staff decided some, its
+``decided`` ones: the same shape with the persons of the decisions as candidates, so a decision can be undone after it left the queue (#1400). ``read_review_links`` reads the documents of the archive (a missing one is
+nobody, not an error).
 """
 from __future__ import annotations
 
@@ -12,8 +13,6 @@ import json
 from operator import itemgetter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
-
-from src.market.link_decisions import read_link_decisions
 
 FORMAT = 2
 SOURCES = ("fbcyl", "fiba", "ncaa")
@@ -61,13 +60,13 @@ def _waiting(block: Mapping[str, Any]) -> List[Mapping[str, Any]]:
 
 
 def _decided(block: Mapping[str, Any]) -> List[Dict[str, Any]]:
-    """The links the staff decided, with the persons of the decisions as candidates. A decision on a player that is no longer there has nobody to show (the audit of the run tells it as an orphan)."""
+    """The players the staff decided on, with the persons of the decisions as candidates: with the ids each one has today and whether the decision is an ``orphan``, which say if the pipeline still applies it. A player no
+    rule finds a candidate for is not in the links, and his decision has to be here all the same, or nobody could undo it."""
     links = {str(link["external"]): link for link in block.get("links") or []}
     people: Dict[str, List[Dict[str, Any]]] = {}
     for decision in block.get("decisions") or []:
-        if decision["external"] in links:
-            people.setdefault(decision["external"], []).append({"feb": decision["feb"], "aliases": decision.get("aliases")})
-    return [{**links[external], "candidates": candidates} for external, candidates in people.items()]
+        people.setdefault(decision["external"], []).append({k: decision[k] for k in ("feb", "aliases", "orphan") if k in decision})
+    return [{**links.get(external, {"external": external}), "candidates": candidates} for external, candidates in people.items()]
 
 
 def _item(link: Mapping[str, Any], people: Mapping[str, Dict[str, Any]], linked: Mapping[str, List[Tuple[str, str]]]) -> Dict[str, Any]:
@@ -78,10 +77,11 @@ def _item(link: Mapping[str, Any], people: Mapping[str, Dict[str, Any]], linked:
         aliases = sorted(str(a) for a in entry.get("aliases") or [])            # the other FEB ids of the same person (#1370): the staff acknowledges them in its decision
         others = sorted(name for other, name in linked.get(feb, []) if other != external)
         return {"feb": feb, **people.get(feb, {"name": None, "birth": None, "trail": []}), **({"shared": list(entry["shared"] or [])} if "shared" in entry else {}),
-                **({"aliases": aliases} if aliases else {}), **({"taken_by": others} if others else {})}
+                **({"aliases": aliases} if aliases else {}), **({"orphan": True} if entry.get("orphan") else {}), **({"taken_by": others} if others else {})}
 
-    return {"external": external, "name": link.get("name"), "birth": link.get("birth"), "clubs": list(link.get("clubs") or []), "method": link.get("method"),
-            "trail": people.get(external, {}).get("trail", []), "candidates": [candidate(c) for c in link["candidates"]]}
+    played = people.get(external, {})                               # never its birth: the rows of a linked player have the one of his FEB person, and here it would pass for a proof
+    return {"external": external, "name": link.get("name") or played.get("name"), "birth": link.get("birth"), "clubs": list(link.get("clubs") or []), "method": link.get("method"),
+            "trail": played.get("trail", []), "candidates": [candidate(c) for c in link["candidates"]]}
 
 
 def review_queue(links: Mapping[str, Mapping[str, Any]], rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, Any]] = ()) -> Optional[Dict[str, Any]]:
@@ -104,12 +104,10 @@ def review_queue(links: Mapping[str, Mapping[str, Any]], rows: Iterable[Mapping[
 
 
 def read_review_links(root: Any) -> Dict[str, Dict[str, Any]]:
-    """``{source: links/<source>.json}`` of the archive at ``root`` for the sources that have the file, with the ``decisions`` of the staff on its players; a file that cannot be read raises."""
+    """``{source: links/<source>.json}`` of the archive at ``root`` for the sources that have the file; one that cannot be read raises."""
     out: Dict[str, Dict[str, Any]] = {}
-    decisions = read_link_decisions(root)
     for source in SOURCES:
         path = Path(root) / "links" / f"{source}.json"
         if path.is_file():
-            mine = [d for d in decisions if d["source"] == source]
-            out[source] = {**json.loads(path.read_text(encoding="utf-8")), **({"decisions": mine} if mine else {})}
+            out[source] = json.loads(path.read_text(encoding="utf-8"))
     return out
