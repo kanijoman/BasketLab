@@ -1,4 +1,5 @@
-"""Staff decisions on the identity links (#1315, phase 1 of the business plan; the screen of #980 stays deferred): ``decisions/links.json`` of the external archive, next to ``decisions/bio.json``.
+"""Staff decisions on the identity links (#1315): ``decisions/links.json`` of the external archive, next to ``decisions/bio.json``. They are taken on the review queue of Talent (#980, #1400) and brought here by
+``talent-staff-data.yml``.
 
 A decision is per (source, external id, FEB id) and is ``linked`` (the staff says it IS that person) or ``rejected`` (it is NOT: a wrong automatic link goes back to ``review`` and the person leaves its
 candidates). They are applied AFTER the automatic links, so the staff always wins and the result does not depend on the order of the decisions. A decision whose FEB person has an alias it did not
