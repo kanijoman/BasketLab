@@ -42,6 +42,9 @@ def test_one_word_the_country_and_the_rest_of_the_name_alike_link_regression(fib
 @pytest.mark.parametrize("fiba, code, feb, country", [
     ("Maite Soler", "ESP", "MARIA TERESA SOLER PONS", "ESPAÑA"),          # only the initial of the given name agrees: a familiar form or a twin
     ("Ana Soler", "ESP", "PAULA SOLER PONS", "ESPAÑA"),
+    ("Ana Soler", "ESP", "DIANA SOLER PONS", "ESPAÑA"),                   # a short form is how a name starts, not what it has inside (review of #1415)
+    ("M. Soler", "ESP", "M. SOLER PONS", "ESPAÑA"),                       # the same initial on both sides is still an initial (the same review)
+    ("Ana S.", "ESP", "ANA S. PONS", "ESPAÑA"),
     ("Lukas Muller", "GER", "LUKAS SCHMIDT", "ALEMANIA"),
     ("Soler Vidal", "ESP", "ANA SOLER PONS", "ESPAÑA"),                   # a given name on one side and a surname on the other
     ("Vlad Petrenko", "UKR", "VLADYSLAV PETRENKO", "POLONIA"),            # another passport: the whole name says it is him
@@ -76,6 +79,12 @@ class TestTwins:
         """#1126 compared the initials: FIBA's «Marta» was linked to FEB's «MONICA», her sister."""
         found = link(player("Marta Soler Pons"), person(1, "MONICA SOLER PONS"))
         assert found["status"] == "review" and candidates(found) == [("feb:1", "given_name")]
+
+    def test_a_name_inside_the_name_of_the_twin_is_another_name(self):
+        """Review of #1415: «Ana» is not a form of «DIANA» as «Vlad» is one of «VLADYSLAV»."""
+        found = link(player("Ana Soler Pons"), person(1, "DIANA SOLER PONS"))
+        assert found["status"] == "review" and candidates(found) == [("feb:1", "given_name")]
+        assert link(player("Vlad Soler Pons"), person(1, "VLADYSLAV SOLER PONS"))["status"] == "linked"
 
     def test_the_one_with_the_given_name_of_the_player_is_linked(self):
         assert link(player("Marta Soler Pons"), person(1, "MONICA SOLER PONS"), person(2, "MARTA SOLER PONS"))["feb"] == "feb:2"

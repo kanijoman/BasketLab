@@ -38,6 +38,12 @@ class TestClubsThatGoTogether:
         """Measured with the full names: 2 of 31 were another person with one in common, and none of 266 with two or more."""
         assert link_among(self.persons(sample, team, known=(0,)), team, team[2])["status"] == "review"
 
+    @pytest.mark.parametrize("clubs, status", [(("C.D. LEON", "BALONCESTO LEON", "C.D. LEON"), "review"), (("C.B. LEON", "BALONCESTO LEON", "CB LEON"), "linked")])
+    def test_the_persons_of_a_club_of_another_kind_are_not_in_common(self, sample, team, clubs, status):  # noqa: F811
+        """Review of #1415: ``C.D. LEON`` and ``BALONCESTO LEON`` are two clubs, as for the proof of the club (#1127); ``C.B.`` and ``BALONCESTO`` are the same kind."""
+        team = [{**p, "clubs": [club]} for p, club in zip(team, clubs)]
+        assert link_among(self.persons(sample, team, known=(0, 1)), team, team[2])["status"] == status
+
     def test_the_player_is_not_one_of_the_persons_in_common(self, sample, team):  # noqa: F811
         """Her unique surnames link her before anybody looks at the clubs: she cannot be the second person that proves it is her."""
         link = link_among(self.persons(sample, team, known=(0,), brothers=(0, 1)), team, team[2])

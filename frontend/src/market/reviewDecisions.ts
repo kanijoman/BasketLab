@@ -11,12 +11,12 @@ export const appliedOf = (proposals: Proposal[]): Applied => new Map(proposals.f
 /** The ids FEB has given to the person of a candidate (#1407), the one of today first: a decision is on the person, whichever of them it was taken on. */
 const idsOf = (candidate: ReviewCandidate): string[] => [candidate.feb, ...[...(candidate.aliases ?? [])].sort()]
 /** With a decision on two of the ids, the first one, as in the pipeline (`link_run._of_the_person`). */
-const taken = (applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): Proposal | undefined =>
-  idsOf(candidate).map(feb => applied.get(pairKey(source, item.external, feb))).find(decision => decision)
+const taken = (applied: Applied, source: ReviewSource, external: string, candidate: ReviewCandidate): Proposal | undefined =>
+  idsOf(candidate).map(feb => applied.get(pairKey(source, external, feb))).find(decision => decision)
 
 /** The decision on a pair. `lapsed`: the pipeline has nobody to apply it to (`link_decisions.apply_link_decisions`), so it is as if there were none and the case waits again. */
 export function decisionOn(applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): { decision: Proposal; lapsed: boolean } | null {
-  const decision = taken(applied, source, item, candidate)
+  const decision = taken(applied, source, item.external, candidate)
   return decision ? { decision, lapsed: Boolean(candidate.orphan) && decision.status === 'linked' } : null          // a «no es esta persona» stands: with nobody to link, nobody is linked
 }
 
@@ -31,11 +31,13 @@ export const isDecided = (applied: Applied, source: ReviewSource, item: ReviewIt
 
 /** Nobody decided on the case, or took a decision back, between the two moments. The same answer given again is another decision. */
 export const isUntouched = (before: Applied, now: Applied, source: ReviewSource, item: ReviewItem): boolean =>
-  item.candidates.every(c => taken(before, source, item, c)?.id === taken(now, source, item, c)?.id)
+  item.candidates.every(c => taken(before, source, item.external, c)?.id === taken(now, source, item.external, c)?.id)
 
 /** The players of `source`, other than the one of the case, that the staff linked to a candidate. */
-export const linkedTo = (applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): string[] =>
-  [...applied.values()].filter(p => p.status === 'linked' && p.source === source && idsOf(candidate).includes(p.feb) && p.external !== item.external).map(p => p.external)
+export function linkedTo(applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): string[] {
+  const others = new Set([...applied.values()].filter(p => p.source === source && p.external !== item.external).map(p => p.external))
+  return [...others].filter(external => taken(applied, source, external, candidate)?.status === 'linked')
+}
 
 /** The cases of a source for whoever decides: the ones that wait and the ones decided before the publication. A player in both (somebody discarded, others waiting) is one case with all his people. */
 export function casesOf(block: ReviewQueueDocument['sources'][ReviewSource]): ReviewItem[] {

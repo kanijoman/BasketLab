@@ -23,8 +23,12 @@ def name_words(name: Any) -> List[str]:
 
 
 def similarity(a: str, b: str) -> float:
-    """How alike two words of a name are, 0 to 1: the same letters in the same order. A word inside the other (three letters or more: ``VLAD``, ``VLADYSLAV``) is the same name."""
-    return 1.0 if min(len(a), len(b)) >= 3 and (a in b or b in a) else SequenceMatcher(None, a, b).ratio()
+    """How alike two words of a name are, 0 to 1: the same letters in the same order. A short form, the first letters of the other (three or more: ``VLAD``, ``VLADYSLAV``; not ``ANA`` in ``DIANA``), is the same name, and an
+    initial says nothing."""
+    short, long_ = sorted((a, b), key=len)
+    if len(short) < 2:
+        return 0.0
+    return 1.0 if len(short) >= 3 and long_.startswith(short) else SequenceMatcher(None, a, b).ratio()
 
 
 def _written(name: Any) -> List[str]:

@@ -433,6 +433,14 @@ describe('with a queue made by hand, for what the vectors do not have', () => {
     expect(await caseOf('MARTA')).not.toHaveTextContent('Ya enlazada')
   })
 
+  it('but not when the decision that counts for the first one, on the id she has today, is that it is not her (review of #1415)', async () => {
+    serveQueue({ items: [player('fbcyl:a', 'MARIO RUIZ GIL', { aliases: ['feb:9'] }), player('fbcyl:b', 'MARTA RUIZ GIL', { aliases: ['feb:9'] })] })
+    for (const [feb, status] of [['feb:9', 'linked'], ['feb:1', 'rejected']] as const) await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:b', feb, status, reason: 'x' }, w.clock.now)
+    open()
+    await ready()
+    expect(await caseOf('MARIO')).not.toHaveTextContent('Ya enlazada')
+  })
+
   it('also when the first one was linked to another FEB id of hers (#1407)', async () => {
     serveQueue({ items: [player('fbcyl:a', 'MARIO RUIZ GIL', { aliases: ['feb:9'] }), player('fbcyl:b', 'MARTA RUIZ GIL', { aliases: ['feb:9'] })] })
     await w.store.proposals.decide(adminId, { source: 'fbcyl', external: 'fbcyl:b', feb: 'feb:9', status: 'linked', reason: 'x' }, w.clock.now)

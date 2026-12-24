@@ -50,9 +50,10 @@ def test_only_games_collections_are_archived(db, tmp_path):
 
 
 def test_the_name_of_a_file_gives_back_its_collection(db, tmp_path):
-    """Who reads the files one by one (the identity links, #1406) needs the name, and the names have accents, ``ª`` and spaces."""
-    names = [*NAMES, "FBCYL_1ª_DIV_CADETE_FEM_-_FASE PREVIA_CLASIFICACIÓN_2026_"]
-    db[names[-1]].insert_one(_game(1))
+    """Who reads the files one by one (the identity links, #1406) needs the name, and the names have accents, ``ª`` and spaces; and none has the ``~`` of the file names yet (review of #1415)."""
+    names = [*NAMES, "FBCYL_1ª_DIV_CADETE_FEM_-_FASE PREVIA_CLASIFICACIÓN_2026_", "FBCYL_COPA~20_2026_"]
+    for name in names[-2:]:
+        db[name].insert_one(_game(1))
     dump_archive(db, tmp_path, light=lambda name: False)
     assert sorted(collection_of(p.name) for p in tmp_path.glob("*.jsonl.gz")) == sorted(names)
 

@@ -9,7 +9,7 @@ from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, NamedTuple, Set, Tuple
 
 from src.market.feb_persons import Persons
-from src.market.link_clubs import club_words
+from src.market.link_clubs import club_kind, club_words
 from src.market.link_names import identifying_words, name_key
 
 MIN_SHARED_PERSONS = 2
@@ -49,8 +49,8 @@ def strangers(names: Iterable[Any], counts: NameCounts) -> float:
 
 
 def _club(name: Any) -> str:
-    """A club by the words that identify it, or by all of them when it has none (``CLUB BALONCESTO ESCUELA``): without the letter of the team."""
-    return " ".join(sorted(club_words(name) or identifying_words(name)))
+    """A club by the words that identify it, or by all of them when it has none (``CLUB BALONCESTO ESCUELA``), and by its kind (``C.D. LEON`` is not ``C.B. LEON``): without the letter of the team."""
+    return " ".join([*sorted(club_words(name) or identifying_words(name)), "|", *sorted(club_kind(name))])
 
 
 def partner_clubs(linked: Iterable[Tuple[Iterable[str], str, Iterable[str]]]) -> PartnerClubs:

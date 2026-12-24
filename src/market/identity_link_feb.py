@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import combinations
-from typing import Any, Callable, DefaultDict, Dict, Iterable, List, Mapping, Sequence, Set, Tuple
+from typing import Any, Callable, DefaultDict, Dict, FrozenSet, Iterable, List, Mapping, Sequence, Set, Tuple
 
 from src.market.feb_persons import competition_of_game
 from src.market.link_names import NameKey, name_key
@@ -72,8 +72,8 @@ def _same_record(seen: _Seen) -> List[Pair]:
     return [pair for group in ids.values() for pair in combinations(sorted(group), 2)]
 
 
-def _same_squad(seen: _Seen) -> List[Pair]:
-    """The ids that a team has in one season under the same name key, unless their shirts say otherwise: in some season the same, or never both known."""
+def _same_squad(seen: _Seen) -> Dict[Pair, bool]:
+    """The ids that a team has in one season under the same name key, and whether their shirts let them be one person: the same in some squad (she may change it in another), or never both known."""
     answers: DefaultDict[Pair, List[Any]] = defaultdict(list)
     for squad in seen.squads.values():
         by_key: DefaultDict[NameKey, Set[str]] = defaultdict(set)
@@ -84,7 +84,7 @@ def _same_squad(seen: _Seen) -> List[Pair]:
             for one, other in combinations(sorted(ids), 2):
                 mine, theirs = squad[one][1], squad[other][1]
                 answers[(one, other)].append(bool(mine & theirs) if mine and theirs else None)
-    return [pair for pair, said in answers.items() if any(said) or all(answer is None for answer in said)]
+    return {pair: any(said) or all(answer is None for answer in said) for pair, said in answers.items()}
 
 
 def _connected(pairs: Iterable[Pair]) -> List[Group]:
@@ -116,27 +116,32 @@ def _joined(groups: Sequence[Group], pairs: Iterable[Pair], one_person: Callable
     return out
 
 
+def _apart(parts: List[Group], pairs: Set[FrozenSet[str]]) -> bool:
+    """Whether joining the parts puts together two ids that are one of the ``pairs``: the ones that something says are two people."""
+    return any(frozenset((a, b)) in pairs for one, other in combinations(parts, 2) for a in one for b in other)
+
+
 def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]] = ()) -> List[Dict[str, Any]]:
     """The ids that are somebody under another id, sorted: ``[{external, status: linked, feb, method, name}]``, where ``feb`` is the id that stays: the one of the last roster, then of the last game, then the
     greatest. ``games`` are the ones of FEB with their ``_collection`` and ``decisions`` those of the source ``feb``."""
     seen = _read(games, rosters)
-    known, pairs = {*seen.games, *seen.records}, {"linked": [], "rejected": []}
+    known, pairs, squads = {*seen.games, *seen.records}, {"linked": [], "rejected": []}, _same_squad(seen)
     for decision in decisions:
         pairs[decision["status"]].append((decision["external"], decision["feb"]))
-    apart = {frozenset(pair) for pair in pairs["rejected"]}
+    rejected, other_shirt = {frozenset(pair) for pair in pairs["rejected"]}, {frozenset(pair) for pair, fit in squads.items() if not fit}
 
     def can_be_one(parts: List[Group]) -> bool:
         ids = [pid for part in parts for pid in part]
         shared = sum(len(seen.games.get(pid, ())) for pid in ids) != len(set().union(*(seen.games.get(pid, ()) for pid in ids)))
-        return not shared and not any(frozenset(pair) in apart for pair in combinations(ids, 2))
+        return not shared and not _apart(parts, rejected)
 
     def one_record(parts: List[Group]) -> bool:
         return sum(1 for part in parts if any(pid in seen.records for pid in part)) <= 1
 
     proofs: List[Tuple[str, List[Pair], Callable[[List[Group]], bool]]] = [
-        (STAFF_METHOD, [pair for pair in pairs["linked"] if known >= set(pair)], lambda parts: True),
+        (STAFF_METHOD, [pair for pair in pairs["linked"] if known >= set(pair)], lambda parts: not _apart(parts, rejected)),
         (RECORD_METHOD, _same_record(seen), can_be_one),
-        (TEAM_METHOD, _same_squad(seen), lambda parts: one_record(parts) and can_be_one(parts))]
+        (TEAM_METHOD, [pair for pair, fit in squads.items() if fit], lambda parts: one_record(parts) and can_be_one(parts) and not _apart(parts, other_shirt))]
     groups: List[Group] = []
     method: Dict[str, str] = {}
     for name, proof, one_person in proofs:

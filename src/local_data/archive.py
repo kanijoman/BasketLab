@@ -46,7 +46,7 @@ def working_set(names: Iterable[str]) -> Callable[[str], bool]:
 
 
 def _file(name: str) -> str:
-    return quote(name, safe="").replace("%", "~") + SUFFIX
+    return quote(name, safe="").replace("~", "%7E").replace("%", "~") + SUFFIX          # ``quote`` leaves the ``~`` of a name as it is
 
 
 def collection_of(file_name: str) -> str:

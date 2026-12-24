@@ -74,6 +74,17 @@ class TestTheSameTeamAndSeason:
         games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON), feb_game(sample, [(200, name, CLUB, shirt)], collection=LATER if other_season else SEASON)]
         assert joined(games) == {}
 
+    def test_the_same_shirt_in_one_squad_is_worth_more_than_another_one_in_a_second_squad(self, sample, team):
+        """Real case (review of #1415): the boxes and the rosters of two squads of a player use an id each, with the same shirt in one and the next number in the other. Four more pairs of the archive have the two answers,
+        and they are brothers who played together."""
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON), feb_game(sample, [(100, SHORT, CLUB, "9")], collection=LATER)]
+        assert joined(games, [roster(200, FULL, "2003-02-01", season="2024", team=team, shirt="7"), roster(200, FULL, "2003-02-01", season="2025", team=team, shirt="8")]) == {"feb:100": "feb:200"}
+
+    def test_an_id_with_no_shirt_does_not_join_two_that_wear_different_ones(self, sample):
+        """Review of #1415: each of the two could be the one with no shirt, but not both, and nothing says which."""
+        games = [feb_game(sample, [(pid, SHORT, CLUB, shirt)], collection=SEASON) for pid, shirt in ((100, "7"), (200, "9"), (300, ""))]
+        assert joined(games) == {} and joined([games[0], games[2]]) == {"feb:100": "feb:300"}
+
     def test_two_ids_that_share_a_game_are_two_people(self, sample):
         games = [feb_game(sample, [(100, SHORT, CLUB, "7"), (200, SHORT, CLUB, "8")], collection=SEASON), feb_game(sample, [(200, SHORT, CLUB, "7")], collection=SEASON)]
         assert joined(games) == {}
@@ -127,6 +138,12 @@ class TestTheDecisionsOfTheStaff:
         games = [feb_game(sample, [(100, SHORT, CLUB, "7"), (200, "A. ANTOLIN", CLUB, "8")], collection=SEASON)]
         [link] = link_feb(games, [], [self.decision(100, 200, "linked")])
         assert (link["external"], link["feb"], link["method"]) == ("feb:100", "feb:200", "staff")
+
+    def test_decisions_that_contradict_each_other_through_a_third_id_join_nobody(self):
+        """Review of #1415: 100 is 200 and 200 is 300, but 100 is not 300: one of the three is wrong and nothing says which."""
+        rosters = [roster(pid, f"{FULL} {pid}", None) for pid in (100, 200, 300)]
+        said = [self.decision(100, 200, "linked"), self.decision(200, 300, "linked")]
+        assert joined([], rosters, said) == {"feb:100": "feb:300", "feb:200": "feb:300"} and joined([], rosters, [*said, self.decision(300, 100, "rejected")]) == {}
 
     def test_a_decision_on_an_id_that_is_not_in_the_data_joins_nobody(self, sample):
         assert joined([feb_game(sample, [(100, SHORT, CLUB)], collection=SEASON)], [], [self.decision(100, 999, "linked")]) == {}

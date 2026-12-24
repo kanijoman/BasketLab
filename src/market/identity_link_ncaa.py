@@ -75,7 +75,7 @@ _CONGOS = {known_country("COG"), known_country("COD")}          # ESPN writes «
 
 def _country_agrees(player: Mapping[str, Any], person: Mapping[str, Any]) -> Optional[bool]:
     """``True``: ESPN's country is a nationality of the FEB person; ``False``: it is not; ``None``: one of the two is not known, or ESPN only says the United States, which rules nobody out (a Spaniard can be born there)."""
-    mine, theirs = {known_country(c) for c in player["countries"]} - {None}, set(person.get("nationalities") or ())
+    mine, theirs = ({known_country(c) for c in countries or ()} - {None} for countries in (player["countries"], person.get("nationalities")))
     if mine and theirs and (mine & theirs or (mine & _CONGOS and theirs & _CONGOS)):
         return True
     return False if mine - {_USA} and theirs else None

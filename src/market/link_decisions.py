@@ -48,21 +48,25 @@ def _check(entry: Any) -> Dict[str, Any]:
     return {**out, **({"aliases": sorted(set(aliases))} if aliases else {})}
 
 
+def _pair(d: Mapping[str, Any]) -> Tuple[str, ...]:
+    """What a decision is on: two ids of FEB have no order."""
+    return (d["source"], *(sorted((d["external"], d["feb"])) if d["source"] == "feb" else (d["external"], d["feb"])))
+
+
 def parse_link_decisions(entries: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
-    """The validated decisions sorted by source, external id, FEB id; two ``linked`` for one external or one decision twice are an error."""
+    """The validated decisions sorted by source, external id, FEB id; two on one pair or two ``linked`` for one player of another source are an error (a person of FEB may have three ids, #1407)."""
     checked = sorted((_check(e) for e in entries), key=lambda d: (d["source"], d["external"], d["feb"], d["status"]))
-    seen_links, seen = set(), set()
-    statuses: Dict[Tuple[str, str, str], str] = {}
+    statuses: Dict[Tuple[str, ...], str] = {}
+    linked = set()
     for d in checked:
-        if statuses.setdefault((d["source"], d["external"], d["feb"]), d["status"]) != d["status"]:
-            raise ValueError(f"{d['external']} {d['feb']} is both linked and rejected")
-        if d["status"] == "linked":
-            if (d["source"], d["external"]) in seen_links:
+        pair, player = _pair(d), (d["source"], d["external"])
+        if pair in statuses:
+            raise ValueError(f"the same decision twice: {d['external']} {d['feb']} {d['status']}" if statuses[pair] == d["status"] else f"{d['external']} {d['feb']} is both linked and rejected")
+        statuses[pair] = d["status"]
+        if d["status"] == "linked" and d["source"] != "feb":
+            if player in linked:
                 raise ValueError(f"two staff links for {d['external']}")
-            seen_links.add((d["source"], d["external"]))
-        if (d["source"], d["external"], d["feb"], d["status"]) in seen:
-            raise ValueError(f"the same decision twice: {d['external']} {d['feb']} {d['status']}")
-        seen.add((d["source"], d["external"], d["feb"], d["status"]))
+            linked.add(player)
     return checked
 
 

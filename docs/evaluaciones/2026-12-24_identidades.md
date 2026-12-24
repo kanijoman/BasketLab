@@ -26,9 +26,11 @@ FEB escribe algunos países a su manera y ESPN usa códigos propios. `CNI` son l
 | Prueba | Ids que une | Qué la avala |
 |---|---|---|
 | Mismo nombre completo y nacimiento en las plantillas | 51 | — |
-| Misma clave de nombre en un mismo equipo y temporada, sin un dorsal en contra | 396 | 304 parejas con el mismo dorsal y 95 sin dorsal en una de las partes; las 40 con dorsales distintos no se unen |
+| Misma clave de nombre en un mismo equipo y temporada, con el mismo dorsal en alguno o sin saber el de una de las partes | 396 | 304 parejas con el mismo dorsal y 95 sin dorsal en una de las partes; las 40 con dorsales distintos no se unen |
 
 **Frenos**. Dos ids que comparten un partido son dos personas, y dos con ficha propia, también. Control: de las 79 parejas del archivo con el mismo equipo, temporada y clave de nombre y dos fichas distintas (hermanos, casi todas), 77 jugaron juntas algún partido y 2 no. Con los frenos se rechazan 7 grupos, ninguno de más de dos ids.
+
+**Dorsales que dicen las dos cosas**. En 5 parejas el dorsal es el mismo en un equipo y distinto en otro. En 4 son dos personas con ficha que juegan juntas, y siguen aparte. La otra es una sola persona, inscrita con sus dos ids en los dos equipos de esa temporada: por eso un dorsal igual pesa más que uno distinto. Lo que no hace falta en el archivo pero se impide: que un tercer id sin dorsal una a dos que solo tienen dorsales distintos, o a dos que el staff separó.
 
 **Lo que no se une**: la misma clave y el mismo club en temporadas distintas sin más prueba (30 parejas). Ahí el control de hermanos da ≈ 5 % de error: heredan equipo y dorsal. Se quedan como dos personas.
 
@@ -47,7 +49,7 @@ La prueba solo se buscaba cuando había una candidata. Ahora se busca en cada un
 | Sin ellas, clubes con una persona en común | 31 | 2 |
 | Nada | 54 | 9 |
 
-Da igual que enseñen los clubes todos los enlaces o solo los que no dependen del club: el resultado es el mismo.
+Da igual que enseñen los clubes todos los enlaces o solo los que no dependen del club: el resultado es el mismo. También lo es si el tipo de club cuenta (`C.D.` no es `C.B.`), y cuenta.
 
 **Apellidos únicos y corrientes.** Con nombres barajados (300 veces los segundos apellidos de FBCYL, dentro de cada sexo) se cuenta cuántas jugadoras inventadas encuentran una candidata única sin más prueba. «Desconocidas» son las personas de FEB que llevarían esa inicial y esos apellidos por azar.
 
@@ -68,11 +70,11 @@ FIBA y FEB dan la fecha de nacimiento. De los 3.505 jugadores de FIBA, 394 compa
 
 | Una palabra en común, y además | Jugadores | Con las fechas movidas | Qué se hace |
 |---|---|---|---|
-| Mismo país y el resto del nombre parecido | 7 | 0,003 | Se enlaza |
-| Mismo país y otro nombre, u otro país y el resto parecido | 8 | 0,4 | A la cola |
+| Mismo país y el resto del nombre parecido | 6 | 0,003 | Se enlaza |
+| Mismo país y otro nombre, u otro país y el resto parecido | 9 | 0,4 | A la cola |
 | Otro país y otro nombre | 10 | 9,7 | No se propone |
 
-**La inicial no basta.** En las plantillas de FEB hay 160 parejas de gemelos (misma fecha, mismos dos apellidos) y 21 comparten la inicial. Ninguno de los 393 enlaces por dos palabras depende solo de ella, así que ahora se exige el nombre de pila entero o una forma suya. Tres jugadores con el apellido, el país y solo la inicial se quedan en la cola.
+**La inicial no basta.** En las plantillas de FEB hay 160 parejas de gemelos (misma fecha, mismos dos apellidos) y 21 comparten la inicial. Ninguno de los 393 enlaces por dos palabras depende solo de ella, así que ahora se exige el nombre de pila entero o una forma suya, que es su principio (tres letras o más) y no unas letras de dentro. Cuatro jugadores con el mismo apellido y país se quedan en la cola por eso: tres coinciden solo en la inicial y uno tiene en FIBA unas letras de dentro.
 
 **Erratas en la fecha.** Cuatro jugadores tienen en FEB su nombre, su país y una fecha que difiere en una sola parte: no salían en ningún sitio y ahora van a la cola. Los seis homónimos del mismo país con otra fecha cualquiera no se proponen.
 
@@ -81,5 +83,5 @@ FIBA y FEB dan la fecha de nacimiento. De los 3.505 jugadores de FIBA, 394 compa
 | Enlazados / por revisar | Publicado el 24/12 | #1404-#1406 | + #1407 | + #1408 | + #1409 |
 |---|---|---|---|---|---|
 | FBCYL | 648 / 96 | 655 / 59 | 663 / 51 | 681 / 33 | 681 / 33 |
-| FIBA | 391 / 28 | 391 / 28 | 393 / 26 | 393 / 26 | 400 / 13 |
+| FIBA | 391 / 28 | 391 / 28 | 393 / 26 | 393 / 26 | 399 / 14 |
 | NCAA | 171 / 27 | 183 / 15 | 184 / 14 | 184 / 14 | 184 / 14 |

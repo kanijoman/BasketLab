@@ -16,7 +16,7 @@ def club_words(club: Any) -> Set[str]:
     return {w for w in plain_words(club) if len(w) > 1 and w not in PARTICLES and w not in _GENERIC_WORDS}
 
 
-def _kind(club: Any) -> Set[str]:
+def club_kind(club: Any) -> Set[str]:
     """The kind of club its name says (``CB`` / ``BALONCESTO`` are one: basketball; ``C.D.``, ``U.D.``... another), with the initials written apart (``C.D.``) put together."""
     kinds, run = set(), ""
     for word in [*plain_words(club), ""]:
@@ -32,7 +32,7 @@ def _kind(club: Any) -> Set[str]:
 
 def _same_kind(mine: Any, theirs: Any) -> bool:
     """A name that says its kind cannot be the club of another kind: the kinds, when both have one, must have something in common."""
-    a, b = _kind(mine), _kind(theirs)
+    a, b = club_kind(mine), club_kind(theirs)
     return not a or not b or bool(a & b)
 
 

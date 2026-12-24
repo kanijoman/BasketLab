@@ -110,8 +110,8 @@ def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: Compet
 
 def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], known: Mapping[str, str]) -> Optional[Dict[str, Any]]:
     """The sealed ``identities`` file (#996): ``links`` (the id of another source, or another id of FEB (#1407, ``known``), to the FEB id of the rows) and ``by_feb`` (the competitions of the other sources that hold
-    rows of each FEB person), only for the persons whose rows are published; ``None`` when there is none."""
-    published = {row["person_id"] for rows in rows_by_key.values() for row in rows}
+    rows of each FEB person), only for the persons with published rows, of their own or linked to them; ``None`` when there is none."""
+    published = {row.get(who) for rows in rows_by_key.values() for row in rows for who in ("person_id", "linked_to")}
     links: Dict[str, str] = {pid: person for pid, person in feb_ids(known).items() if person in published}
     by_feb: Dict[str, List[str]] = {}
     for key in sorted(rows_by_key):

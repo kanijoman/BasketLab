@@ -50,6 +50,12 @@ def test_the_identities_say_the_old_id_so_a_saved_profile_is_still_hers(renamed,
     assert _identities(tmp_path, manifest) == {"format": 1, "links": {"fbcyl:34004-08": SHE, OLD: SHE}, "by_feb": {SHE: ["fbcyl|1129-1|2026"]}}          # ``feb:777`` has no published row: it says nothing
 
 
+def test_the_old_id_of_who_only_has_rows_in_another_source_is_said_too(connection, tmp_path):  # noqa: F811
+    """Review of #1415: she has a profile, with her games of FBCYL, and a list saved with the id FEB no longer uses has to open it."""
+    manifest = _publish(connection, tmp_path, names=(FBCYL,), links={**IDS, "feb:555": "feb:777", "fbcyl:34004-08": SHE})
+    assert _identities(tmp_path, manifest)["links"] == {"fbcyl:34004-08": SHE, OLD: SHE}
+
+
 def test_what_the_rosters_and_the_staff_said_of_any_of_her_ids_is_hers(renamed, tmp_path):
     rosters = [{**ROSTER, "person_id": OLD, "season": "2024", "birth": "2004-05-06", "height": 178}, {**ROSTER, "person_id": SHE, "birth": None, "height": None, "dorsal": 7}]
     decided = {OLD: {"position": {"value": "Base"}, "nationality": {"value": "FRANCIA"}}, SHE: {"nationality": {"value": "ITALIA"}}}

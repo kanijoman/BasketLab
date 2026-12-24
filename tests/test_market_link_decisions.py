@@ -139,9 +139,22 @@ class TestFile:
         assert dump_link_decisions(read_link_decisions(tmp_path)) == first
 
 
-def test_the_staff_can_say_that_two_ids_of_feb_are_one_person_or_two(tmp_path):
-    pairs = [_d("feb:1", "feb:2", source="feb", status="linked"), _d("feb:3", "feb:4", source="feb")]
-    assert [(d["external"], d["feb"], d["status"]) for d in read_link_decisions(_write(tmp_path, *pairs))] == [("feb:1", "feb:2", "linked"), ("feb:3", "feb:4", "rejected")]
+class TestTwoIdsOfFeb:
+    """The source ``feb`` (#1407): the pair has no order."""
+
+    def test_the_staff_can_say_that_they_are_one_person_or_two(self, tmp_path):
+        pairs = [_d("feb:1", "feb:2", source="feb", status="linked"), _d("feb:3", "feb:4", source="feb")]
+        assert [(d["external"], d["feb"], d["status"]) for d in read_link_decisions(_write(tmp_path, *pairs))] == [("feb:1", "feb:2", "linked"), ("feb:3", "feb:4", "rejected")]
+
+    @pytest.mark.parametrize("second", [("feb:1", "feb:3"), ("feb:3", "feb:1")])
+    def test_a_person_can_have_three(self, tmp_path, second):
+        """Review of #1415: «one link per player» is for the other sources; here the same three ids were an error or not depending on how each pair was written, and an invalid file stops every source."""
+        assert len(read_link_decisions(_write(tmp_path, _d("feb:1", "feb:2", source="feb", status="linked"), _d(*second, source="feb", status="linked")))) == 2
+
+    @pytest.mark.parametrize("status", ["linked", "rejected"])
+    def test_a_pair_decided_twice_is_an_error_whichever_way_it_is_written(self, tmp_path, status):
+        with pytest.raises(ValueError):
+            read_link_decisions(_write(tmp_path, _d("feb:1", "feb:2", source="feb", status="linked"), _d("feb:2", "feb:1", source="feb", status=status)))
 
 
 class TestStrictFile:

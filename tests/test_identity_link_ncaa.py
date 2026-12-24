@@ -100,6 +100,12 @@ class TestWhatRulesAPersonOut:
         persons = {"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}
         assert link_ncaa(persons, [player(1, "Silvia Gonzalez", country="SER")]) == []
 
+    def test_a_country_of_feb_the_table_does_not_know_rules_nobody_out(self):
+        """Review of #1415: it is kept as FEB writes it, and it was another country than any of ESPN's."""
+        facts = with_roster_facts({"feb:2": person("SILVIA GONZALEZ NAVARRO", "2006-02-09")}, [{"person_id": "feb:2", "season": "2024", "nationality": "ISLAS VIRGENES"}])
+        [link] = link_ncaa(facts, [player(1, "Silvia Gonzalez", country="SER")])
+        assert [c["shared"] for c in link["candidates"]] == [["name", "age", "continuity"]]
+
     def test_only_the_name_is_not_enough(self):
         assert link_ncaa(FEB, [player(1, "Ariadna Termis", years=None, country=None)]) == []                      # no year of college, no country: nothing but the name
 
