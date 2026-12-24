@@ -45,12 +45,12 @@ def test_one_word_the_country_and_the_rest_of_the_name_alike_link_regression(fib
     ("Ana Soler", "ESP", "DIANA SOLER PONS", "ESPAÑA"),                   # a short form is how a name starts, not what it has inside (review of #1415)
     ("M. Soler", "ESP", "M. SOLER PONS", "ESPAÑA"),                       # the same initial on both sides is still an initial (the same review)
     ("Ana S.", "ESP", "ANA S. PONS", "ESPAÑA"),
-    ("Lukas Muller", "GER", "LUKAS SCHMIDT", "ALEMANIA"),
+    ("Lukas Muller", "GER", "LUKAS SCHREIBER", "ALEMANIA"),
     ("Soler Vidal", "ESP", "ANA SOLER PONS", "ESPAÑA"),                   # a given name on one side and a surname on the other
     ("Vlad Petrenko", "UKR", "VLADYSLAV PETRENKO", "POLONIA"),            # another passport: the whole name says it is him
     ("Tristan Vukovic", "SRB", "TRISTAN LARS-VOUKOVITS", "SUECIA"),       # and here the surname only resembles
-    ("Lukas Muller", "GER", "LUKAS SCHMIDT", None),                       # a country nobody says rules nobody out
-    ("Lukas Muller", "GER", "LUKAS SCHMIDT", "UN PAÍS QUE LA TABLA NO CONOCE"),
+    ("Lukas Muller", "GER", "LUKAS SCHREIBER", None),                       # a country nobody says rules nobody out
+    ("Lukas Muller", "GER", "LUKAS SCHREIBER", "UN PAÍS QUE LA TABLA NO CONOCE"),
 ])
 def test_one_word_with_something_missing_is_for_the_staff(fiba, code, feb, country):
     found = link(player(fiba, code), person(1, feb, country))
@@ -59,7 +59,7 @@ def test_one_word_with_something_missing_is_for_the_staff(fiba, code, feb, count
 
 @pytest.mark.parametrize("fiba, code, feb, country", [
     ("Lukas Muller", "GER", "LUKAS GARCIA PONS", "ESPAÑA"),
-    ("Paula Johnson", "SWE", "XAVIER TRENT JOHNSON", "ESTADOS UNIDOS"),
+    ("Paula Johnson", "SWE", "OLIVER QUENTIN JOHNSON", "ESTADOS UNIDOS"),
     ("Maria Burska", "POL", "JESUS MARIA GARCIA PONS", "ESPAÑA"),
     ("Maria-Carmen Danu", "ROU", "CARLA DEL CARMEN SOLER PONS", "ESPAÑA"),          # «Maria» and «Carla» resemble as words and are two names
 ])
@@ -127,7 +127,7 @@ class TestADateWithASlip:
 
 
 def test_the_answer_does_not_depend_on_the_order():
-    rows = [person(1, "VLADYSLAV PETRENKO", "UCRANIA"), person(2, "MARTA SOLER PONS", birth="2004-05-16"), person(3, "MONICA SOLER PONS"), person(4, "LUKAS SCHMIDT", "ALEMANIA"), person(4, "LUKAS SCHMIDT", None)]
+    rows = [person(1, "VLADYSLAV PETRENKO", "UCRANIA"), person(2, "MARTA SOLER PONS", birth="2004-05-16"), person(3, "MONICA SOLER PONS"), person(4, "LUKAS SCHREIBER", "ALEMANIA"), person(4, "LUKAS SCHREIBER", None)]
     everybody = [player("Vlad Petrenko", "UKR", id="fiba:1"), player("Marta Soler", id="fiba:2"), player("Marta Soler Pons", id="fiba:3"), player("Lukas Muller", "GER", id="fiba:4")]
     found = link_players(rows, everybody)
     assert [l["status"] for l in found] == ["linked", "review", "review", "review"] and found == link_players(rows[::-1], everybody[::-1])
