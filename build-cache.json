@@ -1,0 +1,4750 @@
+{
+ "epoch": 1,
+ "competitions": {
+  "FIBA_EuroBasket_2025_": {
+   "fingerprint": "5f17d7c68c153bc2df622b3344070cbf04a4c729adcab9020e20af0639caa640",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d217b28058cb778117a5df0fa8f998d6679d75cc6741c3feb70681be2f774e0f",
+    "files": 48
+   }
+  },
+  "FIBA_EuroBasket_Women_2025_": {
+   "fingerprint": "945f869772c6b89f8f30fbca6758cc88bc5d0b6549a84a178492bfb367a68898",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "c92c894e3f49ce140fe6d4b78324df99c218534d26df620b14837a0549528291",
+    "files": 32
+   }
+  },
+  "FIBA_EuroLeague_Women_2026_": {
+   "fingerprint": "cdd158a99a02881b2de73ad52d30226ab6573cd3bd1caf3bc7d032ea4e9149f9",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "f931d42f164d54609d03c357c718a2a879e7635bd09026b06e51ccaf4bc392c5",
+    "files": 48
+   }
+  },
+  "FIBA_U16_EuroBasket_2024_": {
+   "fingerprint": "8197fd24da8a1a4d75a53206c0f0767293d609ba5dcee6cff9024fa418a32f15",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3b94802177c6720786ad34f35ed49518243f11bd19e2c41caae48f9254bd6d5d",
+    "files": 32
+   }
+  },
+  "FIBA_U16_EuroBasket_2025_": {
+   "fingerprint": "8a88a51fd2b2f3d406958f29e65d6a8346aca9f1de03e131dfacb7bdb015daab",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e26c7bfed0dd73c88f943e57a688265a6fa85f30456edf29bfcc89d7c1a46ae3",
+    "files": 32
+   }
+  },
+  "FIBA_U16_EuroBasket_2026_": {
+   "fingerprint": "bcba1c5b1316a37e621db571983dc3211ca9dd86628c512d638d8a7d95dd139a",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e64c81e8f59f240412d1a3df9225201ab16a9198b774530ef288e3f743f947b4",
+    "files": 32
+   }
+  },
+  "FIBA_U16_EuroBasket_Women_2024_": {
+   "fingerprint": "b9e38a5a48647621c1b339636bc8b09fbce6a6f2c17ac49f38c5162307fffece",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "6220d82c493639d9bb59229ea2012b4e6e54b37fdeb51943485851cd3bbd4ccb",
+    "files": 32
+   }
+  },
+  "FIBA_U16_EuroBasket_Women_2025_": {
+   "fingerprint": "c0a98ab0a99aae6ac7076a06b4c86d76aaeaa6586615fada673e048ab14b01b5",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "0d3d9b39772057300549e5cdc6569ac6ebc4cc450b07f0f461b33f407d927c2f",
+    "files": 32
+   }
+  },
+  "FIBA_U16_EuroBasket_Women_2026_": {
+   "fingerprint": "d06b71870008bf8a9deb091de2d8eb8561bf64cb268a93b489861c4172923315",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9b8c8f79072eeca1faef3b118db6829fb2b5e904f29900923899dae5d44fb5d1",
+    "files": 32
+   }
+  },
+  "FIBA_U18_EuroBasket_2024_": {
+   "fingerprint": "3519ee76f8aaa8d4fde11056000c1a174d56b9fec47899c79916be6e0fb80ebe",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "0be5fb0345adad96f01877012f7b7956076750d19a36c75fddef08eaeb3d1322",
+    "files": 32
+   }
+  },
+  "FIBA_U18_EuroBasket_2025_": {
+   "fingerprint": "db4fb3760254fa2e279b9b176eba130415a88d672ac080aeeff5d2729ba2f3f2",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "ca905f5dedac320de876603b93ec1ddb97fa98801ec39f411d9f606ee32e1532",
+    "files": 32
+   }
+  },
+  "FIBA_U18_EuroBasket_2026_": {
+   "fingerprint": "d725b43a08b9577674659c43c3c9613ffa72defd158df5d6b79cd6a200b0e608",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "8023e4604b5331f70fbf75e000a957efab5f3b7dfac4eb4e55c32c20482c506e",
+    "files": 32
+   }
+  },
+  "FIBA_U18_EuroBasket_Women_2024_": {
+   "fingerprint": "2ebcf28e1c4ae4f44858e3cdfdbd91401ee77db7a24e0de477b1f2c7fd0650f9",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "0c73c2b7c1e25a7464fe810ee74fd7f8a9a7e3cc41c97bc5bc18814cf8f44c6a",
+    "files": 32
+   }
+  },
+  "FIBA_U18_EuroBasket_Women_2025_": {
+   "fingerprint": "59c2bbaa1ca655f48af7891c166c7cbcd120b0486a587ee32f6dcc69fa995664",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "bb5363e9d95920694c86bafa345b0c6a32e87120f91b7efcd599ba1c6d8f27f9",
+    "files": 32
+   }
+  },
+  "FIBA_U18_EuroBasket_Women_2026_": {
+   "fingerprint": "a07789b1362567d8bb42eab23f8936c258ab542376be80093d899b87cc27d613",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "bcd522ee2c7b2427630624b78d0fc5d4794919dd11ba17f8206715a9ce60ccd9",
+    "files": 32
+   }
+  },
+  "FIBA_U19_World_Cup_2025_": {
+   "fingerprint": "e886fe1e8427bf1f9d75be23afdf9be8593fd28d98037395cacfc26ded2828e6",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "28fa047269936462c23c4adbf98220d00c807e7baed825a06d70c0f69437232b",
+    "files": 32
+   }
+  },
+  "FIBA_U19_World_Cup_Women_2025_": {
+   "fingerprint": "78005ec6ee269ba3cc145f8de5d33547638e82be7016ad8f828b5879ab19583f",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "0ac17d29655b01ac38af1face18e52192a0ea246ab04e62c25720ec4a8a467b9",
+    "files": 30
+   }
+  },
+  "FIBA_U20_EuroBasket_2024_": {
+   "fingerprint": "3386129b20e80e205d34a903e420b03897bd861c1bf19130996dc17ea6ef62f0",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "b532eae6290d8ea2e34ef50f389b40c3694dad20a4144e781c8e364bfc430a73",
+    "files": 32
+   }
+  },
+  "FIBA_U20_EuroBasket_2025_": {
+   "fingerprint": "063eedd81c62497dd2eb32c701b93328497899b4dba2c3581667c86bad5ab4d4",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9122aa941e3ab552531a988dbdc24d99972adabc528a88190c696bb55b93fe8a",
+    "files": 32
+   }
+  },
+  "FIBA_U20_EuroBasket_2026_": {
+   "fingerprint": "38b79fd864e958874bfb1a007d7a498bfd581342cbfdc8918c8d64d05ac862b5",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "de9350fe96cc3629e8366148fdf5216e9b802a4705470eb3fff9ef9b6f81f6f1",
+    "files": 32
+   }
+  },
+  "FIBA_U20_EuroBasket_Women_2024_": {
+   "fingerprint": "7fca791d3f46810de73434aea75d69b79e6a5fc4dc36f10b4adc2e451f3eb890",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "315af58b3cc094eb4c34e33d37a91607b85c4602da71514e65549eee1b0c3f6e",
+    "files": 32
+   }
+  },
+  "FIBA_U20_EuroBasket_Women_2025_": {
+   "fingerprint": "f9a4c9ce6f962871c187140d5bd564dadfab57ab280749684cab39b65323f2a3",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "cda504e54ddc1523c93b1e5020d34c8773c58e3c4067c8cf3d5dbb8acfc9fcf8",
+    "files": 32
+   }
+  },
+  "FIBA_U20_EuroBasket_Women_2026_": {
+   "fingerprint": "e2baa629db402f98c4789edac621f991b3ce5079f296a008e009d199a51ad64d",
+   "sections": [
+    "derived",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "cbffd079c4fcf6de8d2027dc584269d42d7300210b75698e3d5be0dfb7f6fec5",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Men_2025_A-10": {
+   "fingerprint": "d3f59135030a5c1931b373655dba45e74299464510a7b0d2fc3b2f041c9832df",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d7e7775525da626138423cefbac45df7a8c74062bd499e288597a88595a2fa8d",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Men_2025_ACC": {
+   "fingerprint": "6cf9dbe942f489dda2f64362040814fe1c551a1f0e862d3febabbc0391f74077",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "ff5ca38c4f5fa257c7fb05cf9d9a3c5e2760bbd82fd5df18d542844c24e32c8e",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Men_2025_Am_East": {
+   "fingerprint": "eb3c2c7f6bc95fc746be5c0b9e9cd42989a1b509329991ab038a15cec98a1940",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "bba49b0069a92ccb57e16b68f2375348f1de38cd2ffa0b7981739ceddd91c8e0",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2025_American": {
+   "fingerprint": "6b7f233175af115f507b0ac0f2ed3da2943f0a0fcd31375da1cb364987a7c250",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "382b9b742a8fe0aec0d17b0c67262610076ac1f2fdf8c322d2fcca4436fb53b1",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2025_Atlantic_Sun": {
+   "fingerprint": "315e44ff00ff06a78af9b1ad834474d8ff3bc69a9fb345525d80abe9b1404e9b",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "77445ca5bca0ff47dc80184a4538172e3e50ce326b3c4c3df49339f67012dde4",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2025_Big_12": {
+   "fingerprint": "c5a890ba785ccc5637b4126a6b9270d2ead7cb4e0bef95b591539208dd1cec01",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "ee6210f74a2360029b1c44413241f26767cd3aa527b2cfe270bfe8ebf5a2c864",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Men_2025_Big_East": {
+   "fingerprint": "69c3d50d2c5c89809e6c7574ec6f8847b814285827ed4ef7026f62f75fe906eb",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "f8cbd8ea8e4438746524aad6ba11aa19543fd8267e33275345d20fd1ae421acb",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2025_Big_Sky": {
+   "fingerprint": "441fe54d4818af3c224fa27ca90a6ae5d855925786d0b25d4ddb93b071d142fc",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "b5131f87fd4ad79d38dcc9f18a5d1a86788c312301e484c612fc6a381177f2b6",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2025_Big_South": {
+   "fingerprint": "9c26c25ab12a7fc430efba8d96c0bc830b7d67dda90c6987beee726f9feae906",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4153603bf045f7fccc51a84af85715ea37533a57068f58111924fcea1a0dbfa1",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2025_Big_Ten": {
+   "fingerprint": "afe2ccc2a9bfb066c0c18ef00024d102589f9e0ba8333a285709494adc246799",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "358d849c53992a441837d20f871a30434c42e5a0fee1e510de788ff677819b59",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Men_2025_Big_West": {
+   "fingerprint": "10c97baf7606a762d84874595c92b07dbf38add56a5add368f09cf3125a163ed",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d5994c37b11b81060e1b457ee27be6bd90e03b820765013280605ac55b1d9353",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2025_CAA": {
+   "fingerprint": "608d34236491c51e27855343d85a17375a27580a83ee987a78b9bb8649e5c0fc",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9c3b2606f9545abbec8af9451caee9eb2dcb387ca105f7953e51b776cb70311e",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2025_CUSA": {
+   "fingerprint": "25b18303f78f3307f3518f5bf6204a6a9403ed6446e0bdae96530df592578bd1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "65ddef542902aa41671b2e4025ff24c9f8c80fa20c2c995935ea8037b2302516",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2025_Horizon": {
+   "fingerprint": "874c1e3e4491f6a95bea0dca1b8bd0f9f4275586c2e1345efdd8632fc9f43dde",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "cc369d9fa3c06dd92997a11808f65a33976628394d8513ace406a2d739be872e",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2025_Ivy": {
+   "fingerprint": "28337523cd5449a5f9857142e2922303c77ebeac1a7005e0c9d8010ab16e08b1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "075334f0b1f48645e1618234af681eead9e71587d06f1e74fc2881830fb83c34",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Men_2025_MAC": {
+   "fingerprint": "aea8c446d3f9696eed50581498e25b7cce946dafb2b71ed4f2d0519ca8b5f94d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3426faee0a5f8d805339f53bddd79b757c756634f660a94ec5246d98301ffde2",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2025_MEAC": {
+   "fingerprint": "53e64fd06473bf5551df5e690ecdc6769f616a628e5ee743bc9d7fcd5ff5827e",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "1b7c8c47ed59655bd6821f2edf78f3ada59d57f86bf2377416a6174a9fedeab6",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Men_2025_MVC": {
+   "fingerprint": "d8999eaed531e14f2bfc6416bd3085a85bbc45c9029ada9f5ff28a6b58efa991",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3e16887c5a3ad00fe08e66cd6add2cef576c188a4e5e058988f990d97c1a02f0",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2025_Metro": {
+   "fingerprint": "9402981fef0b5dfb930ffae657f1ab4bbfc02ac3b1678d5e13212e3b12005b2a",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "2812a6206d912ce2d989e2eff8d2919320c2fe5f722ccd96bb830b209dd79c60",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2025_Mountain_West": {
+   "fingerprint": "8c8455989d63dd4a9743ada30c91f9c81bd690b4c983af744bc159cf49edba9c",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9d4a6669db2f07a4d75ce13f79f2d236efbef313e3c73292fb67454545259258",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2025_NEC": {
+   "fingerprint": "045fbb9c43112e8120afdd1cd061c83320c0315b1e71ed8beb59be632724a2c1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d915efc6c8f9c64c720b812302af6433260caec4e34741005e30ae26417ce377",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2025_OVC": {
+   "fingerprint": "bdefa0f999db764de12cad0ba37b83f17ac32bfd23a67a55a557c99b669c2d01",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "5cdf2db9d62a42caadcbf4a2b32b64bc24ed840aad815f38aca386ced406d5e9",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2025_Patriot": {
+   "fingerprint": "0454a10141d97a9202d9bcb55a8ed54f75fda843c266bacb0b6f1cda07e1ce07",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "97675e013b5a849b528ba39cb32ddc5af0ac018a08756a98f810fec29df413e3",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2025_SEC": {
+   "fingerprint": "4adc38ff8dc1012298007c65b1fe52ddd8e4657db33d9b1c5db5bd097a244555",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "8f621d1155df0ff5ae825c27045d65a0ceb5a6a65acf9f67d22ee76696f96eee",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Men_2025_SWAC": {
+   "fingerprint": "9d4e8b19d51f6e46a94939e62c73f2906c4835c6adcd444b8e48b65d42994d80",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4065332eedcb209b506b24a8c9fb7a753c959e907c29d7f8e2aa1065a39e43ee",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2025_SoCon": {
+   "fingerprint": "17eaf852608193ee6a2b4ddd93ec5a4e4f767973e9dbc34922a6dab4bdd881ea",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "660c1ca0d0f415adde190dcab1ca1bdbfde611076dcc950ee0a13d4f2a30bdfd",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2025_Southland": {
+   "fingerprint": "939cba547b14ee23c30b2847176d353a8afddf94317898d6acd0bf881baa2bc6",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "de8f5882db94ae4fac1b26e3ef95979164a71f174b4ce70645eb3d739c3b2a51",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2025_Summit": {
+   "fingerprint": "25383024e46d62073d7db3fae1dc7b9325fc8849ac8e0602d76efef22b59117c",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4d11b893b53d4613a5f756423e2269ab59f995dedb3fb6c1e21e2d592ef3c492",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2025_Sun_Belt": {
+   "fingerprint": "e3cb43425a427a849e4b2a45e8a840b9c7dbeffaa13e09e6f58a7207151af4bb",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "82a7e2a80e9c446c79364e60957047123d89158ccdf88ff9429dccd8767dacf5",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Men_2025_UAC": {
+   "fingerprint": "9aae651f0df201a116590558186923ba6d16068dc99055bca65b21b253e8a05e",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "714ca363a53b1d15d3caa37a620d7ac9d478e3e5273feb8340ed6a159365c464",
+    "files": 14
+   }
+  },
+  "NCAA_D1_Men_2025_WCC": {
+   "fingerprint": "358e901f392e345d672905d8ee81f5cde958d38c7fabf2158c3b508616b11403",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "c7a448781fb3364d7e00218db86072f095f210112cb4a566509f92b0d809d503",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2026_A10": {
+   "fingerprint": "e51ab788b3528fac7fa6cf9ffae45622acc4f670ec78eef18dc0efbc177272bc",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3d156bfe1ce02bc3380740b61d366a04b8561f7e2b2e21ddf495c4e70df34339",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Men_2026_ACC": {
+   "fingerprint": "7588f2d95f2ef9d9509f22a06f762ae0eea85bc89db56fae35c156bc6d38df37",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "1c278646f35b074e7f9e4f0d2d100052f406ea2eb4e7eaf7fb60d5651ad53141",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Men_2026_Am_East": {
+   "fingerprint": "11fae552b2936fc0ec87aa08e9eca239e0867578e59ea3757eedbc84df3ddf16",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7f137c81d2201f1b5a4918650918e551a4ff85865a2484b7857a9fe2f99c8f80",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2026_American": {
+   "fingerprint": "f6ceea2c3c764b12c008e8e6f993027ca6d654329ed3345ff0b73fcaee930d61",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "587fbf31cde3251ddf7bc42fc5b9fc60c5b02b3de034cbc0175572be4a02e45d",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2026_Atlantic_Sun": {
+   "fingerprint": "93d74f664fc9f2416c9031b6e5af285cf1ad6417033f0c80b6597aaf0565df24",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "34f4b0df9f45bf0147d3382e2a313eb7b84fe35ed71e7ae1979589ef8e195de4",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Men_2026_Big_12": {
+   "fingerprint": "f620ccc547a3a8d47c8278e9c8c1649d80898d7167bdcd0ca5892fb2082eed43",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "fd6ca28f4e83f75e80ad2e6f1bf699b25fceae4958e5cac0efe8f0da783afac3",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Men_2026_Big_East": {
+   "fingerprint": "195d40ac44377c5f159b4786839544f36612bfff82a935592796c1c9ff33f9f5",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9883440824669800d380ad53f18500d65c472beeb53592d1f9f4dfe1337b9900",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2026_Big_Sky": {
+   "fingerprint": "90ea66c80eec5cd0e01f0511634f13757366023eb9acb584f0a0a62fd100e7c1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "ab58a74982ab16c00e4d3c5d06989b2a0731c8ab93bd299e5d86692c5916502d",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2026_Big_South": {
+   "fingerprint": "b2a6a8721d4b132adff8f4f5bcf691a2fda435579718420311a1f0994dd806a0",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7a205b0a0ccae421524d72b577e0529db0b21abaa7680ca5927d85086b85e11a",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2026_Big_Ten": {
+   "fingerprint": "91bfae734e5882e60b001b980eeafec4c771648fb211ed6edc6de7cef687bbbb",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e165016124039896482d6d28ce047e8062288110c6f712bf8794eb482d6a2251",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Men_2026_Big_West": {
+   "fingerprint": "1fa065cc376cc6b0862df57a94234f66492b2b10b23aa3f5ad1221385443d48d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "c05042b77bf3d1fc12d0291350ad60b6e46f30f10954531445990121b91bd238",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2026_CAA": {
+   "fingerprint": "0617b1f20832480375c5c012566119fc519ac5e12603855d241511a6177559d1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "97da068cb11084e973d1c7ce34ae4299bb910b2db38607f0a64b76a14d33c6fb",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2026_CUSA": {
+   "fingerprint": "ebad0975531f3ecb97f5872e8bdd0a359c5760d6272a83068d888980b2f68561",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "05312d97003b901bceda3b14808919afc489d2b7783e459df744804418166a77",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2026_Horizon": {
+   "fingerprint": "8e76451089b344dcbbaf510ac452b6d330741e34e888f45e60e9cce4a201a20c",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d60b4950fcfca0b1cfc062e29a150b42ee49a61d3ec972c2720170d4f80887d6",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2026_Ivy": {
+   "fingerprint": "4aa05e9f47e71e23a3872495b98a33e5b7788cd98d005325b1df3585d5717dfc",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "97db6d528d94348195dab0e3a936045ee950d6cf0f0fc616134b5850e2d5c815",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Men_2026_MAC": {
+   "fingerprint": "0e046b0d8bc169d2d76088dc1eb616628f0a8247b9a4aacfae4d3a61730ef0d8",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3483cdf6fe4459343a2a66d177ac8e6cfe36a63b17dfb86cbdd3b6531a8d7664",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2026_MEAC": {
+   "fingerprint": "46ff61456a74a0743fa4ce9d9d6cba4a8b6b244046ff409bb1b8c85613a154f1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "397c2ea1c058ee88b283e79f5174794804a551bd9ea22217aac8a880ea9fd20a",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Men_2026_MVC": {
+   "fingerprint": "925782cbd3cf7a6cb49b0e4191e9ae462951a44a892e0f07e885679a1c1673cd",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3224d82e37463db1bce679c81d37545aa31bade237abfdc7e2c0ef75905bb8c1",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2026_Metro": {
+   "fingerprint": "7e83b966502de2f5c292b9bc2d5efd98b6866f8e0edf22f658c66a57c1a95e17",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "f4584f5be83590dc2aee1e6e4e96a79372ef8c2db4c927143e29f7f65ddad6c9",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Men_2026_Mountain_West": {
+   "fingerprint": "6218e416d2c04447cd157112cad79a592a2892d43d4a70214573dd74c961fa2f",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "253a09f12bea0309e0aacc6c4682964f8bdbc273a2c659532ccebab0f2ee105d",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2026_NEC": {
+   "fingerprint": "7a5c4cc4dd1cea5f69d70c98fc8217ef3fd5ccc69213e8f1e429647e96554c0d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e4faddfde27cf13bd4c2afb25b45ae7d8176cb4c40157143fa2bba7f441da744",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2026_OVC": {
+   "fingerprint": "bcbb64692e13a04ddc30713da1e1ac180273f4c084f71ae7fecc70735eb13a13",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "3e1dcb82dc299c06bdbbd14ba234538a036bf458a6ebc6eeef5448e91ecdf7c3",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2026_Pac-12": {
+   "fingerprint": "d0a9e0e8dcfa89fadcfd81ef9fa3068020ef00a4991f7fa5bcfcc67fb208731e",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4ea83f8b790b9c459c3674b707898f8968209f6420f122ac102560afd81254ad",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2026_Patriot": {
+   "fingerprint": "06c0d6f7175735f0371744bbfcd8ff19ad96bcf6f8a795253d3fd2dfdf497812",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "1c931237b5f5968cd1d55ab9ad4df53f62dd64b2e4a198e7774e52183893a790",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Men_2026_SEC": {
+   "fingerprint": "883c1422b6c0869d573001a3ea5998d1b08a8d44ba827bbc44fd11fca38315c8",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "37b0b1289f6c772a36f21aee896ff26e205a8e77fab5423d81b6df22dcdf42ec",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Men_2026_SWAC": {
+   "fingerprint": "e681a315057e5ef53621ea1ab37c38aeee34d06625c4d646548173896b8be4b2",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9ff7afd84ddb46327e441b6d2a26e82b0681b85783d4fd4541ecb5d84cac0f9c",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2026_SoCon": {
+   "fingerprint": "0ed2ca08f5faf62f290fdacd42657ad0f9a16c4abdfe7579bed8ce1f0bf2934c",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "88a96f33a74d2f172458353596f7e79c32af789c642e29a7a6a990e1ab302f29",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Men_2026_Southland": {
+   "fingerprint": "48539bd10577ce9df69f2e7911a1039acf7cd32743a42263f8e89407b8bc72b4",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "6f60b8381d8f6c98616e973c5686fa597562ce9dac1083c90ad4f198efd9f19b",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Men_2026_Summit": {
+   "fingerprint": "a24ac6c00a8e9e1b32ee2afb030e5a92993276085dbdc42f0359b747844ce313",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "994aead682f915535c374f43caccbb4ddc3db61e288f77703e80c34c0387bc67",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Men_2026_Sun_Belt": {
+   "fingerprint": "72f0c8f12c0d03b920b76b84153af2be9960e191caf8c06a68cfebfb55797d94",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4ea2f7bbdc090b8b6f31ef65b47e2a409b529f1c41449cca856e65bb00e810e6",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Men_2026_UAC": {
+   "fingerprint": "3456bce33a1ca0626e0678b132c3a6f59671fa8a4a860287b4fc9c8cb15e233a",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "ccbb53a3789df145676e4428b4a70dda953c5433812c2e3c2436b978f939215c",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Men_2026_WCC": {
+   "fingerprint": "b8552be6a67c414ac3b7ef7b186f8d8e2ddf17c5ede473b79117fa4ed198afa9",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "06cbc79e9a86f1c6a300fb0b44c5f594084de2fb363fed24bd204c79038bd687",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2025_A-10": {
+   "fingerprint": "f5233938a6d8dee9dc40be46de922ed97d73f84a1c3ef20f2851da659e865095",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "65da730b4e5444c1138fd94f34793ce838fbebb6e6d92fd6eb7cb56e53a0d6f4",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Women_2025_ACC": {
+   "fingerprint": "fe09cfe1ad01f55c7bea39c1d08dde9f608ac76e65982d1e9b0aa00a34f2682f",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "0d4a0edd93d4b607f3fdb6d9f0b461fc5ede86cdb05b49b15a8f232af1c5c589",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Women_2025_Am_East": {
+   "fingerprint": "e17a1c681b0bd15732f4d06888acbb164423e43c5bd94fef178a2b562bf76942",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d7f6159e7dbb4d86ce67c1c8c247bcddc348fd5f54c0ca274515127f97dfa6b4",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2025_American": {
+   "fingerprint": "2a36ff989c6c4471494910caf6b7c012da9462968e0da1ffdfee847f04fcaac9",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "c07d50738d207b7b421a93dcff343a036d90368e1237c4ed64a293c5b1c4b146",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2025_Atlantic_Sun": {
+   "fingerprint": "2641a2b63c09ac983cd34f2dfdee37f0ca737c4ad2f8d5e9ade153949cced71e",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "5217bcb1d97326fb39dcd5a11719fddca60f8bf3eaa83d7a35e10a1e99e7d874",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2025_Big_12": {
+   "fingerprint": "5487499cc3ed67d65ece852280eb62bf6ea2c41cb1e6d641a0bdd660dde0b0b9",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "8067b51212505cc2214072f1899aae3fb3ec520b1eaef6556ddfe601f10b6213",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Women_2025_Big_East": {
+   "fingerprint": "6d3f30f41e80f3701aafbfb7c5040d7ff9fa180b67f8fbae24936cd89f269d7c",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "845583ebffc88edba8177b94bbdf0696465453ec0d1b27f61c699be75522b1c8",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2025_Big_Sky": {
+   "fingerprint": "67fd7d77b5ebe36a14da795275a6f0fc6f09c9fae12ea85b74b18994ef2292e8",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e8a6a605ec36f84f1c0da7ab705b68326c5b37876a5e680bb30907db690d6eb9",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2025_Big_South": {
+   "fingerprint": "d8136cf342e30be674180e55e87182e150e2d10c91a81135b456e07d98634941",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9797639d7837440d63e9cd55a23a77d3feed4e4cc7483d132306aafd0c3950ee",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2025_Big_Ten": {
+   "fingerprint": "9c507e81e1db04926f6a38538189f6955a70f91ace277fabc24757e1a55f5a7d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "b0909b67657f2ce07ae72564d8cc0e9f07c1de3105c3a0b882e0990c83fcc05b",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Women_2025_Big_West": {
+   "fingerprint": "c13165cd436c463ae3ba7f131052e48ff176162cfeb474eab3c497a475bce5aa",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "c5e0fb33f0a6599dad50af7b011e93f68a61092ab1e2633451d9a2c50297a460",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2025_CAA": {
+   "fingerprint": "07b22f6b5106cd3a62f11b12dd3402aaf1ce037c153222c1336cccbdc2d0d0c2",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "163d7732300ab09656a4bf5bc6f5979113adac2439eeccb3f10ca29523d8fe28",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2025_CUSA": {
+   "fingerprint": "d1c2da503c051d945180b0a0536e2fa4d9f70aa9642e4f18dc7596f9b23ee049",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "1ecaf22dd1b0a41918e83c52702525936ed29a9cf0007d44019bdd1e8cb0a74c",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2025_Horizon": {
+   "fingerprint": "c7b84a6b12432017499677d65c7dda8e9335f78f32fc4077d1be54d23dc7e63b",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e1d276c6e72d854e2089c066948c9cef5e297d446fe12445f124666d35ee1477",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2025_Ivy": {
+   "fingerprint": "82ed6651ada9515f52b3669855e0127cf1e31dab573310ccbcc0e609f6e9eb3d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "eb937e663b2431f91c8bb79803dd332e345b62d6385c56368a1a6d841ae8245a",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2025_MAC": {
+   "fingerprint": "3c2b2552da11fc9e7890f016825bc7925a63502c513d2e0f1d5ccad619a70389",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "cc5ff59930eb3ea6d09091a79b5d94f60b9ae0c5726d2622e111be5d13060e8f",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2025_MEAC": {
+   "fingerprint": "9e4942063d4f85dcaf8daa9276bb1c92c3ed90846274c7b2f7a7896c6f4a9f18",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "03aedd3dcbe0d503d64128ced3e8f600fd6524ac84e86dfee83d0ba0fe8ed700",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2025_MVC": {
+   "fingerprint": "090760ea5fabffed399f7b87a7b41d60cbe4f6ec4a8579df68ad462e13b19da5",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "f3cfb88816f73e90d6e228d27f0d7c8710beee215ee69d42a37aa4f675f24841",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2025_Metro": {
+   "fingerprint": "d060e172ca06666d6db1a64712d3a52df1946bbaa46579375e4f15e2074afbde",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "cb5d25c24c44b8524f80b51784d4b41ebbb9da4939d5636190b079fb30430d9e",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2025_Mountain_West": {
+   "fingerprint": "85ac5928e9285db28defeb6f210b4b81f76b6e0668f6107630209ee5aff71d2b",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7ba563f9b7688aaac9a882aff5465a1395a3f69e122b483d7d9a3be2a8815b5e",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2025_NEC": {
+   "fingerprint": "67900baec05b0c667dedcbe9ed73d20e07674c2d84889615651f1f1475d0550d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "63a8dd99439513a0a968415851c4dc4e15364c5e4c2d1a4a5a254d3d6ad0ad5b",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2025_OVC": {
+   "fingerprint": "6557ac2fc59525078c75237a7425dcb68b8b5389437a78f46511a9948ed145d5",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "f069cbad77a0777c032bc4ac434785e878d76cf81979cce8c716ef1c85742d42",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2025_Patriot": {
+   "fingerprint": "5235c6cfd5a81bed4b1157edbe9aeab28dee74aa548e9300db8feac68c4a9e53",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "5a754085646d8c2f0b834126fe2cbb07288a706e1d92231aab22f55d87a58498",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2025_SEC": {
+   "fingerprint": "5b7904245d9f184c99d80fb95aa85d0e0044bb8140c9f980ce732cf11719a2fa",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "710be46e197e85d0b4920bb830f09a0bbc5e8771c8334a8edeeff4059f32281a",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Women_2025_SWAC": {
+   "fingerprint": "c73b8e9513576e31b38be970b30f9ab6515856b43071f3fac2f19d59dff62f1d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4d1a9b12eb0418c86831f2e50e12f84396c313a63d1ff667b805c6c1818f3ea9",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2025_SoCon": {
+   "fingerprint": "19b17700d40f055c02b3fb4fec1686c79db8a480553d16055eb37ade62c7d088",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e810feadd9c224454ae2f7a0d4a480aad507fe9d2b13cb7ace78703a25780f8f",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2025_Southland": {
+   "fingerprint": "69c3b709854bcc02985c0ae8938a1c1db9646dc1a31db348be396173f34270f4",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "95d8727fb50d6cbb38c49995819a156b0092e1c7a9d6fea07af5daefa414ce5c",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2025_Summit": {
+   "fingerprint": "79a5dc2d0742c621e362439e4d6cc893fd2f718499dc472935655d50465f08cd",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "fe67ec064429949070de81267c9709228689fd66652301182fbbf8d41b4ee1c2",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2025_Sun_Belt": {
+   "fingerprint": "5fd9599966f7918878617e7050f94d825140c3e76f1227a8a9b5e1c5aac220bf",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9546c7b761d2857ba3996280606e188759131e2e1db9d2a366d975913fc87a03",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Women_2025_UAC": {
+   "fingerprint": "a3ef0ed1747d89a7b2e2b50c52f049146b247067912d2be0965f9e6fc18d4119",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "556d4c34e0d60431b3e338c7dd4aa42897c8d5f55d8db6fcc552dc4f25e5e83d",
+    "files": 14
+   }
+  },
+  "NCAA_D1_Women_2025_WCC": {
+   "fingerprint": "84258d5391c0e6da7f3bd7a4dd968ca2125f130d2e2c5490be4d11c9e39006e1",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "6962605c199830c9575838f301a75b0f3081fe011d4827a92947ab9cd77ee0b1",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2026_A10": {
+   "fingerprint": "4883aea200bfe226989a2b2c624cf6044f59d1da1fee9420d61de6146b4aab30",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "1bac9b530b36e3537941514306d1e60fa88740f8ba51f62d7d8b53389915140b",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Women_2026_ACC": {
+   "fingerprint": "dc0f441658846bcdd53af179b766504912f18fe9349967965b2ec749091e4956",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "5999648b4cbf49c43534cb8fe9602ba5a7e63082032e18cfc2e452cd6143619b",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Women_2026_Am_East": {
+   "fingerprint": "e478ce2f7364e51bbe4aea4c27b7aa0b7944d8b271318931a73574fa3c87fe32",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "97f8b6480cccc9f399f740d35793b1fc388b70454f118d835c2287d02ccca44b",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_American": {
+   "fingerprint": "9adfbb4b1eb48ed16d1ccdc987061abe0bb4c6e2a57a97503e63eab99386d7e2",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "dcde61234a5407e5324de0e5b7c86e5275f364203469165e8e1c15a1c26d005e",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2026_Atlantic_Sun": {
+   "fingerprint": "41c19d2dc8d9c32599ad83be60bea2f62b067c4c0cfefd36ce36333bfd8a519c",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "593ba4730d178c21fe635037f7446979321b99bd2edf4196ba179c15d8e5afab",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2026_Big_12": {
+   "fingerprint": "bea1e0f38c4a245ea5eeb786845a8287165cd752f1a8ad8526c6745e59cb43c6",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "e12247af0ba116df050f68bc9117816367d1a3b566d83a3734b201fe664fd67c",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Women_2026_Big_East": {
+   "fingerprint": "a2d300bf758e71ca47b2d05592744cc0a6c871320c9311996f91df8bf34aea3d",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "42df335a06383a29aaa1313a4b59b06f3b6724fd3309a09fc1b0d62f5b5a9918",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2026_Big_Sky": {
+   "fingerprint": "be0e357476ac8ab3aded6b08a943d3aaa0bbb31073d15b0dfe6a96947a6cf307",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "afba356c93b8c9c5717eda166cf89ce0ee58cf5b0e34acef6c08dde2c6707746",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2026_Big_South": {
+   "fingerprint": "f6bf2edd983f5ebc1b91879130e7199b7023a6960b5b49c93466ed2703ec48bd",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d299edaf70398b1a536f7fe8a5b47d46b28a6648618323bb0308c4776b08945a",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_Big_Ten": {
+   "fingerprint": "b0dde67015b1e77b680c55dc0c5658d6ba4a9e1c3ccbd268f5df71219190dfb7",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "1264a658166728dc225dad2e9db395fa413c6d8b1007393b85e699653568fb69",
+    "files": 36
+   }
+  },
+  "NCAA_D1_Women_2026_Big_West": {
+   "fingerprint": "728713c89a67487cbc09032f854ae4c975fa985873d1546279205641ccb15384",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "29f6c6e3fdaf4195d9069706bbf88821946c4f2abf74a811ca26ee761976f329",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2026_CAA": {
+   "fingerprint": "f64de39ebdb80d2490daca46f6f0fd563396a070cb41fd94bd1b371f8f39bb21",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "ab846e826ddfef637e956e0c8595815dc7afa0cb11145ed1266f48da584a2aa2",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2026_CUSA": {
+   "fingerprint": "4cda9e4bdba2a9b456f92c67f2cc743df322f8bcfa72e331d3124c8cd194cfad",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "b736a595a88c56c5f4388eaca4e28b6361c528cbf621153193f4fb2eeb242993",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2026_Horizon": {
+   "fingerprint": "a5bbdf0daa71c380f9abf32f60c296a6e5ea6d694f3b2e0cc71c60073de1eafc",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "90a802958dec4a024a0efcf1e8038033f312a405bad281c8774fa4c49be26647",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2026_Ivy": {
+   "fingerprint": "0ed30c16cc76fc7a667508cd5e50c92d762f06c6107fb229a486c644c178ca13",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7860dfcb1aa46279aea06a9325eb30773c6022b9d1d315386a0ae3a4dcb30147",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2026_MAC": {
+   "fingerprint": "676138d14ec66d3f0b87c025ffd2a93ad86b8107e785ac58696ba1efd6597618",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7e7f74d3a859990ae900dd6ee8feadb33bff1d8264f1a352e7f619195d24e18a",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2026_MEAC": {
+   "fingerprint": "8bd1e0f7de6462f2a2eac76362c2e10feede218bb8d20018bcfb9a659835a667",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "4b95935a77d875aad779155a6d79c792f6707f95b4c4f1df942f94baaefd5985",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2026_MVC": {
+   "fingerprint": "399f4db199e31d161aece020097df8f11b84cfe52555a11446b653fb4dcd0a24",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "f1e88958f386ee5c6d643de0dd1c56e092554e96c94fb6980b0e00d6967ad866",
+    "files": 22
+   }
+  },
+  "NCAA_D1_Women_2026_Metro": {
+   "fingerprint": "ac5383241f4c09caa0335a5f16eeda5a720eac75f9da150558be19543a0b9bbc",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "fdc6b803eae9f92ee59cbfa5c8dd76ab16f32cd9ad54b920c46cd195ede0704c",
+    "files": 26
+   }
+  },
+  "NCAA_D1_Women_2026_Mountain_West": {
+   "fingerprint": "e15b4ca927d4e2aff34b7c34ba863dae9a82e57a19c28dfeab45d1b300ff81fd",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "8d9b35af89228e113638b3612f04661f1438d852cc168224b9b396059eb867d9",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2026_NEC": {
+   "fingerprint": "f8c7cf099d5c3cf05ecebd235bfca41a389f33c72882e343c3b946317aa1854b",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "648a1f0b9c0273567aa82ae8b64850ecf471e0d5c99a51456f1f29ce1c28e99a",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_OVC": {
+   "fingerprint": "73957eae7c8dd3aab4352dbaba9a286bfe7b1070abf50f5488e6e13eb82faf43",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "eaa272e59c7635b890f6fcec3a643c06a375f13efce719a0753f9a4a8ebccea6",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_Pac-12": {
+   "fingerprint": "44c088a5ae71ce83921af086ccb4ab10b2a8fd37fc0bf7a8a21c07f3ad0cd2a4",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7b78d6ee7d37af9055b85c24bb99de9751a60bc777013452466e5b2cf1788335",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_Patriot": {
+   "fingerprint": "103ce43f4c83a9e1b7ec3711b7d39252eea6177ec4ec3ff62f64adb60652364b",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "37c12f53a272fbc323824a0eb2de8923bc2fab1090668888e1a75365411b9b59",
+    "files": 20
+   }
+  },
+  "NCAA_D1_Women_2026_SEC": {
+   "fingerprint": "c8f2c4867531c37475c631a047eb62d9b7daef247ec6b3bf4d842614bebb1fc0",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "6f2ad275a0a58b25c0597425fe07a9f58accd5c97d857fc17ad4a0d8da01bb4a",
+    "files": 32
+   }
+  },
+  "NCAA_D1_Women_2026_SWAC": {
+   "fingerprint": "aecdb3f26ada3b9e32c56067ec93519afe03fffa43524b18a9b86e86aa52657b",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "b5dbce29410a0e9b5513527e9dc226d7e8c63e8dc32d7de836f473f0ed6e13d3",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2026_SoCon": {
+   "fingerprint": "b9a248cf8cfb3571402e6266471fd45a62e2ee290eed272088850f41bd842654",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "d01721ec1172cf8278e2123d1c8f496bbd9b33e99424afd851389abb84f73ef3",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_Southland": {
+   "fingerprint": "784f33806eb995954e6348a2c0d58a2565b901932a0cd8277e8f1c11c24ed490",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "7e48ef5b2ddec3a9cea7ec097491b646c24ad258f3ce88bb9f4071024ad96ab5",
+    "files": 24
+   }
+  },
+  "NCAA_D1_Women_2026_Summit": {
+   "fingerprint": "30c8b1f70e558e8656680bb5e37dd6e42b37acddc15dbb90c6e1557e81b79401",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "79b3d48d8dcb4d1cd249ded43fc5c085ae2bf2cea83126d0f1c9a13689608102",
+    "files": 16
+   }
+  },
+  "NCAA_D1_Women_2026_Sun_Belt": {
+   "fingerprint": "9866ff45aec847966f81462619aae4caa96844ec19d00a78a4969f896ce3aa1f",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "459fd33d8f5be8c57101706944b5813b99a1120b0507fc6e52bbb25fe3408e66",
+    "files": 28
+   }
+  },
+  "NCAA_D1_Women_2026_UAC": {
+   "fingerprint": "4a855a5647ff59e7f9d39af3b108c84fee6776136d179429374c16ac3f0fad94",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "9fb69ebaf24bcbfa7d4bb3a878481caa33bae5e342783c0ad7a15cec792a46f7",
+    "files": 18
+   }
+  },
+  "NCAA_D1_Women_2026_WCC": {
+   "fingerprint": "027931d0c28728bf5b76b7dacfd12093d458da871dffa36db24d6b746c5609a5",
+   "sections": [
+    "derived",
+    "shots",
+    "rotations",
+    "matches",
+    "possessions",
+    "possession_csv",
+    "lineups",
+    "inout",
+    "consistency",
+    "rival_adjusted",
+    "assist_connections"
+   ],
+   "versions": {
+    "shots": "9198acf8f3170b52",
+    "rotations": "dab9274612b13afd",
+    "matches": "564a2228ccdc57c7",
+    "possessions": "ebf4b0cf7cf51521",
+    "possession_csv": "ebf4b0cf7cf51521",
+    "lineups": "d0bfaa523384ec21",
+    "inout": "76befbc4f29e6bc3",
+    "consistency": "236f0c95079daf9e",
+    "rival_adjusted": "75be9e1c278be6c9",
+    "assist_connections": "b0b54abc5bcf001d"
+   },
+   "reports": {
+    "key": "37360deea7e0655cc4231c2930935282de0abc986acd33ab4050a3f0a207f768",
+    "files": 20
+   }
+  }
+ }
+}
