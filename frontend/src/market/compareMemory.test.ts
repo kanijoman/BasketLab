@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { blockStorage } from '@/test/blockedStorage'
 import { compareHref, recallCompare, rememberCompare } from './compareMemory'
 
 beforeEach(() => { sessionStorage.clear() })
@@ -28,8 +29,8 @@ describe('the comparison that is remembered between pages (#1007)', () => {
   })
 
   it('does not fail when the storage is blocked', () => {
-    const real = Storage.prototype.getItem
-    Storage.prototype.getItem = () => { throw new Error('blocked') }
-    try { expect(recallCompare()).toEqual([]); expect(() => rememberCompare(['a'])).not.toThrow() } finally { Storage.prototype.getItem = real }
+    blockStorage('sessionStorage')
+    expect(recallCompare()).toEqual([])
+    expect(() => rememberCompare(['a'])).not.toThrow()
   })
 })

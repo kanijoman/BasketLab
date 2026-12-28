@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { blockStorage } from '@/test/blockedStorage'
 import { DEFAULT_THEME, THEME_KEY, applyStoredTheme, useTheme } from './theme'
 
 const html = () => document.documentElement
@@ -43,17 +44,11 @@ describe('theme of the web (issue #188)', () => {
   })
 
   it('keeps the choice for the session when the storage is blocked', () => {
-    const storage = localStorage
-    const blocked = () => { throw new Error('blocked') }
-    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, clear: blocked })
-    try {
-      const { result } = renderHook(() => useTheme())
-      act(() => result.current.setPreference('dark'))
-      expect(result.current.preference).toBe('dark')
-      expect(html().getAttribute('data-theme')).toBe('dark')
-    } finally {
-      vi.stubGlobal('localStorage', storage)
-    }
+    blockStorage('localStorage')
+    const { result } = renderHook(() => useTheme())
+    act(() => result.current.setPreference('dark'))
+    expect(result.current.preference).toBe('dark')
+    expect(html().getAttribute('data-theme')).toBe('dark')
   })
 })
 

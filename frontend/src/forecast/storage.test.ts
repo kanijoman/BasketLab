@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { blockStorage } from '@/test/blockedStorage'
 import { loadPrefs, savePrefs, type Cut } from './storage'
 
 // What the page remembers in the browser of whoever reads it, per competition: the own team and the cut lines. Per-viewer conveniences only: storage can be blocked, empty or damaged and the
 // page must work without it.
 beforeEach(() => localStorage.clear())
-afterEach(() => vi.restoreAllMocks())
 
 describe('the preferences of a competition', () => {
   it('are empty when nothing was saved', () => {
@@ -46,8 +46,7 @@ describe('what cannot be trusted', () => {
   })
 
   it('blocked storage is the defaults and saving is silent', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    blockStorage('localStorage')
     expect(loadPrefs('LIGA')).toEqual({ cuts: [] })
     expect(() => savePrefs('LIGA', { team: '1' })).not.toThrow()
   })
