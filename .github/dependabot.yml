@@ -1,6 +1,6 @@
-# Weekly dependency updates (issue #525). Security fixes of Dependabot arrive as separate PRs at any time; these are the routine ones, grouped so the CI
+# Weekly dependency updates (issue #525). Security fixes of Dependabot arrive as separate PRs, once its alerts are on in the repository (#1423); these are the routine ones, grouped so the CI
 # (≈ 10 min) runs once per ecosystem and not once per package. Major versions are not proposed: they are done on purpose (see docs/OPERATIONS.md).
-# ``rebase-strategy: disabled``: a PR is not rebased every time main moves (each rebase runs the whole CI again); ask for it with «@dependabot rebase» when it is going to be merged.
+# ``rebase-strategy: disabled``: a PR is not rebased every time main moves (each rebase runs the whole CI again); bring it up to date with `gh pr update-branch` when it is going to be merged.
 version: 2
 updates:
   - package-ecosystem: "npm"
