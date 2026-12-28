@@ -129,6 +129,39 @@ describe('the player list of Tiros hides who has left the selected team (#1082, 
   })
 })
 
+// Issue #1430: the list of players was headed by the id of the team, and a team with nobody in the list kept the spinner for ever.
+describe('what Tiros shows of the chosen team (#1430)', () => {
+  beforeEach(() => {
+    Object.values(api).forEach(f => f.mockReset())
+    api.getLiveTeamNames.mockResolvedValue([{ id: '101', name: 'ALFA' }])
+    api.getShotZones.mockResolvedValue([{ zone: 'rim', zone_label: 'Aro', points: 2, fga: 10, fgm: 6, fg_pct: 60, rating: 'above', delta_pp: 4.2 }])
+    api.getShotRaw.mockResolvedValue([])
+    api.getPlayerStats.mockResolvedValue([])
+    api.getPlayerQuartiles.mockResolvedValue({})
+  })
+  const chooseTeam = async (by: 'Equipo' | 'Jugador') => {
+    renderPage()
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Ver por' })).getByRole('radio', { name: by }))
+    await screen.findByRole('option', { name: 'ALFA' })
+    fireEvent.change(screen.getByLabelText('Equipo'), { target: { value: '101' } })
+  }
+
+  it('heads the list of players with the name of the team, not with its id', async () => {
+    await chooseTeam('Jugador')
+    expect(await screen.findByText('Jugadores — ALFA')).toBeInTheDocument()
+  })
+
+  it('says that a team has no players, and only loads while it loads', async () => {
+    let answer: (players: unknown[]) => void = () => {}
+    api.getPlayerStats.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    await chooseTeam('Jugador')
+    expect(await screen.findByRole('status', { name: 'Cargando los jugadores' })).toBeInTheDocument()
+    answer([])
+    expect(await screen.findByText('Sin jugadores')).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Cargando los jugadores' })).toBeNull()
+  })
+})
+
 // Issue #1223: the court is the one of the source of the competition; the NCAA's lane is 3.66 m wide (109.8 px).
 describe('ShotChartPage draws the court of the source (#1223)', () => {
   beforeEach(() => {
