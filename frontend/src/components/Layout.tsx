@@ -13,7 +13,7 @@
  */
 import { Component, useState, type ReactNode } from 'react'
 import { Outlet, Link, useParams } from 'react-router-dom'
-import { ChevronRight, Home, ExternalLink, Menu } from 'lucide-react'
+import { ChevronRight, Home, Menu } from 'lucide-react'
 import Sidebar, { MobileNav } from '@/components/Sidebar'
 import CollectionSwitcher from '@/components/CollectionSwitcher'
 import SourceFreshnessNotice from '@/components/SourceFreshnessNotice'
@@ -75,14 +75,6 @@ function Header({ onOpenMenu }: { onOpenMenu?: () => void }) {
       <div className="ml-auto flex items-center gap-2">
 
         <ThemeControl />
-        <a
-          href="/docs"
-          target="_blank"
-          rel="noreferrer"
-          className="btn-ghost text-xs hidden md:inline-flex"
-        >
-          API <ExternalLink className="w-3 h-3" />
-        </a>
       </div>
     </header>
   )
