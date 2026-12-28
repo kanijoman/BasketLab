@@ -1,10 +1,10 @@
 """The ids of FEB that are one person (#1407). FEB gives a player another ``idPlayer`` now and then, and the box and the roster of a team do not always use the same one: her career, her profile and the links
 of the other sources were cut in two. ``link_feb`` finds them, ``links/feb.json`` says them as the other sources say theirs, and whoever reads the ids of FEB puts the one that stays in the place of the others.
 
-Measured on the whole archive (docs/evaluaciones/2026-12-24_identidades.md): two ids are one person with the same full name and date of birth in the rosters, or with the same name key in ONE team and season and
-no shirt number against it. Two ids that share a game are two people, and so are two with a record of their own. The decisions of the staff on a pair (``decisions/links.json``, source ``feb``) win over both, and
-«it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones that are left are still one, also when the id that goes was the only thing that joined them
-(3 of the 45 cases of the archive), while nothing else says that they are two. Pure functions.
+Measured on the whole archive (docs/evaluaciones/2026-12-24_identidades.md and 2026-12-28_fichas-feb-y-nombres.md): two ids are one person with the same full name and date of birth in the rosters or in their pages
+(#1412), or with names that may be the same (``fits_key``, #1424) in ONE team and season and no shirt number against it. Two ids that share a game are two people, and so are two with a record of their own. The
+decisions of the staff on a pair (``decisions/links.json``, source ``feb``) win over both, and «it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones
+that are left are still one, also when the id that goes was the only thing that joined them (3 of the 45 cases of the archive), while nothing else says that they are two. Pure functions.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from itertools import combinations
 from typing import Any, Callable, DefaultDict, Dict, FrozenSet, Iterable, List, Mapping, Sequence, Set, Tuple
 
 from src.market.feb_persons import competition_of_game
-from src.market.link_names import NameKey, name_key
+from src.market.link_names import NameKey, fits_key, name_key
 from src.market.season_rows import played_key
 from src.utils.text import plain_words
 
@@ -74,16 +74,16 @@ def _same_record(seen: _Seen) -> List[Pair]:
 
 
 def _same_squad(seen: _Seen) -> Dict[Pair, bool]:
-    """The ids that a team has in one season under the same name key, and whether their shirts let them be one person: the same in some squad (she may change it in another), or never both known."""
+    """The ids that a team has in one season under names that may be the same (``fits_key``), and whether their shirts let them be one person: the same in some squad (she may change it in another), or never both known."""
     answers: DefaultDict[Pair, List[Any]] = defaultdict(list)
     for squad in seen.squads.values():
-        by_key: DefaultDict[NameKey, Set[str]] = defaultdict(set)
+        by_initial: DefaultDict[str, Set[str]] = defaultdict(set)
         for pid, (keys, _shirts) in squad.items():
-            for key in keys:
-                by_key[key].add(pid)
-        for ids in by_key.values():
-            for one, other in combinations(sorted(ids), 2):
-                mine, theirs = squad[one][1], squad[other][1]
+            for initial, _surnames in keys:
+                by_initial[initial].add(pid)
+        for one, other in sorted({pair for ids in by_initial.values() for pair in combinations(sorted(ids), 2)}):
+            (names, mine), (others, theirs) = squad[one], squad[other]
+            if any(fits_key(a, b) for a in names for b in others):
                 answers[(one, other)].append(bool(mine & theirs) if mine and theirs else None)
     return {pair: any(said) or all(answer is None for answer in said) for pair, said in answers.items()}
 

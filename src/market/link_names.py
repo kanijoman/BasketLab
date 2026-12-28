@@ -46,6 +46,13 @@ def name_key(name: Any) -> Optional[NameKey]:
     return (words[0][0], surnames) if surnames else None
 
 
+def fits_key(a: NameKey, b: NameKey) -> bool:
+    """Whether the two keys may be of one person: the same initial, and the words of the shorter one in a row in the other. The boxes of FEB leave out what its rosters write, the second given name (``G. PRUEBA UNO``,
+    ``GABRIEL ALBERTO PRUEBA UNO``) or the second surname (``G. PRUEBA``)."""
+    short, long_ = sorted((a[1], b[1]), key=len)
+    return a[0] == b[0] and any(long_[i:i + len(short)] == short for i in range(len(long_) - len(short) + 1))
+
+
 def surname_pairs(names: Iterable[Any]) -> Set[Tuple[str, str]]:
     """The last two surnames of every name that has at least two (a compound given name, ``MARIA INES FERNANDEZ COTRINA``, is ``FERNANDEZ COTRINA``): a single surname is not a pair."""
     return {key[1][-2:] for key in map(name_key, names) if key and len(key[1]) >= 2}

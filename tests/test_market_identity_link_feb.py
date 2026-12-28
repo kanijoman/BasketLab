@@ -74,6 +74,28 @@ class TestTheSameTeamAndSeason:
         games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON), feb_game(sample, [(200, name, CLUB, shirt)], collection=LATER if other_season else SEASON)]
         assert joined(games) == {}
 
+    @pytest.mark.parametrize("box, full", [
+        (SHORT, "ALBA MARIA ANTOLIN ORTIZ"),                   # the initial of the first given name and nothing of the second
+        ("A. ANTOLIN", "ALBA MARIA DEL MAR ANTOLIN"),
+        ("A. ANTOLIN", FULL),                                  # the second surname is left out
+        ("A. ANTOLIN", "ALBA MARIA ANTOLIN ORTIZ"),
+    ])
+    def test_the_box_leaves_out_words_of_the_full_name_regression(self, sample, team, box, full):
+        """#1424: 219 ids of the archive had in their team one person whose compound given name (or second surname) the box does not write, and nothing against it. FEB has retired the 219."""
+        games = [feb_game(sample, [(100, box, CLUB, "7")], collection=SEASON)]
+        assert joined(games, [roster(200, full, "2003-02-01", season="2024", team=team, shirt="7")]) == {"feb:100": "feb:200"}
+        assert joined(games, [roster(200, full, "2003-02-01", season="2024", team=team, shirt="8")]) == {}                         # the same brakes as with the same name
+
+    @pytest.mark.parametrize("box", ["M. ANTOLIN ORTIZ", "A. ORTIZ ANTOLIN", "A. ANTOLIN SANZ", "A. MARIA ORTIZ", "A. MAR"])
+    def test_what_the_full_name_does_not_say_in_a_row_after_the_same_initial_is_somebody_else(self, sample, team, box):
+        """The initial of another given name never happens in the archive."""
+        assert joined([feb_game(sample, [(100, box, CLUB, "7")], collection=SEASON)], [roster(200, "ALBA MARIA ANTOLIN ORTIZ", "2003-02-01", season="2024", team=team, shirt="7")]) == {}
+
+    def test_a_short_name_that_fits_two_people_of_the_team_is_nobody(self, sample, team):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)]
+        rosters = [roster(200, "ALBA MARIA ANTOLIN ORTIZ", "2003-02-01", season="2024", team=team), roster(300, "ANA ANTOLIN ORTIZ", "2005-02-01", season="2024", team=team)]
+        assert joined(games, rosters) == {} and joined(games, rosters[:1]) == {"feb:100": "feb:200"} and joined(games, rosters[1:]) == {"feb:100": "feb:300"}
+
     def test_the_same_shirt_in_one_squad_is_worth_more_than_another_one_in_a_second_squad(self, sample, team):
         """Real case (review of #1415): the boxes and the rosters of two squads of a player use an id each, with the same shirt in one and the next number in the other. Four more pairs of the archive have the two answers,
         and they are brothers who played together."""
