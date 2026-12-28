@@ -20,6 +20,7 @@ describe('why somebody is linked (#1413)', () => {
     ['ncaa', 'name+origin+age', ['name', 'country', 'age', 'continuity'], 'coinciden nombre, país, edad y continuidad de temporadas'],
     ['feb', 'name+birth', [], 'mismo nombre completo y misma fecha de nacimiento en las plantillas'],
     ['feb', 'name+team', [], 'mismo nombre en el mismo equipo y la misma temporada'],
+    ['feb', 'kept', [], 'era de esta persona cuando el administrador separó otro de sus ids'],
     ['fiba', 'staff', [], 'lo decidió el administrador del proyecto'],
     ['feb', 'staff', [], 'lo decidió el administrador del proyecto'],
     ['fbcyl', 'a rule of tomorrow', ['X'], 'por una regla automática'],

@@ -101,6 +101,19 @@ describe('proposing a link from the review queue (#980)', () => {
     expect(screen.getByRole('textbox', { name: /motivo/i })).toHaveValue('motivo')
   })
 
+  it('a proposal sent while the list was still being read is in it: that reading is from before (review of #1419)', async () => {
+    const server = serve({ clubName: 'Club A', role: 'analista', projectAdmin: false })
+    const base = fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>
+    let reads = 0
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (init?.method === 'GET' && url === '/api/talent/link-proposals' && reads++ === 0 ? new Promise<Response>(() => {}) : base(url, init))))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /motivo/i }), 'mismo club')
+    server.proposals = [pending()]
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }))
+    expect(await screen.findByRole('heading', { name: /propuestas de tu club/i })).toBeInTheDocument()
+  })
+
   it('the club sees its own proposals with their state and by name, or by the id of who the queue no longer has', async () => {
     serve({ clubName: 'Club A', role: 'analista', projectAdmin: false }, { proposals: [pending(), pending({ id: 'p2', feb: 'feb:102', state: 'applied', status: 'rejected' })] })
     open()

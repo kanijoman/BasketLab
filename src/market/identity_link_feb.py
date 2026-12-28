@@ -3,7 +3,8 @@ of the other sources were cut in two. ``link_feb`` finds them, ``links/feb.json`
 
 Measured on the whole archive (docs/evaluaciones/2026-12-24_identidades.md): two ids are one person with the same full name and date of birth in the rosters, or with the same name key in ONE team and season and
 no shirt number against it. Two ids that share a game are two people, and so are two with a record of their own. The decisions of the staff on a pair (``decisions/links.json``, source ``feb``) win over both, and
-«it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones that are left are still one. Pure functions.
+«it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones that are left are still one, also when the id that goes was the only thing that joined them
+(3 of the 45 cases of the archive), while nothing else says that they are two. Pure functions.
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from src.market.season_rows import played_key
 from src.utils.text import plain_words
 
 SOURCE = "feb"
-STAFF_METHOD, RECORD_METHOD, TEAM_METHOD = "staff", "name+birth", "name+team"
+STAFF_METHOD, RECORD_METHOD, TEAM_METHOD, KEPT_METHOD = "staff", "name+birth", "name+team", "kept"
 
 Pair = Tuple[str, str]
 Group = Tuple[str, ...]
@@ -121,23 +122,26 @@ def _apart(parts: List[Group], pairs: Set[FrozenSet[str]]) -> bool:
     return any(frozenset((a, b)) in pairs for one, other in combinations(parts, 2) for a in one for b in other)
 
 
-def _decided(decisions: Iterable[Mapping[str, Any]]) -> Tuple[List[Pair], Set[FrozenSet[str]]]:
-    """``(linked, rejected)``: the pairs the staff says are one person and the ones it says are two."""
+def _decided(decisions: Iterable[Mapping[str, Any]]) -> Tuple[List[Pair], Set[FrozenSet[str]], List[Pair]]:
+    """``(linked, rejected, kept)``: the pairs the staff says are one person, the ones it says are two and, of each person it took an id out of, the ids it left in."""
     linked: List[Pair] = []
     rejected: Set[FrozenSet[str]] = set()
+    kept: List[Pair] = []
     for decision in decisions:
         if decision["status"] == "linked":
             linked.append((decision["external"], decision["feb"]))
         else:
-            rejected |= {frozenset((decision["external"], feb)) for feb in (decision["feb"], *decision.get("aliases", ()))}
-    return linked, rejected
+            aliases = decision.get("aliases", ())
+            rejected |= {frozenset((decision["external"], feb)) for feb in (decision["feb"], *aliases)}
+            kept += [(decision["feb"], alias) for alias in aliases]
+    return linked, rejected, kept
 
 
 def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]] = ()) -> List[Dict[str, Any]]:
     """The ids that are somebody under another id, sorted: ``[{external, status: linked, feb, method, name, teams}]``, where ``feb`` is the id that stays (the one of the last roster, then of the last game, then the
     greatest) and ``teams`` the ``[season, team id]`` where the other one was. ``games`` are the ones of FEB with their ``_collection`` and ``decisions`` those of the source ``feb``."""
     seen = _read(games, rosters)
-    known, squads, (linked, rejected) = {*seen.games, *seen.records}, _same_squad(seen), _decided(decisions)
+    known, squads, (linked, rejected, kept) = {*seen.games, *seen.records}, _same_squad(seen), _decided(decisions)
     other_shirt = {frozenset(pair) for pair, fit in squads.items() if not fit}
 
     def can_be_one(parts: List[Group]) -> bool:
@@ -145,13 +149,15 @@ def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, 
         shared = sum(len(seen.games.get(pid, ())) for pid in ids) != len(set().union(*(seen.games.get(pid, ()) for pid in ids)))
         return not shared and not _apart(parts, rejected)
 
-    def one_record(parts: List[Group]) -> bool:
-        return sum(1 for part in parts if any(pid in seen.records for pid in part)) <= 1
+    def nothing_against(parts: List[Group]) -> bool:
+        one_record = sum(1 for part in parts if any(pid in seen.records for pid in part)) <= 1
+        return one_record and can_be_one(parts) and not _apart(parts, other_shirt)
 
     proofs: List[Tuple[str, List[Pair], Callable[[List[Group]], bool]]] = [
         (STAFF_METHOD, [pair for pair in linked if known >= set(pair)], lambda parts: not _apart(parts, rejected)),
         (RECORD_METHOD, _same_record(seen), can_be_one),
-        (TEAM_METHOD, [pair for pair, fit in squads.items() if fit], lambda parts: one_record(parts) and can_be_one(parts) and not _apart(parts, other_shirt))]
+        (TEAM_METHOD, [pair for pair, fit in squads.items() if fit], nothing_against),
+        (KEPT_METHOD, [pair for pair in kept if known >= set(pair)], nothing_against)]
     groups: List[Group] = []
     method: Dict[str, str] = {}
     for name, proof, one_person in proofs:

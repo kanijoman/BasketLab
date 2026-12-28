@@ -144,14 +144,18 @@ describe('the people of a club (#1395)', () => {
     expect((await w.signIn(bea)).cookie).toBeNull()
   })
 
-  it('what somebody else did meanwhile is said, and the list is read again', async () => {
+  it('what somebody else did meanwhile is said, and the list is read again; if it cannot be read, nothing says that it is right (review of #1419)', async () => {
     await w.store.invite(clubId, 'bea@gmail.com', 'lector', w.clock.now)
     open()
     const row = await rowOf('bea@gmail.com')
     await w.signIn(bea)                                                                              // she comes in while the page is open
+    browser.answer = (method, url) => (method === 'GET' && url.endsWith('/members') ? Response.json({}, { status: 500 }) : null)
     await press('Retirar la invitación de bea@gmail.com', row)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Eso ya había cambiado: la lista está al día.')
+    await waitFor(() => expect(screen.getAllByRole('alert').map(alert => alert.textContent)).toEqual(['Eso ya había cambiado. Revisa la lista.', expect.stringMatching(/^No se ha podido cargar quién tiene acceso/)]))
+    browser.answer = () => null
+    await press('Reintentar')
     expect(await rowOf('Bea Ruiz')).toBeInTheDocument()
+    expect(screen.queryByText('bea@gmail.com', { selector: 'span' })).not.toBeInTheDocument()          // the invitation, which is what she used
   })
 
   it('a list that cannot be read is said and can be asked for again, and meanwhile nobody is missing from it by mistake', async () => {

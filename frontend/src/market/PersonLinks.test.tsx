@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { RefObject } from 'react'
@@ -40,13 +40,15 @@ afterEach(() => { vi.restoreAllMocks() })
 
 const soon = () => new Promise(resolve => setTimeout(resolve, 30))
 const linksFile = () => (JSON.parse(readTalent('index.json')) as { links: { file: string } }).links.file
-async function open(personId: string): Promise<void> {
+async function open(personId: string): Promise<QueryClient> {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/jugador/${encodeURIComponent(personId)}`]}><Routes><Route path="/jugador/:personId" element={<PlayerPage />} /></Routes></MemoryRouter>
     </QueryClientProvider>,
   )
   await screen.findByRole('heading', { level: 1 })
+  return client
 }
 const card = async () => (await screen.findByRole('heading', { level: 2, name: TITLE })).closest('section')!
 const linkOf = async (name: string | RegExp) => (await within(await card()).findByRole('heading', { level: 3, name })).closest('li')!
@@ -171,6 +173,16 @@ describe('who sees the links of a profile (#1413)', () => {
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Enlaces' })).not.toBeInTheDocument()
     expect(host.requested).not.toContain(linksFile())
+  })
+
+  it.each([['the links', false], ['that they could not be read', true]])('not the administrator any more when the session ends with the page open, although it has read %s (review of #1419)', async (_name, broken) => {
+    if (broken) host.override[linksFile()] = null
+    const client = await open(ANA)
+    await card()
+    browser.cookie = ''
+    await act(() => client.invalidateQueries({ queryKey: ['talent-session'] }))                        // the page asks again who is there, as it does when one comes back to it after a while
+    await waitFor(() => expect(screen.queryByText(TITLE)).not.toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'Enlaces' })).not.toBeInTheDocument()
   })
 
   it('there is no card for a person nobody is linked to, nor in a publication from before the links', async () => {

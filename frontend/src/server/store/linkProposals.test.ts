@@ -264,32 +264,6 @@ describe('the administrator of the project decides without a proposal and can un
     expect(await target.proposals.appliedDecisions()).toEqual([{ ...link, by: 'Administrador del proyecto' }])
   })
 
-  it('two ids of FEB are a pair with no order (#1413): the pipeline refuses it twice however it is written, and it can be decided again once it is undone', async () => {
-    const adminId = await admin()
-    const two = (external: string, feb: string, over: Partial<LinkDecision> = {}): Partial<LinkDecision> => ({ source: 'feb', external, feb, status: 'rejected', ...over })
-    const { id } = await decided(adminId, two('feb:8', 'feb:1', { aliases: ['feb:5'] }))
-    for (const status of ['rejected', 'linked'] as const) {
-      expect(await decide(adminId, two('feb:8', 'feb:1', { status }))).toEqual({ ok: false, reason: 'conflict' })
-      expect(await decide(adminId, two('feb:1', 'feb:8', { status }))).toEqual({ ok: false, reason: 'conflict' })
-    }
-    expect(await decide(adminId, two('feb:9', 'feb:1'))).toMatchObject({ ok: true })                     // another id of the same person
-    expect(await store.proposals.appliedDecisions()).toEqual([expect.objectContaining({ source: 'feb', external: 'feb:8', feb: 'feb:1', aliases: ['feb:5'] }), expect.objectContaining({ external: 'feb:9' })])
-    await store.proposals.undo(id, adminId, NOW + 20)
-    expect(await decide(adminId, two('feb:1', 'feb:8'), NOW + 30)).toMatchObject({ ok: true })
-  })
-
-  it('the same two ids decided at once, one each way, leave one: the database refuses the second even if nobody checks', async () => {
-    const adminId = await admin()
-    const each = (external: string, feb: string) => decide(adminId, { source: 'feb', external, feb, status: 'rejected' })
-    expect((await Promise.all([each('feb:8', 'feb:1'), each('feb:1', 'feb:8')])).map(made => made.ok).sort()).toEqual([false, true])
-    const sql = await memorySql()
-    await new TalentStore(sql).migrate()
-    const insert = (id: string, external: string, feb: string) => sql.query(`INSERT INTO link_proposals (id, source, external, feb, status, reason, created_sec, state) VALUES ($1, 'feb', $2, $3, 'rejected', 'x', 1, 'applied')`, [id, external, feb])
-    await insert('a', 'feb:8', 'feb:1')
-    await expect(insert('b', 'feb:1', 'feb:8')).rejects.toThrow()
-    await insert('c', 'feb:8', 'feb:2')
-  })
-
   it('the decision outlives the administrator who took it (RGPD: the person goes, the link stays)', async () => {
     const adminId = await admin()
     await decide(adminId)

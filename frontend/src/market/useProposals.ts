@@ -2,7 +2,7 @@
 // applied (#1400). Nothing here changes a link: what is applied reaches the pipeline as `decisions/links.json`, and the profiles with the next publication.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReviewSource } from './reviewQueue'
-import { NOT_SAVED, request, SESSION_OVER, statusOf } from './staffApi'
+import { NOT_SAVED, readAgain, request, SESSION_OVER, statusOf } from './staffApi'
 import { canModerate, canPropose, useTalentSession } from './talentSession'
 
 export const PROPOSALS = ['talent-proposals']
@@ -32,7 +32,7 @@ export function useProposals() {
  *  because somebody else may have decided or the answer may have got lost. */
 export function useModeration() {
   const client = useQueryClient()
-  const again = () => client.invalidateQueries({ queryKey: PROPOSALS })                                         // and it drops the read that was on its way
+  const again = () => readAgain(client, PROPOSALS)
   const change = (update: (list: Proposal[]) => Proposal[]) => {
     const read = client.getQueryState(PROPOSALS)
     const behind = read?.fetchStatus === 'fetching' || read?.status === 'error'
@@ -54,6 +54,6 @@ export function useProposing(onSent: () => void) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (d: Pair & { status: LinkStatus; reason: string }) => request('POST', PROPOSALS_URL, d),
-    onSuccess: () => { onSent(); void client.invalidateQueries({ queryKey: PROPOSALS }) },
+    onSuccess: () => { onSent(); void readAgain(client, PROPOSALS) },
   })
 }

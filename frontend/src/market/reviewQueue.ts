@@ -76,6 +76,7 @@ const WHY: Record<string, (shared: string) => string> = {
   'ncaa name+origin+age': shared => `coinciden ${shared}`,
   'feb name+birth': () => 'mismo nombre completo y misma fecha de nacimiento en las plantillas',
   'feb name+team': () => 'mismo nombre en el mismo equipo y la misma temporada',
+  'feb kept': () => 'era de esta persona cuando el administrador separó otro de sus ids',
 }
 /** Why somebody is linked, to go after «Por qué se enlazó:». */
 export function whyLinked({ source, method, shared }: Pick<PersonLink, 'source' | 'method' | 'shared'>): string {

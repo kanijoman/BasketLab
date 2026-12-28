@@ -127,17 +127,19 @@ class TestAPersonWithTwoIds:
         assert waiting == [] and (external, she["feb"], she["name"]) == ("feb:3", "feb:1", "SILVIA GONZALEZ NAVARRO")
         assert "orphan" not in she and _document(two, "feb")["decisions"] == [{"external": "feb:3", "feb": "feb:1", "status": "rejected"}]
 
-    @pytest.mark.parametrize("last_season, said", [("2024", {"aliases": ["feb:3", "feb:4"]}), ("2025", {"name": "SILVIA GONZALEZ NAVARRO"})])
+    @pytest.mark.parametrize("last_season, said", [("2024", {}), ("2025", {"name": "SILVIA GONZALEZ NAVARRO"})])
     def test_two_ids_the_staff_joined_say_what_only_the_run_knows_of_the_person(self, cli, two, last_season, said):
-        """The id of the decision is the one that stays, and has others, or it is not, and then no row has its name."""
+        """The other ids of the person, whether the one of the decision is the one that stays or not (review of #1419: then it said none, and rejecting the pair again was not on the whole person), and its name when it is
+        not, because no row has it."""
         write_season(two / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023"), feb(4, "SILVIA GONZALEZ", None, season="2023")], teams=["1"])
         write_season(two / "rosters", "2025", [feb(1 if last_season == "2024" else 4, "SILVIA GONZALEZ", None, season="2025")], teams=["1"])
         _decide(two, {**STAFF, "source": "feb", "external": "feb:4", "feb": "feb:1"}, {**STAFF, "source": "feb", "external": "feb:404", "feb": "feb:1"})
         cli.main(["--source", "feb", "--ext", str(two), "--archive", str(two / "archive")])
         assert {link["feb"] for link in _links(two, "feb")} == {"feb:1" if last_season == "2024" else "feb:4"}
+        said = {**said, "aliases": ["feb:3", "feb:4"]}
         assert _document(two, "feb")["decisions"] == [{"external": "feb:4", "feb": "feb:1", "status": "linked", **said}, {"external": "feb:404", "feb": "feb:1", "status": "linked", **said, "orphan": True}]
         (_, [she]), _ = _queue(two, "feb")[1]
-        assert she.get("aliases", []) == (["feb:3"] if last_season == "2024" else [])                 # #1413: the other id of the pair is the player of the case, not one more of the person
+        assert she["aliases"] == ["feb:3"]                                                            # #1413: the other id of the pair is the player of the case, not one more of the person
 
     def test_the_audit_of_the_ids_says_what_changed_and_what_was_done_with_the_decisions(self, cli, two, tmp_path):
         audit = tmp_path / "audit.json"

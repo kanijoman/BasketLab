@@ -93,6 +93,36 @@ describe('the store of the staff (#986)', () => {
     expect((await store.openClub('Club A', 'ana@club.es', NOW)).ok).toBe(true)
   })
 
+  /** The base of the tests has one connection, so two requests at once cannot be tried; that they would wait for one another can: Postgres says which turn each one holds. */
+  it.each<[string, (of: TalentStore, what: string, clubId: string) => Promise<unknown>]>([
+    ['open a club', (of, name) => of.openClub(name, 'ana@club.es', NOW)],
+    ['invite somebody to one', (of, email, clubId) => of.invite(clubId, email, 'lector', NOW)],
+  ])('two requests at once to %s take turns, so the second finds what the first one did: from the first thing it reads, however it is written (review of #1419)', async (_name, run) => {
+    const held: string[][] = []
+    const noting: Sql = {
+      ...sql,
+      transaction: fn => sql.transaction(tx => fn({
+        ...tx,
+        query: async (text, params) => {
+          if (/\b(clubs|memberships|invitations)\b/.test(text)) held.push((await tx.query<{ turn: string }>("SELECT classid || '/' || objid AS turn FROM pg_locks WHERE locktype = 'advisory'")).rows.map(r => r.turn))
+          return tx.query(text, params)
+        },
+      })),
+    }
+    const club = await store.createClub('Club A')
+    const turnOf = async (what: string) => {
+      held.length = 0
+      await run(new TalentStore(noting), what, club.id)
+      const [first, ...others] = held
+      expect(first).toHaveLength(1)
+      for (const turn of others) expect(turn).toEqual(first)
+      return first[0]
+    }
+    const turn = await turnOf('uno@club.es')
+    expect(await turnOf(' UNO@club.es ')).toBe(turn)
+    expect(await turnOf('dos@club.es')).not.toBe(turn)
+  })
+
   it('deleting a person erases the email, the name and the sub everywhere (RGPD)', async () => {
     await member(ana, 'Club A')
     const id = (await store.findPerson('g-ana'))!.id

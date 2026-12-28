@@ -32,7 +32,7 @@ function OpenClub({ onOpened }: { onOpened: (invitationId: string) => void }) {
           <Field label="Correo de su primer administrador" hint={EMAIL_HINT}><Input type="email" required autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         </div>
         <Button type="submit" loading={open.isPending}>Dar de alta</Button>
-        <Problem text={problemOf(open.error, 'Ya hay un club con ese nombre.')} />
+        <Problem text={problemOf(open.error, 'Ya hay un club con ese nombre.', 'Revisa el nombre del club y el correo: alguno no es válido.')} />
       </form>
     </Card>
   )

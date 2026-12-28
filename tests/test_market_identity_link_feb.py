@@ -155,5 +155,30 @@ class TestTheDecisionsOfTheStaff:
         assert joined([], rosters, [{**self.decision(200, 300, "rejected"), "aliases": ["feb:100"]}]) == {"feb:100": "feb:300"}
         assert joined([], rosters, [self.decision(200, 300, "rejected")]) == {}                     # without them nothing says which of the two is the third
 
+    @pytest.fixture()
+    def through_another(self, sample):
+        """``(games, decision)``: 100 and 300 are one person only through 200, who is in the team of the first in one season and in the one of the second in the next. The staff, on the profile of the person (300),
+        says that 200 is somebody else. In the archive of 28/12/2026 it was so with 3 of the 45 other ids of the persons with three or more."""
+        games = [feb_game(sample, [(pid, SHORT, CLUB, "7")], collection=season) for pid, season in ((100, SEASON), (200, SEASON), (200, LATER), (300, LATER))]
+        return games, {**self.decision(200, 300, "rejected"), "aliases": ["feb:100"]}
+
+    def test_the_id_that_joined_two_others_takes_neither_with_it_regression(self, through_another):
+        """Review of #1419: without 200 no proof was left between 100 and 300, and the seasons of 100 left the profile although nobody had said a word about them."""
+        games, out = through_another
+        assert joined(games) == {"feb:100": "feb:300", "feb:200": "feb:300"}
+        [link] = link_feb(games, [], [out])
+        assert (link["external"], link["feb"], link["method"]) == ("feb:100", "feb:300", "kept")
+
+    def test_what_the_person_kept_is_worth_less_than_whatever_says_that_they_are_two(self, sample, team, through_another):
+        games, out = through_another
+        records = [roster(100, FULL, "2003-02-01", season="2024", team=team), roster(300, "ANA ANTOLIN ORTIZ", "2005-02-01", season="2025", team=team)]
+        assert joined([*games, feb_game(sample, [(100, SHORT, CLUB, "7"), (300, SHORT, CLUB, "8")], collection="LF_ENDESA_2026_2027_LIGA_REGULAR")], [], [out]) == {}          # a game together
+        assert joined(games, records, [out]) == {}                                                    # a record each
+        assert joined(games, [], [out, self.decision(100, 300, "rejected")]) == {}                    # the staff, later
+
+    def test_an_id_the_person_had_and_is_no_longer_in_the_data_is_nobody(self, through_another):
+        games, out = through_another
+        assert joined(games, [], [{**out, "aliases": ["feb:100", "feb:999"]}]) == {"feb:100": "feb:300"}
+
     def test_a_decision_on_an_id_that_is_not_in_the_data_joins_nobody(self, sample):
         assert joined([feb_game(sample, [(100, SHORT, CLUB)], collection=SEASON)], [], [self.decision(100, 999, "linked")]) == {}

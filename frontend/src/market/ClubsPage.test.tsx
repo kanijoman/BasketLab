@@ -64,6 +64,26 @@ describe('the clubs with access to Talent (#1395)', () => {
     expect(await w.store.listClubs()).toHaveLength(1)
   })
 
+  it('a name of nothing but spaces is not blamed on the email (review of #1419)', async () => {
+    open()
+    await add('   ', 'ana@gmail.com')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisa el nombre del club y el correo: alguno no es válido.')
+    expect(await w.store.listClubs()).toEqual([])
+  })
+
+  it('a club opened while the list was still being read is in it: what that reading says is from before (review of #1419)', async () => {
+    let arrive: (late: Response) => void = () => {}
+    let reads = 0
+    browser.answer = (method, url) => (method === 'GET' && url.endsWith('/clubs') && reads++ === 0 ? new Promise(resolve => { arrive = resolve }) : null)
+    open()
+    await add('Club A', 'ana@gmail.com')
+    const copy = await within(await clubOf('Club A')).findByRole('button', { name: 'Copiar el aviso para ana@gmail.com' })
+    expect(copy).toHaveFocus()
+    arrive(Response.json({ clubs: [] }))
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(copy).toBeInTheDocument()
+  })
+
   it('says of each club who can enter, and which one has nobody left', async () => {
     const a = await w.store.createClub('Club A')
     for (const [who, role] of [[ana, 'admin'], [{ sub: 'g-bea', email: 'bea@gmail.com' }, 'lector']] as const) {

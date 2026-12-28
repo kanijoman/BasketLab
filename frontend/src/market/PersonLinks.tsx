@@ -14,12 +14,13 @@ import { SOURCE_NAME, whyLinked, type PersonLink } from './reviewQueue'
 import { canModerate, useTalentSession } from './talentSession'
 import { useProposals } from './useProposals'
 
-/** The links of a person, for whoever decides on them, and whether there is something for the card to say (`any`): that they could not be read is not having none. It is the page who asks for them: a card that asked too
- *  would do it again each time the page put it back after a failure. */
+/** The links of a person, for whoever decides on them, and whether there is something for the card to say (`any`): that they could not be read is not having none. What was read stays in the memory of the page when the
+ *  session ends, but it is not shown any more. It is the page who asks for them: a card that asked too would do it again each time the page put it back after a failure. */
 export function usePersonLinks(personId: string) {
-  const file = useQuery({ queryKey: ['talent-links'], queryFn: loadPersonLinks, enabled: canModerate(useTalentSession()), retry: false })
-  const links = file.data?.persons[personId] ?? []
-  const failed = file.data === undefined && file.errorUpdateCount > 0                    // also while it is asked again: the card stays where it was
+  const allowed = canModerate(useTalentSession())
+  const file = useQuery({ queryKey: ['talent-links'], queryFn: loadPersonLinks, enabled: allowed, retry: false })
+  const links = (allowed && file.data?.persons[personId]) || []
+  const failed = allowed && file.data === undefined && file.errorUpdateCount > 0         // also while it is asked again: the card stays where it was
   return { file, links, failed, any: failed || links.length > 0 }
 }
 

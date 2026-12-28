@@ -26,6 +26,8 @@ const toPending = (r: InvitationRow, nowSec: number): PendingInvitation => {
   const expiresSec = Number(r.created_sec) + INVITATION_TTL_SECONDS
   return { id: r.id, email: r.email, role: r.role, expiresSec, expired: nowSec >= expiresSec }
 }
+/** Whoever does the same thing at the same time waits here until this transaction ends, so what it reads next is still true when it writes. The case of the letters does not count. */
+const takeTurn = (tx: Sql, ...what: string[]) => tx.query('SELECT pg_advisory_xact_lock(hashtextextended(lower($1), 0))', [what.join(' ')])
 async function insertClub(sql: Pick<Sql, 'query'>, name: string, nowSec: number): Promise<Club> {
   const club = { id: newId(), name: name.trim() }
   await sql.query('INSERT INTO clubs (id, name, created_sec) VALUES ($1, $2, $3)', [club.id, club.name, nowSec])
@@ -52,6 +54,7 @@ export class TalentStore implements AccessStore {
   /** A new club with its first administrator invited, both or neither (#1395). With a club of that name nothing is done: it is a request sent twice, not another club. */
   openClub(name: string, adminEmail: string, nowSec: number): Promise<{ ok: true; club: Club; invitation: PendingInvitation } | { ok: false; reason: 'exists' }> {
     return this.sql.transaction(async tx => {
+      await takeTurn(tx, 'club', name.trim())
       if ((await tx.query('SELECT 1 FROM clubs WHERE lower(name) = lower($1)', [name.trim()])).rows.length) return { ok: false, reason: 'exists' }
       const club = await insertClub(tx, name, nowSec)
       return { ok: true, club, invitation: await insertInvitation(tx, club.id, adminEmail, 'admin', nowSec) }
@@ -88,6 +91,7 @@ export class TalentStore implements AccessStore {
    *  not said, because it is nothing the club may know: their invitation just stays unused. */
   invite(clubId: string, email: string, role: Role, nowSec: number): Promise<Invited> {
     return this.sql.transaction(async tx => {
+      await takeTurn(tx, 'invitation', clubId, lower(email))
       const inside = await tx.query('SELECT 1 FROM memberships m JOIN persons p ON p.id = m.person_id WHERE m.club_id = $1 AND lower(p.email) = $2', [clubId, lower(email)])
       if (inside.rows.length) return { ok: false, reason: 'member' }
       await tx.query('DELETE FROM invitations WHERE club_id = $1 AND email = $2 AND used_sec IS NULL', [clubId, lower(email)])
