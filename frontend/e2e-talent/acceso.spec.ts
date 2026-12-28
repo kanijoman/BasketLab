@@ -51,8 +51,11 @@ for (const theme of ['light', 'dark'] as const) {
 test('«Entrar con Google» goes to the login of the server', async ({ page }) => {
   await serveTalent(page, { closed: true })
   await refuse(page, 401)
+  // somebody has to answer there: without a server the preview sends the web itself, which goes back to «/» at once, and the address was seen or not depending on the moment (#1426)
+  await page.route('**/api/talent/login', route => route.fulfill({ body: 'the login of the server', contentType: 'text/plain' }))
   await open(page, '/')
   await page.getByRole('button', { name: 'Entrar con Google' }).click()
+  await expect(page.getByText('the login of the server')).toBeVisible()
   await expect(page).toHaveURL(/\/api\/talent\/login$/)
 })
 
