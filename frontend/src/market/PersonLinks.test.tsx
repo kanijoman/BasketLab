@@ -49,9 +49,9 @@ async function open(personId: string): Promise<void> {
   await screen.findByRole('heading', { level: 1 })
 }
 const card = async () => (await screen.findByRole('heading', { level: 2, name: TITLE })).closest('section')!
-const linkOf = async (name: string | RegExp) => within(await card()).getByRole('heading', { level: 3, name }).closest('li')!
+const linkOf = async (name: string | RegExp) => (await within(await card()).findByRole('heading', { level: 3, name })).closest('li')!
 const buttons = (el: HTMLElement) => within(el).queryAllByRole('button').map(b => b.textContent)
-const press = (el: HTMLElement, name: string) => userEvent.click(within(el).getByRole('button', { name }))
+const press = async (el: HTMLElement, name: string) => userEvent.click(await within(el).findByRole('button', { name }))          // the links may be there before what is decided on them
 const undoIn = (el: HTMLElement) => within(el).findByRole('button', { name: 'Deshacer' })
 const NO = 'No es esta persona'
 const file = () => w.store.proposals.appliedDecisions()

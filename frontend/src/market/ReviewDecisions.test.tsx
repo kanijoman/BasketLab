@@ -377,7 +377,7 @@ describe('when a decision cannot be saved (#1400)', () => {
     await press(row, 'Es esta persona')                                                              // here, without going up to «Reintentar»
     await within(row).findByRole('button', { name: 'Deshacer' })
     await waitFor(() => expect(screen.queryByText(/no se ha podido actualizar/i)).not.toBeInTheDocument())
-    expect(buttons(personOf(await caseOf(BRAVO), 'J1. ALPHA'))).toEqual(['Deshacer'])                // and it caught up with the rest
+    await waitFor(async () => expect(buttons(personOf(await caseOf(BRAVO), 'J1. ALPHA'))).toEqual(['Deshacer']))                // and it caught up with the rest
   })
 
   it('if what is decided cannot be read there is nothing to press: nobody decides on a list that may be behind; it is asked once, and again with «Reintentar»', async () => {
@@ -420,7 +420,7 @@ describe('with a queue made by hand, for what the vectors do not have', () => {
     await w.store.proposals.decide(adminId, { source: 'feb', external: 'feb:1', feb: 'feb:2', status: 'rejected', reason: 'x' }, w.clock.now)          // two ids have no order: it was taken from the other one
     open()
     expect(await screen.findByText('No hay enlaces pendientes de revisión.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (1)' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Ver también los ya decididos (1)' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Ids de FEB: todo revisado' })).toBeInTheDocument()
     const row = await caseOf('M. RUIZ GIL')
     expect(within(row).getAllByText(/^Id de FEB/).map(line => line.textContent)).toEqual(['Id de FEB: feb:2', 'Id de FEB: feb:1'])

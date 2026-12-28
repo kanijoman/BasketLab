@@ -29,7 +29,12 @@ afterEach(() => { vi.restoreAllMocks() })
 
 const open = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><MembersPage /></MemoryRouter></QueryClientProvider>)
 const rowOf = async (text: string) => (await screen.findByText(text)).closest('li')!
-const press = (name: string | RegExp, el: HTMLElement = document.body) => userEvent.click(within(el).getByRole('button', { name }))
+/** Presses a button once it can be: while something is being saved the others wait. */
+const press = async (name: string | RegExp, el: HTMLElement = document.body) => {
+  const button = await within(el).findByRole('button', { name })
+  await waitFor(() => expect(button).toBeEnabled())
+  await userEvent.click(button)
+}
 const invite = async (email: string, role?: string) => {
   await userEvent.type(await screen.findByRole('textbox', { name: 'Correo' }), email)
   if (role) await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Rol' }), role)
@@ -132,8 +137,9 @@ describe('the people of a club (#1395)', () => {
     const row = await rowOf('bea@gmail.com')
     expect(row).toHaveTextContent(/Caducada/)
     await press('Invitar de nuevo a bea@gmail.com', row)
-    await waitFor(async () => expect(await w.store.listInvitations(clubId, w.clock.now)).toMatchObject([{ email: 'bea@gmail.com', role: 'analista', expired: false }]))
-    await press('Retirar la invitación de bea@gmail.com', await rowOf('bea@gmail.com'))
+    await screen.findByRole('button', { name: 'Copiar el aviso para bea@gmail.com' })               // the new one is on the page: the row of the old one is not it
+    expect(await w.store.listInvitations(clubId, w.clock.now)).toMatchObject([{ email: 'bea@gmail.com', role: 'analista', expired: false }])
+    await press('Retirar la invitación de bea@gmail.com')
     await waitFor(() => expect(screen.queryByText('bea@gmail.com')).not.toBeInTheDocument())
     expect((await w.signIn(bea)).cookie).toBeNull()
   })
