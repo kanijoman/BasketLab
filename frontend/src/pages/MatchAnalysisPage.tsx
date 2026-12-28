@@ -186,17 +186,13 @@ function MatchSelector({
 }: {
   matches: MatchSummary[]
   selectedId: string | number | null
-  onSelect: (id: string | number) => void
+  onSelect: (id: string | number | null) => void
 }) {
   return (
     <Field label="Partido">
       <Select
         value={selectedId ?? ''}
-        onChange={e => {
-          const raw = e.target.value
-          const asNum = Number(raw)
-          onSelect(Number.isNaN(asNum) ? raw : asNum)
-        }}
+        onChange={e => onSelect(matches.find(m => String(m.match_id) === e.target.value)?.match_id ?? null)}      // its id as it is: a number in FEB, a text in FBCYL (#1429)
         options={[
           { value: '', label: '— Selecciona un partido —' },
           ...matches.map(m => ({ value: String(m.match_id), label: `${formatDate(m.date)} · ${m.home_team} ${m.home_score}–${m.away_score} ${m.away_team}` })),

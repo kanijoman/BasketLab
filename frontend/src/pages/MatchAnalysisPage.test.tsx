@@ -57,6 +57,26 @@ describe('MatchAnalysisPage on the base components (issue #193)', () => {
     expect(screen.getByLabelText('Partido')).toHaveValue('')
   })
 
+  // Issue #1429: what was chosen became a number, so the empty option asked for the match 0
+  it('going back to the empty option asks for no match and invites to choose one', async () => {
+    renderPage()
+    const match = await screen.findByLabelText('Partido')
+    fireEvent.change(match, { target: { value: '101' } })
+    await waitFor(() => expect(api.getMatchAnalysis).toHaveBeenCalledTimes(1))
+    fireEvent.change(match, { target: { value: '' } })
+    expect(await screen.findByText('Selecciona un partido para ver el análisis comparativo.')).toBeInTheDocument()
+    expect(api.getMatchAnalysis).toHaveBeenCalledTimes(1)
+  })
+
+  // ...and a match of FBCYL whose id were only digits, or digits and an «e», could not be found
+  it.each(['000000000000000000000001', '69076211e500000000000000'])('asks for a match of FBCYL by its id as it is: %s', async id => {
+    api.getMatchList.mockResolvedValue([{ ...MATCHES[0], match_id: id }])
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Partido'), { target: { value: id } })
+    await waitFor(() => expect(api.getMatchAnalysis).toHaveBeenCalledWith('LF_CHALLENGE', id))
+    expect(screen.getByLabelText('Partido')).toHaveValue(id)
+  })
+
   it('a failing match list says so instead of an empty selector', async () => {
     api.getMatchList.mockReset().mockRejectedValue(new Error('boom'))
     renderPage()
