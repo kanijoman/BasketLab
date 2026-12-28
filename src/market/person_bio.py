@@ -1,7 +1,7 @@
 """The bio of a FEB person from every source, for the individual scouting (#1101, point 4; decisions of 01/12/2026): the height is the HIGHEST any source says (it never decreases: FEB repeats
 one height in every season for 78 % of the players linked to FIBA) and the date of birth never changes (the one of the FEB page stays; the sources fill it when the page does not say it).
 
-``person_candidates`` reads the external archive the publications download (``rosters/<season>.json`` and the games of FIBA and ACB) and links its players to FEB persons IN MEMORY, as
+``person_candidates`` reads the external archive the publications download (the rosters and the pages of the players of FEB, and the games of FIBA and ACB) and links its players to FEB persons IN MEMORY, as
 ``run_identity_links`` does (``identity_link.link_players``: the same date of birth and name), so no links file has to travel between workflows.
 """
 from __future__ import annotations
@@ -14,15 +14,15 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from src.market.bio import normalize_height
 from src.market.external_bio import external_bio, linked_persons, read_games
 from src.market.identity_link import external_players, link_players
-from src.market.roster_store import read_rosters
+from src.market.roster_store import read_people
 
 LINKED_SOURCES = ("fiba", "acb")        # the external sources whose players carry a bio and are linked to FEB persons
 
 
 def person_candidates(root: Any, sources: Iterable[str] = LINKED_SOURCES) -> Dict[str, List[Dict[str, Any]]]:
-    """``{FEB person id: [{source, season, birth, height, ...}]}``: the FEB rosters of every season and the players of ``sources`` linked to the person (only ``linked`` links)."""
+    """``{FEB person id: [{source, season, birth, height, ...}]}``: what FEB says of everybody (``read_people``) and the players of ``sources`` linked to the person (only ``linked`` links)."""
     root = Path(root)
-    rosters = read_rosters(root / "rosters") if (root / "rosters").is_dir() else []
+    rosters = read_people(root)
     out: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for row in rosters:
         out[str(row["person_id"])].append({"source": "feb", "season": str(row.get("season")), "birth": row.get("birth"), "height": row.get("height")})

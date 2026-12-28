@@ -19,7 +19,7 @@ from src.market.bio import source_rank
 from src.market.external_bio import external_bio, read_games
 from src.market.identity_link import external_players, link_players
 from src.market.person_bio import LINKED_SOURCES, person_candidates
-from src.market.roster_store import read_rosters
+from src.market.roster_store import read_people
 
 FEB_PHOTO = "https://imagenes.feb.es/foto.aspx?c={pid}"
 OWN_BIO_SOURCES = ("fiba", "acb", "euroleague")          # the external sources whose games say the birth and the height of a player
@@ -85,10 +85,10 @@ class ExternalSource(Source):
 
 
 def external_source(root: Any, fetch: Optional[Any] = None, entries: Optional[Dict[str, Dict[str, Any]]] = None, media: Optional[Any] = None) -> ExternalSource:
-    """The ``ExternalSource`` of the external archive at ``root`` (its games, ``rosters/``): the links of FIBA and ACB to FEB persons and the bio of every source; ``entries`` are the competitions
+    """The ``ExternalSource`` of the external archive at ``root`` (its games, what FEB says of its players): the links of FIBA and ACB to FEB persons and the bio of every source; ``entries`` are the competitions
     (``{competition: catalogue entry}``) whose players it gives the photo of; ``media`` the store of images (#1273) where they are kept."""
     root = Path(root)
-    rosters = read_rosters(root / "rosters") if (root / "rosters").is_dir() else []
+    rosters = read_people(root)
     own: Dict[str, List[Dict[str, Any]]] = {}
     persons: Dict[str, str] = {}
     for source in OWN_BIO_SOURCES:

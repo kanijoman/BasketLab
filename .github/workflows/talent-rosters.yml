@@ -3,7 +3,8 @@ name: Talent rosters
 # The daily roster sweep (epic #872, A5 #905): asks the FEB for the roster of the teams of the archive (birth date, height, position, nationality, formation, full name) and leaves the result in
 # the folder `rosters/` of the private repository `basketlab-archive-ext` (`run_roster_sweep.py`, `src/market/roster_run.py`). The current season is swept whole every day (signings and
 # departures), the closed seasons once, at most `budget` teams of them per run: a first load of several seasons is thousands of requests, so it finishes over several days without anyone asking
-# twice for anything. It is the ONLY writer of `rosters/` (a second writer on the same folder would race), writes ordinary commits (the history says who was in which roster and when) and only when
+# twice for anything. A roster only lists who is still in the team, so the page of who has played and is on none is read after it (`players/`, `run_player_sweep.py`, #1412), each player once and at most `players` of them per
+# run: by hand, with a bigger number, the first load (about 4,000 pages, almost two hours) fits in one. It is the ONLY writer of these folders (a second writer on the same one would race), writes ordinary commits (the history says who was in which roster and when) and only when
 # a file changed. It reads the games from the archive (secret ARCHIVE_DEPLOY_KEY, read only: `archive-refresh.yml` is the only writer of that one) and writes with ARCHIVE_EXT_DEPLOY_KEY.
 # `Talent data` runs after it, so the new bio reaches the rows. See docs/OPERATIONS.md.
 
@@ -20,12 +21,18 @@ on:
         description: "Closed-season teams to sweep in this run (the current season is always swept whole)"
         required: false
         default: "1500"
+      players:
+        description: "Players on no roster to read the page of in this run (each one is asked for once)"
+        required: false
+        default: "1500"
   pull_request:
     paths:
       - "run_roster_sweep.py"
+      - "run_player_sweep.py"
       - "run_ncaa_roster_sweep.py"
       - "src/external/ncaa_roster_sweep.py"
       - "src/market/roster_*.py"
+      - "src/market/player_*.py"
       - ".github/workflows/talent-rosters.yml"
 
 permissions:
@@ -57,7 +64,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Validate the entry points (pull requests)
         if: github.event_name == 'pull_request'
-        run: python -c "import run_roster_sweep, run_ncaa_roster_sweep; from src.market.roster_run import sweep_into, teams_by_season; print('ok')"
+        run: python -c "import run_roster_sweep, run_player_sweep, run_ncaa_roster_sweep; from src.market.roster_run import sweep_into, teams_by_season; from src.market.player_sweep import squads_of_players, sweep_players; print('ok')"
       - name: Restore the archive
         if: github.event_name != 'pull_request'
         uses: ./.github/actions/restore-archive
@@ -83,20 +90,27 @@ jobs:
           SEASONS: ${{ inputs.seasons }}
           BUDGET: ${{ inputs.budget || '1500' }}
         run: python run_roster_sweep.py --out archive-ext/rosters --budget "$BUDGET" ${SEASONS:+--seasons "$SEASONS"}
+      - name: Sweep the pages of the players
+        # #1412: the full name, the birth and the nationality of who has played and is on no roster; after the rosters, which say who is on one. Red when FEB stops answering, and what did answer is saved
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        env:
+          MONGODB_CONNECTION_STRING: ${{ env.EPHEMERAL_MONGO }}
+          BUDGET: ${{ inputs.players || '1500' }}
+        run: python run_player_sweep.py --ext archive-ext --budget "$BUDGET"
       - name: Sweep the NCAA rosters
         # #1293: the year of college and the birth country of the Division I players (the link of the NCAA with FEB); ESPN, not FEB, so a red FEB sweep does not stop it. It reads no archive
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: python run_ncaa_roster_sweep.py --out archive-ext/ncaa-rosters
       - name: Save the rosters
         # also after a sweep that did not answer for every team: what did answer is saved and the rest is asked again tomorrow; nothing changed means no commit
-        if: ${{ !cancelled() && github.event_name != 'pull_request' && (hashFiles('archive-ext/rosters/*.json') != '' || hashFiles('archive-ext/ncaa-rosters/*.json') != '') }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && (hashFiles('archive-ext/rosters/*.json') != '' || hashFiles('archive-ext/players/*.json') != '' || hashFiles('archive-ext/ncaa-rosters/*.json') != '') }}
         env:
           OWNER: ${{ github.repository_owner }}
         run: |
           cd archive-ext
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for folder in rosters ncaa-rosters; do [ -d "$folder" ] && git add "$folder"; done      # a folder that was never created (a clone without the NCAA one) is not an error
+          for folder in rosters players ncaa-rosters; do [ -d "$folder" ] && git add "$folder"; done      # a folder that was never created (a clone without the NCAA one) is not an error
           if git diff --cached --quiet; then
             echo "Nothing changed: the rosters stay as they are"
             exit 0

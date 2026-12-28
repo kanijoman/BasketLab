@@ -16,7 +16,7 @@ from src.market.identity_link_feb import SOURCE as FEB_SOURCE, link_feb
 from src.market.link_audit import audit_report, link_changes
 from src.market.link_decisions import apply_link_decisions
 from src.market.person_ids import one_id, rows_with_one_id
-from src.market.roster_store import read_rosters
+from src.market.roster_store import read_people
 
 Decisions = Iterable[Mapping[str, Any]]
 Run = Tuple[Dict[str, Any], Dict[str, Any]]
@@ -72,7 +72,7 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Deci
     ids = read_person_links(root, FEB_SOURCE)
     facts = _facts(ids, names or {})
     of_the_person = _of_the_person(decisions, ids)
-    known = _known_feb(links, rows_with_one_id(read_rosters(root / "rosters"), ids)) | set(names or {})
+    known = _known_feb(links, rows_with_one_id(read_people(root), ids)) | set(names or {})
     settled, outcome = apply_link_decisions(links, of_the_person, source, known)
     document = {"links": _with_facts(settled, facts), **({"decisions": _seen(of_the_person, facts, outcome["orphans"])} if of_the_person else {})}
     return document, audit_report(source, link_changes(_previous(root, source), document), outcome)
@@ -81,7 +81,7 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Deci
 def settle_feb(root: Path, games: Iterable[Mapping[str, Any]], decisions: Decisions) -> Run:
     """The same of the ids of FEB that are one person (#1407). Here a decision is a proof of the rule, not a correction of its answer: an orphan is a ``linked`` with an id that nothing says."""
     decided = list(decisions)
-    links = link_feb(games, read_rosters(root / "rosters"), decided)
+    links = link_feb(games, read_people(root), decided)
     ids = linked_persons({"links": links})
     outcome: Dict[str, List[Dict[str, Any]]] = {"applied": [], "orphans": []}
     for d in decided:

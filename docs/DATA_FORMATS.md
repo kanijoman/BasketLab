@@ -156,6 +156,10 @@ Claves raíz: `HEADER, SCOREBOARD, TEAMSTATS, TICKER, OVERVIEW, PLAYBYPLAY, BANN
 - Comprobado el 13/10 con la LF Challenge (León: 10 jugadoras, 8 de formación) y con Primera FEB (Córdoba CB: 12, 8 de formación).
 - **La ficha individual (`Jugador.aspx`) no trae Formación**: solo Licencia («Jugador/a»), fecha de nacimiento y nacionalidad; el feed en directo (BoxScore, KeyFacts, ShotChart) tampoco trae nada de esto, y FBCYL no tiene equivalente conocido.
 - Lector: `src/live_prep/roster_fetcher.py` (ver [LIVE.md](LIVE.md)).
+- **Ficha de un jugador (#1412)**: `https://baloncestoenvivo.feb.es/jugador/<id de equipo>/<idPlayer>` responde también de quien ya no está en ninguna plantilla. El nombre va en `.jugador .nombre` (`APELLIDOS, NOMBRE`) y cada dato en un `.nodo` con su `.label` (`Temporada`, `Competicion`, `Puesto`, `Altura`, `Peso`, `Fecha Nacimiento`, `Nacionalidad`) y su `.string`; puesto y altura vienen casi siempre vacíos (`-`, `- cm`).
+  - Es la ficha **en ese equipo**: si el equipo dio de baja al jugador, trae el equipo, la temporada y la competición, y nada de él (12 de 182). Con otro equipo suyo puede salir (8 de esos 12).
+  - Un **404** es un id que FEB retiró al fusionarlo con otro, con cualquiera de sus equipos.
+  - Lector: `src/market/player_page.py`.
 - **Club (#862)**: `div.box-club > div.nombre` trae el nombre del club (`CLUB BALONCESTO FEMENINO LEON`), estable entre temporadas aunque cambien el patrocinador (título `span.titulo`) y el id de equipo; es lo que enlaza un equipo que aún no ha jugado con el de la temporada anterior (`club_fetcher.py`).
   - El primer `div.nombre` de la página es una persona: usar siempre el de `box-club`.
 
