@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import MarketApp from './MarketApp'
 import { resetCandidatesStore } from './candidatesStore'
 import { resetTalentData, setTalentBase } from './data'
-import { serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import { forgetStaffKey } from './staffKey'
+import { closedManifest, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
+import { staffBrowser } from '@/test/staffBrowser'
+import { makeWorld } from '@/test/talentWorld'
 
 beforeEach(() => { localStorage.clear(); resetCandidatesStore(); resetTalentData(); setTalentBase(TALENT_BASE); serveTalentData().override['index.json'] = null })        // nothing published
 
@@ -80,5 +83,70 @@ describe('BasketLab Talent (shell, #877)', () => {
     const svg = src.startsWith('data:image/svg+xml;base64,') ? atob(src.split(',')[1]) : src         // Vite inlines small SVGs
     expect(svg).toContain('data-part="lens"')
     expect(svg).not.toContain('M 8 70 L 32 58 L 48 64 L 80 34')
+  })
+})
+
+describe('who gives access to Talent (#1395)', () => {
+  const ana = { sub: 'g-ana', email: 'ana@gmail.com', name: 'Ana' }
+  /** The app with the session of somebody of a club that the publication does not have yet. */
+  const signedIn = async (role: 'lector' | 'analista' | 'admin' | 'project') => {
+    const w = await makeWorld()
+    const browser = staffBrowser(w)
+    if (role !== 'project') await w.store.invite((await w.store.createClub('Club A')).id, ana.email, role, w.clock.now)
+    browser.cookie = (await w.signIn(role === 'project' ? { sub: 'g-owner', email: 'owner@basketlab.es', hd: 'basketlab.es' } : ana)).cookie ?? ''
+  }
+  const links = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map(a => a.textContent)
+
+  it.each([
+    ['the administrator of a club', 'admin', 'Club A · Administrador', ['Usuarios']],
+    ['the administrator of the project', 'project', 'Administrador del proyecto', ['Clubes']],
+    ['an analyst', 'analista', 'Club A · Analista', []],
+    ['a lector', 'lector', 'Club A · Lector', []],
+  ] as const)('%s has in the navigation what they can use', async (_who, role, label, more) => {
+    await signedIn(role)
+    at('/')
+    expect(await screen.findByText(label)).toBeInTheDocument()
+    expect(links().filter(text => text === 'Usuarios' || text === 'Clubes')).toEqual(more)
+  })
+
+  it('the administrator of a club that is not published yet gives access to their people while the data are behind the door', async () => {
+    forgetStaffKey()
+    serveTalentData().override['index.json'] = closedManifest()
+    await signedIn('admin')
+    at('/')
+    expect(await screen.findByText('Tu club estará listo en unas horas')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('link', { name: 'Usuarios' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Usuarios' })).toBeInTheDocument()
+    expect(await screen.findByText(/ana@gmail\.com/)).toBeInTheDocument()
+    expect(screen.queryByText('Tu club estará listo en unas horas')).not.toBeInTheDocument()
+  })
+
+  it.each([['the administrator of a club', 'admin', 'Usuarios'], ['the administrator of the project', 'project', 'Clubes']] as const)('the guide explains every page %s has in the navigation, and is always one of them (#1378)', async (_who, role, theirs) => {
+    await signedIn(role)
+    at('/guia')
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(await within(nav).findByRole('link', { name: theirs })).toBeInTheDocument()
+    const pages = (el: HTMLElement) => within(el).getAllByRole('link').map(a => [a.textContent, a.getAttribute('href')])
+    const guide = screen.getByRole('list', { name: 'Pantallas de Talent' })
+    expect(pages(guide)).toEqual(pages(nav).filter(([name]) => name !== 'Guía'))
+    expect(within(nav).getByRole('link', { name: 'Guía' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('the guide is there while the data are behind the door: it is what somebody of a club that is not published yet can read meanwhile (#1378)', async () => {
+    forgetStaffKey()
+    serveTalentData().override['index.json'] = closedManifest()
+    await signedIn('lector')
+    at('/')
+    expect(await screen.findByText('Tu club estará listo en unas horas')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Guía' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Guía de Talent' })).toBeInTheDocument()
+    expect(screen.queryByText('Tu club estará listo en unas horas')).not.toBeInTheDocument()
+  })
+
+  it('opens the clubs at /clubes for the administrator of the project, and marks them in the navigation', async () => {
+    await signedIn('project')
+    at('/clubes')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubes' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Clubes' })).toHaveAttribute('aria-current', 'page')
   })
 })

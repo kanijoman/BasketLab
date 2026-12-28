@@ -41,8 +41,9 @@ ROSTER = [
 # a linked FBCYL player (#996): her rows say who she is and the profile of Ana puts the two trajectories together; and a person of FEB who had another id (#1407): what was saved with it is still hers
 LINKS = {"fbcyl:34004-08": "feb:10100", "feb:10199": "feb:10102"}
 # #1401: the review queue, as ``links/<source>.json`` leaves it after the decisions of the staff: what waits (with a candidate who never played, one that already is another player of FBCYL and one with two FEB ids),
-# a player of FIBA with no published row, and one decided by the staff, whose only candidate was rejected
+# a player of FIBA with no published row, and one decided by the staff, whose only candidate was rejected. And the links of ``LINKS`` as their rules write them (#1413): the profile says why somebody is linked
 REVIEW = {
+    "feb": {"links": [{"external": "feb:10199", "status": "linked", "feb": "feb:10102", "method": "name+team", "name": "J2. ALPHA", "teams": [["2025", "101"]]}]},
     "fbcyl": {
         "links": [
             {"external": "fbcyl:34004-08", "status": "linked", "feb": "feb:10100", "method": "name+club", "shared": ["DELTA"], "name": "JUGADOR08 DELTA08 PEREZ", "clubs": ["DELTA"]},

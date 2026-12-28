@@ -1,7 +1,7 @@
 // The store of the staff (#986): clubs, people, memberships and invitations over a ``Sql`` (Neon in production, PGlite in the tests). It implements the ``AccessStore`` of the auth core: the membership is
 // read from the database on every request (#985, invariant 4). Every operation of a club takes its ``clubId`` and filters by it (invariant 3); it comes from the session, never from the request.
 import type { AccessStore, Role, StoredPerson } from '../auth/access.js'
-import { acceptInvitation } from '../auth/invitation.js'
+import { acceptInvitation, INVITATION_TTL_SECONDS } from '../auth/invitation.js'
 import type { Identity } from '../auth/idToken.js'
 import { ProposalStore } from './linkProposals.js'
 import { SCHEMA } from './schema.js'
@@ -9,12 +9,35 @@ import type { Sql } from './sql.js'
 
 export interface Club { id: string; name: string }
 export interface Member { personId: string; email: string; name: string | null; role: Role }
+/** An invitation nobody has used. ``expired`` by the clock of the server: the one of the reader may be wrong. */
+export interface PendingInvitation { id: string; email: string; role: Role; expiresSec: number; expired: boolean }
+/** A club as the administrator of the project sees it (#1395): how many people, never who; of the invitations, the ones to administrators, which are the ones they make. ``access`` as ``clubsWithAccess``. */
+export interface ClubOverview extends Club { members: number; admins: number; access: boolean; invitations: PendingInvitation[] }
+export type Invited = { ok: true; invitation: PendingInvitation } | { ok: false; reason: 'member' }
 export type Joined = { ok: true; clubId: string; role: Role } | { ok: false; reason: 'none' | 'expired' | 'member' | 'unverified' }
 type Who = Pick<Identity, 'sub' | 'email' | 'emailAuthoritative'> & { name?: string }
 class Rollback extends Error {}                                                                          // thrown inside a transaction to undo it and answer with ``outcome``
 
 const lower = (email: string) => email.trim().toLowerCase()
 const newId = () => crypto.randomUUID()
+
+interface InvitationRow { id: string; email: string; role: Role; created_sec: string | number }
+const toPending = (r: InvitationRow, nowSec: number): PendingInvitation => {
+  const expiresSec = Number(r.created_sec) + INVITATION_TTL_SECONDS
+  return { id: r.id, email: r.email, role: r.role, expiresSec, expired: nowSec >= expiresSec }
+}
+/** Whoever does the same thing at the same time waits here until this transaction ends, so what it reads next is still true when it writes. The case of the letters does not count. */
+const takeTurn = (tx: Sql, ...what: string[]) => tx.query('SELECT pg_advisory_xact_lock(hashtextextended(lower($1), 0))', [what.join(' ')])
+async function insertClub(sql: Pick<Sql, 'query'>, name: string, nowSec: number): Promise<Club> {
+  const club = { id: newId(), name: name.trim() }
+  await sql.query('INSERT INTO clubs (id, name, created_sec) VALUES ($1, $2, $3)', [club.id, club.name, nowSec])
+  return club
+}
+async function insertInvitation(sql: Pick<Sql, 'query'>, clubId: string, email: string, role: Role, nowSec: number): Promise<PendingInvitation> {
+  const row = { id: newId(), email: lower(email), role, created_sec: nowSec }
+  await sql.query('INSERT INTO invitations (id, club_id, email, role, created_sec) VALUES ($1, $2, $3, $4, $5)', [row.id, clubId, row.email, role, nowSec])
+  return toPending(row, nowSec)
+}
 
 export class TalentStore implements AccessStore {
   readonly proposals: ProposalStore
@@ -24,10 +47,18 @@ export class TalentStore implements AccessStore {
     for (const statement of SCHEMA) await this.sql.query(statement)
   }
 
-  async createClub(name: string, nowSec = Math.floor(Date.now() / 1000)): Promise<Club> {
-    const club = { id: newId(), name: name.trim() }
-    await this.sql.query('INSERT INTO clubs (id, name, created_sec) VALUES ($1, $2, $3)', [club.id, club.name, nowSec])
-    return club
+  createClub(name: string, nowSec = Math.floor(Date.now() / 1000)): Promise<Club> {
+    return insertClub(this.sql, name, nowSec)
+  }
+
+  /** A new club with its first administrator invited, both or neither (#1395). With a club of that name nothing is done: it is a request sent twice, not another club. */
+  openClub(name: string, adminEmail: string, nowSec: number): Promise<{ ok: true; club: Club; invitation: PendingInvitation } | { ok: false; reason: 'exists' }> {
+    return this.sql.transaction(async tx => {
+      await takeTurn(tx, 'club', name.trim())
+      if ((await tx.query('SELECT 1 FROM clubs WHERE lower(name) = lower($1)', [name.trim()])).rows.length) return { ok: false, reason: 'exists' }
+      const club = await insertClub(tx, name, nowSec)
+      return { ok: true, club, invitation: await insertInvitation(tx, club.id, adminEmail, 'admin', nowSec) }
+    })
   }
 
   async getClub(id: string): Promise<Club | null> {
@@ -38,16 +69,45 @@ export class TalentStore implements AccessStore {
     return (await this.sql.query<Club>('SELECT id, name FROM clubs ORDER BY name, id')).rows
   }
 
+  /** Every club for the administrator of the project (#1395). One statement: one snapshot. */
+  async clubsOverview(nowSec: number): Promise<ClubOverview[]> {
+    const { rows } = await this.sql.query<Club & Pick<ClubOverview, 'members' | 'admins' | 'access'> & { invited: InvitationRow[] }>(
+      `SELECT c.id, c.name, m.members, m.admins, m.members > 0 OR i.open > 0 AS access, i.invited
+       FROM clubs c
+       CROSS JOIN LATERAL (SELECT count(*)::int AS members, (count(*) FILTER (WHERE role = 'admin'))::int AS admins FROM memberships WHERE club_id = c.id) m
+       CROSS JOIN LATERAL (SELECT count(*) AS open, COALESCE(jsonb_agg(jsonb_build_object('id', id, 'email', email, 'role', role, 'created_sec', created_sec) ORDER BY created_sec, id) FILTER (WHERE role = 'admin'), '[]'::jsonb) AS invited
+                           FROM invitations WHERE club_id = c.id AND used_sec IS NULL) i
+       ORDER BY c.name, c.id`)
+    return rows.map(({ invited, ...club }) => ({ ...club, invitations: invited.map(r => toPending(r, nowSec)) }))
+  }
+
   /** The ids of the clubs with access to the data (#1375): somebody belongs to them, or is invited and has not come yet. A club nobody is in any more has left (#1376): its row stays, because the decisions it
    * proposed go with it. */
   async clubsWithAccess(): Promise<string[]> {
     return (await this.sql.query<{ id: string }>('SELECT club_id AS id FROM memberships UNION SELECT club_id FROM invitations WHERE used_sec IS NULL ORDER BY id')).rows.map(r => r.id)
   }
 
-  async invite(clubId: string, email: string, role: Role, nowSec: number): Promise<string> {
-    const id = newId()
-    await this.sql.query('INSERT INTO invitations (id, club_id, email, role, created_sec) VALUES ($1, $2, $3, $4, $5)', [id, clubId, lower(email), role, nowSec])
-    return id
+  /** Invite somebody to a club. It takes the place of the one they had not used, so inviting again renews it and no other stays open (#1395). Who is in the club already is not invited; that they are in ANOTHER one is
+   *  not said, because it is nothing the club may know: their invitation just stays unused. */
+  invite(clubId: string, email: string, role: Role, nowSec: number): Promise<Invited> {
+    return this.sql.transaction(async tx => {
+      await takeTurn(tx, 'invitation', clubId, lower(email))
+      const inside = await tx.query('SELECT 1 FROM memberships m JOIN persons p ON p.id = m.person_id WHERE m.club_id = $1 AND lower(p.email) = $2', [clubId, lower(email)])
+      if (inside.rows.length) return { ok: false, reason: 'member' }
+      await tx.query('DELETE FROM invitations WHERE club_id = $1 AND email = $2 AND used_sec IS NULL', [clubId, lower(email)])
+      return { ok: true, invitation: await insertInvitation(tx, clubId, email, role, nowSec) }
+    })
+  }
+
+  /** The invitations of a club that nobody has used, the expired ones too (they can be renewed or withdrawn). */
+  async listInvitations(clubId: string, nowSec: number): Promise<PendingInvitation[]> {
+    const { rows } = await this.sql.query<InvitationRow>('SELECT id, email, role, created_sec FROM invitations WHERE club_id = $1 AND used_sec IS NULL ORDER BY created_sec, id', [clubId])
+    return rows.map(r => toPending(r, nowSec))
+  }
+
+  /** Withdraw an invitation nobody has used. Whether there was one: who came in with it is a member, and that is ``removeMember``. */
+  async withdrawInvitation(clubId: string, id: string): Promise<boolean> {
+    return (await this.sql.query('DELETE FROM invitations WHERE club_id = $1 AND id = $2 AND used_sec IS NULL RETURNING id', [clubId, id])).rows.length > 0
   }
 
   /** The person of a ``sub`` with their membership, read now (the access check of every request). */
@@ -104,8 +164,13 @@ export class TalentStore implements AccessStore {
     return (await this.sql.query('UPDATE memberships SET role = $3 WHERE club_id = $1 AND person_id = $2 RETURNING person_id', [clubId, personId, role])).rows.length > 0
   }
 
-  async removeMember(clubId: string, personId: string): Promise<boolean> {
-    return (await this.sql.query('DELETE FROM memberships WHERE club_id = $1 AND person_id = $2 RETURNING person_id', [clubId, personId])).rows.length > 0
+  /** Out of the club, with no way back in: an invitation of the club to them that was left unused goes too (#1395). */
+  removeMember(clubId: string, personId: string): Promise<boolean> {
+    return this.sql.transaction(async tx => {
+      if (!(await tx.query('DELETE FROM memberships WHERE club_id = $1 AND person_id = $2 RETURNING person_id', [clubId, personId])).rows.length) return false
+      await tx.query('DELETE FROM invitations WHERE club_id = $1 AND used_sec IS NULL AND email = (SELECT lower(email) FROM persons WHERE id = $2)', [clubId, personId])
+      return true
+    })
   }
 
   /** RGPD: the person, their membership and every invitation to their email, gone. */

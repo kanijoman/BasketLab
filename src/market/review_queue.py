@@ -1,6 +1,6 @@
-"""The review queue of the identity links, read-only (#980): the players of the external sources (FBCYL, FIBA and NCAA, #1338) whose link the automatic rules did not decide (``status`` ``review``), each with its
-candidates in FEB, and what the staff needs to decide: the words they share, the birth, and where each one played (#1401). ``talent-data`` publishes it as ``review``; nothing here links or decides (the decisions are
-``decisions/links.json``, taken on the page of the queue).
+"""The review queue of the identity links, read-only (#980): the players of the external sources (#1338) whose link the automatic rules did not decide (``status`` ``review``), each with its candidates in FEB, and what
+the staff needs to decide: the words they share, the birth, and where each one played (#1401). ``talent-data`` publishes it as ``review``; nothing here links or decides (the decisions are ``decisions/links.json``,
+taken on the page of the queue or, of a link that is published, on the profile of the person: ``person_links``, #1413). The source ``feb`` has no player that waits: its rule joins two ids or it does not (#1407).
 
 ``review_queue(links, rows, roster)`` is pure: ``links`` is ``{source: links/<source>.json document}``, with its ``links`` and, when the staff decided some, its ``decisions`` (``link_run.settle``); ``rows`` the
 published rows with their season and competition (``publish.review_document``) and ``roster`` the rows of the FEB rosters. A source has its ``items`` (the players that wait) and, when the staff decided some, its
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 FORMAT = 2
-SOURCES = ("fbcyl", "fiba", "ncaa")
+SOURCES = ("fbcyl", "fiba", "acb", "ncaa", "feb")
 FEB = "feb:"
 
 Keyed = List[Tuple[Tuple[str, ...], Mapping[str, Any]]]
@@ -27,7 +27,7 @@ def _facts(mine: Keyed, trail: Iterable[Tuple[Any, Any, Any]]) -> Dict[str, Any]
             "trail": [{"season": season, "team": team, "competition": competition} for season, team, competition in dict.fromkeys(trail)]}
 
 
-def _people(rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, Any]], wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
+def people_of(rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, Any]], wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
     """``{person id: name, birth, trail}`` of the persons of ``wanted``, written as in their latest row (the latest season, then the team with the greater id); ``trail`` is where each one played, the latest first.
     Who is on a FEB roster and has no published row (he never played) has the name and the birth of the roster and a trail with no competition."""
     played: Dict[str, Keyed] = {}
@@ -69,19 +69,24 @@ def _decided(block: Mapping[str, Any]) -> List[Dict[str, Any]]:
     return [{**links.get(external, {"external": external}), "candidates": candidates} for external, candidates in people.items()]
 
 
+def player_of(link: Mapping[str, Any], people: Mapping[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """The player of a link. Never with the birth of his rows: a linked player has there the one of his FEB person, and here it would pass for a proof."""
+    external = str(link["external"])
+    played = people.get(external, {})
+    return {"external": external, "name": link.get("name") or played.get("name"), "birth": link.get("birth"), "clubs": list(link.get("clubs") or []), "method": link.get("method"), "trail": played.get("trail", [])}
+
+
 def _item(link: Mapping[str, Any], people: Mapping[str, Dict[str, Any]], linked: Mapping[str, List[Tuple[str, str]]]) -> Dict[str, Any]:
     external = str(link["external"])
 
     def candidate(entry: Mapping[str, Any]) -> Dict[str, Any]:
         feb = str(entry["feb"])
-        aliases = sorted(str(a) for a in entry.get("aliases") or [])            # the other FEB ids of the same person (#1370): the staff acknowledges them in its decision
+        aliases = sorted(str(a) for a in entry.get("aliases") or [] if str(a) != external)      # the other FEB ids of the same person (#1370): the staff acknowledges them in its decision
         others = sorted(name for other, name in linked.get(feb, []) if other != external)
         return {"feb": feb, **people.get(feb, {"name": entry.get("name"), "birth": None, "trail": []}), **({"shared": list(entry["shared"] or [])} if "shared" in entry else {}),
                 **({"aliases": aliases} if aliases else {}), **({"orphan": True} if entry.get("orphan") else {}), **({"taken_by": others} if others else {})}
 
-    played = people.get(external, {})                               # never its birth: the rows of a linked player have the one of his FEB person, and here it would pass for a proof
-    return {"external": external, "name": link.get("name") or played.get("name"), "birth": link.get("birth"), "clubs": list(link.get("clubs") or []), "method": link.get("method"),
-            "trail": played.get("trail", []), "candidates": [candidate(c) for c in link["candidates"]]}
+    return {**player_of(link, people), "candidates": [candidate(c) for c in link["candidates"]]}
 
 
 def review_queue(links: Mapping[str, Mapping[str, Any]], rows: Iterable[Mapping[str, Any]], roster: Iterable[Mapping[str, Any]] = ()) -> Optional[Dict[str, Any]]:
@@ -90,12 +95,12 @@ def review_queue(links: Mapping[str, Mapping[str, Any]], rows: Iterable[Mapping[
     shown = [link for block in blocks.values() for group in block.values() for link in group]
     if not shown:
         return None
-    people = _people(rows, roster, {str(link["external"]) for link in shown} | {str(c["feb"]) for link in shown for c in link["candidates"]})
+    people = people_of(rows, roster, {str(link["external"]) for link in shown} | {str(c["feb"]) for link in shown for c in link["candidates"]})
     sources: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
     for source, block in blocks.items():
         linked: Dict[str, List[Tuple[str, str]]] = {}
         for link in (links.get(source) or {}).get("links") or []:
-            if link.get("status") == "linked":
+            if link.get("status") == "linked" and source != "feb":                                  # another id of FEB is not another player
                 linked.setdefault(str(link["feb"]), []).append((str(link["external"]), str(link.get("name") or link["external"])))
         groups = {name: [_item(link, people, linked) for link in sorted(group, key=lambda link: str(link["external"]))] for name, group in block.items()}
         if any(groups.values()):

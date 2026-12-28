@@ -1,4 +1,4 @@
-"""The review queue of the identity links, read-only (#980): the players of FBCYL, FIBA and NCAA that the automatic rules did not decide, with their candidates in FEB, as ``talent-data`` publishes it as ``review``.
+"""The review queue of the identity links, read-only (#980): the players of the external sources that the automatic rules did not decide, with their candidates in FEB, as ``talent-data`` publishes it as ``review``.
 
 The rows are the ones the publication really writes, with the season and the competition of their entry of the manifest (``review_document``); the links are the documents ``links/<source>.json`` of the archive,
 with the review entries the linkers write and the decisions of ``decisions/links.json`` as the run leaves them (``link_run.settle``). Nothing here links or decides.
@@ -124,6 +124,23 @@ def test_who_the_rules_no_longer_see_is_decided_too_with_the_name_of_his_rows_or
                                               {"external": "fbcyl:unknown", "name": None, **nobody, "trail": [], "candidates": [candidate("feb:2")]}]}
 
 
+def test_two_ids_of_feb_the_staff_separated_are_a_decided_case_to_undo_it():
+    """#1413: a rule had joined them and the profile that said so has only one of them now. Neither waits and nobody else «is already» a person of FEB for having another id."""
+    decisions = [{"external": "feb:8", "feb": "feb:1", "status": "rejected", "aliases": ["feb:7"]}]
+    links = {"feb": {"links": [{"external": "feb:7", "status": "linked", "feb": "feb:1", "method": "name+birth", "name": "ANA LOPEZ", "teams": [["2023", "1"]]}], "decisions": decisions}}
+    rows = [_row("feb:1", "ANA LOPEZ", "2025"), _row("feb:8", "ANA LOPEZ", "2022", team_name="CB OTRO")]
+    block = review_queue(links, rows)["sources"]["feb"]
+    assert block == {"items": [], "decided": [{"external": "feb:8", "name": "ANA LOPEZ", "birth": None, "clubs": [], "method": None, "trail": [_played(2022, "CB OTRO")],
+                                               "candidates": [{"feb": "feb:1", "name": "ANA LOPEZ", "birth": "2004-05-06", "trail": [_played(2025, "CB EJEMPLO")], "aliases": ["feb:7"]}]}]}
+
+
+def test_the_players_of_acb_wait_and_are_undone_as_the_ones_of_fiba():
+    """#1413: a link of ACB is taken back from the profile too, and what is taken back has to be in the queue."""
+    links = {"acb": {"links": [_review("acb:7", "ANA LÓPEZ", [{"feb": "feb:1", "shared": ["LOPEZ"]}])], "decisions": [{"external": "acb:9", "feb": "feb:2", "status": "rejected"}]}}
+    block = review_queue(links, [])["sources"]["acb"]
+    assert ([i["external"] for i in block["items"]], [i["external"] for i in block["decided"]]) == (["acb:7"], ["acb:9"])
+
+
 def test_with_everything_decided_the_queue_is_still_published_because_it_is_where_a_decision_is_undone(tmp_path):
     links = [_review("fbcyl:a", "ANA", [{"feb": "feb:1", "shared": []}])]
     block = review_queue(_settled(tmp_path, links, [_decision("fbcyl:a", "feb:1", "rejected")]), [])["sources"]["fbcyl"]
@@ -175,8 +192,9 @@ def test_a_person_who_changed_team_between_seasons_is_written_as_in_the_later_on
 
 def test_the_links_of_the_archive_are_read_per_source_and_a_missing_one_is_nobody(tmp_path):
     (tmp_path / "links").mkdir()
-    (tmp_path / "links" / "fiba.json").write_text(json.dumps({"links": []}), encoding="utf-8")
-    assert read_review_links(tmp_path) == {"fiba": {"links": []}}
+    for source in ("fiba", "acb", "feb"):
+        (tmp_path / "links" / f"{source}.json").write_text(json.dumps({"links": []}), encoding="utf-8")
+    assert read_review_links(tmp_path) == {"fiba": {"links": []}, "acb": {"links": []}, "feb": {"links": []}}
     assert read_review_links(tmp_path / "no-such-archive") == {}
 
 

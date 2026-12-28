@@ -7,8 +7,9 @@ is the ``links/<source>.json`` that is about to be replaced (none the first time
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Any, DefaultDict, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from src.market.external_bio import linked_persons, read_person_links
 from src.market.identity_link_feb import SOURCE as FEB_SOURCE, link_feb
@@ -38,10 +39,14 @@ def _of_the_person(decisions: Decisions, ids: Mapping[str, str]) -> List[Dict[st
 
 
 def _facts(ids: Mapping[str, str], names: Mapping[str, str]) -> Dict[str, Dict[str, Any]]:
-    """``{person of FEB: {name, aliases}}``: his name and his other ids (#1370: a decision of the staff may be on any of them), each one only if there is."""
-    facts: Dict[str, Dict[str, Any]] = {person: {"name": name} for person, name in names.items()}
-    for pid in sorted(ids):
-        facts.setdefault(ids[pid], {}).setdefault("aliases", []).append(pid)
+    """``{id of FEB: {name, aliases}}``: his name and the other ids of his person (#1370), each one only if there is. Of the ids that do not stay too: a decision on two ids of FEB keeps the ones it was taken on."""
+    facts: Dict[str, Dict[str, Any]] = {pid: {"name": name} for pid, name in names.items()}
+    people: DefaultDict[str, Set[str]] = defaultdict(set)
+    for pid, person in ids.items():
+        people[person] |= {pid, person}
+    for group in people.values():
+        for pid in group:
+            facts.setdefault(pid, {})["aliases"] = sorted(group - {pid})
     return facts
 
 
@@ -76,10 +81,12 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Deci
 def settle_feb(root: Path, games: Iterable[Mapping[str, Any]], decisions: Decisions) -> Run:
     """The same of the ids of FEB that are one person (#1407). Here a decision is a proof of the rule, not a correction of its answer: an orphan is a ``linked`` with an id that nothing says."""
     decided = list(decisions)
-    document = {"links": link_feb(games, read_rosters(root / "rosters"), decided)}
-    ids = linked_persons(document)
+    links = link_feb(games, read_rosters(root / "rosters"), decided)
+    ids = linked_persons({"links": links})
     outcome: Dict[str, List[Dict[str, Any]]] = {"applied": [], "orphans": []}
     for d in decided:
         together = one_id(d["external"], ids) == one_id(d["feb"], ids)
         outcome["applied" if together == (d["status"] == "linked") else "orphans"].append({"external": d["external"], "feb": d["feb"], "status": d["status"]})
+    facts = _facts(ids, {link["external"]: link["name"] for link in links if link["name"]})                              # who stays has rows with the name; the others are only here
+    document = {"links": links, **({"decisions": _seen(decided, facts, outcome["orphans"])} if decided else {})}
     return document, audit_report(FEB_SOURCE, link_changes(_previous(root, FEB_SOURCE), document), outcome)

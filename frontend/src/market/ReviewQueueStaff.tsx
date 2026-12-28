@@ -1,14 +1,15 @@
 // What the staff does on the review queue (#980): an analyst or a club admin PROPOSES a decision for a pair (this player IS / is NOT that FEB person) with a reason; the administrator of the project applies or
 // dismisses the ones that wait (#898), decides a pair with no proposal and takes a decision back (#1400). The requests are in `useProposals.ts` and what the decisions make of a case in `reviewDecisions.ts`.
-import { useCallback, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Field, Input } from '@/components/ui/Field'
 import { TONE_PANEL } from '@/components/ui/tone'
 import { decisionOn, isLinked, type Applied } from './reviewDecisions'
 import type { ReviewCandidate, ReviewItem, ReviewSource } from './reviewQueue'
+import { once, statusOf } from './staffApi'
 import { canPropose, useTalentSession } from './talentSession'
-import { refusal, statusOf, useModeration, useProposing, type LinkStatus, type Pair, type useProposals } from './useProposals'
+import { refusal, useModeration, useProposing, type LinkStatus, type Pair, type useProposals } from './useProposals'
 
 const STATE_LABEL = { pending: 'Pendiente', applied: 'Aplicada', dismissed: 'Descartada' }
 const STATUS_LABEL = { linked: 'Es la misma persona', rejected: 'No es la misma persona' }
@@ -16,8 +17,7 @@ const STATUS_LABEL = { linked: 'Es la misma persona', rejected: 'No es la misma 
 interface PairProps { source: ReviewSource; item: ReviewItem; candidate: ReviewCandidate }
 /** The pair as the server wants it, with the other FEB ids of the person, which the page shows (#1370): the decision keeps who she was when it was taken. */
 const pairOf = ({ source, item, candidate }: PairProps): Pair => ({ source, external: item.external, feb: candidate.feb, ...(candidate.aliases?.length ? { aliases: [...candidate.aliases].sort() } : {}) })
-/** Every button here is replaced by another when the answer arrives («Deshacer» where «Es esta persona» was, the next proposal where this one was): the second click of a double click falls on it and is not an answer. */
-const once = (run: () => void) => (e: MouseEvent) => { if (e.detail < 2) run() }
+// Every button here is replaced by another when the answer arrives («Deshacer» where «Es esta persona» was, the next proposal where this one was): hence `once`.
 const Problem = ({ text }: { text: string | null }) => (text ? <p role="alert" className="text-xs text-bad">{text}</p> : null)
 
 export function ProposeControl(pair: PairProps) {
@@ -48,8 +48,10 @@ export function ProposeControl(pair: PairProps) {
   )
 }
 
-/** The administrator of the project decides the pair with one press, and can take it back (#1400). */
-export function DecideControl({ applied, ...pair }: PairProps & { applied: Applied }) {
+const ANSWERS: Array<[LinkStatus, string]> = [['linked', 'Es esta persona'], ['rejected', 'No es esta persona']]
+
+/** The administrator of the project decides the pair with one press, and can take it back (#1400). `linked`: a rule says already that they are the same person (#1413), so what is left to say is that they are not. */
+export function DecideControl({ applied, linked = false, ...pair }: PairProps & { applied: Applied; linked?: boolean }) {
   const { decide, undo } = useModeration()
   // the button that was pressed is gone when the pair changes: the focus goes to the first one that replaces it, or the keyboard would start again from the top of the page
   const pressed = useRef(false)
@@ -66,8 +68,9 @@ export function DecideControl({ applied, ...pair }: PairProps & { applied: Appli
     return (
       <div className="space-y-2 pt-1">
         <div className="flex flex-wrap gap-2">
-          <Button ref={focus} size="sm" variant="secondary" loading={saving === 'linked'} disabled={saving !== null} onClick={choose('linked')}>Es esta persona</Button>
-          <Button size="sm" variant="ghost" loading={saving === 'rejected'} disabled={saving !== null} onClick={choose('rejected')}>No es esta persona</Button>
+          {ANSWERS.filter(([status]) => !linked || status === 'rejected').map(([status, label], i) => (
+            <Button key={status} ref={i === 0 ? focus : undefined} size="sm" variant={i === 0 ? 'secondary' : 'ghost'} loading={saving === status} disabled={saving !== null} onClick={choose(status)}>{label}</Button>
+          ))}
         </div>
         {problem}
       </div>
@@ -87,23 +90,30 @@ export function DecideControl({ applied, ...pair }: PairProps & { applied: Appli
   )
 }
 
-interface PanelProps { proposals: ReturnType<typeof useProposals>; moderating: boolean; nameOf: (id: string) => string }
+interface ListProps { proposals: ReturnType<typeof useProposals>; moderating: boolean }
 
-/** The proposals: the administrator of the project (`moderating`) answers the ones that wait; a club sees its own with their state. They come from the page, which is who asks for them: a panel that asked too would do
- *  it again each time the page put it back after a failure. With no list there is nothing to decide on; with one that could not be read again there is, because the server refuses what contradicts what it lacks. */
-export function ProposalsPanel({ proposals, moderating, nameOf }: PanelProps) {
-  const { resolve } = useModeration()
+/** What could not be read of the proposals and the decisions, if anything. With no list there is nothing to decide on; with one that could not be read again there is, because the server refuses what contradicts what it
+ *  lacks. */
+export function ListProblem({ proposals, moderating }: ListProps) {
   const retry = <Button size="sm" variant="ghost" loading={proposals.isFetching} onClick={() => void proposals.refetch()}>Reintentar</Button>
   if (proposals.isLoadingError) return <p role="alert" className="text-sm text-bad">No se han podido cargar las propuestas{moderating && ' ni lo ya decidido, y sin eso no se puede decidir'}. {retry}</p>
-  const behind = proposals.isRefetchError && <p role="alert" className="text-sm text-warn-text">No se ha podido actualizar la lista: puede faltar lo último que se ha decidido. {retry}</p>
+  return proposals.isRefetchError ? <p role="alert" className="text-sm text-warn-text">No se ha podido actualizar la lista: puede faltar lo último que se ha decidido. {retry}</p> : null
+}
+
+/** The proposals: the administrator of the project (`moderating`) answers the ones that wait; a club sees its own with their state. They come from the page, which is who asks for them: a panel that asked too would do
+ *  it again each time the page put it back after a failure. */
+export function ProposalsPanel({ proposals, moderating, nameOf }: ListProps & { nameOf: (id: string) => string }) {
+  const { resolve } = useModeration()
+  const notice = <ListProblem proposals={proposals} moderating={moderating} />
+  if (proposals.isLoadingError) return notice
   const items = (proposals.data ?? []).filter(p => !moderating || p.state === 'pending')
   const asked = resolve.variables
   const saved = asked && (proposals.data?.find(p => p.id === asked.id)?.state ?? 'dismissed') === asked.state          // as in a pair; the list does not have what was dismissed
   const problem = saved ? null : refusal(resolve.error)
-  if (items.length === 0 && !problem) return behind || null
+  if (items.length === 0 && !problem) return notice
   return (
     <>
-      {behind}
+      {notice}
       <section aria-labelledby="proposals-title" className="space-y-2">
         <h2 id="proposals-title" className="text-lg font-semibold">{moderating ? 'Propuestas por moderar' : 'Propuestas de tu club'}</h2>
         {problem && <p role="alert" className={`rounded-lg border px-3 py-2 text-sm text-ink ${TONE_PANEL.warn}`}>{problem}</p>}
