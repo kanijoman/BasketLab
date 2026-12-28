@@ -90,7 +90,7 @@ describe('the links of a profile, for the administrator of the project (#1413)',
     const row = await linkOf('Otro id de FEB: J2. ALPHA')
     expect(row).toHaveTextContent('Id de FEB: feb:10199')
     expect(within(row).getByText('ALPHA · 2025/2026')).toBeInTheDocument()                           // on a roster or in a game: the link does not know which
-    expect(row).toHaveTextContent('Por qué se enlazó: mismo nombre en el mismo equipo y la misma temporada.')
+    expect(row).toHaveTextContent('Por qué se enlazó: el mismo nombre, entero o abreviado, en el mismo equipo y la misma temporada.')
     await press(row, NO)
     await undoIn(row)
     expect(await file()).toEqual([{ source: 'feb', external: OLD_J2, feb: J2, status: 'rejected', reason: 'Revisión manual', by: 'Administrador del proyecto' }])

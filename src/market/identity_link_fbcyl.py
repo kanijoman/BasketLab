@@ -148,17 +148,17 @@ def _link(player: Dict[str, Any], persons: Persons, candidates: List[str], index
     clubs = list(player.get("clubs", []))
     proofs = {pid: _proofs(player, pid, persons[pid], index, partners) for pid in candidates}
     her = _her(player, persons, proofs)
-    link = {"external": str(player["id"]), "status": "linked" if her else "review", "feb": her, "method": REVIEW_METHOD, "shared": [], "name": player.get("name"), "clubs": clubs}
-    if her:
-        method, shared = next(iter(proofs[her].items()))
-        return {**link, "method": method, "shared": shared}
-    return {**link, "candidates": [{"feb": pid, "shared": proofs[pid].get(CLUB_METHOD, [])} for pid in candidates[:_MAX_CANDIDATES]]}
+    others = [{"feb": pid, "shared": proofs[pid].get(CLUB_METHOD, [])} for pid in candidates if pid != her][:_MAX_CANDIDATES]
+    method, shared = next(iter(proofs[her].items())) if her else (REVIEW_METHOD, [])
+    return {"external": str(player["id"]), "status": "linked" if her else "review", "feb": her, "method": method, "shared": shared, "name": player.get("name"), "clubs": clubs,
+            **({"candidates": others} if others else {})}
 
 
 def link_fbcyl(persons: Persons, players: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The links of FBCYL ``players`` (``fbcyl_players``) to FEB ``persons`` (``feb_persons``), sorted by external id. ``linked``: a candidate that could be her (name, sex, category) and that is the only one something
     corroborates (``_proofs``): the club (``name+club``), the full name and the birth (``name+birth``), clubs that go together (``name+partner``) or surnames only she has in FEB and in FBCYL (``name+unique``, #1327).
-    ``review``: several with a proof, or none. A player with no candidate is not in the answer. The links are made twice: the clubs that go together are the ones of the links that do not need them."""
+    ``review``: several with a proof, or none. The ``candidates`` of a link are the ones that were not her (#1418). A player with no candidate is not in the answer. The links are made twice: the clubs that go together
+    are the ones of the links that do not need them."""
     players = sorted(players, key=lambda p: str(p["id"]))
     index = _index(persons, players)
     candidates = [(player, found) for player in players if (found := _candidates(player, persons, index))]

@@ -55,7 +55,8 @@ def _team(row: Mapping[str, Any]) -> Optional[str]:
 
 
 def _waiting(block: Mapping[str, Any]) -> List[Mapping[str, Any]]:
-    """The links to decide. A review with no candidates is decided: the staff rejected them all (``link_decisions``; the linkers never write one), so nobody is waiting for it (#1399)."""
+    """The links to decide. A review with no candidates is decided: the staff rejected them all (``link_decisions``; the linkers never write one), so nobody is waiting for it (#1399). The candidates of a link are not
+    asked about: they are there for whoever rejects it (#1418)."""
     return [link for link in block.get("links") or [] if link.get("status") == "review" and link.get("candidates")]
 
 

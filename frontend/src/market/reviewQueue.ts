@@ -74,8 +74,8 @@ const WHY: Record<string, (shared: string) => string> = {
   'fiba birth+name': SAME_BIRTH,
   'acb birth+name': SAME_BIRTH,
   'ncaa name+origin+age': shared => `coinciden ${shared}`,
-  'feb name+birth': () => 'mismo nombre completo y misma fecha de nacimiento en las plantillas',
-  'feb name+team': () => 'mismo nombre en el mismo equipo y la misma temporada',
+  'feb name+birth': () => 'mismo nombre completo y misma fecha de nacimiento en FEB',
+  'feb name+team': () => 'el mismo nombre, entero o abreviado, en el mismo equipo y la misma temporada',
   'feb kept': () => 'era de esta persona cuando el administrador separó otro de sus ids',
 }
 /** Why somebody is linked, to go after «Por qué se enlazó:». */

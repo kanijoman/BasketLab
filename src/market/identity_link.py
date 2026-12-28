@@ -7,7 +7,7 @@ by date are both refused here. With the same date (18/11/2026 and #1409, docs/ev
 * ``linked``: >= 2 words of the name in common (``MIN_SHARED``; particles such as ``de la`` do not count) and no other given name (twins); or one word, the same country and the rest of the name alike: the surname and a
   form of the given name (``Vlad``, ``Vladyslav``), or the given name and the surname in another spelling;
 * ``review``, each candidate with its ``reason``, what is missing: another ``given_name``, only ``one_word`` in common, or two persons that fit. Without anybody to link, also who has the name and the country and a
-  ``birth`` with a slip;
+  ``birth`` with a slip. A link keeps the ones that were not him as its ``candidates``, for whoever rejects it (#1418);
 * nothing: no word in common, or one with another country, which comes out just as often with the wrong dates (unless the rest of the name resembles).
 
 Pure functions, no I/O. A person is its ``person_id`` (FEB rewrites the roster of every season: the same id in two rosters is one candidate) and the answer does not depend on the order of the inputs.
@@ -143,10 +143,12 @@ def link_players(feb_rows: Iterable[Dict[str, Any]], players: Iterable[Dict[str,
         fits = [fit for pid in sorted(by_birth.get(str(player["birth"]), ())) if (fit := _born_that_day(player, pid, roster[pid]))]
         sure = [fit for fit in fits if "reason" not in fit]
         best = [fit for fit in sure if len(fit["shared"]) == max(len(f["shared"]) for f in sure)]
+        him = best[0] if len(best) == 1 else None
         base = {"external": str(player["id"]), "method": METHOD, "birth": str(player["birth"]), "name": player.get("name")}     # the name stays: a rejection sends it to the queue (#980)
-        fits += _born_another_day(player, roster, by_word) if not sure else []
-        if len(best) == 1:
-            links.append({**base, "status": "linked", "feb": best[0]["feb"], "shared": best[0]["shared"]})
-        elif fits:
-            links.append({**base, "status": "review", "feb": None, "shared": [], "candidates": sorted(fits, key=lambda f: (-len(f["shared"]), f["feb"]))[:_MAX_CANDIDATES]})
+        others = [fit for fit in fits if fit is not him] + (_born_another_day(player, roster, by_word) if not sure else [])
+        candidates = {"candidates": sorted(others, key=lambda f: (-len(f["shared"]), f["feb"]))[:_MAX_CANDIDATES]} if others else {}
+        if him:
+            links.append({**base, "status": "linked", "feb": him["feb"], "shared": him["shared"], **candidates})
+        elif others:
+            links.append({**base, "status": "review", "feb": None, "shared": [], **candidates})
     return links

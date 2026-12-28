@@ -1,9 +1,9 @@
 """Staff decisions on the identity links (#1315): ``decisions/links.json`` of the external archive, next to ``decisions/bio.json``. They are taken on the review queue of Talent (#980, #1400) and brought here by
 ``talent-staff-data.yml``.
 
-A decision is per (source, external id, FEB id) and is ``linked`` (the staff says it IS that person) or ``rejected`` (it is NOT: a wrong automatic link goes back to ``review`` and the person leaves its
-candidates). They are applied AFTER the automatic links, so the staff always wins and the result does not depend on the order of the decisions. One whose link or person no longer exists is an ``orphan``, reported and
-never silently dropped. With the source ``feb`` the pair is two ids of FEB, in no order: ``linked`` says they are one person and ``rejected`` that they are two (``identity_link_feb``, #1407). ``aliases`` are the other
+A decision is per (source, external id, FEB id) and is ``linked`` (the staff says it IS that person) or ``rejected`` (it is NOT: a wrong automatic link goes back to ``review`` with the others the rule saw, #1418, and
+the person leaves its candidates). They are applied AFTER the automatic links, so the staff always wins and the result does not depend on the order of the decisions. One whose link or person no longer exists is an
+``orphan``, reported and never silently dropped. With the source ``feb`` the pair is two ids of FEB, in no order: ``linked`` says they are one person and ``rejected`` that they are two (``identity_link_feb``, #1407). ``aliases`` are the other
 ids of FEB the person had when it was decided: with the source ``feb`` a rejection is of all of them (#1413); ``link_run`` puts every decision on the person, whatever id it was taken on. The file is sorted and has no
 timestamp (repeating a run changes no byte) and an invalid one stops the run. Pure functions except ``read_link_decisions``.
 """
@@ -89,12 +89,12 @@ def dump_link_decisions(entries: Iterable[Mapping[str, Any]]) -> str:
 
 
 def _reject(link: Dict[str, Any], feb: str) -> Tuple[Dict[str, Any], bool]:
+    """The link without the person that was rejected, and whether she was in it."""
+    seen = link.get("candidates") or []
+    others = [c for c in seen if c.get("feb") != feb]
     if link.get("status") == "linked" and link.get("feb") == feb:
-        return {**link, "status": "review", "feb": None, "shared": [], "candidates": []}, True
-    candidates = [c for c in link.get("candidates") or [] if c.get("feb") != feb]
-    if len(candidates) != len(link.get("candidates") or []):
-        return {**link, "candidates": candidates}, True
-    return link, False
+        return {**link, "status": "review", "feb": None, "shared": [], "candidates": others}, True
+    return ({**link, "candidates": others}, True) if len(others) != len(seen) else (link, False)
 
 
 def apply_link_decisions(links: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]], source: str, known_feb: Iterable[str]) -> Tuple[List[Dict[str, Any]], Outcome]:

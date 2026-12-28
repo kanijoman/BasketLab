@@ -74,6 +74,53 @@ class TestTheSameTeamAndSeason:
         games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON), feb_game(sample, [(200, name, CLUB, shirt)], collection=LATER if other_season else SEASON)]
         assert joined(games) == {}
 
+    @pytest.mark.parametrize("box, full", [
+        (SHORT, "ALBA MARIA ANTOLIN ORTIZ"),                   # the initial of the first given name and nothing of the second
+        ("A. ANTOLIN", "ALBA MARIA DEL MAR ANTOLIN"),
+        ("A. ANTOLIN", FULL),                                  # the second surname is left out
+        ("A. ANTOLIN", "ALBA MARIA ANTOLIN ORTIZ"),
+    ])
+    def test_the_box_leaves_out_words_of_the_full_name_regression(self, sample, team, box, full):
+        """#1424: 219 ids of the archive had in their team one person whose compound given name (or second surname) the box does not write, and nothing against it. FEB has retired the 219."""
+        games = [feb_game(sample, [(100, box, CLUB, "7")], collection=SEASON)]
+        assert joined(games, [roster(200, full, "2003-02-01", season="2024", team=team, shirt="7")]) == {"feb:100": "feb:200"}
+        assert joined(games, [roster(200, full, "2003-02-01", season="2024", team=team, shirt="8")]) == {}                         # the same brakes as with the same name
+
+    @pytest.mark.parametrize("box", ["M. ANTOLIN ORTIZ", "A. ORTIZ ANTOLIN", "A. ANTOLIN SANZ", "A. MARIA ORTIZ", "A. MAR"])
+    def test_what_the_full_name_does_not_say_in_a_row_after_the_same_initial_is_somebody_else(self, sample, team, box):
+        """The initial of another given name never happens in the archive."""
+        assert joined([feb_game(sample, [(100, box, CLUB, "7")], collection=SEASON)], [roster(200, "ALBA MARIA ANTOLIN ORTIZ", "2003-02-01", season="2024", team=team, shirt="7")]) == {}
+
+    def test_a_short_name_that_fits_two_people_of_the_team_is_nobody(self, sample, team):
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)]
+        rosters = [roster(200, "ALBA MARIA ANTOLIN ORTIZ", "2003-02-01", season="2024", team=team), roster(300, "ANA ANTOLIN ORTIZ", "2005-02-01", season="2024", team=team)]
+        assert joined(games, rosters) == {} and joined(games, rosters[:1]) == {"feb:100": "feb:200"} and joined(games, rosters[1:]) == {"feb:100": "feb:300"}
+
+    def test_a_short_name_does_not_make_one_person_of_two_whose_full_names_differ_regression(self, sample, team):
+        """Review of #1425: «A. ANTOLIN» may be either of them, and through it the ids of the two were one person: the pairs were looked at and what they join was not."""
+        games = [feb_game(sample, [(pid, name, CLUB, "7")], collection=SEASON) for pid, name in ((100, "A. ANTOLIN"), (300, "A. ANTOLIN SANZ"))]
+        record = roster(200, FULL, "2003-02-01", season="2024", team=team, shirt="7")
+        assert joined(games, [record]) == {} and joined(games[:1], [record]) == {"feb:100": "feb:200"} and joined(games) == {"feb:100": "feb:300"}
+
+    def test_the_names_of_an_id_are_the_ones_of_all_its_seasons(self, sample):
+        """The box of one season leaves out what the one of another writes. A name that contradicts the full one is somebody else, and one the person already had is hers: seven ids of the archive, all retired by FEB, have the
+        shirt of a person of their team and a slip of her surnames that the boxes of another season have too."""
+        def games(mine, *hers):
+            return [feb_game(sample, [(100, mine, CLUB, "7")], collection=SEASON), *(feb_game(sample, [(200, name, CLUB, "7")], collection=season) for name, season in zip(hers, (SEASON, LATER)))]
+        assert joined(games("A. ANTOLIN SANZ", "A. ANTOLIN", SHORT)) == {} and joined(games("A. ANTOLIN SANZ", "A. ANTOLIN")) == {"feb:100": "feb:200"}
+        assert joined(games("A. ANTOLIM ORTIZ", SHORT, "A. ANTOLIM ORTIZ")) == {"feb:100": "feb:200"} and joined(games("A. ANTOLIM ORTIZ", SHORT)) == {}
+
+    @pytest.mark.parametrize("one, other", [("A. ANTOLIN", "A. ORTIZ"), ("A. ANTOLIN", SHORT)])
+    def test_the_short_names_of_one_full_name_are_one_person(self, sample, team, one, other):
+        """Real case: the boxes write her first surname under an id and the second under another one. They do not fit each other, and both are in the name of the roster."""
+        games = [feb_game(sample, [(pid, name, CLUB, "7")], collection=SEASON) for pid, name in ((100, one), (300, other))]
+        assert joined(games, [roster(200, "ALBA MARIA ANTOLIN ORTIZ", "2003-02-01", season="2024", team=team, shirt="7")]) == {"feb:100": "feb:200", "feb:300": "feb:200"}
+
+    def test_a_person_whose_records_write_her_name_in_two_orders_is_still_one(self, sample, team):
+        """Real case: the full name and the birth joined the two records, and the id of the boxes only fits one of the two orders."""
+        rosters = [roster(200, "ANTOLIN ALBA", "2003-02-01", season="2023"), roster(300, "ALBA ANTOLIN", "2003-02-01", season="2024", team=team)]
+        assert joined([feb_game(sample, [(100, "A. ANTOLIN", CLUB, "7")], collection=SEASON)], rosters) == {"feb:100": "feb:300", "feb:200": "feb:300"}
+
     def test_the_same_shirt_in_one_squad_is_worth_more_than_another_one_in_a_second_squad(self, sample, team):
         """Real case (review of #1415): the boxes and the rosters of two squads of a player use an id each, with the same shirt in one and the next number in the other. Four more pairs of the archive have the two answers,
         and they are brothers who played together."""

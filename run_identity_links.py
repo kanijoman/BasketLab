@@ -1,7 +1,8 @@
 """Link the players of an external source to the persons of FEB (#885): ``python run_identity_links.py --ext DIR --source fiba|acb|fbcyl|ncaa|feb [--archive DIR]``.
 
 Writes ``DIR/links/<source>.json`` with the decisions of the staff on top (``DIR/decisions/links.json``, #1315): the links sorted, no timestamp, so a repeated run changes no byte. Prints how many are linked and how
-many go to review. ``DIR`` is the archive of the external sources (``basketlab-archive-ext``) and its ``rosters/`` are the ones of FEB (``run_roster_sweep.py``); ``--archive`` is the archive of FEB and FBCYL.
+many go to review. ``DIR`` is the archive of the external sources (``basketlab-archive-ext``): its ``rosters/`` are the ones of FEB (``run_roster_sweep.py``) and its ``players/`` the pages of who is on none
+(``run_player_sweep.py``). ``--archive`` is the archive of FEB and FBCYL.
 
 ``feb`` (#1407) goes first: the ids of FEB that are one person, from the games of ``--archive`` and the rosters (``src/market/identity_link_feb``). The other sources read ``links/feb.json`` and see each person of FEB
 once; without the file each id is a person.
@@ -54,9 +55,9 @@ def _catalogue(args: argparse.Namespace) -> List[Dict[str, Any]]:
 
 def _rosters(root: Path, ids: Mapping[str, str]) -> List[Dict[str, Any]]:
     from src.market.person_ids import rows_with_one_id
-    from src.market.roster_store import read_rosters
+    from src.market.roster_store import read_people
 
-    return rows_with_one_id(read_rosters(root / "rosters"), ids)
+    return rows_with_one_id(read_people(root), ids)
 
 
 def _feb_persons(args: argparse.Namespace, games: Iterable[Dict[str, Any]], rosters: List[Dict[str, Any]], ids: Mapping[str, str]) -> Dict[str, Dict[str, List[Any]]]:

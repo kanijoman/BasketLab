@@ -260,6 +260,16 @@ class TestEachCandidateBringsItsProof:
         link = self.link(sample, player, [player["clubs"][0], player["clubs"][0]], rosters)
         assert (link["status"], link["feb"], link["method"]) == ("linked", "feb:101", "name+club")
 
+    def test_the_link_keeps_the_others_for_whoever_rejects_it_regression(self, doc, sample, players):
+        """#1418: a rejected link left the player with nobody, although the rule had seen somebody else."""
+        club = players[0]["clubs"][0]
+        link = self.link(sample, players[0], [self.ELSEWHERE, club, "OTRO CLUB"])
+        assert link["feb"] == "feb:101" and link["candidates"] == [{"feb": "feb:100", "shared": []}, {"feb": "feb:102", "shared": []}]
+        assert "candidates" not in self.link(sample, players[0], [club])
+        player = cadete(doc)[0]                                                                       # both have her club, and one of them her full name
+        link = self.link(sample, player, [player["clubs"][0], player["clubs"][0]], [roster(101, player["name"], "2011-09-09")])
+        assert link["feb"] == "feb:101" and [(c["feb"], bool(c["shared"])) for c in link["candidates"]] == [("feb:100", True)]
+
     def test_the_club_of_one_and_the_full_name_of_the_other_contradict_each_other(self, doc, sample):
         player = cadete(doc)[0]
         assert self.link(sample, player, [player["clubs"][0], self.ELSEWHERE], [roster(101, player["name"], "2011-09-09")])["status"] == "review"
@@ -395,7 +405,7 @@ class TestTheCommand:
 
     @pytest.fixture()
     def only_in_the_boxes(self, cli, folders, sample):
-        """``run(name, *decisions)``: the command with ``feb:500``, whom no roster lists, in a game of the archive with that name and the decisions of the staff on her; it gives the queue."""
+        """``run(name, *decisions)``: the command with ``feb:500``, whom no roster lists, in a game of the archive with that name and the decisions of the staff, on her if they say nobody else; it gives the queue."""
         from src.market.review_queue import read_review_links, review_queue
 
         archive, ext = folders
@@ -403,7 +413,7 @@ class TestTheCommand:
         def run(name, *decisions):
             with gzip.open(archive / "LF_test_2.jsonl.gz", "wt", encoding="utf-8") as handle:
                 handle.write(json.dumps(feb_game(sample, [(500, name, "CLUB DISTINTO DEL TODO")])) + "\n")
-            staff = [{"source": "fbcyl", "external": external, "feb": "feb:500", "status": status, "reason": "Visto", "by": "staff"} for external, status in decisions]
+            staff = [{"source": "fbcyl", "external": external, "feb": "".join(feb) or "feb:500", "status": status, "reason": "Visto", "by": "staff"} for external, status, *feb in decisions]
             (ext / "decisions").mkdir()
             (ext / "decisions" / "links.json").write_text(json.dumps({"format": 1, "decisions": staff}), encoding="utf-8")
             assert cli.main(["--source", "fbcyl", "--archive", str(archive), "--ext", str(ext)]) == 0
@@ -416,6 +426,13 @@ class TestTheCommand:
         player = named(players, "E MARIN LUENGO")                                      # her sister is in the same game: the surnames are not unique
         (item,) = only_in_the_boxes("E. MARIN LUENGO", *[(player["id"], status) for status in decisions])[group]
         assert (item["external"], [(c["feb"], c["name"]) for c in item["candidates"]]) == (player["id"], [("feb:500", "E. MARIN LUENGO")])
+
+    def test_a_player_whose_link_is_rejected_waits_with_the_others_the_rule_saw_regression(self, only_in_the_boxes, players):
+        """#1418: she had no link and no candidates, so she was not in the queue and no screen could say who she is. The rule links her by the club to ``feb:100``."""
+        player = full_form(players)[0]
+        queue = only_in_the_boxes(feb_name(player), (player["id"], "rejected", "feb:100"))
+        assert [(i["external"], [(c["feb"], c["name"]) for c in i["candidates"]]) for i in queue["items"]] == [(player["id"], [("feb:500", feb_name(player))])]
+        assert [(i["external"], [c["feb"] for c in i["candidates"]]) for i in queue["decided"]] == [(player["id"], ["feb:100"])]            # and the rejection can be undone there
 
     def test_a_decision_on_who_is_only_in_the_boxes_holds_when_no_rule_proposes_her(self, only_in_the_boxes, players):
         """She exists: the decision is an orphan only when the person is not in the archive any more. The rule links this player to another person, by the club."""

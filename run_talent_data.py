@@ -1,9 +1,9 @@
-"""Entry point of the Talent publication (#878): ``python run_talent_data.py --out DIR [--rosters DIR] [--ext DIR] [--collection NAME ...] [--closed]``.
+"""Entry point of the Talent publication (#878): ``python run_talent_data.py --out DIR [--ext DIR] [--collection NAME ...] [--closed]``.
 
 Writes what BasketLab Talent reads (``src/market/publish``): one sealed file per competition and season with a row per player, team and competition, and the manifest ``index.json``. Needs
 ``TALENT_MASTER_KEY`` (>= 32 characters), the master key of Talent alone (#1375, ``src/market/access``), and with ``--media`` also ``PACKAGE_MASTER_KEY`` (or ``PACKAGE_PASSWORD``), the one of the store
-of images it shares with Analytics. ``--rosters`` is the ``rosters/`` folder of the private ``basketlab-archive-ext`` (the roster sweep writes it, #905): without it the rows have no birth date, height
-or position. The workflow ``talent-data.yml`` starts from the previous publication so that what did not change keeps its bytes.
+of images it shares with Analytics. ``--ext`` is the private ``basketlab-archive-ext``: without it the rows have no birth date, height or position (``rosters/`` and ``players/``, ``roster_store.read_people``) and no
+link to another source. The workflow ``talent-data.yml`` starts from the previous publication so that what did not change keeps its bytes.
 """
 import argparse
 import os
@@ -41,8 +41,7 @@ def read_review(root):
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Publish the sealed player rows of BasketLab Talent")
     parser.add_argument("--out", required=True)
-    parser.add_argument("--rosters", help="folder with rosters/<season>.json (default: no rosters)")
-    parser.add_argument("--ext", help="the external archive (basketlab-archive-ext) with links/fiba.json and fiba/ (the linked players lend their bio, #979) and links/fbcyl.json (the FBCYL players linked to a FEB person, #996), links/feb.json (the FEB persons with several ids, #1407) and decisions/clubs.json (the clubs with access, #1375)")
+    parser.add_argument("--ext", help="the external archive (basketlab-archive-ext) with rosters/ and players/ (the bio of FEB, #905, #1412), links/fiba.json and fiba/ (the linked players lend their bio, #979) and links/fbcyl.json (the FBCYL players linked to a FEB person, #996), links/feb.json (the FEB persons with several ids, #1407) and decisions/clubs.json (the clubs with access, #1375)")
     parser.add_argument("--collection", action="append", help="only this collection (repeatable); only for tests: the competitions of the others are not published")
     parser.add_argument("--archive-freshness", action="store_true", help="put when the refresh of the archive last tried and last worked in the manifest, read from the runs of archive-refresh.yml with GITHUB_TOKEN (#1251)")
     parser.add_argument("--closed", action="store_true", help="do not wrap for the open scope")
@@ -56,7 +55,7 @@ def main(argv=None) -> int:
     from src.local_data.build_stats import BuildStats
     from src.market.access import master_of, read_clubs
     from src.market.publish import publish_talent_data
-    from src.market.roster_store import read_rosters
+    from src.market.roster_store import read_people
     from src.services.competition_catalogue import DEFAULT_CATALOGUE, load_catalogue
     from src.services.derived_backfill import fbcyl_collection_names, feb_collection_names
 
@@ -71,7 +70,7 @@ def main(argv=None) -> int:
         sealer = ScopedSealer(master_of(os.environ), open_access=not args.closed)
         media_master = make_sealer({"mode": "scoped"}, os.environ).master if args.media else ""          # the store is shared with Analytics: the key of the packages, not the one of Talent
         clubs = read_clubs(args.ext)
-        roster = read_rosters(args.rosters) if args.rosters else []
+        roster = read_people(args.ext) if args.ext else []
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2

@@ -46,6 +46,24 @@ def name_key(name: Any) -> Optional[NameKey]:
     return (words[0][0], surnames) if surnames else None
 
 
+def holds_key(full: NameKey, key: NameKey) -> bool:
+    """Whether ``key`` says nothing that ``full`` does not: the same initial, and its words in a row in the other. The boxes of FEB leave out what its rosters write, the second given name (``G. PRUEBA UNO``,
+    ``GABRIEL ALBERTO PRUEBA UNO``) or the second surname (``G. PRUEBA``)."""
+    words, size = full[1], len(key[1])
+    return full[0] == key[0] and any(words[i:i + size] == key[1] for i in range(len(words) - size + 1))
+
+
+def fits_key(a: NameKey, b: NameKey) -> bool:
+    """Whether the two keys may be of one person: one of them is the other, whole or with words left out. It says nothing of a third one: ``G. PRUEBA`` fits ``GABRIEL PRUEBA UNO`` and ``G. PRUEBA DOS``, two people."""
+    return holds_key(a, b) or holds_key(b, a)
+
+
+def complete_keys(keys: Iterable[NameKey]) -> Set[NameKey]:
+    """The keys of one person without the ones that another of them holds: what is known of the name."""
+    known = set(keys)
+    return {key for key in known if not any(other != key and holds_key(other, key) for other in known)}
+
+
 def surname_pairs(names: Iterable[Any]) -> Set[Tuple[str, str]]:
     """The last two surnames of every name that has at least two (a compound given name, ``MARIA INES FERNANDEZ COTRINA``, is ``FERNANDEZ COTRINA``): a single surname is not a pair."""
     return {key[1][-2:] for key in map(name_key, names) if key and len(key[1]) >= 2}
