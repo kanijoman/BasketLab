@@ -98,6 +98,27 @@ class TestTwins:
         assert found["status"] == "review" and [c["feb"] for c in found["candidates"]] == ["feb:1", "feb:2"]
 
 
+class TestTheOthersThatFit:
+    """#1418: a link says the other persons the rule saw. Whoever rejects it leaves the player with them, not with nobody."""
+
+    def test_a_link_keeps_the_others_and_what_each_one_lacks_regression(self):
+        found = link(player("Marta Soler Pons"), person(1, "MARTA GIL ROS"), person(2, "MARTA SOLER PONS"), person(3, "MONICA SOLER PONS"), person(4, "NEREA GIL ROS"))
+        assert (found["status"], found["feb"]) == ("linked", "feb:2")
+        assert candidates(found) == [("feb:3", "given_name"), ("feb:1", "one_word")]                  # as in a review: the most words in common first, and only the date is nobody
+
+    def test_who_was_enough_on_his_own_is_kept_too(self):
+        found = link(player("Maria Soler"), person(1, "MARIANA SOLER PONS"), person(2, "MARIA SOLER PONS"))
+        assert found["feb"] == "feb:2" and found["candidates"] == [{"feb": "feb:1", "shared": ["SOLER"]}]
+
+    def test_they_are_as_many_as_in_a_review(self):
+        others = [person(i, "MARTA GIL ROS") for i in range(1, 8)]
+        kept, waiting = link(player("Marta Soler Pons"), person(9, "MARTA SOLER PONS"), *others), link(player("Marta Soler Pons"), *others)
+        assert (kept["status"], waiting["status"]) == ("linked", "review") and kept["candidates"] == waiting["candidates"] and len(kept["candidates"]) == 5
+
+    def test_with_nobody_else_the_link_says_nothing_of_others(self):
+        assert "candidates" not in link(player("Marta Soler Pons"), person(1, "MARTA SOLER PONS"))
+
+
 class TestADateWithASlip:
     """Four players of FIBA have in FEB their name, their country and a date that differs in one figure: they came out nowhere."""
 

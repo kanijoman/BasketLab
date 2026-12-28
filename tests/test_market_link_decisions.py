@@ -61,6 +61,34 @@ class TestApply:
         assert outcome["applied"] == [{"external": wrong["external"], "feb": wrong["feb"], "status": "rejected"}]
         assert next(l for l in out if l["external"] == links[1]["external"]) == links[1]          # the other one is untouched
 
+    @pytest.fixture(params=[(1001, 1002), (1002, 1001)], ids=["the linked one first", "the other one first"])
+    def with_another(self, request, players):
+        """``(link, who is linked, the other person the rule saw)``: one has the name of the player and the other a word of it, with the same country and birth. In both orders of the ids, which is the one of the decisions."""
+        she, other = request.param
+        rows = [_row(players[0], she), {**_row(players[0], other, name=f"{players[0]['name'].upper().split()[0]} OTRO APELLIDO"), "nationality": "AUSTRIA"}]
+        (link,) = link_players(rows, players[:1])
+        assert (link["status"], link["feb"]) == ("linked", f"feb:{she}")
+        return link, f"feb:{she}", f"feb:{other}"
+
+    def test_a_rejected_link_leaves_the_player_with_the_others_the_rule_saw_regression(self, with_another):
+        """#1418: he was left with nobody, out of the queue, and no screen could say who he is."""
+        link, she, other = with_another
+        ((out,), outcome) = apply_link_decisions([link], [_d(link["external"], she)], "fiba", {she, other})
+        assert (out["status"], out["feb"], out["shared"], [c["feb"] for c in out["candidates"]]) == ("review", None, [], [other])
+        assert outcome == {"applied": [{"external": link["external"], "feb": she, "status": "rejected"}], "orphans": []}
+
+    def test_a_rejection_of_the_other_one_leaves_the_link_where_it_was_and_of_both_leaves_nobody(self, with_another):
+        link, she, other = with_another
+        ((still,), _) = apply_link_decisions([link], [_d(link["external"], other)], "fiba", {she, other})
+        assert (still["status"], still["feb"], still["candidates"]) == ("linked", she, [])
+        ((nobody,), outcome) = apply_link_decisions([link], [_d(link["external"], she), _d(link["external"], other)], "fiba", {she, other})
+        assert (nobody["status"], nobody["feb"], nobody["candidates"]) == ("review", None, []) and len(outcome["applied"]) == 2
+
+    def test_a_link_of_the_staff_has_no_others(self, with_another):
+        link, she, other = with_another
+        ((out,), _) = apply_link_decisions([link], [_d(link["external"], other, status="linked")], "fiba", {she, other})
+        assert (out["status"], out["feb"]) == ("linked", other) and "candidates" not in out
+
     def test_a_staff_link_wins_over_the_automatic_result_and_says_so(self, world):
         links, known, _ = world
         out, outcome = apply_link_decisions(links, [_d(links[0]["external"], "feb:1003", status="linked", reason="Mismo jugador, apellido compuesto")], "fiba", known)
