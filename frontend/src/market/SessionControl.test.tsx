@@ -74,7 +74,7 @@ describe('the session control of Talent (#988)', () => {
 
   it('the notice of a denied login explains it and is not shown otherwise', () => {
     show(<AccessNotice />, '/?acceso=denegado')
-    expect(screen.getByRole('status')).toHaveTextContent(/no tiene acceso.*invitaci/i)
+    expect(screen.getByRole('status')).toHaveTextContent(/no tiene acceso.*invite a ese correo.*7 días/i)          // nobody receives an invitation: there is no email (#1395)
     document.body.innerHTML = ''
     show(<AccessNotice />, '/')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()

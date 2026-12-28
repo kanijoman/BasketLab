@@ -41,8 +41,12 @@ def _decide(root, *entries):
     (root / "decisions" / "links.json").write_text(json.dumps({"format": 1, "decisions": list(entries)}), encoding="utf-8")
 
 
+def _document(root, source):
+    return json.loads((root / "links" / f"{source}.json").read_text(encoding="utf-8"))
+
+
 def _links(root, source="ncaa"):
-    return json.loads((root / "links" / f"{source}.json").read_text(encoding="utf-8"))["links"]
+    return _document(root, source)["links"]
 
 
 STAFF = {"source": "ncaa", "external": "ncaa:7", "feb": "feb:1", "status": "linked", "reason": "Misma jugadora (club y año)", "by": "staff"}
@@ -115,6 +119,28 @@ class TestAPersonWithTwoIds:
         cli.main([*ARGS, str(two)])
         assert _links(two, "feb") == [] and [c["feb"] for c in _links(two)[0]["candidates"]] == ["feb:1", "feb:3"]
 
+    def test_two_ids_the_staff_separated_are_in_the_queue_to_join_them_again(self, cli, two):
+        """#1413: they were joined by a rule and the profile where that was said no longer has the other id."""
+        _decide(two, {**STAFF, "source": "feb", "external": "feb:3", "feb": "feb:1", "status": "rejected"})
+        cli.main(["--source", "feb", "--ext", str(two), "--archive", str(two / "archive")])
+        waiting, [(external, [she])] = _queue(two, "feb")
+        assert waiting == [] and (external, she["feb"], she["name"]) == ("feb:3", "feb:1", "SILVIA GONZALEZ NAVARRO")
+        assert "orphan" not in she and _document(two, "feb")["decisions"] == [{"external": "feb:3", "feb": "feb:1", "status": "rejected"}]
+
+    @pytest.mark.parametrize("last_season, said", [("2024", {}), ("2025", {"name": "SILVIA GONZALEZ NAVARRO"})])
+    def test_two_ids_the_staff_joined_say_what_only_the_run_knows_of_the_person(self, cli, two, last_season, said):
+        """The other ids of the person, whether the one of the decision is the one that stays or not (review of #1419: then it said none, and rejecting the pair again was not on the whole person), and its name when it is
+        not, because no row has it."""
+        write_season(two / "rosters", "2023", [feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2023"), feb(4, "SILVIA GONZALEZ", None, season="2023")], teams=["1"])
+        write_season(two / "rosters", "2025", [feb(1 if last_season == "2024" else 4, "SILVIA GONZALEZ", None, season="2025")], teams=["1"])
+        _decide(two, {**STAFF, "source": "feb", "external": "feb:4", "feb": "feb:1"}, {**STAFF, "source": "feb", "external": "feb:404", "feb": "feb:1"})
+        cli.main(["--source", "feb", "--ext", str(two), "--archive", str(two / "archive")])
+        assert {link["feb"] for link in _links(two, "feb")} == {"feb:1" if last_season == "2024" else "feb:4"}
+        said = {**said, "aliases": ["feb:3", "feb:4"]}
+        assert _document(two, "feb")["decisions"] == [{"external": "feb:4", "feb": "feb:1", "status": "linked", **said}, {"external": "feb:404", "feb": "feb:1", "status": "linked", **said, "orphan": True}]
+        (_, [she]), _ = _queue(two, "feb")[1]
+        assert she["aliases"] == ["feb:3"]                                                            # #1413: the other id of the pair is the player of the case, not one more of the person
+
     def test_the_audit_of_the_ids_says_what_changed_and_what_was_done_with_the_decisions(self, cli, two, tmp_path):
         audit = tmp_path / "audit.json"
         pair = {**STAFF, "source": "feb", "external": "feb:3", "feb": "feb:1", "status": "rejected"}
@@ -131,9 +157,9 @@ class TestAPersonWithTwoIds:
         assert cli.main(["--source", "feb", "--ext", str(two)]) == 1
 
 
-def _queue(root):
-    """What the publication says of the NCAA players from what the run left in the archive: ``(who waits, who is decided)``, each with his candidates."""
-    block = review_queue(read_review_links(root), [], read_rosters(root / "rosters"))["sources"]["ncaa"]
+def _queue(root, source="ncaa"):
+    """What the publication says of the players of a source from what the run left in the archive: ``(who waits, who is decided)``, each with his candidates."""
+    block = review_queue(read_review_links(root), [], read_rosters(root / "rosters"))["sources"][source]
     return [[(i["external"], i["candidates"]) for i in block.get(group, [])] for group in ("items", "decided")]
 
 

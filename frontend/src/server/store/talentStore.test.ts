@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
 import { memorySql } from '../../test/pgliteSql'
+import type { Sql } from './sql'
 import { TalentStore } from './talentStore'
 
 const NOW = 1_800_000_000
@@ -8,9 +9,11 @@ const ana = { sub: 'g-ana', email: 'ana@club.es', name: 'Ana', emailAuthoritativ
 const bea = { sub: 'g-bea', email: 'bea@otro.es', name: 'Bea', emailAuthoritative: true }
 const DAY = 24 * 3600
 
+let sql: Sql
 let store: TalentStore
 beforeEach(async () => {
-  store = new TalentStore(await memorySql())
+  sql = await memorySql()
+  store = new TalentStore(sql)
   await store.migrate()
 })
 
@@ -71,6 +74,53 @@ describe('the store of the staff (#986)', () => {
     expect((await store.findPerson('g-ana'))!.membership).toBeNull()
     await store.invite(club.id, 'ana@club.es', 'lector', NOW + 200)
     expect((await store.joinWithInvitation(ana, NOW + 210)).ok).toBe(true)
+  })
+
+  it('a person removed has no way back in, not even with an invitation from before each one replaced the last (#1395)', async () => {
+    const { club } = await member(ana, 'Club A')
+    const old = "INSERT INTO invitations (id, club_id, email, role, created_sec) VALUES ($1, $2, 'ana@club.es', 'admin', $3)"
+    await sql.query(old, ['left-over', club.id, NOW + 1])
+    const other = await store.createClub('Club B')
+    await sql.query(old, ['of-another-club', other.id, NOW])
+    await store.removeMember(club.id, (await store.findPerson('g-ana'))!.id)
+    expect(await store.listInvitations(club.id, NOW)).toEqual([])
+    expect(await store.joinWithInvitation(ana, NOW + 90)).toEqual({ ok: true, clubId: other.id, role: 'admin' })              // what another club offers is not this one's to take away
+  })
+
+  it('a club is opened with its first administrator invited, or not at all: a failure leaves no club that nobody can enter (#1395)', async () => {
+    await expect(store.openClub('Club A', 'ana\0@club.es', NOW)).rejects.toThrow()                                          // Postgres refuses the character
+    expect(await store.listClubs()).toEqual([])
+    expect((await store.openClub('Club A', 'ana@club.es', NOW)).ok).toBe(true)
+  })
+
+  /** The base of the tests has one connection, so two requests at once cannot be tried; that they would wait for one another can: Postgres says which turn each one holds. */
+  it.each<[string, (of: TalentStore, what: string, clubId: string) => Promise<unknown>]>([
+    ['open a club', (of, name) => of.openClub(name, 'ana@club.es', NOW)],
+    ['invite somebody to one', (of, email, clubId) => of.invite(clubId, email, 'lector', NOW)],
+  ])('two requests at once to %s take turns, so the second finds what the first one did: from the first thing it reads, however it is written (review of #1419)', async (_name, run) => {
+    const held: string[][] = []
+    const noting: Sql = {
+      ...sql,
+      transaction: fn => sql.transaction(tx => fn({
+        ...tx,
+        query: async (text, params) => {
+          if (/\b(clubs|memberships|invitations)\b/.test(text)) held.push((await tx.query<{ turn: string }>("SELECT classid || '/' || objid AS turn FROM pg_locks WHERE locktype = 'advisory'")).rows.map(r => r.turn))
+          return tx.query(text, params)
+        },
+      })),
+    }
+    const club = await store.createClub('Club A')
+    const turnOf = async (what: string) => {
+      held.length = 0
+      await run(new TalentStore(noting), what, club.id)
+      const [first, ...others] = held
+      expect(first).toHaveLength(1)
+      for (const turn of others) expect(turn).toEqual(first)
+      return first[0]
+    }
+    const turn = await turnOf('uno@club.es')
+    expect(await turnOf(' UNO@club.es ')).toBe(turn)
+    expect(await turnOf('dos@club.es')).not.toBe(turn)
   })
 
   it('deleting a person erases the email, the name and the sub everywhere (RGPD)', async () => {

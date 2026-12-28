@@ -17,6 +17,7 @@ def test_a_valid_manifest_passes_and_the_optional_fields_may_be_missing():
     validate_talent_manifest({**MANIFEST, "competitions": [{k: v for k, v in ENTRY.items() if k not in ("gender", "level")}]})
     validate_talent_manifest({**MANIFEST, "competitions": []})
     validate_talent_manifest({**MANIFEST, "scope": "talent:0f1e", "grants": [{"scope": "proyecto", "iv": "aXY=", "key": "a2V5"}]})          # #1375: the scope of the files and who has its key
+    validate_talent_manifest({**MANIFEST, "links": {k: ENTRY[k] for k in ("file", "bytes", "sha256", "wraps")}})                                # #1413
 
 
 @pytest.mark.parametrize("change,where", [
@@ -27,6 +28,7 @@ def test_a_valid_manifest_passes_and_the_optional_fields_may_be_missing():
     ({"competitions": [{**ENTRY, "wraps": [{"scope": "talent", "key": "a2V5"}]}]}, "iv"),
     ({"competitions": [{k: v for k, v in ENTRY.items() if k != "sha256"}]}, "sha256"),
     ({"grants": [{"scope": "club:a", "iv": "aXY="}]}, "key"),
+    ({"links": {"file": "players/links.abc.json", "bytes": 10, "sha256": "ab" * 32}}, "wraps"),
 ])
 def test_a_manifest_that_does_not_satisfy_the_contract_says_where(change, where):
     with pytest.raises(ContractError, match=where):

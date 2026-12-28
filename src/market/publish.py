@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Set
 
 from src.live_prep.publisher import VERCEL_GUARD
 from src.local_data.export import export_collection
@@ -30,6 +30,7 @@ from src.market.equivalence_publish import build_document
 from src.market.formation_publish import build_document as build_formation
 from src.market.review_queue import review_queue
 from src.market.person_ids import decisions_with_one_id, feb_ids, rows_with_one_id
+from src.market.person_links import person_links
 from src.market.persons_publish import seal_persons
 from src.market.photos_publish import seal_photos
 from src.market.profile import add_profiles
@@ -42,6 +43,7 @@ IDENTITIES = "identities"
 EQUIVALENCES = "equivalences"
 FORMATION = "formation"
 REVIEW = "review"
+LINKS = "links"
 PERSONS = "persons"
 PHOTOS = "photos"
 SUBDIR = "players/"
@@ -108,10 +110,15 @@ def _zones_file(out_dir: Path, sealer: Any, connection: Any, competition: Compet
     return seal_file(out_dir, f"{competition.key}|zones", plain, [SCOPE], sealer, kept, SUBDIR)
 
 
+def _with_profile(rows_by_key: Mapping[str, List[Dict[str, Any]]]) -> Set[str]:
+    """The persons with published rows, of their own or linked to them."""
+    return {row[who] for rows in rows_by_key.values() for row in rows for who in ("person_id", "linked_to") if row.get(who)}
+
+
 def _identities(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_by_key: Mapping[str, List[Dict[str, Any]]], known: Mapping[str, str]) -> Optional[Dict[str, Any]]:
     """The sealed ``identities`` file (#996): ``links`` (the id of another source, or another id of FEB (#1407, ``known``), to the FEB id of the rows) and ``by_feb`` (the competitions of the other sources that hold
-    rows of each FEB person), only for the persons with published rows, of their own or linked to them; ``None`` when there is none."""
-    published = {row.get(who) for rows in rows_by_key.values() for row in rows for who in ("person_id", "linked_to")}
+    rows of each FEB person), only for the persons with a profile (``_with_profile``); ``None`` when there is none."""
+    published = _with_profile(rows_by_key)
     links: Dict[str, str] = {pid: person for pid, person in feb_ids(known).items() if person in published}
     by_feb: Dict[str, List[str]] = {}
     for key in sorted(rows_by_key):
@@ -147,18 +154,28 @@ def _formation(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], rows_
     return _modelled(out_dir, sealer, FORMATION, build_formation, kept, rows_by_key, entries)
 
 
-def review_document(rows_by_key: Mapping[str, List[Dict[str, Any]]], entries: Sequence[Mapping[str, Any]], review_links: Mapping[str, Any], roster: Iterable[Mapping[str, Any]] = ()) -> Optional[Dict[str, Any]]:
-    """The queue (#980) over the published rows: a row does not say its season nor its competition (its entry of the manifest does), so each one gets them, as people read them, before the queue reads it."""
+def _dated(rows_by_key: Mapping[str, List[Dict[str, Any]]], entries: Sequence[Mapping[str, Any]]) -> Iterator[Dict[str, Any]]:
+    """The published rows with their season and their competition, as people read them: a row does not say them, its entry of the manifest does."""
     heads = {e["key"]: {"season": str(e["season"]), "season_label": e["season_label"], "competition": e.get("competition_label") or e["competition"]} for e in entries}
-    return review_queue(review_links, ({**row, **heads[key]} for key, group in rows_by_key.items() for row in group), roster)
+    return ({**row, **heads[key]} for key, group in rows_by_key.items() for row in group)
 
 
-def _review(out_dir: Path, sealer: Any, kept: Optional[Dict[str, Any]], document: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    """The sealed ``review`` file (#980): the links the staff has still to decide, and the ones it decided, with their candidates (``review_queue``, read-only); ``None`` when there are none."""
+def review_document(rows_by_key: Mapping[str, List[Dict[str, Any]]], entries: Sequence[Mapping[str, Any]], review_links: Mapping[str, Any], roster: Iterable[Mapping[str, Any]] = ()) -> Optional[Dict[str, Any]]:
+    """What the staff has still to decide, and what it decided, with their candidates (#980, ``review_queue``, read-only)."""
+    return review_queue(review_links, _dated(rows_by_key, entries), roster)
+
+
+def links_document(rows_by_key: Mapping[str, List[Dict[str, Any]]], entries: Sequence[Mapping[str, Any]], review_links: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+    """The links of each person with a profile, for the staff to take one back (#1413, ``person_links``)."""
+    return person_links(review_links, _dated(rows_by_key, entries), _with_profile(rows_by_key))
+
+
+def _for_the_staff(out_dir: Path, sealer: Any, name: str, kept: Optional[Dict[str, Any]], document: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The sealed ``review`` or ``links`` file; ``None`` when there is nothing to say."""
     if not document:
         return None
     plain = json.dumps(document, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    return seal_file(out_dir, REVIEW, plain, [SCOPE], sealer, kept, SUBDIR)
+    return seal_file(out_dir, name, plain, [SCOPE], sealer, kept, SUBDIR)
 
 
 OnSection = Optional[Callable[[str, str, float, bool], None]]
@@ -183,7 +200,7 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
 
     ``roster_rows`` are the rows of ``roster_sweep`` (all seasons); ``external_bio`` the bio the linked external players lend to FEB persons (``external_bio``, #979); ``decisions`` the staff overrides of the bio (``bio_decisions``, #1027); ``links`` the ``linked`` identity links ``{id: FEB person id}``: of FBCYL and the other sources (#996: the rows say ``linked_to``, inherit the FEB bio, and ``identities`` says who is who) and of the FEB persons with several ids (#1407: the rows, the zones, the rosters and the decisions are of the one that stays); ``on_competition(competition, players, files)`` reports progress; ``on_unknown`` gets the collections that say neither
     their competition nor their season (they are left out, never guessed); ``on_rows({competition key: rows})`` gets the published rows of every competition (the coverage report of the bio, #1314, reads them with no other source); ``on_photos(expected, photos, missing)`` who should have an external photo, who has it published and whose candidate URLs could not be had (with a store of images only, #1314); ``on_section(name, part, seconds, reused)`` what the rows and zones of each competition and each model of all of them cost (#1139); ``sources`` the freshness of the archive it publishes from (#1251, ``archive_freshness``: none when it is not known); ``images`` (an ``images_source.Source`` with the store of images, #1273) publishes the photo of the persons whose most recent source is an external one (#1274, ``photos_publish``);
-    ``clubs`` the ids of the clubs with access (#1375, ``access``; ``None``: the ones of the previous publication)."""
+    ``review_links`` the documents ``links/<source>.json`` with the decisions of the staff (``review_queue.read_review_links``), from which the queue (#980) and the links of each person (#1413) are written; ``clubs`` the ids of the clubs with access (#1375, ``access``; ``None``: the ones of the previous publication)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     links = links or {}
@@ -217,16 +234,19 @@ def publish_talent_data(connection: Any, out_dir: Any, sealer: Any, names: Itera
     identities = _timed(on_section, "talent", IDENTITIES, lambda: _identities(out_dir, sealer, previous.get(IDENTITIES), rows_by_key, links))
     equivalences = _timed(on_section, "talent", EQUIVALENCES, lambda: _equivalences(out_dir, sealer, previous.get(EQUIVALENCES), rows_by_key, entries))
     formation = _timed(on_section, "talent", FORMATION, lambda: _formation(out_dir, sealer, previous.get(FORMATION), rows_by_key, entries))
-    review = _timed(on_section, "talent", REVIEW, lambda: _review(out_dir, sealer, previous.get(REVIEW), review_document(rows_by_key, entries, review_links or {}, roster)))
+    review = _timed(on_section, "talent", REVIEW, lambda: _for_the_staff(out_dir, sealer, REVIEW, previous.get(REVIEW), review_document(rows_by_key, entries, review_links or {}, roster)))
+    staff_links = _timed(on_section, "talent", LINKS, lambda: _for_the_staff(out_dir, sealer, LINKS, previous.get(LINKS), links_document(rows_by_key, entries, review_links or {})))
     persons = _timed(on_section, "talent", PERSONS, lambda: seal_persons(out_dir, sealer, SCOPE, SUBDIR, previous.get(PERSONS), rows_by_key))     # #1141
     feb_persons = {str(r.get("linked_to") or r["person_id"]) for rows in rows_by_key.values() for r in rows} if images is not None else set()
     photos = _timed(on_section, "talent", PHOTOS, lambda: seal_photos(out_dir, sealer, SCOPE, SUBDIR, previous.get(PHOTOS), {p for p in feb_persons if p.startswith("feb:")},
                                                                       roster, external_bio or {}, images, on_result=on_photos)) if images is not None else None
     manifest = {"schema": TALENT_SCHEMA, "kind": "talent", "v": sealer.index_version, **sealer.index_extra(), "competitions": entries, **({"identities": identities} if identities else {}),
                 **({"equivalences": equivalences} if equivalences else {}), **({"formation": formation} if formation else {}),
-                **({"persons": persons} if persons else {}), **({"photos": photos} if photos else {}), **({"review": review} if review else {}), **({"sources": sources} if sources else {})}
+                **({"persons": persons} if persons else {}), **({"photos": photos} if photos else {}), **({"review": review} if review else {}), **({"links": staff_links} if staff_links else {}),
+                **({"sources": sources} if sources else {})}
     write_if_changed(out_dir / "frontend" / "vercel.json", json.dumps(VERCEL_GUARD, indent=1).encode("utf-8"))      # Vercel builds every branch: this one is data, not a project (#906 regression)
     write_if_changed(out_dir / INDEX, (json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), default=str) + "\n").encode("utf-8"))
-    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | ({identities["file"]} if identities else set()) | ({equivalences["file"]} if equivalences else set()) | ({formation["file"]} if formation else set()) | ({f["file"] for f in persons["files"]} if persons else set()) | ({f["file"] for f in photos["files"]} if photos else set()) | ({review["file"]} if review else set())
+    referenced = {e["file"] for e in entries} | {e["zones"]["file"] for e in entries if e.get("zones")} | {part["file"] for part in (identities, equivalences, formation, review, staff_links) if part} | \
+        {f["file"] for part in (persons, photos) if part for f in part["files"]}
     remove_unreferenced(out_dir, SUBDIR, referenced)
     return manifest

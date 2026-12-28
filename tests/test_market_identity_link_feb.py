@@ -111,11 +111,14 @@ class TestAPersonWithMoreIds:
         rosters = [roster(300, FULL, "2003-02-01", season="2024", team=team), roster(200, FULL, "2003-02-01", season="2025")]
         assert joined(games, rosters) == {"feb:100": "feb:200", "feb:300": "feb:200"}
 
-    def test_a_link_says_the_proof_and_the_name(self, sample, team):
-        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON)]
+    def test_a_link_says_the_proof_the_name_and_the_teams_where_the_id_was(self, sample, team):
+        """The rows of the person are all under the id that stays: the teams are only here, and they tell the staff what each id brought (#1413)."""
+        games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=season) for season in (LATER, SEASON, SEASON)]
         rosters = [roster(300, FULL, "2003-02-01", season="2024", team=team), roster(200, FULL, "2003-02-01", season="2025")]
+        link = {"status": "linked", "feb": "feb:200"}
         assert link_feb(games, rosters) == [
-            {"external": "feb:100", "status": "linked", "feb": "feb:200", "method": "name+team", "name": SHORT}, {"external": "feb:300", "status": "linked", "feb": "feb:200", "method": "name+birth", "name": FULL}]
+            {**link, "external": "feb:100", "method": "name+team", "name": SHORT, "teams": [["2024", team], ["2025", team]]},
+            {**link, "external": "feb:300", "method": "name+birth", "name": FULL, "teams": [["2024", team]]}]
 
     def test_the_answer_does_not_depend_on_the_order(self, sample, team):
         games = [feb_game(sample, [(100, SHORT, CLUB, "7")], collection=SEASON, when="05-10-2024 - 18:00"), feb_game(sample, [(400, SHORT, CLUB, "7")], collection=SEASON, when="05-10-2024 - 18:00")]
@@ -144,6 +147,38 @@ class TestTheDecisionsOfTheStaff:
         rosters = [roster(pid, f"{FULL} {pid}", None) for pid in (100, 200, 300)]
         said = [self.decision(100, 200, "linked"), self.decision(200, 300, "linked")]
         assert joined([], rosters, said) == {"feb:100": "feb:300", "feb:200": "feb:300"} and joined([], rosters, [*said, self.decision(300, 100, "rejected")]) == {}
+
+    def test_an_id_that_is_not_the_person_leaves_her_other_ids_together_regression(self):
+        """#1413: her profile has the three and the staff says of one that it is somebody else. The decision knows the other ids she had (``aliases``) and it used to split the three of them."""
+        rosters = [roster(pid, FULL, "2003-02-01", season=season) for pid, season in ((100, "2022"), (200, "2023"), (300, "2024"))]
+        assert joined([], rosters) == {"feb:100": "feb:300", "feb:200": "feb:300"}
+        assert joined([], rosters, [{**self.decision(200, 300, "rejected"), "aliases": ["feb:100"]}]) == {"feb:100": "feb:300"}
+        assert joined([], rosters, [self.decision(200, 300, "rejected")]) == {}                     # without them nothing says which of the two is the third
+
+    @pytest.fixture()
+    def through_another(self, sample):
+        """``(games, decision)``: 100 and 300 are one person only through 200, who is in the team of the first in one season and in the one of the second in the next. The staff, on the profile of the person (300),
+        says that 200 is somebody else. In the archive of 28/12/2026 it was so with 3 of the 45 other ids of the persons with three or more."""
+        games = [feb_game(sample, [(pid, SHORT, CLUB, "7")], collection=season) for pid, season in ((100, SEASON), (200, SEASON), (200, LATER), (300, LATER))]
+        return games, {**self.decision(200, 300, "rejected"), "aliases": ["feb:100"]}
+
+    def test_the_id_that_joined_two_others_takes_neither_with_it_regression(self, through_another):
+        """Review of #1419: without 200 no proof was left between 100 and 300, and the seasons of 100 left the profile although nobody had said a word about them."""
+        games, out = through_another
+        assert joined(games) == {"feb:100": "feb:300", "feb:200": "feb:300"}
+        [link] = link_feb(games, [], [out])
+        assert (link["external"], link["feb"], link["method"]) == ("feb:100", "feb:300", "kept")
+
+    def test_what_the_person_kept_is_worth_less_than_whatever_says_that_they_are_two(self, sample, team, through_another):
+        games, out = through_another
+        records = [roster(100, FULL, "2003-02-01", season="2024", team=team), roster(300, "ANA ANTOLIN ORTIZ", "2005-02-01", season="2025", team=team)]
+        assert joined([*games, feb_game(sample, [(100, SHORT, CLUB, "7"), (300, SHORT, CLUB, "8")], collection="LF_ENDESA_2026_2027_LIGA_REGULAR")], [], [out]) == {}          # a game together
+        assert joined(games, records, [out]) == {}                                                    # a record each
+        assert joined(games, [], [out, self.decision(100, 300, "rejected")]) == {}                    # the staff, later
+
+    def test_an_id_the_person_had_and_is_no_longer_in_the_data_is_nobody(self, through_another):
+        games, out = through_another
+        assert joined(games, [], [{**out, "aliases": ["feb:100", "feb:999"]}]) == {"feb:100": "feb:300"}
 
     def test_a_decision_on_an_id_that_is_not_in_the_data_joins_nobody(self, sample):
         assert joined([feb_game(sample, [(100, SHORT, CLUB)], collection=SEASON)], [], [self.decision(100, 999, "linked")]) == {}

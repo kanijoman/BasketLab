@@ -7,7 +7,8 @@ import { DecideControl, ProposeControl } from './ReviewQueueStaff'
 import { sharedText, SOURCE_NAME, type ReviewItem, type ReviewSeason, type ReviewSource } from './reviewQueue'
 
 const LINES = 3
-const seasonText = (s: ReviewSeason) => [s.team, s.competition ?? 'en plantilla, sin partidos', s.season].filter(Boolean).join(' · ')
+/** The names of two ids of FEB are the same: what tells them apart is the number. */
+export const idLine = (source: ReviewSource, id: string) => source === 'feb' && `Id de FEB: ${id}`
 
 interface Person { id: string; name: string | null; birth: string | null; trail?: ReviewSeason[] }
 
@@ -21,10 +22,16 @@ function Name({ id, name, trail }: Person) {
   )
 }
 
+interface FactsProps extends Omit<Person, 'id' | 'name'> {
+  more?: Array<string | null | false>
+  /** What a season with no competition means: nothing, where whoever wrote it does not know if there were games. */
+  noGames?: string | null
+}
 /** The facts of a person, a line each. */
-function Facts({ birth, trail = [], more = [] }: Omit<Person, 'id' | 'name'> & { more?: Array<string | null | false> }) {
+export function Facts({ birth, trail = [], more = [], noGames = 'en plantilla, sin partidos' }: FactsProps) {
   const rest = trail.length - LINES
-  const lines = [birth && `Nacimiento: ${birth}`, ...trail.slice(0, LINES).map(seasonText), rest > 0 && `y ${rest} más en su ficha`, ...more]
+  const seasons = trail.slice(0, LINES).map(s => [s.team, s.competition ?? noGames, s.season].filter(Boolean).join(' · '))
+  const lines = [birth && `Nacimiento: ${birth}`, ...seasons, rest > 0 && `y ${rest} más en su ficha`, ...more]
   return <ul className="space-y-0.5 text-xs text-ink-muted">{lines.filter(Boolean).map((line, i) => <li key={i} className="break-words">{line}</li>)}</ul>
 }
 
@@ -43,7 +50,7 @@ export default function ReviewCase({ source, item, applied, nameOf }: Props) {
     <li className="card grid gap-3 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-1">
         <h3 className="break-words text-sm font-semibold text-ink"><Name id={item.external} name={item.name} birth={item.birth} trail={item.trail} /></h3>
-        <Facts birth={item.birth} trail={item.trail} more={[!item.trail?.length && item.clubs.join(' · ')]} />
+        <Facts birth={item.birth} trail={item.trail} more={[!item.trail?.length && item.clubs.join(' · '), idLine(source, item.external)]} />
       </div>
       <div className="min-w-0">
         {/* on a phone the candidates go under the player and look like him; on a wide screen the column says it, and to a screen reader the name of the list */}
@@ -53,6 +60,7 @@ export default function ReviewCase({ source, item, applied, nameOf }: Props) {
             <li key={candidate.feb} className="space-y-1 py-3 first:pt-0 last:pb-0">
               <p className="break-words text-sm font-medium text-ink"><Name id={candidate.feb} name={candidate.name} birth={candidate.birth} trail={candidate.trail} /></p>
               <Facts birth={candidate.birth} trail={candidate.trail} more={[
+                idLine(source, candidate.feb),
                 candidate.shared ? sharedText(source, candidate.shared) : null,
                 candidate.aliases?.length ? `Con otros ids de FEB: ${[...candidate.aliases].sort().join(', ')}` : null,
               ]} />

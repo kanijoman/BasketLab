@@ -28,6 +28,17 @@
     "feb:4",
     "feb:9"
    ]
+  },
+  {
+   "source": "feb",
+   "external": "feb:8",
+   "feb": "feb:2",
+   "status": "rejected",
+   "reason": "Revisión manual",
+   "by": "Administrador del proyecto",
+   "aliases": [
+    "feb:5"
+   ]
   }
  ]
 }

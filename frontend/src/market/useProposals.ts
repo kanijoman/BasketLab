@@ -2,6 +2,7 @@
 // applied (#1400). Nothing here changes a link: what is applied reaches the pipeline as `decisions/links.json`, and the profiles with the next publication.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReviewSource } from './reviewQueue'
+import { NOT_SAVED, readAgain, request, SESSION_OVER, statusOf } from './staffApi'
 import { canModerate, canPropose, useTalentSession } from './talentSession'
 
 export const PROPOSALS = ['talent-proposals']
@@ -13,24 +14,12 @@ export type LinkStatus = 'linked' | 'rejected'
 export interface Proposal { id: string; clubName: string | null; source: string; external: string; feb: string; status: LinkStatus; reason: string; state: 'pending' | 'applied' | 'dismissed'; proposedBy: string | null; aliases?: string[] }
 export interface Pair { source: ReviewSource; external: string; feb: string; aliases?: string[] }
 
-/** The server did not do it (`status`), or there was no answer (`null`). */
-class Refused extends Error {
-  constructor(readonly status: number | null) { super(`refused: ${status}`) }
-}
-async function request(method: string, url: string, body?: unknown): Promise<Response> {
-  const response = await fetch(url, { method, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null)
-  if (!response?.ok) throw new Refused(response?.status ?? null)
-  return response
-}
-
-export const statusOf = (error: unknown): number | null => (error instanceof Refused ? error.status : null)
 /** Why it could not be saved, in words. */
 export function refusal(error: unknown): string | null {
   if (!error) return null
   const status = statusOf(error)
   if (status === 409) return 'Esa decisión contradice otra ya aplicada (el mismo jugador con otro enlace, o el mismo par aceptado y rechazado).'
-  if (status === 401) return 'Tu sesión ha caducado. Vuelve a entrar para seguir.'
-  return 'No se ha podido guardar. Prueba de nuevo.'
+  return status === 401 ? SESSION_OVER : NOT_SAVED
 }
 
 export function useProposals() {
@@ -43,7 +32,7 @@ export function useProposals() {
  *  because somebody else may have decided or the answer may have got lost. */
 export function useModeration() {
   const client = useQueryClient()
-  const again = () => client.invalidateQueries({ queryKey: PROPOSALS })                                         // and it drops the read that was on its way
+  const again = () => readAgain(client, PROPOSALS)
   const change = (update: (list: Proposal[]) => Proposal[]) => {
     const read = client.getQueryState(PROPOSALS)
     const behind = read?.fetchStatus === 'fetching' || read?.status === 'error'
@@ -65,6 +54,6 @@ export function useProposing(onSent: () => void) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (d: Pair & { status: LinkStatus; reason: string }) => request('POST', PROPOSALS_URL, d),
-    onSuccess: () => { onSent(); void client.invalidateQueries({ queryKey: PROPOSALS }) },
+    onSuccess: () => { onSent(); void readAgain(client, PROPOSALS) },
   })
 }

@@ -9,10 +9,14 @@
  *   /candidatos            → the list of people the staff follows, with notes (#1319)
  *   /candidatos/informe    → the report of signings of that list, exportable to PDF (#1320)
  *   /mi-equipo?c=&e=       → the squad of a team, its holes and the searches that would fill them (C1 #882)
+ *   /revision              → the links between sources that no automatic rule decided (#980)
+ *   /usuarios, /clubes     → who enters with a club, for its administrator, and which clubs there are, for the one of the project (#1395)
+ *   /guia                 → what each page is and how to read the data (#1378); the server sends here who comes in for the first time
  *   *   → /
- * Every page is behind `AccessGate` (#1375): it draws them while the data can be opened, and says why and what to do when it cannot.
+ * Every page with data is behind `AccessGate` (#1375): it draws them while the data can be opened, and says why and what to do when it cannot. The ones that give access and the guide are not: the
+ * administrator of a new club invites their people, and they can read what Talent is, before the publication has its key.
  */
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import AccessGate from './AccessGate'
 import ReviewQueuePage from './ReviewQueuePage'
 import talentMark from '@design/brand/talent-mark.svg'
@@ -20,21 +24,26 @@ import BrandLogo from '@/components/BrandLogo'
 import ThemeControl from '@/components/ThemeControl'
 import CandidatesPage from './CandidatesPage'
 import CandidatesReportPage from './CandidatesReportPage'
+import ClubsPage from './ClubsPage'
 import ComparePage from './ComparePage'
 import DataFreshnessNotice from './DataFreshnessNotice'
+import GuidePage from './GuidePage'
+import MembersPage from './MembersPage'
 import MyTeamPage from './MyTeamPage'
 import { useCandidates } from './candidatesStore'
 import { compareHref } from './compareMemory'
 import PlayerPage from './PlayerPage'
 import SearchPage from './SearchPage'
 import SessionControl, { AccessNotice } from './SessionControl'
+import { canManageClub, canModerate, useTalentSession } from './talentSession'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-2.5 py-1.5 text-sm sm:px-3 font-medium transition-colors ${isActive ? 'bg-accent/10 text-accent-text' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'}`
 
-/** The main navigation (#1007): the search and the comparator, the one you are in marked (`aria-current`). The comparator link carries the comparison that was left. */
+/** The main navigation (#1007): the search and the comparator, the one you are in marked (`aria-current`). The comparator link carries the comparison that was left. Who gives access has their page too (#1395). */
 function MainNav({ className = '' }: { className?: string }) {
   const { list } = useCandidates()
+  const session = useTalentSession()
   useLocation()                          // the remembered comparison changes with the pages you visit: the link is read again on each one
   return (
     <nav aria-label="Principal" className={`flex flex-wrap items-center gap-1 ${className}`}>
@@ -43,6 +52,9 @@ function MainNav({ className = '' }: { className?: string }) {
       <NavLink to={compareHref()} className={linkClass}>Comparar</NavLink>
       <NavLink to="/mi-equipo" className={linkClass}>Mi equipo</NavLink>
       <NavLink to="/revision" className={linkClass}>Revisión</NavLink>
+      {canManageClub(session) && <NavLink to="/usuarios" className={linkClass}>Usuarios</NavLink>}
+      {canModerate(session) && <NavLink to="/clubes" className={linkClass}>Clubes</NavLink>}
+      <NavLink to="/guia" className={linkClass}>Guía</NavLink>
     </nav>
   )
 }
@@ -60,8 +72,11 @@ export default function MarketApp() {
       <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus:outline-none">
         <DataFreshnessNotice />
         <AccessNotice />
-        <AccessGate>
-          <Routes>
+        <Routes>
+          <Route path="/usuarios" element={<MembersPage />} />
+          <Route path="/clubes" element={<ClubsPage />} />
+          <Route path="/guia" element={<GuidePage />} />
+          <Route element={<AccessGate><Outlet /></AccessGate>}>
             <Route path="/" element={<SearchPage />} />
             <Route path="/jugador/:personId" element={<PlayerPage />} />
             <Route path="/candidatos" element={<CandidatesPage />} />
@@ -70,8 +85,8 @@ export default function MarketApp() {
             <Route path="/mi-equipo" element={<MyTeamPage />} />
             <Route path="/revision" element={<ReviewQueuePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AccessGate>
+          </Route>
+        </Routes>
       </main>
     </div>
   )

@@ -34,7 +34,7 @@ export default function SessionControl({ go = (url: string) => window.location.a
 }
 
 interface Notice { tone: Tone; text: string }
-const DENIED: Notice = { tone: 'warn', text: 'Tu cuenta de Google no tiene acceso: pide al administrador de tu club que te envíe una invitación a ese correo.' }
+const DENIED: Notice = { tone: 'warn', text: 'Tu cuenta de Google no tiene acceso: pide al administrador de tu club que invite a ese correo. La invitación vale 7 días.' }
 const REHEARSAL: Notice = { tone: 'secondary', text: 'Ensayo del cierre: esta pestaña no usa la clave común, solo la clave de tu club. Termina al cerrarla.' }
 
 /** What is said under the header: after a denied login the server sends back to `/?acceso=denegado`, and a tab that rehearses the closing (#1376, `./rehearsal`) is not reading as the others do. */

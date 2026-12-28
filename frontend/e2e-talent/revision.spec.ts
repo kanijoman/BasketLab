@@ -1,42 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
 import type { ReviewItem, ReviewQueueDocument } from '../src/market/reviewQueue'
-import { expectToFit, open, serveTalent, WIDTHS } from './support'
+import { ADMINISTRATOR, expectToFit, LONG_NAME as NAME, LONG_TEAM as TEAM, LONG_TRAIL as trail, open, serveDecisions, serveTalent, WIDTHS, type Decision } from './support'
 
-// The staff decides the links on the review queue (#1400, epic #1360), over the queue of the real publication: the rest of Talent runs with no server, so here `/api/talent` is a small one in memory. What it checks is
-// what only a browser knows: where the focus goes when the button pressed is no longer there, a real double click, another tab, and that long names fit.
-type Decision = { id: string; state: 'applied' | 'pending' | 'dismissed'; clubName: string | null } & Record<string, unknown>
-const TEAM = 'CLUB DEPORTIVO BALONCESTO FEMENINO UNIVERSITARIO DE LA CIUDAD DE SANTIAGO DE COMPOSTELA'
-const ADMINISTRATOR = { personId: 'p', clubId: null, clubName: null, role: null, projectAdmin: true }
+// The staff decides the links on the review queue (#1400, epic #1360), over the queue of the real publication. What it checks is what only a browser knows: where the focus goes when the button pressed is no longer there,
+// a real double click, another tab, and that long names fit.
 const ANALYST = { personId: 'p', clubId: 'c', clubName: TEAM, role: 'analista', projectAdmin: false }
-
-async function serveStaff(page: Page, session: object = ADMINISTRATOR, decisions: Decision[] = []): Promise<{ decisions: Decision[]; writes: string[] }> {
-  const server = { decisions, writes: [] as string[] }
-  await page.route('**/api/talent/**', route => {
-    const [method, path] = [route.request().method(), new URL(route.request().url()).pathname.replace('/api/talent/', '')]
-    if (method !== 'GET') server.writes.push(method)
-    if (path === 'session') return route.fulfill({ json: session })
-    if (path === 'link-proposals') return route.fulfill({ json: { proposals: server.decisions } })
-    if (method === 'POST' && path === 'link-decisions') {
-      const made: Decision = { ...route.request().postDataJSON(), id: `d${server.writes.length}`, state: 'applied', clubName: null, proposedBy: null }
-      server.decisions = [...server.decisions, made]
-      return route.fulfill({ status: 201, json: made })
-    }
-    if (method === 'DELETE' && path.startsWith('link-decisions/')) {
-      server.decisions = server.decisions.filter(d => d.id !== path.split('/')[1])
-      return route.fulfill({ json: { ok: true } })
-    }
-    return route.fulfill({ status: 404, json: { error: 'not_found' } })
-  })
-  return server
-}
 const caseOf = (page: Page, name: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: new RegExp(name) }) })
 const BEATRIZ = 'BEATRIZ PRUEBA'
 
 test.describe('deciding (#1400)', () => {
   test('with the keyboard: the focus goes to «Deshacer» and back, and after a reload what is decided is out of the way until it is asked for', async ({ page }) => {
     await serveTalent(page)
-    const server = await serveStaff(page)
+    const server = await serveDecisions(page)
     await open(page, '/revision')
     const row = caseOf(page, BEATRIZ)
     await row.getByRole('button', { name: 'Es esta persona', exact: true }).press('Enter')
@@ -53,7 +29,7 @@ test.describe('deciding (#1400)', () => {
 
   test('a double click decides once: the second click falls on «Deshacer» and does not undo it, nor the other way round', async ({ page }) => {
     await serveTalent(page)
-    const server = await serveStaff(page)
+    const server = await serveDecisions(page)
     await open(page, '/revision')
     const row = caseOf(page, BEATRIZ)
     await row.getByRole('button', { name: 'Es esta persona', exact: true }).dblclick({ delay: 60 })
@@ -69,7 +45,7 @@ test.describe('deciding (#1400)', () => {
 
   test('the name of a candidate opens her profile in another tab, and the list stays where it was (#1401)', async ({ page, context }) => {
     await serveTalent(page)
-    await serveStaff(page)
+    await serveDecisions(page)
     await open(page, '/revision')
     const opened = context.waitForEvent('page')
     await caseOf(page, 'JUGADOR01 BRAVO01 PEREZ').getByRole('link', { name: /J1\. ALPHA/ }).click()
@@ -79,9 +55,7 @@ test.describe('deciding (#1400)', () => {
 })
 
 /** Everything the page can show at once, with names as long as the real ones get: decided, decided on a pair that is no longer possible, waiting, already linked to somebody and proposed by a club with a link as its reason. */
-const NAME = 'MARÍA DE LOS ÁNGELES FERNÁNDEZ DE LA VEGA-RODRÍGUEZ SANTAMARÍA'
 const longNames = (queue: ReviewQueueDocument): ReviewQueueDocument => {
-  const trail = [2026, 2025, 2024, 2023].map(year => ({ season: `${year}/${year - 1999}`, team: TEAM, competition: 'Campeonato de España de Clubes Junior Femenino' }))
   const long = (item: ReviewItem, orphan?: true): ReviewItem => ({
     ...item, name: `${NAME} ${item.external}`, trail, clubs: [TEAM], candidates: item.candidates.map(c => ({ ...c, name: NAME, trail, shared: [TEAM], aliases: ['feb:2183112', 'feb:2183113', 'feb:2183114'], taken_by: [NAME, NAME], orphan })),
   })
@@ -94,7 +68,7 @@ const EVERYTHING: Decision[] = [
 ]
 const VIEWS: Array<[string, (page: Page) => Promise<void>]> = [
   ['the administrator', async page => {
-    await serveStaff(page, ADMINISTRATOR, EVERYTHING)
+    await serveDecisions(page, ADMINISTRATOR, EVERYTHING)
     await open(page, '/revision')
     await caseOf(page, 'fbcyl:34003-02').getByRole('button', { name: 'No es esta persona' }).first().click()
     await expect(caseOf(page, 'fbcyl:34003-02').getByRole('button', { name: 'Deshacer' })).toBeVisible()
@@ -102,7 +76,7 @@ const VIEWS: Array<[string, (page: Page) => Promise<void>]> = [
     await expect(page.getByRole('heading', { name: 'Propuestas por moderar' })).toBeVisible()
   }],
   ['an analyst who is writing the reason', async page => {
-    await serveStaff(page, ANALYST, [...EVERYTHING, { ...EVERYTHING[1], id: 'no', state: 'dismissed' }])
+    await serveDecisions(page, ANALYST, [...EVERYTHING, { ...EVERYTHING[1], id: 'no', state: 'dismissed' }])
     await open(page, '/revision')
     await caseOf(page, 'fbcyl:34002-01').getByRole('button', { name: 'Es esta persona', exact: true }).first().click()
     await page.getByRole('textbox', { name: 'Motivo (es esta persona)' }).fill('Jugó con nosotros la temporada pasada')
