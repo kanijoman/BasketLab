@@ -12,7 +12,7 @@ import {
   Label,
 } from 'recharts'
 
-import { useChartTheme } from '@/lib/chartTheme'
+import { TOOLTIP_BOX, useChartTheme } from '@/lib/chartTheme'
 import type { PossessionStat } from '@/api/client'
 import { fmt } from '@/lib/utils'
 
@@ -86,13 +86,13 @@ function CustomTooltip({
   const d = payload[0].payload
   const teamId = d.team_id
   return (
-    <div className="bg-surface border border-line rounded-lg px-3 py-2 text-xs shadow-lg min-w-[140px]">
+    <div className="bg-surface border border-line rounded-lg px-3 py-2 text-xs shadow-lg min-w-[140px]" style={{ maxWidth: TOOLTIP_BOX.maxWidth }}>
       <div className="flex items-center gap-2 mb-2">
         {teamId && (
           <img
             src={FEB_LOGO(teamId)}
             alt=""
-            className="w-5 h-5 object-contain rounded-sm"
+            className="w-5 h-5 shrink-0 object-contain rounded-sm"
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
           />
         )}

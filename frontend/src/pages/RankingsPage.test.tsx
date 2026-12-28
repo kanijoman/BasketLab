@@ -54,6 +54,15 @@ describe('RankingsPage minutes', () => {
 describe('RankingsPage on the base components (issue #192)', () => {
   beforeEach(() => api.getPlayerStats.mockReset().mockResolvedValue(PLAYERS))
 
+  it('a long team name gives way to the games played, and both names are whole in their tooltip (#1428)', async () => {
+    renderPage()
+    expect(await screen.findByTitle('Anotador')).toHaveClass('line-clamp-2')
+    const team = screen.getAllByTitle('Equipo')[0]
+    expect(team).toHaveClass('truncate')
+    expect(team).not.toHaveTextContent('PJ')
+    expect(within(team.parentElement!).getByText('5PJ')).toHaveClass('shrink-0')
+  })
+
   it('has one h1 with the competition as its subtitle', async () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'Rankings de Jugadores' })).toBeInTheDocument()

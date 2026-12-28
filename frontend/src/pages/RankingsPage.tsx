@@ -20,6 +20,7 @@ import { fmt, fmtPct } from '@/lib/utils'
 import { VOLUME, minimumFor, type VolumeKind } from '@/lib/rankingMinimum'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import PlayerCell from '@/components/ui/PlayerCell'
 import Button from '@/components/ui/Button'
 import Tabs from '@/components/ui/Tabs'
 import ExportButton from '@/components/ui/ExportButton'
@@ -334,10 +335,10 @@ export default function RankingsPage() {
 
                   {/* Player info */}
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm text-ink truncate">{player.player_name}</p>
-                    <p className="text-xs text-ink-faint truncate">
-                      {player.team_name}
-                      <span className="ml-2 opacity-50">{player.games_played}PJ</span>
+                    <p className="text-sm"><PlayerCell name={player.player_name} /></p>
+                    <p className="flex gap-2 text-xs text-ink-faint">
+                      <span title={player.team_name} className="truncate">{player.team_name}</span>
+                      <span className="shrink-0">{player.games_played}PJ</span>
                     </p>
                   </div>
 

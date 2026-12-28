@@ -129,8 +129,8 @@ describe('the player list of Tiros hides who has left the selected team (#1082, 
   })
 })
 
-// Issue #1430: the list of players was headed by the id of the team, and a team with nobody in the list kept the spinner for ever.
-describe('what Tiros shows of the chosen team (#1430)', () => {
+// Issues #1430 and #1428: the list of players was headed by the id of the team, a team with nobody in the list kept the spinner for ever, and on a phone the table by zone was cut with no way to reach its last columns.
+describe('what Tiros shows of the chosen team (#1430, #1428)', () => {
   beforeEach(() => {
     Object.values(api).forEach(f => f.mockReset())
     api.getLiveTeamNames.mockResolvedValue([{ id: '101', name: 'ALFA' }])
@@ -151,6 +151,14 @@ describe('what Tiros shows of the chosen team (#1430)', () => {
     expect(await screen.findByText('Jugadores — ALFA')).toBeInTheDocument()
   })
 
+  it('its players are in a region that scrolls and takes the focus', async () => {
+    api.getPlayerStats.mockResolvedValue([{ player_id: '1', player_name: 'ANA ALFA', team_name: 'ALFA', points_per_game: 10, minutes_per_game: 20, fg2_percentage: 50, fg3_percentage: null }])
+    await chooseTeam('Jugador')
+    const region = await screen.findByRole('region', { name: 'Jugadores de ALFA' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(within(region).getAllByRole('row')[1]).toHaveTextContent('ANA ALFA2010.050%—')
+  })
+
   it('says that a team has no players, and only loads while it loads', async () => {
     let answer: (players: unknown[]) => void = () => {}
     api.getPlayerStats.mockReturnValue(new Promise(resolve => { answer = resolve }))
@@ -159,6 +167,15 @@ describe('what Tiros shows of the chosen team (#1430)', () => {
     answer([])
     expect(await screen.findByText('Sin jugadores')).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Cargando los jugadores' })).toBeNull()
+  })
+
+  it('the table by zone is a region that scrolls and takes the focus: every column can be reached on any screen', async () => {
+    await chooseTeam('Equipo')
+    const region = await screen.findByRole('region', { name: 'Estadísticas por zona' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(region).toHaveClass('overflow-x-auto')
+    expect(within(region).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Zona', 'T.I.', 'T.A.', '%TF', 'vs liga', 'Pts'])
+    expect(within(region).getByText('+4.2 pp')).toBeInTheDocument()
   })
 })
 

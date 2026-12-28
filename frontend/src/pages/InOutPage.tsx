@@ -224,7 +224,7 @@ export default function InOutPage() {
             {inout && !inoutLoading && (
               <div ref={resultsRef} className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <ArrowLeftRight className="w-4 h-4 text-secondary-text" />
+                  <ArrowLeftRight className="w-4 h-4 shrink-0 text-secondary-text" />
                   <span className="text-sm font-medium text-ink">{inout.player_name}</span>
                   <span className="text-xs text-ink-muted">— {inout.team_name}</span>
                 </div>
@@ -278,7 +278,7 @@ export default function InOutPage() {
             {inout1 && inout2 && !inout1Loading && !inout2Loading && (
               <div ref={resultsRef} className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-secondary-text" />
+                  <Users className="w-4 h-4 shrink-0 text-secondary-text" />
                   <span className="text-sm font-medium text-ink">{inout1.player_name}</span>
                   <span className="text-xs text-ink-muted">vs</span>
                   <span className="text-sm font-medium text-ink">{inout2.player_name}</span>
@@ -313,7 +313,7 @@ export default function InOutPage() {
             {inout1 && !inout2 && !inout1Loading && together2 === '' && (
               <>
                 <div className="flex items-center gap-2">
-                  <ArrowLeftRight className="w-4 h-4 text-secondary-text" />
+                  <ArrowLeftRight className="w-4 h-4 shrink-0 text-secondary-text" />
                   <span className="text-sm font-medium text-ink">{inout1.player_name} (ON)</span>
                 </div>
                 <div className="flex gap-3">

@@ -343,7 +343,7 @@ export default function TeamStatsPage() {
             const diff = (now: number, season: number | undefined) => (seasonHighlights && season !== undefined ? now - season : undefined)
             return (
               <>
-                <StatCard label="Pos/Partido" value={fmt(highlights.pos)} delta={diff(highlights.pos, seasonHighlights?.pos)} />
+                <StatCard label="Pos. por partido" value={fmt(highlights.pos)} delta={diff(highlights.pos, seasonHighlights?.pos)} />
                 <StatCard label="OER Medio" value={fmt(highlights.oer)} tone="ok" delta={diff(highlights.oer, seasonHighlights?.oer)} />
                 <StatCard label="PPP Medio" value={fmt(highlights.ppg)} delta={diff(highlights.ppg, seasonHighlights?.ppg)} />
               </>

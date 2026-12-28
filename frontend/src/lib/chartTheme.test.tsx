@@ -39,6 +39,11 @@ describe('chart colours (issue #188)', () => {
     expect(result.current.chart.tooltip.backgroundColor).toBe('#161b22')
   })
 
+  it('the tooltip breaks its lines: with the name of a club in one, it left the screen of a phone (#1428)', () => {
+    const { result } = renderHook(() => useChartTheme())
+    expect(result.current.tooltip).toMatchObject({ whiteSpace: 'normal', maxWidth: 220 })          // recharts writes `nowrap` unless told otherwise
+  })
+
   it('reads one token for the moment of an export (its background)', () => {
     expect(cssColour('--bg')).toBe('#f6f8fa')
   })

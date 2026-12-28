@@ -18,18 +18,12 @@ import { IconButton } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
 import FibaCourtSVG from '@/components/ui/FibaCourtSVG'
 import ExportButton from '@/components/ui/ExportButton'
-import Tooltip from '@/components/ui/Tooltip'
-import { STAT_LABELS } from '@/lib/statLabels'
-import { useChartTheme } from '@/lib/chartTheme'
-import { ratingColor, ratingTextClass } from '@/lib/zoneRating'
 import PlayerPicker from './shots/PlayerPicker'
-
-// -- Helpers ------------------------------------------------------------------
+import ZoneTable from './shots/ZoneTable'
 
 // -- Component ----------------------------------------------------------------
 
 export default function ShotChartPage() {
-  const chart = useChartTheme()
   const { collection } = useCollection()
 
   const [viewMode, setViewMode] = useState<'team' | 'player'>('team')
@@ -269,63 +263,7 @@ export default function ShotChartPage() {
                   No se encontraron datos de lanzamiento para esta selección.
                 </div>
               ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-xs text-ink-muted uppercase tracking-wide">
-                      <th className="px-3 py-2 text-left font-medium">Zona</th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        <Tooltip text={`${STAT_LABELS['T.I.'].label}: ${STAT_LABELS['T.I.'].description}`}>T.I.</Tooltip>
-                      </th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        <Tooltip text={`${STAT_LABELS['T.A.'].label}: ${STAT_LABELS['T.A.'].description}`}>T.A.</Tooltip>
-                      </th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        <Tooltip text={`${STAT_LABELS['%TF'].label}: ${STAT_LABELS['%TF'].description}`}>%TF</Tooltip>
-                      </th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        <Tooltip text="Diferencia en puntos porcentuales frente a la media de la liga en esta zona">vs liga</Tooltip>
-                      </th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        <Tooltip text={`${STAT_LABELS['Pts'].label}: ${STAT_LABELS['Pts'].description}`}>Pts</Tooltip>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {zones.map(z => (
-                      <tr
-                        key={z.zone}
-                        onClick={() => setHighlightZone(prev => prev === z.zone ? null : z.zone)}
-                        className={`border-t border-line/50 cursor-pointer transition-colors ${
-                          highlightZone === z.zone ? 'bg-surface-raised' : 'hover:bg-surface-raised/50'
-                        }`}
-                      >
-                        <td className="px-3 py-2 text-ink">
-                          <span className="flex items-center gap-1.5">
-                            <span
-                              className="w-2 h-2 rounded-full inline-block flex-shrink-0"
-                              style={{ backgroundColor: z.fga > 0 ? ratingColor(z.rating, chart) : ratingColor('none', chart) }}
-                            />
-                            {z.zone_label}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-ink-muted">{z.fgm}</td>
-                        <td className="px-3 py-2 text-right tabular-nums text-ink-muted">{z.fga}</td>
-                        <td className={`px-3 py-2 text-right tabular-nums font-medium ${z.fga > 0 ? ratingTextClass(z.rating) : 'text-ink-muted'}`}>
-                          {z.fga > 0 ? `${z.fg_pct.toFixed(1)}%` : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-ink-muted"
-                            title={z.low_sample ? 'Muestra pequeña: valoración poco fiable' : undefined}>
-                          {z.delta_pp != null && z.fga > 0
-                            ? `${z.delta_pp > 0 ? '+' : ''}${z.delta_pp.toFixed(1)} pp${z.low_sample ? ' *' : ''}`
-                            : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
-                          {z.points === 3 ? '3P' : '2P'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ZoneTable zones={zones} highlighted={highlightZone} onHighlight={setHighlightZone} />
               )}
             </div>
 

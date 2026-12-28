@@ -36,7 +36,7 @@ export default function StatCard({
   return (
     <div
       className={cn(
-        'card p-4 flex flex-col gap-1 select-none',
+        'card p-3 sm:p-4 flex flex-col gap-1 select-none',
         TONE_PANEL[tone],
         onClick && 'cursor-pointer hover:border-accent/60 hover:bg-surface-raised transition-colors',
         className,
@@ -45,7 +45,7 @@ export default function StatCard({
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
     >
-      <span className="text-xs text-ink-muted uppercase tracking-wide truncate">
+      <span className="text-xs text-ink-muted uppercase tracking-wide break-words">
         {label}
       </span>
 

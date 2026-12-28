@@ -7,6 +7,7 @@
  *   Equipos → Básico | Avanzado
  *   Jugadores → tabla básica
  */
+import { playerColumn } from '@/components/ui/PlayerCell'
 import { teamColumn } from '@/components/ui/TeamCell'
 import NoCollection from '@/components/ui/NoCollection'
 import { useState, useEffect, useMemo } from 'react'
@@ -65,21 +66,6 @@ function buildTeamCols(defs: ColDef[]): ColumnDef<TeamStat, unknown>[] {
 // Player column builders
 // ---------------------------------------------------------------------------
 
-function playerNameCol(): ColumnDef<PlayerStat, unknown> {
-  return {
-    id: 'player_name',
-    accessorKey: 'player_name',
-    size: 160,
-    header: 'Jugador',
-    cell: ({ getValue }) => (
-      <span className="font-medium text-ink whitespace-nowrap">
-        {getValue() as string}
-      </span>
-    ),
-    enableSorting: true,
-  }
-}
-
 function buildPlayerNumCol(
   key: keyof PlayerStat,
   header: string,
@@ -100,7 +86,7 @@ function buildPlayerNumCol(
 }
 
 const PLAYER_COLS: ColumnDef<PlayerStat, unknown>[] = [
-  playerNameCol(),
+  playerColumn<PlayerStat>(),
   teamColumn<PlayerStat>({ compact: true }),
   buildPlayerNumCol('games_played',      'PJ',   { decimals: 0, size: 44 }),
   buildPlayerNumCol('minutes_per_game',  'MIN',  { size: 52 }),
@@ -116,7 +102,7 @@ const PLAYER_COLS: ColumnDef<PlayerStat, unknown>[] = [
 ]
 
 const PLAYER_ADV_COLS: ColumnDef<PlayerStat, unknown>[] = [
-  playerNameCol(),
+  playerColumn<PlayerStat>(),
   teamColumn<PlayerStat>({ compact: true }),
   buildPlayerNumCol('games_played',              'PJ',   { decimals: 0, size: 44 }),
   buildPlayerNumCol('minutes_per_game',          'MIN',  { size: 52 }),

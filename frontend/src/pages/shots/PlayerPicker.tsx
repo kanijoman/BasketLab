@@ -5,7 +5,7 @@ import Spinner from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
 import { ratingFromQuartiles, ratingTextClass } from '@/lib/zoneRating'
 
-const CELL = 'px-3 py-2'
+const CELL = 'px-1.5 py-2 sm:px-3'
 const FIGURE = `${CELL} text-right tabular-nums`
 
 type Quartiles = Parameters<typeof ratingFromQuartiles>[1]
@@ -35,7 +35,7 @@ export default function PlayerPicker({ team, players, loading, quartiles, select
       {loading && <div className="flex justify-center p-6"><Spinner label="Cargando los jugadores" /></div>}
       {!loading && players.length === 0 && <EmptyState title="Sin jugadores" description="No hay estadísticas de jugadores de este equipo." className="py-6" />}
       {!loading && players.length > 0 && (
-        <div className="max-h-56 overflow-y-auto">
+        <div role="region" tabIndex={0} aria-label={`Jugadores de ${team}`} className="max-h-56 overflow-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-10 bg-canvas">
               <tr className="border-b border-line/50 text-xs uppercase tracking-wide text-ink-muted">
