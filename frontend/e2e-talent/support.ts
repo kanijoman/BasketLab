@@ -1,9 +1,8 @@
-import { createCipheriv, createDecipheriv } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gunzipSync } from 'node:zlib'
-import { expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { resealed } from '../e2e/seal'
 import type { PersonLinksDocument, ReviewQueueDocument } from '../src/market/reviewQueue'
 
 // What the Talent e2e shares: the publication of the exporter served in place of `raw.githubusercontent.com` (the base of `market/data.ts`), and the pages and sizes the specs go through.
@@ -26,28 +25,11 @@ export interface Serve {
   links?: (links: PersonLinksDocument) => PersonLinksDocument
 }
 
-const bytes = (base64: string) => Buffer.from(base64, 'base64')
-const TAG = 16                                   // AES-256-GCM as the publication writes it: the tag goes after the data
-function unlock(key: Buffer, iv: string, sealed: string, scope?: string): Buffer {
-  const data = bytes(sealed)
-  const cipher = createDecipheriv('aes-256-gcm', key, bytes(iv))
-  if (scope) cipher.setAAD(Buffer.from(scope))
-  cipher.setAuthTag(data.subarray(-TAG))
-  return Buffer.concat([cipher.update(data.subarray(0, -TAG)), cipher.final()])
-}
-
-/** The file of a section of the publication with what ``change`` makes of it, sealed with its own key: the manifest of the publication opens it as it is. */
-function resealed<T>(section: 'review' | 'links', change: (document: T) => T): { file: string; body: string } {
+/** The file of a section of the publication with what ``change`` makes of it. */
+function changedSection<T>(section: 'review' | 'links', change: (document: T) => T): { file: string; body: string } {
   const manifest = JSON.parse(readFileSync(join(DATA, 'index.json'), 'utf-8'))
   const { file, wraps } = manifest[section]
-  const wrap = wraps.find((w: { scope: string }) => w.scope === 'abierto')
-  const key = unlock(bytes(manifest.open_key), wrap.iv, wrap.key, wrap.scope)
-  const { z, ...sealed } = JSON.parse(readFileSync(join(DATA, file), 'utf-8'))
-  const plain = unlock(key, sealed.iv, sealed.ciphertext)
-  const cipher = createCipheriv('aes-256-gcm', key, bytes(sealed.iv))
-  const document = change(JSON.parse(String(z ? gunzipSync(plain) : plain)))
-  const data = Buffer.concat([cipher.update(JSON.stringify(document)), cipher.final(), cipher.getAuthTag()])
-  return { file, body: JSON.stringify({ ...sealed, ciphertext: data.toString('base64') }) }
+  return { file, body: resealed(readFileSync(join(DATA, file), 'utf-8'), wraps, manifest.open_key, text => JSON.stringify(change(JSON.parse(text)))) }
 }
 
 /** Serve the real publication from the vectors: every request to the base of `talent-data` is answered from disk, so the browser opens the real sealed files with the real open key. */
@@ -55,7 +37,7 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 
 export async function serveTalent(page: Page, options: Serve = {}): Promise<void> {
   // the photos of FEB (#1010) are a third party: the tests never go out to the network, they get a one-pixel image (or none, with `photos: false`, as when the CDN does not answer)
-  const changed = [...(options.review ? [resealed('review', options.review)] : []), ...(options.links ? [resealed('links', options.links)] : [])]
+  const changed = [...(options.review ? [changedSection('review', options.review)] : []), ...(options.links ? [changedSection('links', options.links)] : [])]
   await page.route('https://imagenes.feb.es/**', route => (options.photos === false ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body: PIXEL, contentType: 'image/png' })))
   await page.route(`${BASE}**`, route => {
     const path = decodeURIComponent(route.request().url().slice(BASE.length).split('?')[0])
@@ -133,25 +115,6 @@ export const PAGES: [string, string][] = [
   ['clubes-sin-sesion', '/clubes'],
   ['guia', '/guia'],
 ]
-
-/** The page never scrolls sideways and nothing sticks out of the screen, except what scrolls on purpose (a table in its own scrolling region). What scrolls in Talent is `main`, not the document, and an element that
- *  scrolls down also may sideways: measured on the document, or taking `main` for one of those regions, this never failed (#1400). */
-export async function expectToFit(page: Page): Promise<void> {
-  const at = `at ${page.viewportSize()?.width} px`
-  const wider = await page.evaluate(() => [document.documentElement, document.querySelector('main')!].map(e => e.scrollWidth - e.clientWidth))
-  expect(wider, `pixels that the document and \`main\` scroll sideways ${at}`).toEqual([0, 0])
-  const outside = await page.evaluate(() => {
-    const vw = document.documentElement.clientWidth
-    const scrolls = (e: Element) => { const o = getComputedStyle(e).overflowX; return o === 'auto' || o === 'scroll' }
-    return [...document.querySelectorAll('body *')].filter(e => {
-      const r = e.getBoundingClientRect()
-      if (r.width === 0 || r.right <= vw + 1) return false
-      for (let p = e.parentElement; p && p.tagName !== 'MAIN' && p !== document.body; p = p.parentElement) if (scrolls(p) && p.getBoundingClientRect().right <= vw + 1) return false     // inside a region that scrolls
-      return true
-    }).slice(0, 5).map(e => `${e.tagName}.${String(e.className).slice(0, 40)}`)
-  })
-  expect(outside, `elements that stick out of the screen ${at}`).toEqual([])
-}
 
 /** Open a page and wait until it has stopped loading: the spinner is gone and the network is quiet. */
 export async function open(page: Page, path: string): Promise<void> {

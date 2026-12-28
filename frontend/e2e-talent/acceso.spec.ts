@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
+import { expectToFit } from '../e2e/fit'
 import { scopeKey } from '../src/server/talent/readerKey'
 import { VECTOR_CLUB, VECTOR_SECRET } from '../src/test/talentVectors'
-import { ANA, enc, expectToFit, open, serveTalent, WIDTHS } from './support'
+import { ANA, enc, open, serveTalent, WIDTHS } from './support'
 
 // Talent once the open key is not published (#1375, #1376), with the real publication of the vectors and the real key of its club: who cannot open the data sees the door, with why and what to do, and downloads no
 // file; a member of a club reads as always; closing the session leaves nothing behind.

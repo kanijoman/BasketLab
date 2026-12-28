@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { axeViolations } from './axe'
+import { expectToFit } from './fit'
 
 // A competition of groups (#1233, #1270): the EuroLeague Women 2026/27 as its event page was on 04/12/2026, in a real browser against the REAL publication of the exporter
 // (`tests/local_vectors/web_data_fiba`, served as the `web-data-ext` branch): groups E and F of six teams in one calendar, the second phase to play with its kick-offs not fixed yet. The simulation plays
@@ -60,7 +61,7 @@ for (const width of [412, 390, 320]) {
     await expect.poll(async () => (await teamsShown(page)).f.length).toBe(6)
     expect((await teamsShown(page)).e).toEqual([])
 
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)          // nothing scrolls sideways
+    await expectToFit(page)
     expect(errors).toEqual([])
   })
 }
@@ -81,7 +82,7 @@ test('the preview lists the matches of a team with the day and no hour yet', asy
   await page.goto(`/${EL}/previa`)
   await page.getByRole('combobox', { name: 'Equipo' }).selectOption({ label: 'Casademont Zaragoza' })
   await expect(page.getByText(/mié 16\/12, sin hora/).first()).toBeVisible()                                     // the second phase starts on the 16th: its hour is not fixed
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  await expectToFit(page)
 })
 
 for (const theme of ['light', 'dark'] as const) {

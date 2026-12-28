@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { axeViolations } from './axe'
+import { expectToFit } from './fit'
 import { COLLECTION, servePublication } from './publication'
 
 // The simulation of the league (issue #850) in a real browser against the REAL publication of the exporter (tests/local_vectors/web_data), served in place of the `web-data` branch: the fixture
@@ -33,8 +34,7 @@ test('the table, the heat map and a cut line that survives a reload, on a phone'
   await page.getByRole('button', { name: 'Quitar la línea Primeros 2' }).click()
   await expect(page.getByText('Entre los 2 primeros')).toHaveCount(0)
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(overflow).toBeLessThanOrEqual(0)                                           // the heat map scrolls inside its box, never the page
+  await expectToFit(page)                                                           // the heat map scrolls inside its box, never the page
   expect(errors).toEqual([])
 })
 

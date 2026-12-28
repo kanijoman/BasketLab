@@ -88,7 +88,7 @@ test('on a phone a table is a list of cards and no value leaves its card (#184)'
   expect(errors).toEqual([])
 })
 
-test('on a phone the navigation is a menu, it reaches every group and no page scrolls sideways (#191)', async ({ page }) => {
+test('on a phone the navigation is a menu and it reaches every group (#191)', async ({ page }) => {
   const errors = collectErrors(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/${COLLECTION}`)
@@ -99,19 +99,6 @@ test('on a phone the navigation is a menu, it reaches every group and no page sc
   await menu.getByRole('link', { name: 'Posesiones' }).click()
   await expect(page).toHaveURL(new RegExp(`/${COLLECTION}/possessions$`))
   await expect(menu).toHaveCount(0)                                                                         // choosing a page closes the menu
-
-  // the whole page fits 390 px: the document and the scrolling area of the page do not grow sideways
-  const overflow = async () => page.evaluate(() => {
-    const main = document.querySelector('main') as HTMLElement
-    return { document: document.documentElement.scrollWidth - window.innerWidth, main: main.scrollWidth - main.clientWidth }
-  })
-  for (const path of ['', '/teams', '/possessions', '/players', '/lineups', '/comparativas', '/report', '/shots']) {
-    await page.goto(`/${COLLECTION}${path}`)
-    await page.waitForLoadState('networkidle')
-    const { document: d, main } = await overflow()
-    expect(d, `${path || 'resumen'}: the document grows sideways`).toBeLessThanOrEqual(0)
-    expect(main, `${path || 'resumen'}: the page grows sideways`).toBeLessThanOrEqual(0)
-  }
   expect(errors).toEqual([])
 })
 

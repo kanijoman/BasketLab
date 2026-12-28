@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from './axe'
+import { expectToFit } from './fit'
+import { MENU } from './publication'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,7 +43,7 @@ test('an external competition says its data is from the day it last worked, and 
   const notice = page.getByRole('status').filter({ hasText: 'Datos de NCAA del 17/11' })
   await expect(notice).toBeVisible()
   await expect(notice).toContainText('la última actualización falló')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)      // nothing scrolls sideways at 390 px
+  await expectToFit(page)
   expect(errors).toEqual([])
 })
 
@@ -76,15 +78,13 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 // #1099: every page of a competition opened with an external competition of the real publication either shows its page or says it is not available for it (its section is not published):
-// never a failure of the browser nor an error of loading. The pages are those of the menu (`lib/nav.ts`).
-const PAGES = [...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/lib/nav.ts'), 'utf-8').matchAll(/subPath: '([^']+)'/g)].map(m => m[1])
-
+// never a failure of the browser nor an error of loading.
 for (const [source, collection] of [['NCAA', NCAA], ['FIBA', FIBA]] as const) {
   test(`${source}: every page of the menu shows itself or says it is not available, never an error (#1099)`, async ({ page }) => {
-    test.setTimeout(PAGES.length * 15_000)
+    test.setTimeout(MENU.length * 15_000)
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
-    for (const sub of PAGES) {
+    for (const sub of MENU) {
       await page.goto(`/${collection}/${sub}`)
       const heading = page.getByRole('heading', { level: 1 })
       await expect(heading, sub).toBeVisible()

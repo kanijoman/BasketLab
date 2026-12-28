@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
+import { expectToFit } from '../e2e/fit'
 import type { ReviewItem, ReviewQueueDocument } from '../src/market/reviewQueue'
-import { ADMINISTRATOR, expectToFit, LONG_NAME as NAME, LONG_TEAM as TEAM, LONG_TRAIL as trail, open, serveDecisions, serveTalent, WIDTHS, type Decision } from './support'
+import { ADMINISTRATOR, LONG_NAME as NAME, LONG_TEAM as TEAM, LONG_TRAIL as trail, open, serveDecisions, serveTalent, WIDTHS, type Decision } from './support'
 
 // The staff decides the links on the review queue (#1400, epic #1360), over the queue of the real publication. What it checks is what only a browser knows: where the focus goes when the button pressed is no longer there,
 // a real double click, another tab, and that long names fit.
