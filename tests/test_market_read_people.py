@@ -56,6 +56,14 @@ def test_two_ids_of_one_person_are_joined_when_one_of_them_only_has_a_page(tmp_p
     assert [(link["external"], link["feb"], link["method"]) for link in _links(tmp_path, "feb", "--archive", str(tmp_path / "archive"))] == [("feb:3", "feb:1", "name+birth")]
 
 
+def test_the_id_that_stays_is_the_one_of_the_roster_and_not_the_one_of_a_page_regression(tmp_path):
+    """Review of #1425: the season of a page is the one it was asked with, and it was taken for one more roster: the id of the person, with her address in Talent, changed to one that is in no team."""
+    write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "2006-02-09")], teams=["1"])
+    merge_players(tmp_path / "players", "2025", PlayerPages([feb(3, "SILVIA GONZALEZ NAVARRO", "2006-02-09", season="2025")], set(), set()))
+    (tmp_path / "archive").mkdir()
+    assert [(link["external"], link["feb"], link["method"]) for link in _links(tmp_path, "feb", "--archive", str(tmp_path / "archive"))] == [("feb:3", "feb:1", "name+birth")]
+
+
 def test_a_decision_of_the_staff_on_who_only_has_a_page_is_not_an_orphan(tmp_path):
     write_season(tmp_path / "rosters", "2024", [feb(1, "SILVIA GONZALEZ NAVARRO", "2006-02-09")], teams=["1"])
     _to_pages(tmp_path)

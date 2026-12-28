@@ -21,13 +21,15 @@ La regla unía dos ids de un mismo equipo y temporada con la misma clave de nomb
 
 | Lo que calla el acta | Ids que se unen de más |
 |---|---|
-| El segundo nombre de pila | 202 |
-| El segundo apellido | 16 |
+| El segundo nombre de pila | 204 |
+| El segundo apellido | 15 |
+| Nada: escribe el nombre como esa persona lo tiene en otra temporada (una errata, el otro apellido) | 5 |
 | Nada: los une un tercer id | 1 |
 
-- **Efecto**: de 447 ids de más a 666, y de 424 personas a 615 (569 con un id de más, 41 con dos y 5 con tres). Ninguna unión se pierde.
-- **Qué lo avala**: la persona que queda está siempre en una plantilla y FEB ha retirado los 219 ids que se le unen, todos. En el control, 74 parejas con dos fichas que encajarían por nombre en un mismo equipo, solo una no tiene nada más en contra, y tener dos fichas ya la separa.
+- **Efecto**: de 447 ids de más a 672, y de 424 personas a 622 (577 con un id de más, 40 con dos y 5 con tres). Ninguna unión se pierde.
+- **Qué lo avala**: la persona que queda está siempre en una plantilla y FEB ha retirado los 225 ids que se le unen, todos. En el control, 38 parejas de personas con ficha propia cuyos nombres encajan en un mismo equipo: 34 jugaron algún partido juntas, 2 llevan otro dorsal y a las otras 2 solo las separa tener dos fichas, que basta.
 - **Lo que no se relaja**: la inicial. La de otro nombre de pila no aparece nunca en las actas.
+- **Con qué nombres**: los más completos de cada id en todas sus temporadas, y uno de ellos tiene que contener a los demás de la persona. Con los de un solo equipo y temporada, un nombre corto podía unir a dos personas de apellidos distintos y se quedaban fuera 7 de los 225. No sirve exigir que encajen todas las parejas de nombres: hay una persona a la que unas actas llaman por el primer apellido y otras por el segundo.
 
 **La regla de antes, comprobada.** De sus 447 ids, 51 están en alguna plantilla con el mismo nombre y nacimiento. De los otros 396, FEB ha retirado 391, 3 tienen la misma ficha que su persona y **2 eran otra persona**: hermanos con la misma inicial, el mismo equipo y el mismo dorsal, que nunca coincidieron en un acta. Con las fichas leídas son dos personas con ficha propia y la regla los separa sola.
 
@@ -41,9 +43,9 @@ La regla unía dos ids de un mismo equipo y temporada con la misma clave de nomb
 
 | Enlazados / por revisar | 24/12 | + #1424 | + 170 fichas |
 |---|---|---|---|
-| Ids de FEB unidos | 447 | 666 | 671 |
+| Ids de FEB unidos | 447 | 672 | 677 |
 | FBCYL | 681 / 33 | 682 / 32 | 684 / 27 |
 | FIBA | 399 / 14 | 399 / 14 | 399 / 14 |
 | NCAA | 184 / 14 | 184 / 14 | 187 / 14 |
 
-Ningún enlace se pierde ni cambia de persona. Las 170 fichas salen de preguntar por 538 de los 3.994.
+Ningún enlace se pierde ni cambia de persona, y las fichas no cambian qué id queda. Las 170 fichas salen de preguntar por 538 de los 3.994.

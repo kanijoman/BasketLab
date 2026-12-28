@@ -2,9 +2,10 @@
 of the other sources were cut in two. ``link_feb`` finds them, ``links/feb.json`` says them as the other sources say theirs, and whoever reads the ids of FEB puts the one that stays in the place of the others.
 
 Measured on the whole archive (docs/evaluaciones/2026-12-24_identidades.md and 2026-12-28_fichas-feb-y-nombres.md): two ids are one person with the same full name and date of birth in the rosters or in their pages
-(#1412), or with names that may be the same (``fits_key``, #1424) in ONE team and season and no shirt number against it. Two ids that share a game are two people, and so are two with a record of their own. The
-decisions of the staff on a pair (``decisions/links.json``, source ``feb``) win over both, and «it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones
-that are left are still one, also when the id that goes was the only thing that joined them (3 of the 45 cases of the archive), while nothing else says that they are two. Pure functions.
+(#1412), or with names that may be the same (``fits_key``, #1424) in ONE team and season and no shirt number against it. The names of an id are the most complete ones of all its seasons, and one of them has to say all
+the others: ``A. ANTOLIN`` may be ``ALBA ANTOLIN ORTIZ`` or ``A. ANTOLIN SANZ``, never both. Two ids that share a game are two people, and so are two with a record of their own. The decisions of the staff on a pair
+(``decisions/links.json``, source ``feb``) win over both, and «it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones that are left are still one, also
+when the id that goes was the only thing that joined them (3 of the 45 cases of the archive), while nothing else says that they are two. Pure functions.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from itertools import combinations
 from typing import Any, Callable, DefaultDict, Dict, FrozenSet, Iterable, List, Mapping, Sequence, Set, Tuple
 
 from src.market.feb_persons import competition_of_game
-from src.market.link_names import NameKey, fits_key, name_key
+from src.market.link_names import NameKey, complete_keys, fits_key, holds_key, name_key
 from src.market.season_rows import played_key
 from src.utils.text import plain_words
 
@@ -31,18 +32,24 @@ class _Seen:
     games: DefaultDict[str, Set[int]] = field(default_factory=lambda: defaultdict(set))
     last: DefaultDict[str, List[Any]] = field(default_factory=lambda: defaultdict(lambda: ["", ()]))                       # the last season with a roster and the last game
     names: DefaultDict[str, Set[str]] = field(default_factory=lambda: defaultdict(set))                                    # as the boxes write them
-    records: DefaultDict[str, Set[Tuple[str, str]]] = field(default_factory=lambda: defaultdict(set))                      # the full name and the birth of the rosters
-    squads: DefaultDict[Pair, DefaultDict[str, Tuple[Set[NameKey], Set[str]]]] = field(                                    # {(season, team): {id: (name keys, shirts)}}
-        default_factory=lambda: defaultdict(lambda: defaultdict(lambda: (set(), set()))))
+    keys: DefaultDict[str, Set[NameKey]] = field(default_factory=lambda: defaultdict(set))                                 # of every name, in the boxes, the rosters and the pages
+    records: DefaultDict[str, Set[Tuple[str, str]]] = field(default_factory=lambda: defaultdict(set))                      # the full name and the birth of the rosters and the pages
+    squads: DefaultDict[Pair, DefaultDict[str, Set[str]]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(set)))           # {(season, team): {id: shirts}}
 
     def in_squad(self, season: Any, team: Any, pid: str, name: str, shirt: Any) -> None:
-        keys, shirts = self.squads[(str(season), str(team))][pid]
-        keys.update(k for k in [name_key(name)] if k)
+        self.keys[pid].update(k for k in [name_key(name)] if k)
+        shirts = self.squads[(str(season), str(team))][pid]
         if shirt not in (None, ""):
             shirts.add(str(shirt).strip().lstrip("0") or "0")
 
+    def record(self, row: Mapping[str, Any]) -> None:
+        """A row of a roster or of a page."""
+        pid = str(row["person_id"])
+        self.records[pid].add((str(row["name"]).strip(), str(row.get("birth") or "")))
+        self.in_squad(row.get("season"), row.get("team_id"), pid, row["name"], row.get("dorsal"))
 
-def _read(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]]) -> _Seen:
+
+def _read(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], pages: Iterable[Mapping[str, Any]] = ()) -> _Seen:
     seen = _Seen()
     for number, game in enumerate(games):
         season, when = competition_of_game(dict(game))[1], played_key((game.get("HEADER") or {}).get("starttime"))
@@ -56,10 +63,12 @@ def _read(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any
                     seen.in_squad(season, team.get("id"), pid, player["name"], player.get("no"))
     for row in rosters:
         if row.get("person_id") and row.get("name"):
-            pid = str(row["person_id"])
-            seen.records[pid].add((str(row["name"]).strip(), str(row.get("birth") or "")))
-            seen.last[pid][0] = max(seen.last[pid][0], str(row.get("season") or ""))
-            seen.in_squad(row.get("season"), row.get("team_id"), pid, row["name"], row.get("dorsal"))
+            seen.record(row)
+            last = seen.last[str(row["person_id"])]
+            last[0] = max(last[0], str(row.get("season") or ""))
+    for row in pages:                                    # their season is the one they were asked with, not one with a roster
+        if row.get("person_id") and row.get("name"):
+            seen.record(row)
     return seen
 
 
@@ -74,18 +83,25 @@ def _same_record(seen: _Seen) -> List[Pair]:
 
 
 def _same_squad(seen: _Seen) -> Dict[Pair, bool]:
-    """The ids that a team has in one season under names that may be the same (``fits_key``), and whether their shirts let them be one person: the same in some squad (she may change it in another), or never both known."""
+    """The ids that a team has in one season and whose names may be the same (``fits_key``), and whether their shirts let them be one person: the same in some squad (she may change it in another), or never both known."""
     answers: DefaultDict[Pair, List[Any]] = defaultdict(list)
+    names = {pid: complete_keys(keys) for pid, keys in seen.keys.items()}
     for squad in seen.squads.values():
         by_initial: DefaultDict[str, Set[str]] = defaultdict(set)
-        for pid, (keys, _shirts) in squad.items():
-            for initial, _surnames in keys:
+        for pid in squad:
+            for initial, _surnames in names[pid]:
                 by_initial[initial].add(pid)
         for one, other in sorted({pair for ids in by_initial.values() for pair in combinations(sorted(ids), 2)}):
-            (names, mine), (others, theirs) = squad[one], squad[other]
-            if any(fits_key(a, b) for a in names for b in others):
+            if any(fits_key(a, b) for a in names[one] for b in names[other]):
+                mine, theirs = squad[one], squad[other]
                 answers[(one, other)].append(bool(mine & theirs) if mine and theirs else None)
     return {pair: any(said) or all(answer is None for answer in said) for pair, said in answers.items()}
+
+
+def _one_name(seen: _Seen, parts: List[Group]) -> bool:
+    """Whether one of the names says all the others. Each pair may fit and the whole not: two people whose name begins like the short one of a third id."""
+    names = [complete_keys(key for pid in part for key in seen.keys[pid]) for part in parts]
+    return any(all(any(holds_key(name, key) for key in keys) for keys in names) for name in set().union(*names))
 
 
 def _connected(pairs: Iterable[Pair]) -> List[Group]:
@@ -137,10 +153,11 @@ def _decided(decisions: Iterable[Mapping[str, Any]]) -> Tuple[List[Pair], Set[Fr
     return linked, rejected, kept
 
 
-def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]] = ()) -> List[Dict[str, Any]]:
+def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]] = (), pages: Iterable[Mapping[str, Any]] = ()) -> List[Dict[str, Any]]:
     """The ids that are somebody under another id, sorted: ``[{external, status: linked, feb, method, name, teams}]``, where ``feb`` is the id that stays (the one of the last roster, then of the last game, then the
-    greatest) and ``teams`` the ``[season, team id]`` where the other one was. ``games`` are the ones of FEB with their ``_collection`` and ``decisions`` those of the source ``feb``."""
-    seen = _read(games, rosters)
+    greatest) and ``teams`` the ``[season, team id]`` where the other one was. ``games`` are the ones of FEB with their ``_collection``, ``decisions`` those of the source ``feb`` and ``pages`` the rows of who is on no
+    roster (``roster_store.unlisted``)."""
+    seen = _read(games, rosters, pages)
     known, squads, (linked, rejected, kept) = {*seen.games, *seen.records}, _same_squad(seen), _decided(decisions)
     other_shirt = {frozenset(pair) for pair, fit in squads.items() if not fit}
 
@@ -151,7 +168,7 @@ def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, 
 
     def nothing_against(parts: List[Group]) -> bool:
         one_record = sum(1 for part in parts if any(pid in seen.records for pid in part)) <= 1
-        return one_record and can_be_one(parts) and not _apart(parts, other_shirt)
+        return one_record and can_be_one(parts) and not _apart(parts, other_shirt) and _one_name(seen, parts)
 
     proofs: List[Tuple[str, List[Pair], Callable[[List[Group]], bool]]] = [
         (STAFF_METHOD, [pair for pair in linked if known >= set(pair)], lambda parts: not _apart(parts, rejected)),

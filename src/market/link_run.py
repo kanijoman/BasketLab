@@ -16,7 +16,7 @@ from src.market.identity_link_feb import SOURCE as FEB_SOURCE, link_feb
 from src.market.link_audit import audit_report, link_changes
 from src.market.link_decisions import apply_link_decisions
 from src.market.person_ids import one_id, rows_with_one_id
-from src.market.roster_store import read_people
+from src.market.roster_store import ROSTERS, read_people, read_rosters, unlisted
 
 Decisions = Iterable[Mapping[str, Any]]
 Run = Tuple[Dict[str, Any], Dict[str, Any]]
@@ -80,8 +80,8 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Deci
 
 def settle_feb(root: Path, games: Iterable[Mapping[str, Any]], decisions: Decisions) -> Run:
     """The same of the ids of FEB that are one person (#1407). Here a decision is a proof of the rule, not a correction of its answer: an orphan is a ``linked`` with an id that nothing says."""
-    decided = list(decisions)
-    links = link_feb(games, read_people(root), decided)
+    decided, rosters = list(decisions), read_rosters(root / ROSTERS)
+    links = link_feb(games, rosters, decided, unlisted(root, rosters))
     ids = linked_persons({"links": links})
     outcome: Dict[str, List[Dict[str, Any]]] = {"applied": [], "orphans": []}
     for d in decided:

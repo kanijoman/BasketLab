@@ -6,7 +6,7 @@ changes no byte (and git has nothing to commit). A file that cannot be read rais
 
 ``players/<season>.json`` (#1412) is what the pages of the players on no roster say, by the season of the team that was asked with (``PlayerPages``): ``{"format": 1, "season": "2024", "gone": ["feb:1"], "blank":
 [["feb:2", "10"]], "rows": [...]}``, the rows of a roster and, next to them, the ids FEB has no page of and the teams where the page of a player says nothing of him. ``read_people`` is the rosters and these rows together,
-what the links and the publications read.
+what the links and the publications read, and ``unlisted`` only the second ones.
 """
 from __future__ import annotations
 
@@ -107,9 +107,13 @@ def read_players(folder: Any) -> PlayerPages:
     return PlayerPages([row for doc in docs for row in doc["rows"]], {pid for doc in docs for pid in doc["gone"]}, {(pid, team) for doc in docs for pid, team in doc["blank"]})
 
 
+def unlisted(root: Any, rosters: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    """The rows of the pages, from the external archive at ``root``, of who is on none of the ``rosters``."""
+    listed = {row["person_id"] for row in rosters}
+    return [row for row in read_players(Path(root) / PLAYERS).rows if row["person_id"] not in listed]
+
+
 def read_people(root: Any) -> List[Dict[str, Any]]:
     """What FEB says of everybody, from the external archive at ``root``: the rows of the rosters and, for who is on none of them, the one of his page."""
-    root = Path(root)
-    rosters = read_rosters(root / ROSTERS)
-    listed = {row["person_id"] for row in rosters}
-    return [*rosters, *(row for row in read_players(root / PLAYERS).rows if row["person_id"] not in listed)]
+    rosters = read_rosters(Path(root) / ROSTERS)
+    return [*rosters, *unlisted(root, rosters)]

@@ -60,13 +60,15 @@ def _feb_answers(rosters: Iterable[Mapping[str, Any]], ask: Ask) -> bool:
     return any(isinstance(ask(str(r["team_id"]), str(r["person_id"])), dict) for r in latest)
 
 
-def _answer(pid: str, squads: Squads, ask: Ask) -> Tuple[str, Any]:
-    """``(season, answer)`` of the first of his teams where his page is not blank."""
+def _answer(pid: str, squads: Squads, ask: Ask) -> Tuple[str, Any, Set[Tuple[str, str]]]:
+    """``(season, answer, blank)``: what the first of his teams where his page is not blank says, and the ``(person id, team id)`` of the ones where it was."""
+    blank: Set[Tuple[str, str]] = set()
     for season, team in squads:
         answer = ask(team, pid)
         if answer != BLANK:
-            return season, answer
-    return squads[0][0], BLANK
+            return season, answer, blank
+        blank.add((pid, team))
+    return squads[0][0], BLANK, blank
 
 
 def _read_pages(plan: List[Tuple[str, Squads]], ask: Ask) -> Tuple[Dict[str, PlayerPages], bool]:
@@ -74,16 +76,17 @@ def _read_pages(plan: List[Tuple[str, Squads]], ask: Ask) -> Tuple[Dict[str, Pla
     found: DefaultDict[str, PlayerPages] = defaultdict(lambda: PlayerPages([], set(), set()))
     failures = 0
     for pid, squads in plan:
-        season, answer = _answer(pid, squads, ask)
+        season, answer, blank = _answer(pid, squads, ask)
         failures = failures + 1 if answer is None else 0
-        if failures == BREAK_AFTER:
-            return found, True
         if answer == GONE:
             found[season].gone.add(pid)
-        elif answer == BLANK:
-            found[season].blank.update((pid, team) for _, team in squads)
-        elif answer is not None:
+        elif answer in (None, BLANK):
+            if blank:                                    # also when the next team did not answer: he is asked for again only with the ones that are left
+                found[season].blank.update(blank)
+        else:
             found[season].rows.append({"person_id": pid, "season": season, **answer})
+        if failures == BREAK_AFTER:
+            return found, True
     return found, False
 
 
@@ -101,6 +104,7 @@ def sweep_players(folder: Any, squads: Mapping[str, Squads], rosters: Iterable[M
     changed = [season for season in sorted(found, reverse=True) if merge_players(folder, season, found[season])]
     read = {row["person_id"] for pages in found.values() for row in pages.rows}
     gone = {pid for pages in found.values() for pid in pages.gone}
-    blank = {pid for pages in found.values() for pid, _team in pages.blank}
+    said_nothing = {pair for pages in found.values() for pair in pages.blank}
+    blank = {pid for pid, places in plan if all((pid, team) in said_nothing for _, team in places)}
     return {"planned": len(plan), "read": len(read), "gone": len(gone), "blank": len(blank), "missing": [pid for pid, _ in plan if pid not in read | gone | blank],
             "left": len(plan_players(squads, known, old.blank)) - len(plan), "stopped": stopped, "changed": changed}

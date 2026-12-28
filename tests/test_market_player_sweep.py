@@ -111,6 +111,14 @@ class TestThePageOfAnotherTeam:
         later = _get()
         assert _sweep(tmp_path, later, squads={"feb:2": [("2027", "40"), *SQUADS["feb:2"]]})["read"] == 1 and later.asked == [FEB_ANSWERS, "40/2"]
 
+    def test_the_team_where_he_was_blank_is_not_asked_again_when_the_next_one_did_not_answer_regression(self, tmp_path):
+        """Review of #1425: he is still to be asked for, and only with the team that is left."""
+        squads = {"feb:2": SQUADS["feb:2"]}
+        summary = _sweep(tmp_path, _get({"11/2": NOBODY, "20/2": 500}), squads=squads)
+        assert (summary["missing"], summary["blank"]) == (["feb:2"], 0) and read_players(tmp_path) == ([], set(), {("feb:2", "11")})
+        again = _get()
+        assert _sweep(tmp_path, again, squads=squads)["read"] == 1 and again.asked == [FEB_ANSWERS, "20/2"]
+
     @pytest.mark.parametrize("second, answer", [(500, "missing"), (404, "gone")])
     def test_what_his_next_team_says_is_the_answer(self, tmp_path, second, answer):
         summary = _sweep(tmp_path, _get({"11/2": NOBODY, "20/2": second}), squads={"feb:2": SQUADS["feb:2"]})
