@@ -1,16 +1,17 @@
 // The routes of Talent under ``/api/talent/*`` (#987), one handler for all of them (``api/talent.ts``, the function of Vercel). With no configuration (``deps`` null) every route is a 404, as if it did not exist:
 // the project of Analytics shares the folder and must expose nothing. Permissions are the matrix of #895: the club always comes from the session (``resolveAccess`` asks the store on every request), never from
 // the body or the url; a write from another origin is refused; a person of another club is a 404, the same answer as for nobody.
-import { resolveAccess, ROLE_ORDER, type Access, type Need, type Role } from '../auth/access.js'
+import { resolveAccess, type Access, type Need, type Role } from '../auth/access.js'
 import { verifyIdToken } from '../auth/idToken.js'
 import { finishLogin, startLogin } from '../auth/login.js'
 import { SESSION_TTL_SECONDS, signSession } from '../auth/session.js'
 import type { TalentStore } from '../store/talentStore.js'
+import { clubs, invitations, members } from './clubRoutes.js'
 import { exchangeCode, googleKeys } from './google.js'
 import { decisions, moderate, proposals, undo } from './linkRoutes.js'
 import { limited } from './rateLimit.js'
 import { readerScope, scopeKey } from './readerKey.js'
-import { cookieLine, json, LOGIN_COOKIE, readBody, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http.js'
+import { cookieLine, json, LOGIN_COOKIE, readCookies, redirect, sameOrigin, SESSION_COOKIE } from './http.js'
 
 /** ``masterKey`` (#1375) gives each club the key it reads Talent with; without it there is no such route. */
 export interface TalentConfig { clientId: string; clientSecret: string; sessionSecret: string; adminEmails: string[]; publicOrigin?: string; masterKey?: string }
@@ -18,8 +19,8 @@ export interface TalentDeps { config: TalentConfig; store: TalentStore; now: () 
 
 const PREFIX = '/api/talent/'
 const DENIED = '/?acceso=denegado'
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const isRole = (value: unknown): value is Role => typeof value === 'string' && (ROLE_ORDER as string[]).includes(value)
+/** Where somebody lands the first time, with the invitation they have just used (#1378): the page that says what Talent is. */
+const GUIDE = '/guia'
 
 async function login(deps: TalentDeps, origin: string): Promise<Response> {
   const { url, cookie } = await startLogin({ clientId: deps.config.clientId, redirectUri: `${origin}${PREFIX}callback` }, deps.config.sessionSecret, deps.now())
@@ -39,9 +40,10 @@ async function callback(request: Request, deps: TalentDeps, origin: string): Pro
   const who = checked.identity
   await store.ensureProjectAdmin(who, config.adminEmails, deps.now())
   const person = await store.findPerson(who.sub)
-  if ((!person || (!person.membership && !person.projectAdmin)) && !(await store.joinWithInvitation(who, deps.now())).ok) return denied()
+  const known = Boolean(person?.membership || person?.projectAdmin)
+  if (!known && !(await store.joinWithInvitation(who, deps.now())).ok) return denied()
   const session = await signSession(who.sub, config.sessionSecret, deps.now())
-  return redirect('/', [cookieLine(SESSION_COOKIE, session, SESSION_TTL_SECONDS, origin), cookieLine(LOGIN_COOKIE, '', 0, origin)])
+  return redirect(known ? '/' : GUIDE, [cookieLine(SESSION_COOKIE, session, SESSION_TTL_SECONDS, origin), cookieLine(LOGIN_COOKIE, '', 0, origin)])
 }
 
 type Allowed = Extract<Access, { status: 200 }>
@@ -73,37 +75,6 @@ async function key(request: Request, deps: TalentDeps, masterKey: string): Promi
   return scope ? json(200, { scope, key: await scopeKey(masterKey, scope) }) : json(403, { error: 'forbidden' })
 }
 
-async function invite(request: Request, deps: TalentDeps): Promise<Response> {
-  const access = await ofClub(request, deps, 'admin')
-  if (access instanceof Response) return access
-  const body = await readBody(request)
-  const email = typeof body?.email === 'string' ? body.email.trim() : ''
-  if (!EMAIL.test(email) || !isRole(body?.role)) return json(400, { error: 'invalid' })
-  return json(201, { id: await deps.store.invite(access.clubId, email, body.role as Role, deps.now()) })
-}
-
-async function member(request: Request, deps: TalentDeps, personId: string): Promise<Response> {
-  const access = await ofClub(request, deps, 'admin')
-  if (access instanceof Response) return access
-  if (personId === access.personId) return json(409, { error: 'self' })                                  // the club would be left without admin
-  if (request.method === 'DELETE') return (await deps.store.removeMember(access.clubId, personId)) ? json(200, { ok: true }) : json(404, { error: 'not_found' })
-  const body = await readBody(request)
-  if (!isRole(body?.role)) return json(400, { error: 'invalid' })
-  return (await deps.store.changeRole(access.clubId, personId, body.role as Role)) ? json(200, { ok: true }) : json(404, { error: 'not_found' })
-}
-
-async function createClub(request: Request, deps: TalentDeps): Promise<Response> {
-  const access = await authorize(request, deps, { projectAdmin: true })
-  if (access instanceof Response) return access
-  const body = await readBody(request)
-  const name = typeof body?.name === 'string' ? body.name.trim() : ''
-  const adminEmail = typeof body?.adminEmail === 'string' ? body.adminEmail.trim() : ''
-  if (!name || name.length > 100 || !EMAIL.test(adminEmail)) return json(400, { error: 'invalid' })
-  const club = await deps.store.createClub(name, deps.now())
-  await deps.store.invite(club.id, adminEmail, 'admin', deps.now())
-  return json(201, { id: club.id })
-}
-
 const guards = { authorize, ofClub }
 const WRITES = new Set(['POST', 'PATCH', 'DELETE'])
 
@@ -118,6 +89,7 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
   const [route, id, ...rest] = path.slice(PREFIX.length).replace(/\/$/, '').split('/')
   const method = request.method
   const only = (allowed: string, run: () => Promise<Response>) => (method === allowed ? run() : Promise.resolve(json(405, { error: 'method' })))
+  if (route === 'clubs') return clubs(request, deps, guards, [id, ...rest].filter(part => part !== undefined).map(decodeURIComponent))
   if (rest.length === 0) {
     if (route === 'login' && !id) return only('GET', async () => (await limited(request, deps, 'login')) ?? login(deps, origin))
     if (route === 'callback' && !id) return only('GET', async () => (await limited(request, deps, 'callback')) ?? callback(request, deps, origin))
@@ -125,10 +97,10 @@ export async function handleTalent(request: Request, deps: TalentDeps | null): P
     if (route === 'session' && !id) return only('GET', () => session(request, deps))
     const { masterKey } = deps.config
     if (route === 'key' && !id && masterKey) return only('GET', () => key(request, deps, masterKey))
-    if (route === 'invitations' && !id) return only('POST', async () => (await limited(request, deps, 'invitations')) ?? invite(request, deps))
-    if (route === 'clubs' && !id) return only('POST', () => createClub(request, deps))
-    if (route === 'members' && !id) return only('GET', async () => { const a = await ofClub(request, deps, 'admin'); return a instanceof Response ? a : json(200, { members: await deps.store.listMembers(a.clubId) }) })
-    if (route === 'members' && id) return method === 'PATCH' || method === 'DELETE' ? member(request, deps, decodeURIComponent(id)) : json(405, { error: 'method' })
+    if (route === 'invitations' && !id) return only('POST', async () => (await limited(request, deps, 'invitations')) ?? invitations(request, deps, guards))
+    if (route === 'invitations' && id) return only('DELETE', () => invitations(request, deps, guards, decodeURIComponent(id)))
+    if (route === 'members' && !id) return only('GET', () => members(request, deps, guards))
+    if (route === 'members' && id) return method === 'PATCH' || method === 'DELETE' ? members(request, deps, guards, decodeURIComponent(id)) : json(405, { error: 'method' })
     if (route === 'link-proposals' && !id) return method === 'GET' || method === 'POST' ? proposals(request, deps, guards) : json(405, { error: 'method' })
     if (route === 'link-proposals' && id) return only('PATCH', () => moderate(request, deps, guards, decodeURIComponent(id)))
     if (route === 'link-decisions' && !id) return method === 'GET' || method === 'POST' ? decisions(request, deps, guards) : json(405, { error: 'method' })

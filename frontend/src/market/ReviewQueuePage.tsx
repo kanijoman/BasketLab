@@ -1,4 +1,4 @@
-// The review queue of the identity links (#980): the players of FBCYL, FIBA and NCAA that no automatic rule decided, each with the people of FEB he may be. An analyst of a club proposes the decision of a pair and the
+// The review queue of the identity links (#980): the players of other sources that no automatic rule decided, each with the people of FEB he may be. An analyst of a club proposes the decision of a pair and the
 // administrator of the project decides (#898, #1400); the page links nothing by itself: `decisions/links.json` does, with the next publication. The rules are in `src/market/review_queue.py`.
 import { useQuery } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react'

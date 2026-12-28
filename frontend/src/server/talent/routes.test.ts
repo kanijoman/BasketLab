@@ -43,12 +43,19 @@ describe('the Talent routes (#987)', () => {
     await w.store.invite(club.id, 'ana@gmail.com', 'analista', w.clock.now)
     const { response, cookie } = await w.signIn(ana)
     expect(response.status).toBe(302)
-    expect(response.headers.get('location')).toBe('/')
     expect(response.headers.getSetCookie().find(c => c.startsWith('bl_session='))).toMatch(/HttpOnly.*Secure|Secure.*HttpOnly/i)
     const session = await w.call('GET', '/api/talent/session', { cookie: cookie ?? '' })
     expect(session.status).toBe(200)
     expect(await json(session)).toMatchObject({ clubId: club.id, clubName: 'Club A', role: 'analista', projectAdmin: false })
     expect(setCookie(response, 'bl_login')).toBeNull()                                                       // the login cookie is spent
+  })
+
+  it('the first time somebody comes in with their invitation they are sent to the guide, and from then on to the search; the administrator of the project, always to the search (#1378)', async () => {
+    const club = await w.store.createClub('Club A')
+    await w.store.invite(club.id, ana.email, 'lector', w.clock.now)
+    const places = []
+    for (const who of [ana, ana, owner, owner]) places.push((await w.signIn(who)).response.headers.get('location'))
+    expect(places).toEqual(['/guia', '/', '/', '/'])
   })
 
   it.each([['the browser asked', false], ['the rewrite of Vercel gives it', true]])('works the same with the address %s: signing in, a route of one segment and one of two (#1397)', async (_name, rewritten) => {

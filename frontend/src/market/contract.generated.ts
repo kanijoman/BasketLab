@@ -50,8 +50,13 @@ export interface TalentFormationEntry extends FileEntry {
   sexes: ('F' | 'M')[]
 }
 
-/** The sealed ``review`` file (#980): the links of FBCYL, FIBA and NCAA the staff has still to decide and the ones it decided, with their candidates in FEB (read-only; nothing is linked from it). */
+/** The sealed ``review`` file (#980): the links the staff has still to decide and the ones it decided, with their candidates in FEB (read-only; nothing is linked from it). */
 export interface TalentReviewEntry extends FileEntry {
+  wraps: Wrap[]
+}
+
+/** The sealed ``links`` file (#1413): of each person with a profile, who she is in the other sources and under which other ids of FEB, by which rule and with what in common. Only for whoever can take a link back. */
+export interface TalentLinksEntry extends FileEntry {
   wraps: Wrap[]
 }
 
@@ -76,6 +81,7 @@ export interface TalentManifest {
   equivalences?: TalentEquivalencesEntry
   formation?: TalentFormationEntry
   review?: TalentReviewEntry
+  links?: TalentLinksEntry
   persons?: TalentPersonsEntry
   photos?: TalentPersonsEntry
   sources?: SourceFreshness[]

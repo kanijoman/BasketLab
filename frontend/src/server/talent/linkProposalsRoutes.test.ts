@@ -132,6 +132,15 @@ describe('the administrator of the project decides without a proposal and undoes
     for (const bad of [{ source: 'nba' }, { status: 'maybe' }, { feb: 'fbcyl:101' }, { external: '' }, { reason: ' ' }, { aliases: ['fbcyl:4'] }]) expect((await decide(cookie, bad)).status, JSON.stringify(bad)).toBe(400)
   })
 
+  it('two ids of FEB are two people (#1413): both have to be of FEB, and different', async () => {
+    const cookie = await root()
+    const two = { source: 'feb', external: 'feb:8', feb: 'feb:1', status: 'rejected', aliases: ['feb:5'] }
+    for (const bad of [{ external: 'fbcyl:8' }, { external: 'feb:' }, { external: 'feb:1' }]) expect((await decide(cookie, { ...two, ...bad })).status, JSON.stringify(bad)).toBe(400)
+    expect((await decide(cookie, two)).status).toBe(201)
+    expect((await decide(cookie, { ...two, external: 'feb:1', feb: 'feb:8' })).status).toBe(409)
+    expect((await body(await w.call('GET', '/api/talent/link-decisions', { cookie }))).decisions).toEqual([{ ...two, reason: proposal.reason, by: 'Administrador del proyecto' }])
+  })
+
   it('nobody else decides or undoes: not the administrator of a club, not a visitor, not another website', async () => {
     const cookie = await root()
     const { id } = (await (await decide(cookie)).json()) as { id: string }

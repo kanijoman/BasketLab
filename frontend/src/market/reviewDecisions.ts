@@ -4,7 +4,8 @@ import type { ReviewCandidate, ReviewItem, ReviewQueueDocument, ReviewSource } f
 import type { Proposal } from './useProposals'
 
 export type Applied = ReadonlyMap<string, Proposal>
-const pairKey = (source: string, external: string, feb: string) => `${source}|${external}|${feb}`
+/** What a decision is on, as in the pipeline (`link_decisions._pair`): two ids of FEB have no order (#1413). */
+const pairKey = (source: string, external: string, feb: string) => [source, ...(source === 'feb' ? [external, feb].sort() : [external, feb])].join('|')
 
 export const appliedOf = (proposals: Proposal[]): Applied => new Map(proposals.filter(p => p.state === 'applied').map(p => [pairKey(p.source, p.external, p.feb), p]))
 
@@ -33,8 +34,9 @@ export const isDecided = (applied: Applied, source: ReviewSource, item: ReviewIt
 export const isUntouched = (before: Applied, now: Applied, source: ReviewSource, item: ReviewItem): boolean =>
   item.candidates.every(c => taken(before, source, item.external, c)?.id === taken(now, source, item.external, c)?.id)
 
-/** The players of `source`, other than the one of the case, that the staff linked to a candidate. */
+/** The players of `source`, other than the one of the case, that the staff linked to a candidate. Another id of FEB is not another player: a person may have several. */
 export function linkedTo(applied: Applied, source: ReviewSource, item: ReviewItem, candidate: ReviewCandidate): string[] {
+  if (source === 'feb') return []
   const others = new Set([...applied.values()].filter(p => p.source === source && p.external !== item.external).map(p => p.external))
   return [...others].filter(external => taken(applied, source, external, candidate)?.status === 'linked')
 }

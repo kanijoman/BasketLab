@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DataUnavailable } from '@/datasource/resolve'
-import { crc32, loadCompetitionRows, loadPersonCompetitions, loadTalentCompetitions, resetTalentData, setTalentBase, shardOf, TALENT_DEFAULT_BASE, TalentDataUnavailable } from './data'
+import {
+  crc32, loadCompetitionRows, loadEquivalences, loadFormation, loadIdentities, loadPersonCompetitions, loadPersonLinks, loadReviewQueue, loadTalentCompetitions, resetTalentData, setTalentBase, shardOf, TALENT_DEFAULT_BASE,
+  TalentDataUnavailable,
+} from './data'
 import { FBCYL_KEY, LF2_KEY, readTalent, serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
 import type { WebDataHost } from '@/test/webDataHost'
 
@@ -56,6 +59,45 @@ describe('the rows of a competition', () => {
     const lf2 = (await loadTalentCompetitions()).find(c => c.key === LF2_KEY)!
     host.override[lf2.file] = null
     await expect(loadCompetitionRows(LF2_KEY)).rejects.toThrow(/han cambiado/)
+  })
+})
+
+// The files a publication may not have: the parts of the manifest with one file of their own.
+describe.each<[string, () => Promise<unknown>, unknown]>([
+  ['identities', loadIdentities, { format: 1, links: {}, by_feb: {} }],
+  ['equivalences', loadEquivalences, null],
+  ['formation', loadFormation, null],
+  ['review', loadReviewQueue, null],
+  ['links', loadPersonLinks, null],
+])('what the publication may not have: %s', (section, load, none) => {
+  const manifest = () => JSON.parse(readTalent('index.json')) as Record<string, unknown>
+  const entry = { file: `${section}.gone.json`, bytes: 1, sha256: 'x', wraps: [] }
+
+  it('without it, there is nothing of it, which is no failure', async () => {
+    host.override['index.json'] = JSON.stringify({ ...manifest(), [section]: undefined })
+    expect(await load()).toEqual(none)
+  })
+
+  it('nor is it when it goes away while the page is open: the publication moved on and has none', async () => {
+    const [before, after] = [{ ...manifest(), [section]: entry }, { ...manifest(), [section]: undefined }].map(m => JSON.stringify(m))
+    Object.defineProperty(host.override, 'index.json', { get: () => (host.requested.includes(entry.file) ? after : before), enumerable: true, configurable: true })
+    host.override[entry.file] = null
+    expect(await load()).toEqual(none)
+  })
+
+  it('a publication that says it has it and does not give it is a failure', async () => {
+    host.override['index.json'] = JSON.stringify({ ...manifest(), [section]: entry })
+    host.override[entry.file] = null
+    await expect(load()).rejects.toBeInstanceOf(TalentDataUnavailable)
+  })
+})
+
+describe('the links of each person (#1413)', () => {
+  it('are the ones the exporter wrote: who she is in another source or under another id of FEB, the rule that linked them and what it saw', async () => {
+    const { persons } = (await loadPersonLinks())!
+    expect(Object.entries(persons).map(([person, links]) => [person, links.map(l => [l.source, l.external, l.method, l.shared])])).toEqual([
+      ['feb:10100', [['fbcyl', 'fbcyl:34004-08', 'name+club', ['DELTA']]]], ['feb:10102', [['feb', 'feb:10199', 'name+team', []]]],
+    ])
   })
 })
 

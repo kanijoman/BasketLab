@@ -3,7 +3,7 @@
 // a failure of one does not stop the other. The base is fixed here, not in an environment variable. While the open key is not published, the key of the club comes from the server (`./staffKey`, #1375).
 import type { EquivalenceDocument } from './equivalence'
 import type { FormationDocument } from './formation'
-import type { ReviewQueueDocument } from './reviewQueue'
+import type { PersonLinksDocument, ReviewQueueDocument } from './reviewQueue'
 import { DataUnavailable } from '@/datasource/resolve'
 import type { MediaRef } from '@/webdata/media'
 import { createSealedClient } from '@/webdata/sealedClient'
@@ -123,6 +123,22 @@ export const loadCompetitionRows = (key: string): Promise<TalentCompetition> =>
     return { manifest, wraps: entry.wraps, text: await talent.fetchText(entry.file) }
   }, 'El fichero')
 
+/** The file of a section of the manifest that the publication may not have, or `null` when it has none: neither that nor going away while the page is open (the publication moved on) is a failure. */
+async function openSection<T>(name: 'identities' | 'equivalences' | 'formation' | 'review' | 'links'): Promise<T | null> {
+  if (!(await talent.loadManifest())[name]) return null
+  try {
+    return await talent.openSealed<T>(async () => {
+      const manifest = await talent.loadManifest()
+      const entry = manifest[name]
+      if (!entry) throw new TalentDataUnavailable('Esta publicación no tiene ese fichero.')
+      return { manifest, wraps: entry.wraps, text: await talent.fetchText(entry.file) }
+    }, 'El fichero')
+  } catch (error) {
+    if (error instanceof TalentDataUnavailable && !(await talent.loadManifest())[name]) return null
+    throw error
+  }
+}
+
 /** Who is who across leagues (#996): `links` maps a FBCYL, FIBA or NCAA person (#1330), or an id FEB no longer uses (#1407), to the FEB person she IS; `by_feb` says which competitions of the other leagues hold rows of a
  *  FEB person, so his profile opens only those. */
 export interface TalentIdentities { format: number; links: Record<string, string>; by_feb: Record<string, string[]> }
@@ -130,14 +146,7 @@ export interface TalentIdentities { format: number; links: Record<string, string
 const NO_IDENTITIES: TalentIdentities = { format: 1, links: {}, by_feb: {} }
 
 /** The identities of the publication (empty when it has none: nobody is linked). */
-export async function loadIdentities(): Promise<TalentIdentities> {
-  if (!(await talent.loadManifest()).identities) return NO_IDENTITIES
-  return talent.openSealed<TalentIdentities>(async () => {
-    const manifest = await talent.loadManifest()
-    if (!manifest.identities) throw new TalentDataUnavailable('Esta publicación no tiene identidades.')
-    return { manifest, wraps: manifest.identities.wraps, text: await talent.fetchText(manifest.identities.file) }
-  }, 'El fichero')
-}
+export const loadIdentities = async (): Promise<TalentIdentities> => (await openSection<TalentIdentities>('identities')) ?? NO_IDENTITIES
 
 /** The CRC-32 (the one of zlib, IEEE 802.3) of the UTF-8 bytes of a text: the shard of a person is `crc32(id) % shards`, as the exporter computes it (`persons_publish.shard_of`, #1141). */
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
@@ -202,37 +211,13 @@ export const loadCompetitionZones = (key: string): Promise<TalentZones> =>
   }, 'El fichero')
 
 /** The equivalences between the senior competitions of FEB (#891), or null when the publication has none: levels, covariance and reliability per sex, and whether the range can be shown (`usable`). */
-export async function loadEquivalences(): Promise<EquivalenceDocument | null> {
-  if (!(await talent.loadManifest()).equivalences) return null
-  return talent.openSealed<EquivalenceDocument>(async () => {
-    const manifest = await talent.loadManifest()
-    if (!manifest.equivalences) throw new TalentDataUnavailable('Esta publicación no tiene equivalencias.')
-    return { manifest, wraps: manifest.equivalences.wraps, text: await talent.fetchText(manifest.equivalences.file) }
-  }, 'El fichero')
-}
+export const loadEquivalences = () => openSection<EquivalenceDocument>('equivalences')
 
 /** The index of the formation (#893), or null when the publication has none: what a player of the formation would be in the senior game IF he gets there, and whether the range can be shown (`usable`). */
-export async function loadFormation(): Promise<FormationDocument | null> {
-  if (!(await talent.loadManifest()).formation) return null
-  return talent.openSealed<FormationDocument>(async () => {
-    const manifest = await talent.loadManifest()
-    if (!manifest.formation) throw new TalentDataUnavailable('Esta publicación no tiene el índice de formación.')
-    return { manifest, wraps: manifest.formation.wraps, text: await talent.fetchText(manifest.formation.file) }
-  }, 'El fichero')
-}
+export const loadFormation = () => openSection<FormationDocument>('formation')
 
 /** The queue of the identity links the staff has still to decide (#980, read-only), or null when the publication has none: nothing waits. */
-export async function loadReviewQueue(): Promise<ReviewQueueDocument | null> {
-  if (!(await talent.loadManifest()).review) return null
-  try {
-    return await talent.openSealed<ReviewQueueDocument>(async () => {
-      const manifest = await talent.loadManifest()
-      if (!manifest.review) throw new TalentDataUnavailable('Esta publicación no tiene la cola de revisión.')
-      return { manifest, wraps: manifest.review.wraps, text: await talent.fetchText(manifest.review.file) }
-    }, 'El fichero')
-  } catch (error) {
-    // the queue went away while the page was open (the publication moved on): that is an empty queue, not a failure
-    if (error instanceof TalentDataUnavailable && !(await talent.loadManifest()).review) return null
-    throw error
-  }
-}
+export const loadReviewQueue = () => openSection<ReviewQueueDocument>('review')
+
+/** The links of each person of FEB with why they were made (#1413), for the administrator of the project to take one back; or null when the publication has none. */
+export const loadPersonLinks = () => openSection<PersonLinksDocument>('links')
