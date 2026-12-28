@@ -58,7 +58,12 @@ class TalentFormationEntry(FileEntry):
 
 
 class TalentReviewEntry(FileEntry):
-    """The sealed ``review`` file (#980): the links of FBCYL, FIBA and NCAA the staff has still to decide and the ones it decided, with their candidates in FEB (read-only; nothing is linked from it)."""
+    """The sealed ``review`` file (#980): the links the staff has still to decide and the ones it decided, with their candidates in FEB (read-only; nothing is linked from it)."""
+    wraps: List[Wrap]
+
+
+class TalentLinksEntry(FileEntry):
+    """The sealed ``links`` file (#1413): of each person with a profile, who she is in the other sources and under which other ids of FEB, by which rule and with what in common. Only for whoever can take a link back."""
     wraps: List[Wrap]
 
 
@@ -83,13 +88,14 @@ class TalentManifest(TypedDict):
     equivalences: NotRequired[TalentEquivalencesEntry]
     formation: NotRequired[TalentFormationEntry]
     review: NotRequired[TalentReviewEntry]
+    links: NotRequired[TalentLinksEntry]
     persons: NotRequired[TalentPersonsEntry]
     photos: NotRequired[TalentPersonsEntry]          # #1274: the photo of the persons whose most recent source is an external one, in shards as ``persons``: ``{format, shard, photos: {person_id: {media, key, type, sha, source, season, url, size}}, missing}``
     sources: NotRequired[List[SourceFreshness]]      # #1251: when the refresh of the archive that Talent publishes from last tried and last worked (FEB and FBCYL, as in ``web-data``, #1147)
 
 
-MODELS = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentReviewEntry, TalentPersonsEntry, TalentManifest)
-FILE_ENTRIES = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentReviewEntry)
+MODELS = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentReviewEntry, TalentLinksEntry, TalentPersonsEntry, TalentManifest)
+FILE_ENTRIES = (TalentZonesEntry, TalentCompetitionEntry, TalentIdentitiesEntry, TalentEquivalencesEntry, TalentFormationEntry, TalentReviewEntry, TalentLinksEntry)
 
 
 def validate_talent_manifest(manifest: Any) -> None:

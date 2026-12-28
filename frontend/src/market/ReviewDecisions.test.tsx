@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as data from './data'
 import { resetTalentData, setTalentBase } from './data'
 import ReviewQueuePage from './ReviewQueuePage'
-import type { ReviewCandidate, ReviewItem, ReviewQueueDocument } from './reviewQueue'
+import type { ReviewCandidate, ReviewItem, ReviewQueueDocument, ReviewSource } from './reviewQueue'
 import type { LinkDecision } from '../server/store/linkProposals'
 import { staffBrowser, type StaffBrowser } from '@/test/staffBrowser'
 import { serveTalentData, TALENT_BASE } from '@/test/talentDataHost'
@@ -398,7 +398,7 @@ describe('when a decision cannot be saved (#1400)', () => {
 describe('with a queue made by hand, for what the vectors do not have', () => {
   const person = (over: Partial<ReviewCandidate> = {}): ReviewCandidate => ({ feb: 'feb:1', name: 'M. RUIZ GIL', birth: null, trail: [], shared: [], ...over })
   const player = (external: string, name: string | null, over: Partial<ReviewCandidate> = {}): ReviewItem => ({ external, name, birth: null, clubs: [], method: 'name', trail: [], candidates: [person(over)] })
-  const serveQueue = (block: ReviewQueueDocument['sources']['fbcyl']) => vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ format: 2, sources: { fbcyl: block } })
+  const serveQueue = (block: ReviewQueueDocument['sources']['fbcyl'], source: ReviewSource = 'fbcyl') => vi.spyOn(data, 'loadReviewQueue').mockResolvedValue({ format: 2, sources: { [source]: block } })
 
   it('a link the pipeline has nobody to apply to is not given for decided: it says so and can be undone; «no es esta persona» needs nobody (review of #1402)', async () => {
     serveQueue({ items: [], decided: [player('fbcyl:a', 'MARIO RUIZ GIL', { orphan: true }), player('fbcyl:b', null, { orphan: true })] })
@@ -413,6 +413,28 @@ describe('with a queue made by hand, for what the vectors do not have', () => {
     expect(nameless).not.toHaveTextContent('Ya no cuenta')
     await press(row, 'Deshacer')
     await waitFor(() => expect(buttons(row)).toEqual(['Es esta persona', 'No es esta persona']))
+  })
+
+  it('two ids of FEB that the staff told apart are among the decided ones, each with its number (their names are the same), and can be put together again (#1413)', async () => {
+    serveQueue({ items: [], decided: [{ ...player('feb:2', 'M. RUIZ GIL'), method: null }] }, 'feb')
+    await w.store.proposals.decide(adminId, { source: 'feb', external: 'feb:1', feb: 'feb:2', status: 'rejected', reason: 'x' }, w.clock.now)          // two ids have no order: it was taken from the other one
+    open()
+    expect(await screen.findByText('No hay enlaces pendientes de revisión.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver también los ya decididos (1)' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Ids de FEB: todo revisado' })).toBeInTheDocument()
+    const row = await caseOf('M. RUIZ GIL')
+    expect(within(row).getAllByText(/^Id de FEB/).map(line => line.textContent)).toEqual(['Id de FEB: feb:2', 'Id de FEB: feb:1'])
+    await press(row, 'Deshacer')
+    await waitFor(() => expect(buttons(row)).toEqual(['Es esta persona', 'No es esta persona']))
+    expect(await file()).toEqual([])
+  })
+
+  it('a person of FEB may have three ids: that one of them is hers says nothing against another (#1413)', async () => {
+    serveQueue({ items: [], decided: [player('feb:2', 'M. RUIZ GIL'), player('feb:3', 'M. RUIZ')] }, 'feb')
+    await w.store.proposals.decide(adminId, { source: 'feb', external: 'feb:3', feb: 'feb:1', status: 'linked', reason: 'x' }, w.clock.now)
+    open()
+    await ready()
+    expect(await caseOf('M. RUIZ GIL')).not.toHaveTextContent('Ya enlazada')
   })
 
   it('once a player is linked to a person, the other case that has her says it before giving her a second one (#1401)', async () => {

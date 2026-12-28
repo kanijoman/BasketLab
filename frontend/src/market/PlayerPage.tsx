@@ -22,6 +22,7 @@ import { playerPhotoUrl } from '@/lib/playerPhoto'
 import { imageDataUrl } from '@/webdata/media'
 import { sourceOfPerson } from '@/lib/sources'
 import { ENOUGH_MINUTES } from './enoughMinutes'
+import PersonLinks, { usePersonLinks } from './PersonLinks'
 import PlayerEquivalence from './PlayerEquivalence'
 import PlayerFormation from './PlayerFormation'
 import PlayerRadar from './PlayerRadar'
@@ -71,9 +72,10 @@ const columns: ColumnDef<Line, unknown>[] = [
 const Shell = ({ children }: { children: React.ReactNode }) => <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-6">{children}</div>
 /** The sections of the profile, in the order of the page: the navigation inside it (#1010). */
 const SECTIONS = [['datos', 'Datos personales'], ['trayectoria', 'Trayectoria'], ['perfil', 'Perfil'], ['parecidos', 'Parecidos'], ['encaje', 'Encaje'], ['equivalencias', 'En otra competición'], ['zonas', 'Zonas de tiro']] as const
-const SectionNav = () => (
+const LINKS = ['enlaces', 'Enlaces'] as const
+const SectionNav = ({ links }: { links: boolean }) => (
   <nav aria-label="En esta ficha" className="sticky top-0 z-10 -mx-4 flex flex-wrap gap-x-4 gap-y-1 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
-    {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="text-sm font-medium text-accent-text hover:underline">{label}</a>)}
+    {[...SECTIONS, ...(links ? [LINKS] : [])].map(([id, label]) => <a key={id} href={`#${id}`} className="text-sm font-medium text-accent-text hover:underline">{label}</a>)}
   </nav>
 )
 const Back = () => <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Volver al buscador</Link>
@@ -103,6 +105,7 @@ export default function PlayerPage() {
   const bio = useMemo(() => bioOf(mine), [mine])
   const [picked, setPicked] = useState<string | null>(null)
   const captureRef = useRef<HTMLDivElement>(null)          // what the PDF and the picture of the profile capture (#1010)
+  const links = usePersonLinks(personId)
 
   const feb = identities.data?.links[personId]
   if (feb) return <Navigate to={`/jugador/${encodeURIComponent(feb)}`} replace />
@@ -123,7 +126,7 @@ export default function PlayerPage() {
   return (
     <Shell>
       <Back />
-      <SectionNav />
+      <SectionNav links={links.any} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Link to={`/comparar?j=${encodeURIComponent(personId)}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline"><Scale className="h-4 w-4" aria-hidden="true" />Comparar con otros jugadores</Link>
         <FollowButton personId={personId} name={bio.name} size="md" />
@@ -171,6 +174,7 @@ export default function PlayerPage() {
       <PlayerFormation rows={mine} entries={entries} />
       <PlayerZones row={row} />
       </div>
+      {links.any && <PersonLinks personId={personId} {...links} />}
     </Shell>
   )
 }

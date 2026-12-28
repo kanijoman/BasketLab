@@ -84,6 +84,14 @@ describe('the review queue page (#980)', () => {
     expect(section).not.toHaveTextContent(/continuity|country/)
   })
 
+  it('lists the players of ACB too: the exporter publishes them (#1413)', async () => {
+    serve({ acb: { items: [player({ external: 'acb:7', name: 'Mario Ruiz', birth: '2001-02-03', method: 'birth+name', candidates: [person({ shared: ['RUIZ'] })] })] } })
+    open()
+    const section = (await screen.findByRole('heading', { level: 2, name: 'ACB: 1 jugador por revisar' })).closest('section')!
+    expect(section).toHaveTextContent('La regla automática compara la fecha de nacimiento y el nombre.')
+    expect(section).toHaveTextContent('Coincide: RUIZ')
+  })
+
   it('the players are in the order of their names, so two who share a candidate because they are called the same are together', async () => {
     serve({ fbcyl: { items: ['ÓSCAR GIL', 'ZOE RUIZ', 'ANA LÓPEZ', 'ANA LÓPEZ'].map((name, i) => player({ external: `fbcyl:${i}`, name })) } })
     open()

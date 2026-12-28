@@ -24,4 +24,5 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS rate_limits_window ON rate_limits (window_start)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_pair ON link_proposals (source, external, feb) WHERE state = 'applied'`,
   `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_link ON link_proposals (source, external) WHERE state = 'applied' AND status = 'linked'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS link_proposals_applied_ids ON link_proposals (LEAST(external, feb), GREATEST(external, feb)) WHERE state = 'applied' AND source = 'feb'`,          // #1413: two ids of FEB have no order
 ]

@@ -76,10 +76,12 @@ def settle(root: Path, source: str, links: List[Dict[str, Any]], decisions: Deci
 def settle_feb(root: Path, games: Iterable[Mapping[str, Any]], decisions: Decisions) -> Run:
     """The same of the ids of FEB that are one person (#1407). Here a decision is a proof of the rule, not a correction of its answer: an orphan is a ``linked`` with an id that nothing says."""
     decided = list(decisions)
-    document = {"links": link_feb(games, read_rosters(root / "rosters"), decided)}
-    ids = linked_persons(document)
+    links = link_feb(games, read_rosters(root / "rosters"), decided)
+    ids = linked_persons({"links": links})
     outcome: Dict[str, List[Dict[str, Any]]] = {"applied": [], "orphans": []}
     for d in decided:
         together = one_id(d["external"], ids) == one_id(d["feb"], ids)
         outcome["applied" if together == (d["status"] == "linked") else "orphans"].append({"external": d["external"], "feb": d["feb"], "status": d["status"]})
+    facts = _facts(ids, {link["external"]: link["name"] for link in links if link["name"]})                              # who stays has rows with the name; the others are only here
+    document = {"links": links, **({"decisions": _seen(decided, facts, outcome["orphans"])} if decided else {})}
     return document, audit_report(FEB_SOURCE, link_changes(_previous(root, FEB_SOURCE), document), outcome)

@@ -4,7 +4,7 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { expect, type Page } from '@playwright/test'
-import type { ReviewQueueDocument } from '../src/market/reviewQueue'
+import type { PersonLinksDocument, ReviewQueueDocument } from '../src/market/reviewQueue'
 
 // What the Talent e2e shares: the publication of the exporter served in place of `raw.githubusercontent.com` (the base of `market/data.ts`), and the pages and sizes the specs go through.
 const DATA = join(fileURLToPath(new URL('.', import.meta.url)), '../../tests/local_vectors/talent_data')
@@ -21,8 +21,9 @@ export interface Serve {
   stale?: boolean
   /** ``true``: the open key is not published (#1376): only who gets a key from the server opens the files. */
   closed?: boolean
-  /** Another content for the review queue (#1400): longer names than the ones of the vectors, more cases. */
+  /** Another content for the review queue (#1400) or for the links of the profiles (#1413): longer names than the ones of the vectors, more cases. */
   review?: (queue: ReviewQueueDocument) => ReviewQueueDocument
+  links?: (links: PersonLinksDocument) => PersonLinksDocument
 }
 
 const bytes = (base64: string) => Buffer.from(base64, 'base64')
@@ -35,17 +36,18 @@ function unlock(key: Buffer, iv: string, sealed: string, scope?: string): Buffer
   return Buffer.concat([cipher.update(data.subarray(0, -TAG)), cipher.final()])
 }
 
-/** The file of the review queue with what ``change`` makes of it, sealed with its own key: the manifest of the publication opens it as it is. */
-function sealedReview(change: NonNullable<Serve['review']>): { file: string; body: string } {
+/** The file of a section of the publication with what ``change`` makes of it, sealed with its own key: the manifest of the publication opens it as it is. */
+function resealed<T>(section: 'review' | 'links', change: (document: T) => T): { file: string; body: string } {
   const manifest = JSON.parse(readFileSync(join(DATA, 'index.json'), 'utf-8'))
-  const wrap = manifest.review.wraps.find((w: { scope: string }) => w.scope === 'abierto')
+  const { file, wraps } = manifest[section]
+  const wrap = wraps.find((w: { scope: string }) => w.scope === 'abierto')
   const key = unlock(bytes(manifest.open_key), wrap.iv, wrap.key, wrap.scope)
-  const { z, ...sealed } = JSON.parse(readFileSync(join(DATA, manifest.review.file), 'utf-8'))
+  const { z, ...sealed } = JSON.parse(readFileSync(join(DATA, file), 'utf-8'))
   const plain = unlock(key, sealed.iv, sealed.ciphertext)
   const cipher = createCipheriv('aes-256-gcm', key, bytes(sealed.iv))
-  const queue = change(JSON.parse(String(z ? gunzipSync(plain) : plain)))
-  const data = Buffer.concat([cipher.update(JSON.stringify(queue)), cipher.final(), cipher.getAuthTag()])
-  return { file: manifest.review.file, body: JSON.stringify({ ...sealed, ciphertext: data.toString('base64') }) }
+  const document = change(JSON.parse(String(z ? gunzipSync(plain) : plain)))
+  const data = Buffer.concat([cipher.update(JSON.stringify(document)), cipher.final(), cipher.getAuthTag()])
+  return { file, body: JSON.stringify({ ...sealed, ciphertext: data.toString('base64') }) }
 }
 
 /** Serve the real publication from the vectors: every request to the base of `talent-data` is answered from disk, so the browser opens the real sealed files with the real open key. */
@@ -53,7 +55,7 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 
 export async function serveTalent(page: Page, options: Serve = {}): Promise<void> {
   // the photos of FEB (#1010) are a third party: the tests never go out to the network, they get a one-pixel image (or none, with `photos: false`, as when the CDN does not answer)
-  const review = options.review && sealedReview(options.review)
+  const changed = [...(options.review ? [resealed('review', options.review)] : []), ...(options.links ? [resealed('links', options.links)] : [])]
   await page.route('https://imagenes.feb.es/**', route => (options.photos === false ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body: PIXEL, contentType: 'image/png' })))
   await page.route(`${BASE}**`, route => {
     const path = decodeURIComponent(route.request().url().slice(BASE.length).split('?')[0])
@@ -65,10 +67,41 @@ export async function serveTalent(page: Page, options: Serve = {}): Promise<void
     }
     if (options.closed && path === 'index.json') return route.fulfill({ json: { ...JSON.parse(readFileSync(file, 'utf-8')), open_key: undefined } })
     if (options.broken?.(path)) return route.fulfill({ status: 500, body: '' })
-    if (path === review?.file) return route.fulfill({ body: review.body, contentType: 'application/json' })
+    const other = changed.find(c => c.file === path)
+    if (other) return route.fulfill({ body: other.body, contentType: 'application/json' })
     if (options.missing?.(path) || !existsSync(file)) return route.fulfill({ status: 404, body: '' })
     return route.fulfill({ body: readFileSync(file), contentType: extname(file) === '.json' ? 'application/json' : 'text/plain' })
   })
+}
+
+/** Names as long as the real ones get. */
+export const LONG_NAME = 'MARÍA DE LOS ÁNGELES FERNÁNDEZ DE LA VEGA-RODRÍGUEZ SANTAMARÍA'
+export const LONG_TEAM = 'CLUB DEPORTIVO BALONCESTO FEMENINO UNIVERSITARIO DE LA CIUDAD DE SANTIAGO DE COMPOSTELA'
+export const LONG_TRAIL = [2026, 2025, 2024, 2023].map(year => ({ season: `${year}/${year - 1999}`, team: LONG_TEAM, competition: 'Campeonato de España de Clubes Junior Femenino' }))
+
+export const ADMINISTRATOR = { personId: 'p', clubId: null, clubName: null, role: null, projectAdmin: true }
+export type Decision = { id: string; state: 'applied' | 'pending' | 'dismissed'; clubName: string | null } & Record<string, unknown>
+
+/** The staff that decides on the links (#1400, #1413): the rest of Talent runs with no server, so here ``/api/talent`` is a small one in memory, with what it was asked to write. */
+export async function serveDecisions(page: Page, session: object = ADMINISTRATOR, decisions: Decision[] = []): Promise<{ decisions: Decision[]; writes: string[] }> {
+  const server = { decisions, writes: [] as string[] }
+  await page.route('**/api/talent/**', route => {
+    const [method, path] = [route.request().method(), new URL(route.request().url()).pathname.replace('/api/talent/', '')]
+    if (method !== 'GET') server.writes.push(method)
+    if (path === 'session') return route.fulfill({ json: session })
+    if (path === 'link-proposals') return route.fulfill({ json: { proposals: server.decisions } })
+    if (method === 'POST' && path === 'link-decisions') {
+      const made: Decision = { ...route.request().postDataJSON(), id: `d${server.writes.length}`, state: 'applied', clubName: null, proposedBy: null }
+      server.decisions = [...server.decisions, made]
+      return route.fulfill({ status: 201, json: made })
+    }
+    if (method === 'DELETE' && path.startsWith('link-decisions/')) {
+      server.decisions = server.decisions.filter(d => d.id !== path.split('/')[1])
+      return route.fulfill({ json: { ok: true } })
+    }
+    return route.fulfill({ status: 404, json: { error: 'not_found' } })
+  })
+  return server
 }
 
 export const ANA = 'feb:10100'                  // LF2 2025 and, linked to her, a FBCYL season (2026)

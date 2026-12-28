@@ -1,10 +1,10 @@
 // Proposals of identity links and their moderation (#980, #898), over the same ``Sql`` as the store of the staff. An analyst of a club PROPOSES a decision (this external player IS / is NOT that FEB person); the
 // administrator of the project APPLIES or DISMISSES it, DECIDES a pair with no proposal and can UNDO what is applied (#1400). What is applied is exactly the content of ``decisions/links.json`` that the pipeline reads
 // (``src/market/link_decisions.py``): the author is the CLUB or the project, never a person (the file lives in an archive; no personal data), and applying what the pipeline would refuse (two links for one external,
-// one pair linked and rejected) is refused here, so the run never stops on it.
+// one pair linked and rejected) is refused here, so the run never stops on it. With the source ``feb`` (#1413) the external is another id of FEB: the two are one person, or they are not.
 import type { Sql } from './sql.js'
 
-export const LINK_SOURCES = ['fiba', 'acb', 'fbcyl', 'ncaa'] as const
+export const LINK_SOURCES = ['fiba', 'acb', 'fbcyl', 'ncaa', 'feb'] as const
 export type LinkSource = (typeof LINK_SOURCES)[number]
 export type LinkStatus = 'linked' | 'rejected'
 export interface LinkDecision { source: LinkSource; external: string; feb: string; status: LinkStatus; reason: string; aliases?: string[] }
@@ -28,9 +28,9 @@ const aliasColumn = (...lists: Array<string[] | null | undefined>): string | nul
   return ids.length ? JSON.stringify(ids) : null
 }
 
-/** Whether the pipeline would refuse ``d`` next to what is applied: the external already has a staff link, or the pair already has a decision (the same or the opposite). */
+/** Whether the pipeline would refuse ``d`` next to what is applied: the external already has a staff link, or the pair already has a decision (the same or the opposite), written either way: two ids of FEB have no order. */
 const clashes = async (tx: Sql, d: Pick<LinkDecision, 'source' | 'external' | 'feb' | 'status'>): Promise<boolean> => (await tx.query(
-  `SELECT 1 FROM link_proposals WHERE state = 'applied' AND source = $1 AND external = $2 AND ((status = 'linked' AND $4 = 'linked') OR feb = $3) LIMIT 1`, [d.source, d.external, d.feb, d.status])).rows.length > 0
+  `SELECT 1 FROM link_proposals WHERE state = 'applied' AND source = $1 AND ((external = $2 AND status = 'linked' AND $4 = 'linked') OR (external, feb) IN (($2, $3), ($3, $2))) LIMIT 1`, [d.source, d.external, d.feb, d.status])).rows.length > 0
 
 export class ProposalStore {
   constructor(private readonly sql: Sql) {}

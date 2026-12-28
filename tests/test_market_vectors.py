@@ -73,6 +73,12 @@ def test_the_committed_review_queue_is_the_one_the_exporter_makes_today_with_eve
     assert [i["external"] for i in review["sources"]["fbcyl"]["decided"]] == ["fbcyl:34001-04"]
 
 
+def test_the_committed_links_say_who_each_linked_person_of_the_vectors_is_1413(today):
+    links = _rows(vectors.OUT, _manifest(vectors.OUT)["links"])
+    assert links == _rows(today, _manifest(today)["links"]), "regenerate with python tests/local_vectors/generate_talent_data.py"
+    assert {link["external"]: person for person, mine in links["persons"].items() for link in mine} == vectors.LINKS
+
+
 def _same(a, b, path="") -> None:
     """Equal structure and strings; numbers within 2e-5 (the document is rounded to 5 decimals and the least squares of numpy differs in the last bits between platforms: the CI is Linux)."""
     if isinstance(a, dict):

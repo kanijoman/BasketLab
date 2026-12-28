@@ -2,8 +2,8 @@
 of the other sources were cut in two. ``link_feb`` finds them, ``links/feb.json`` says them as the other sources say theirs, and whoever reads the ids of FEB puts the one that stays in the place of the others.
 
 Measured on the whole archive (docs/evaluaciones/2026-12-24_identidades.md): two ids are one person with the same full name and date of birth in the rosters, or with the same name key in ONE team and season and
-no shirt number against it. Two ids that share a game are two people, and so are two with a record of their own. The decisions of the staff on a pair (``decisions/links.json``, source ``feb``) win over both.
-Pure functions.
+no shirt number against it. Two ids that share a game are two people, and so are two with a record of their own. The decisions of the staff on a pair (``decisions/links.json``, source ``feb``) win over both, and
+«it is not this person» is of the whole person, with the other ids she had when it was said (``aliases``, #1413): the ones that are left are still one. Pure functions.
 """
 from __future__ import annotations
 
@@ -121,14 +121,24 @@ def _apart(parts: List[Group], pairs: Set[FrozenSet[str]]) -> bool:
     return any(frozenset((a, b)) in pairs for one, other in combinations(parts, 2) for a in one for b in other)
 
 
-def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]] = ()) -> List[Dict[str, Any]]:
-    """The ids that are somebody under another id, sorted: ``[{external, status: linked, feb, method, name}]``, where ``feb`` is the id that stays: the one of the last roster, then of the last game, then the
-    greatest. ``games`` are the ones of FEB with their ``_collection`` and ``decisions`` those of the source ``feb``."""
-    seen = _read(games, rosters)
-    known, pairs, squads = {*seen.games, *seen.records}, {"linked": [], "rejected": []}, _same_squad(seen)
+def _decided(decisions: Iterable[Mapping[str, Any]]) -> Tuple[List[Pair], Set[FrozenSet[str]]]:
+    """``(linked, rejected)``: the pairs the staff says are one person and the ones it says are two."""
+    linked: List[Pair] = []
+    rejected: Set[FrozenSet[str]] = set()
     for decision in decisions:
-        pairs[decision["status"]].append((decision["external"], decision["feb"]))
-    rejected, other_shirt = {frozenset(pair) for pair in pairs["rejected"]}, {frozenset(pair) for pair, fit in squads.items() if not fit}
+        if decision["status"] == "linked":
+            linked.append((decision["external"], decision["feb"]))
+        else:
+            rejected |= {frozenset((decision["external"], feb)) for feb in (decision["feb"], *decision.get("aliases", ()))}
+    return linked, rejected
+
+
+def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, Any]], decisions: Iterable[Mapping[str, Any]] = ()) -> List[Dict[str, Any]]:
+    """The ids that are somebody under another id, sorted: ``[{external, status: linked, feb, method, name, teams}]``, where ``feb`` is the id that stays (the one of the last roster, then of the last game, then the
+    greatest) and ``teams`` the ``[season, team id]`` where the other one was. ``games`` are the ones of FEB with their ``_collection`` and ``decisions`` those of the source ``feb``."""
+    seen = _read(games, rosters)
+    known, squads, (linked, rejected) = {*seen.games, *seen.records}, _same_squad(seen), _decided(decisions)
+    other_shirt = {frozenset(pair) for pair, fit in squads.items() if not fit}
 
     def can_be_one(parts: List[Group]) -> bool:
         ids = [pid for part in parts for pid in part]
@@ -139,17 +149,17 @@ def link_feb(games: Iterable[Mapping[str, Any]], rosters: Iterable[Mapping[str, 
         return sum(1 for part in parts if any(pid in seen.records for pid in part)) <= 1
 
     proofs: List[Tuple[str, List[Pair], Callable[[List[Group]], bool]]] = [
-        (STAFF_METHOD, [pair for pair in pairs["linked"] if known >= set(pair)], lambda parts: not _apart(parts, rejected)),
+        (STAFF_METHOD, [pair for pair in linked if known >= set(pair)], lambda parts: not _apart(parts, rejected)),
         (RECORD_METHOD, _same_record(seen), can_be_one),
         (TEAM_METHOD, [pair for pair, fit in squads.items() if fit], lambda parts: one_record(parts) and can_be_one(parts) and not _apart(parts, other_shirt))]
     groups: List[Group] = []
     method: Dict[str, str] = {}
     for name, proof, one_person in proofs:
-        groups = _joined(groups, proof, one_person)
+        groups = _joined(groups, [pair for pair in proof if frozenset(pair) not in rejected], one_person)          # what the staff rejects proves nothing: it does not drag the others apart
         method = {**{pid: name for group in groups for pid in group}, **method}
     links = []
     for group in groups:
         stays = max(group, key=lambda pid: (*seen.last[pid], len(pid), pid))
-        links += [{"external": pid, "status": "linked", "feb": stays, "method": method[pid], "name": min((n for n, _ in seen.records.get(pid, ())), default=None) or min(seen.names[pid], default=None)}
-                  for pid in group if pid != stays]
+        links += [{"external": pid, "status": "linked", "feb": stays, "method": method[pid], "name": min((n for n, _ in seen.records.get(pid, ())), default=None) or min(seen.names[pid], default=None),
+                   "teams": sorted([season, team] for (season, team), squad in seen.squads.items() if pid in squad)} for pid in group if pid != stays]
     return sorted(links, key=lambda link: link["external"])

@@ -4,8 +4,8 @@
 A decision is per (source, external id, FEB id) and is ``linked`` (the staff says it IS that person) or ``rejected`` (it is NOT: a wrong automatic link goes back to ``review`` and the person leaves its
 candidates). They are applied AFTER the automatic links, so the staff always wins and the result does not depend on the order of the decisions. One whose link or person no longer exists is an ``orphan``, reported and
 never silently dropped. With the source ``feb`` the pair is two ids of FEB, in no order: ``linked`` says they are one person and ``rejected`` that they are two (``identity_link_feb``, #1407). ``aliases`` are the other
-ids of FEB the person had when it was decided; ``link_run`` puts every decision on the person, whatever id it was taken on. The file is sorted and has no timestamp (repeating a run changes no byte) and an invalid one
-stops the run. Pure functions except ``read_link_decisions``.
+ids of FEB the person had when it was decided: with the source ``feb`` a rejection is of all of them (#1413); ``link_run`` puts every decision on the person, whatever id it was taken on. The file is sorted and has no
+timestamp (repeating a run changes no byte) and an invalid one stops the run. Pure functions except ``read_link_decisions``.
 """
 from __future__ import annotations
 
