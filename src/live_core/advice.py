@@ -208,18 +208,24 @@ class AdviceEngine:
                     advice = self._coherence.check(advice, now, cfg.conflict_window_s)
                     if advice is None:
                         continue         # it contradicts something said a moment ago: it waits, it is not recorded as said (#568)
-                    self._coherence.said(advice, now)
-                    self._last[advice.key] = now
+                    self._record(advice, raw, now)
                     emitted.append(adapt_for_recent_timeout(self._with_proposal(self._numbered(advice), snapshot), snapshot,
                                                             self._ctx.own_team_id, self._ctx.config))
         self._streak = streaks   # an alert that was not there this time starts again
         return sorted(emitted, key=lambda a: SEVERITY_RANK[a.severity])  # stable: critical first
 
+    def _record(self, advice: Advice, raw: Advice, now: int) -> None:
+        """Remember an alert as said. One the phase RAISED counts as said under its plain key too: it was heard louder than usual, so it is not repeated when the phase ends (#1453)."""
+        self._coherence.said(advice, now)
+        self._last[advice.key] = now
+        if SEVERITY_RANK[advice.severity] < SEVERITY_RANK[raw.severity]:
+            self._last[raw.key] = now
+
     def _is_new(self, advice: Advice, base_key: str, now: int) -> bool:
         """Never said, or a re-armed alert whose interval has passed.
 
-        An alert the phase lowered (``key~phase``) counts what was already said under its plain key, so a change of phase
-        does not repeat it; the other way round it does (the plain key was never said), as the game reopened.
+        An alert the phase changed (``key~phase``) counts what was already said under its plain key, so a change of phase
+        does not repeat it; one said LOWERED does not count for the plain key, so it is said again when the game reopens.
         """
         last = self._last.get(advice.key)
         if last is None and advice.key != base_key:

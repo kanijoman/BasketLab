@@ -14,7 +14,7 @@ from src.live_core.advice import Advice, AdviceEngine
 from src.live_core.clock import elapsed_seconds
 from src.live_core.config import RULE_IDS, FEATURE_IDS, RuleConfig, unknown_rule_ids
 from src.live_core.game_context import PHASES, adjust_for_phase, game_phase
-from tests.builders import pad_to_score
+from tests.builders import Match, pad_to_score
 
 OWN, RIVAL = "T1", "T2"
 CFG = RuleConfig()
@@ -200,6 +200,20 @@ def test_a_one_shot_alert_first_seen_lowered_is_said_again_at_full_severity_when
     assert [(a.key, a.severity) for a in eng.evaluate(mk(4, 300, margin=-25))] == [("one~decided", "info")]
     assert [(a.key, a.severity) for a in eng.evaluate(mk(4, 200, margin=-8))] == [("one", "warning")]
     assert eng.evaluate(mk(4, 100, margin=-8)) == []
+
+
+def test_what_the_close_finish_said_louder_is_not_said_again_when_it_ends_regression():
+    """Bug (#1453): when the margin went over 6 the engine said again, in one go, every foul and timeout alert the close finish had raised (28 % of the benches with one, up to 8 alerts)."""
+    match = Match()
+    for i in range(5):
+        match.foul(OWN, f"p{i}", at=1810 + 20 * i).foul(RIVAL, "r1" if i < 4 else "r2", at=1815 + 20 * i)
+    match.score(OWN, 3, at=1950).score(OWN, 3, at=2000).score(RIVAL, 2, at=2050).timeout(RIVAL, at=2300)
+    eng = match.engine()
+    louder = {a.id for a in eng.evaluate(match.snapshot()) if a.evidence.get("phase") == "close_late"}
+    assert {"team_fouls_bonus", "rival_near_bonus", "rival_foul_trouble", "timeout_review"} <= louder
+    match.score(OWN, 3, at=2320)
+    assert game_phase(match.snapshot(), OWN, RIVAL, CFG)["phase"] == "normal"
+    assert not louder & {a.id for a in eng.evaluate(match.snapshot())}
 
 
 def test_fouls_keep_their_severity_in_a_decided_game():

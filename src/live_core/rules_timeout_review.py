@@ -67,8 +67,8 @@ def timeout_review_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         kind, reason, who = reason_of(team, own, rival, mine, theirs, log, at, remaining, [n for _, n in tired], cfg, own_first(snap, own))
         ids = [pid for pid, _ in tired] if who else None
         well, bad = well_and_bad(own_w, rival_w, cfg)
-        score = snap.get("score") or {}
-        text = (f"Tiempo muerto {'propio' if team == own else 'del rival'} ({_when(at)}, {plain_score(snap, own, score.get(own, 0), score.get(rival, 0))}): {reason}."
+        score = plain_score(snap, own, *(window_stats(log, tid, 0, at)["pts"] for tid in (own, rival)))       # the one of the timeout: the review may come later (#1453)
+        text = (f"Tiempo muerto {'propio' if team == own else 'del rival'} ({_when(at)}, {score}): {reason}."
                 + (f" Ha ido bien: {'; '.join(well)}." if well else "") + (f" Ha ido mal: {'; '.join(bad)}." if bad else ""))
         proposal = proposals_for(kind, team, own, own_w, rival_w, names_of(snap), cfg, who, ids)
         if team == own and kind == "fatigue" and ctx.recommender is not None:

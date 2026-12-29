@@ -13,3 +13,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Corrección] Una canasta sobre la bocina cuenta solo en el cuarto que acaba.
 - [Corrección] Rachas y resumen de cuarto esperan si al acta le falta una canasta del marcador.
 - [Corrección] En una prórroga empatada la probabilidad de ganar ya no es siempre del 50 %.
+- [Corrección] Al dejar de estar igualado un final ya no se repiten de golpe sus avisos.
