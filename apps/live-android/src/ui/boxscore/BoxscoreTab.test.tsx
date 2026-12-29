@@ -182,7 +182,7 @@ describe('BoxscoreTab (issue #593)', () => {
       expect(screen.queryByText('Equipo')).toBeNull()                          // its row is what nobody owns: the rebounds and turnovers of the team
       expect(screen.getByText(/acta básica/i).textContent).toMatch(/rebotes, asistencias, robos, tapones, pérdidas ni faltas recibidas/)
       fireEvent.click(screen.getByRole('radio', { name: 'Avanzada' }))
-      expect(headers()).toEqual(['Jugador', 'Min', '+/-', 'Usg%', 'eFG%', 'TS%', 'FTr', '3Pr'])
+      expect(headers()).toEqual(['Jugador', 'Min', '+/-', 'eFG%', 'TS%', 'FTr', '3Pr'])
     })
 
     it('a full one keeps every column and says nothing', () => {

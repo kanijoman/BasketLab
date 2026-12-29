@@ -14,7 +14,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .advice_types import RuleContext
-from .clock import elapsed_seconds, parse_clock, period_and_remaining
+from .clock import elapsed_seconds, parse_clock, period_length, period_start
 from .config import RuleConfig
 from .engine import _events, _roster, _teams
 from .four_factors import factors, possessions
@@ -33,7 +33,7 @@ LINEUP_MIN_S = 120         # a lineup needs these game-seconds to be ranked
 PLAYER_MIN_S = 300         # and a player these to be ranked by plus/minus
 RANKED = 3
 
-Score = Tuple[int, str, int]    # (elapsed, team id, points)
+Score = Tuple[int, str, int, int]    # (elapsed, team id, points, period): the second of a buzzer is in two of them (#1442)
 _LABEL = re.compile(r"^(Q|PR)(\d+)\s+(\d{1,2}):(\d{2})")
 
 
@@ -47,10 +47,10 @@ def _streaks(scores: Sequence[Score], team: str, other: str, min_pts: int, max_a
         if cur and cur["pts"] >= min_pts:
             out.append(cur)
 
-    for t, who, value in scores:
+    for t, who, value, period in scores:
         if who == team:
             if cur is None:
-                cur = {"team": team, "start": t, "end": t, "pts": 0, "against": 0, "score_before": dict(before)}
+                cur = {"team": team, "period": period, "start": t, "end": t, "pts": 0, "against": 0, "score_before": dict(before)}
             cur["pts"] += value
             cur["end"] = t
             cur["after"] = dict(before)
@@ -84,9 +84,9 @@ def find_runs(scores: Sequence[Score], own: str, rival: str, min_pts: int = RUN_
 def evolution(scores: Sequence[Score], own: str, rival: str, end: int) -> Dict[str, Any]:
     """Lead changes, ties, biggest lead and deficit, and the net score every ``TIMELINE_STEP_S`` seconds."""
     net, lead, changes, ties = 0, 0, 0, 0
-    best, worst = {"margin": 0, "elapsed": 0}, {"margin": 0, "elapsed": 0}
+    best, worst = ({"margin": 0, "elapsed": 0, "period": 1} for _ in range(2))
     timeline, step = [[0, 0]], TIMELINE_STEP_S
-    for t, team, value in scores:
+    for t, team, value, period in scores:
         while step < t:
             timeline.append([step, net])
             step += TIMELINE_STEP_S
@@ -98,9 +98,9 @@ def evolution(scores: Sequence[Score], own: str, rival: str, end: int) -> Dict[s
             changes += 1
         lead = sign or lead
         if net > best["margin"]:
-            best = {"margin": net, "elapsed": t}
+            best = {"margin": net, "elapsed": t, "period": period}
         if -net > worst["margin"]:
-            worst = {"margin": -net, "elapsed": t}
+            worst = {"margin": -net, "elapsed": t, "period": period}
     while step < end:
         timeline.append([step, net])
         step += TIMELINE_STEP_S
@@ -117,6 +117,10 @@ def clock_text(period: int, remaining: int) -> str:
     return f"{'PR' + str(period - 4) if period > 4 else 'Q' + str(period)} {remaining // 60:02d}:{remaining % 60:02d}"
 
 
+def _clock_at(period: int, elapsed: int) -> str:
+    return clock_text(period, period_start(period) + period_length(period) - elapsed)
+
+
 def _on_court(game: LiveGame, team_id: str) -> List[str]:
     return sorted(pid for pid, p in game.players.items() if p.on_court and p.team_id == team_id)
 
@@ -128,9 +132,9 @@ def _replay(doc: Dict[str, Any], own: str) -> Tuple[LiveGame, List[Tuple[Score, 
     for ev in (e for e in _events(doc) if not e.deleted):
         before = len(game.log)
         game.apply(ev)
-        for t, team, kind, value, *_ in game.log[before:]:
+        for t, team, kind, value, _player, period in game.log[before:]:
             if kind == "pts":
-                baskets.append(((t, team, value), _on_court(game, own)))
+                baskets.append(((t, team, value, period), _on_court(game, own)))
     header = doc.get("HEADER") or {}
     remaining = parse_clock(header.get("time"))
     if remaining is not None and str(header.get("quarter")).isdigit():
@@ -158,18 +162,17 @@ def _timeout_before(snap: Dict[str, Any], own: str, start: int) -> bool:
 def _run_row(run: Dict[str, Any], baskets: List[Tuple[Score, List[str]]], snap: Dict[str, Any], own: str, rival: str,
              cfg: RuleConfig) -> Dict[str, Any]:
     names = {pid: p["name"].strip() for pid, p in snap["players"].items()}
-    first = next(i for i, (s, _) in enumerate(baskets) if s[0] == run["start"] and s[1] == run["team"])
+    first = next(i for i, (s, _) in enumerate(baskets) if (s[0], s[1], s[3]) == (run["start"], run["team"], run["period"]))
     on_court = baskets[first][1]
     earlier = [oc for s, oc in baskets[:first + 1] if s[0] <= run["start"] - 120]
     before = earlier[-1] if earlier else on_court
     entered = [names.get(p, p) for p in sorted(set(on_court) - set(before))]
     left = [names.get(p, p) for p in sorted(set(before) - set(on_court))]
-    period, remaining = period_and_remaining(run["start"], closing=True)          # a basket at the buzzer is of the quarter that ends (#1442)
     stats = {t: window_stats(snap["log"], t, run["start"], run["end"]) for t in (own, rival)}
     return {
         "team": "own" if run["team"] == own else "rival", "start": run["start"], "end": run["end"], "pts": run["pts"],
         "against": run["against"],
-        "period": period, "clock": clock_text(period, remaining), "score_before": run["score_before"],
+        "period": run["period"], "clock": _clock_at(run["period"], run["start"]), "score_before": run["score_before"],
         "score_after": run["score_after"], "lineup": [names.get(pid, pid) for pid in on_court], "entered": entered, "left": left,
         "explanation": explain_run(run["team"] == own, stats[own], stats[rival], names, entered, left,
                                    _timeout_before(snap, own, run["start"]), cfg),
@@ -220,7 +223,7 @@ def _timeline(scores: Sequence[Score], own: str, rival: str) -> List[List[Any]]:
     """``[elapsed, [own, rival]]`` after every basket."""
     mine = theirs = 0
     out: List[List[Any]] = []
-    for t, team, value in scores:
+    for t, team, value, _period in scores:
         mine, theirs = mine + (value if team == own else 0), theirs + (value if team == rival else 0)
         out.append([t, [mine, theirs]])
     return out
@@ -230,8 +233,7 @@ def _narrative(evo: Dict[str, Any]) -> List[str]:
     out = []
     for key, text in (("max_lead", "Máxima ventaja propia"), ("max_deficit", "Máxima desventaja")):
         if evo[key]["margin"]:
-            period, remaining = period_and_remaining(evo[key]["elapsed"], closing=True)
-            out.append(f"{text}: {evo[key]['margin']} puntos ({clock_text(period, remaining)}).")
+            out.append(f"{text}: {evo[key]['margin']} puntos ({_clock_at(evo[key]['period'], evo[key]['elapsed'])}).")
     out.append(f"{evo['lead_changes']} cambios de ventaja y {evo['ties']} empates.")
     return out
 

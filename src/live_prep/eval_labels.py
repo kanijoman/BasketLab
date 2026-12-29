@@ -55,11 +55,11 @@ class Actions:
         return [e.elapsed for e in self.events if e.kind == "timeout" and e.team_id == team_id]
 
     def voluntary_sub_outs(self, player_id: str) -> List[int]:
-        """When the player left the court, except when a foul sent him out: the 5th or a disqualification."""
+        """When the player left the court, until a foul sent him out (the 5th or a disqualification): that change is not a decision, and the feed may write it some seconds later."""
         fouls = [e for e in self.events if e.kind == "foul" and e.player_id == player_id]
-        forced = {e.elapsed for i, e in enumerate(fouls, start=1) if (e.pf_count or 0) >= FOUL_OUT or sends_off(f.foul_type for f in fouls[:i])}
+        out_at = next((e.elapsed for i, e in enumerate(fouls, start=1) if (e.pf_count or 0) >= FOUL_OUT or sends_off(f.foul_type for f in fouls[:i])), None)
         return [e.elapsed for e in self.events
-                if e.kind == "sub_out" and e.player_id == player_id and e.elapsed not in forced]
+                if e.kind == "sub_out" and e.player_id == player_id and (out_at is None or e.elapsed < out_at)]
 
     def sub_ins(self, team_id: str, player_ids: Iterable[str]) -> List[int]:
         wanted = set(player_ids)

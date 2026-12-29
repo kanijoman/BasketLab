@@ -11,6 +11,7 @@ from pathlib import Path
 from src.live_core.engine import LiveEngine
 from src.live_core.recorded_feed import RecordedFeed
 from src.live_prep.eval_feed import finished_game_polls, parse_log_time, recording_polls, timing_mode
+from tests.builders import Match
 
 A, B = "T1", "T2"
 RECORDINGS = Path(__file__).parent / "recordings"
@@ -108,7 +109,7 @@ def test_each_document_looks_like_a_live_one():
 
 def test_the_header_says_the_points_of_the_lines_served_not_the_final_score_regression():
     """The demos of the app are made with these documents: their scoreboard said the final score from the tip-off (#1443)."""
-    finished = game(LOGGED)
+    finished = Match().lineup(A, ["p1"]).score(A, 2, at=30).score(B, 2, at=60).score(A, 2, at=120).document()
     said = [{t["id"]: t["pts"] for t in p.doc["HEADER"]["TEAM"]} for p in finished_game_polls(finished, latency_s=40, poll_s=10)]
     assert said == [{A: "0", B: "0"}, {A: "2", B: "0"}, {A: "2", B: "2"}, {A: "4", B: "2"}]
     assert [t["pts"] for t in finished["HEADER"]["TEAM"]] == ["4", "2"]                       # the finished game is not touched

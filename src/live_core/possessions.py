@@ -137,6 +137,8 @@ class PossessionTracker:
             self._pending, self._pending_ev = ev.team_id, ev
 
     def _foul(self, ev: Event) -> None:
+        if ev.foul_type == "disqualified":
+            return            # a player is out, with no penalty of its own: the free throws that follow are the ones of the sanction before it
         kind = _SAME_AS.get(ev.foul_type, ev.foul_type)
         self._fouls_since.add(kind)
         if kind != "technical":

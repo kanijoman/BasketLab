@@ -29,6 +29,7 @@ def is_basic(snapshot: Dict[str, Any], expected: bool = False) -> bool:
 
 
 def season_is_basic(*tables: Dict[str, Dict[str, Any]]) -> bool:
-    """Whether the season of the package was kept with a basic scoresheet: none of its players (``tables``: id -> baseline) has a rebound. Without players there is nothing to say."""
-    rates = [player.get("rates") or {} for table in tables for player in table.values()]
-    return bool(rates) and not any(r.get("orb40") or r.get("drb40") for r in rates)
+    """Whether the season of the package was kept with a basic scoresheet: none of its players (``tables``: id -> baseline) has a rebound. Without players, or if none says it, there is
+    nothing to say."""
+    rebounds = [player["rates"][k] for table in tables for player in table.values() for k in ("orb40", "drb40") if k in (player.get("rates") or {})]
+    return bool(rebounds) and not any(rebounds)

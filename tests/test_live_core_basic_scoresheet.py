@@ -114,6 +114,7 @@ def a_player(**rates):
     ({"p1": a_player()}, {"r1": a_player()}, "basic"),                       # a whole season without a rebound: it is how this competition writes
     ({"p1": a_player()}, {"r1": a_player(drb40=3.1)}, None),                 # somebody has one
     ({}, {}, None),                                                          # the first match of the season: nothing to say yet
+    ({"p1": {"rates": {"usage40": 21.0}}}, {}, None),                        # a rate that is not there is not a zero
 ])
 def test_the_season_of_the_package_says_it_before_the_match_can(own, rival, expected):
     advice = Match().engine(baselines=own, rival_baselines=rival)
@@ -121,6 +122,42 @@ def test_the_season_of_the_package_says_it_before_the_match_can(own, rival, expe
     assert advice.analyze(match.snapshot()).get("scoresheet") == expected
     match.miss(RIVAL, at=40).rebound(OWN, at=41)
     assert advice.analyze(match.snapshot()).get("scoresheet") is None
+
+
+def before_the_twentieth_shot() -> Match:
+    """Ten baskets of ours without an assist, six of the rival, four offensive fouls of ours with their turnovers and fourteen free throws of each team."""
+    match = Match()
+    for i in range(14):
+        match.score(OWN, 1, at=20 + 30 * i).score(RIVAL, 1, at=22 + 30 * i)
+        if i < 10:
+            match.score(OWN, 2, at=30 + 30 * i)
+        if i < 6:
+            match.score(RIVAL, 2, at=34 + 30 * i)
+        if i < 4:
+            match.turnover(OWN, at=36 + 30 * i)
+    return match
+
+
+@pytest.mark.parametrize("season, basic", [(a_player(), True), (a_player(drb40=3.1), False)])
+def test_the_alerts_and_the_four_factors_know_what_the_season_says_regression(season, basic):
+    """The card said «Acta básica» from the first basket and the alerts, until the 20th shot, «0 asistencias en 10 canastas» and that the turnovers were the problem."""
+    match = before_the_twentieth_shot()
+    advice = match.engine(baselines={"p1": season}, rival_baselines={"r1": season})
+    alerts, analysis = advice.evaluate(match.snapshot()), advice.analyze(match.snapshot())
+    assert analysis["four_factors"]["reliable"] and (analysis.get("scoresheet") == "basic") is basic
+    assert {a.id for a in alerts} & NOT_WRITTEN == (set() if basic else {"static_offense"})
+    assert analysis["four_factors"].get("missing") == (["tov", "orb"] if basic else None)
+    assert [a.evidence["lever"] for a in by_id(alerts, "four_factors_lever")] == ["ftr" if basic else "tov"]
+
+
+def test_a_lever_that_nobody_writes_is_forgotten_when_the_match_shows_it_regression():
+    """Said before the 20th shot, the memory of the rule kept the turnovers as the main lever and silenced the shooting, which was the problem."""
+    match = before_the_twentieth_shot()
+    advice = match.engine()
+    assert [a.evidence["lever"] for a in by_id(advice.evaluate(match.snapshot()), "four_factors_lever")] == ["tov"]
+    for i in range(3):
+        match.miss(OWN, at=720 + 20 * i).score(RIVAL, 2, at=730 + 20 * i)
+    assert [a.evidence["lever"] for a in by_id(advice.evaluate(match.snapshot()), "four_factors_lever")] == ["efg"]
 
 
 def test_the_report_of_the_match_leaves_out_what_was_not_written():

@@ -61,9 +61,9 @@ def test_only_the_named_player_counts_and_the_first_matching_action_wins():
 
 
 def test_a_substitution_forced_by_the_fifth_foul_is_not_a_decision():
-    events = [ev(150, "foul", player="p1", pf=5), ev(150, "sub_out", player="p1"), ev(210, "sub_out", player="p1")]
-    assert label("foul_trouble", events)["action_at"] == 210
-    assert label("foul_trouble", events[:2])["label"] == "no"
+    fouled_out = [ev(210, "foul", player="p1", pf=5), ev(210, "sub_out", player="p1")]
+    assert label("foul_trouble", fouled_out)["label"] == "no"
+    assert label("foul_trouble", [ev(150, "sub_out", player="p1"), ev(180, "sub_in", player="p1"), *fouled_out])["action_at"] == 150
 
 
 @pytest.mark.parametrize("kinds, chosen", [(("technical", "technical"), []), (("flagrant", "personal", "technical"), []), (("disqualifying",), []),
@@ -74,6 +74,15 @@ def test_a_substitution_forced_by_a_disqualification_is_not_a_decision_regressio
     for n, kind in enumerate(kinds, start=1):
         match.foul(OWN, "p1", at=150 - 10 * (len(kinds) - n), kind=kind)
     assert Actions.from_game(match.substitution(OWN, "p1", "p6", at=150).document()).voluntary_sub_outs("p1") == chosen
+
+
+@pytest.mark.parametrize("kinds", [("technical", "technical"), ("personal",) * 5])
+def test_the_forced_change_may_be_written_some_seconds_after_the_foul_regression(kinds):
+    """Who is out does not decide when to leave; the change before the foul was a decision."""
+    match = Match().lineup(OWN, ["p1"]).substitution(OWN, "p1", "p6", at=60).substitution(OWN, "p6", "p1", at=90)
+    for n, kind in enumerate(kinds):
+        match.foul(OWN, "p1", at=100 + 10 * n, kind=kind)
+    assert Actions.from_game(match.substitution(OWN, "p1", "p6", at=154).document()).voluntary_sub_outs("p1") == [60]
 
 
 # --- timeouts ----------------------------------------------------------------------------

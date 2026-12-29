@@ -20,7 +20,7 @@ from .four_factors import side_of
 from .four_factors_model import FourFactorsModel
 from .recent_timeout import adapt_for_recent_timeout
 from .lineup_settle import LINEUP_RULES, lineup_unsettled
-from .score_settle import QUARTER_END_RULES, RECENT_ACTION_RULES, ScoreLag
+from .score_settle import QUARTER_END_RULES, RECENT_ACTION_RULES, ScoreLag, at_a_quarter_end
 from .scoresheet import NEEDS_FULL, is_basic, season_is_basic
 from .win_prob import WinProbabilityModel
 from .game_context import adjust_for_phase, game_phase, kept_when_decided
@@ -92,7 +92,8 @@ class AdviceEngine:
         lineups: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         cfg = config or RuleConfig()
-        self._model = FourFactorsModel(own_team_id, rival_team_id, team_baselines, cfg) if own_team_id else None
+        self._basic_season = season_is_basic(baselines or {}, rival_baselines or {})
+        self._model = FourFactorsModel(own_team_id, rival_team_id, team_baselines, cfg, self._basic_season) if own_team_id else None
         self._pace = PaceModel(own_team_id, rival_team_id, team_baselines, cfg) if own_team_id else None
         self._win_prob = WinProbabilityModel(own_team_id, rival_team_id, team_baselines, cfg) if own_team_id and rival_team_id else None
         lineup_table = {lineup_key(row["players"]): row for row in (lineups or [])}
@@ -103,10 +104,9 @@ class AdviceEngine:
             RuleContext(own_team_id, rival_team_id, cfg, baselines or {}, self._model,
                         rival_baselines or {}, impact_league or {}, zone_ref or {}, roster or {}, self._recommender,
                         pace=self._pace, team_baselines=team_baselines or {}, win_prob=self._win_prob,
-                        lineups=lineup_table)
+                        lineups=lineup_table, basic_season=self._basic_season)
             if own_team_id else None
         )
-        self._basic_season = season_is_basic(baselines or {}, rival_baselines or {})
         self._last: Dict[str, int] = {}
         self._streak: Dict[str, int] = {}   # key -> consecutive evaluations it has appeared in (alerts that ask to confirm)
         self._coherence = Coherence()
@@ -187,14 +187,14 @@ class AdviceEngine:
                    if cfg.enabled("game_context") else None)
         streaks: Dict[str, int] = {}
         settled = not lineup_unsettled(snapshot)
-        basic = is_basic(snapshot)
+        basic = is_basic(snapshot, self._basic_season)
         behind, apart = self._lag.read(snapshot, self._ctx.own_team_id, self._ctx.rival_team_id or "", cfg.log_lag_max_s)
         for rule_id, rule in RULES:
             if not cfg.enabled(rule_id) or (rule_id in LINEUP_RULES and not settled):
                 continue       # who is on court may be stale until the lines of the stoppage arrive (#413)
             if basic and rule_id in NEEDS_FULL:
                 continue       # nobody writes what the rule counts (#1440)
-            if (behind and rule_id in RECENT_ACTION_RULES) or (apart and snapshot["remaining"] == 0 and rule_id in QUARTER_END_RULES):
+            if (behind and rule_id in RECENT_ACTION_RULES) or (apart and at_a_quarter_end(snapshot) and rule_id in QUARTER_END_RULES):
                 continue       # the log is behind the scoreboard: the last actions are not all there yet (#564)
             for raw in rule(snapshot, self._ctx):
                 advice = adjust_for_phase(raw, context) if context else raw

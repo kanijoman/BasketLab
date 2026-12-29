@@ -4,7 +4,8 @@ FEB serves the header (the score the staff sees on the court, ``snapshot["scoreb
 (26 of 1,324, at most three in a row). In that gap the log lacks the last baskets: a streak of misses «is still there» although the make that broke it is already on the scoreboard, a run is longer
 than it is. It is the same pattern as ``lineup_settle``: a rule that reads the last actions is held back while the log has fewer points than the header, and it speaks on the next poll if what it saw
 still holds.
-The summary of a quarter waits too, at 0:00, until the two say the same: its score comes from the scoreboard and its quarter from the log, and they have to add up.
+The summary of a quarter waits too, at 0:00 and in the first seconds of the next one, until the two say the same: its score comes from the scoreboard and its quarter from the log, and they have to
+add up.
 
 A difference that does not go away (a correction of the table can leave the log with other points for the rest of the game: 3 of 6,120 games) is not waited for: what the two have differed in all along
 the last ``log_lag_max_s`` game seconds is the normal state, and only what is over it holds the rules. Standard library only.
@@ -13,6 +14,9 @@ the last ``log_lag_max_s`` game seconds is the normal state, and only what is ov
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from .clock import period_start
+from .score_text import HEADER_FRESH_S
 
 # the rules whose message depends on the last actions of the log (windows of seconds or minutes, last N attempts)
 RECENT_ACTION_RULES = frozenset({
@@ -29,6 +33,12 @@ def scoreboard_of(doc: Dict[str, Any]) -> Optional[Dict[str, int]]:
     except (KeyError, TypeError, ValueError):
         return None
     return points if any(points.values()) else None
+
+
+def at_a_quarter_end(snapshot: Dict[str, Any]) -> bool:
+    """Whether a difference between the two may change what is told of the quarter that ended: its last basket with the clock at 0:00 and, while the scoreboard still tells it
+    (``HEADER_FRESH_S``), the first one of the next quarter. Not at its 10:00: nobody has played yet, so what is missing is a correction."""
+    return snapshot["remaining"] == 0 or 0 < snapshot["elapsed"] - period_start(snapshot["period"]) <= HEADER_FRESH_S
 
 
 def _log_points(log: Any, team: str) -> int:

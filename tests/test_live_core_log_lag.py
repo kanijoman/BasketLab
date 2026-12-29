@@ -164,3 +164,16 @@ def test_a_basket_of_the_next_quarter_is_not_in_the_score_of_the_one_that_ended_
     match = a_quarter().score(RIVAL, 3, at=606)
     [said] = by_id(Followed().poll(match, clock=(2, 592)), "period_summary")
     assert "marcador 6-5 (+1)" in said.message
+
+def test_a_basket_of_the_next_quarter_that_only_the_scoreboard_has_is_not_given_to_the_one_that_ended_regression():
+    """Eight seconds into the 2nd quarter the log does not have its first basket yet: «Fin del 1.er cuarto: marcador 6-7», and never taken back."""
+    game, match = Followed(), a_quarter()
+    assert "period_summary" not in ids(game.poll(match, ahead={RIVAL: 2}, clock=(2, 592)))
+    [said] = by_id(game.poll(match.score(RIVAL, 2, at=606), clock=(2, 590)), "period_summary")
+    assert "marcador 6-5 (+1)" in said.message
+
+
+def test_a_difference_that_stays_holds_the_summary_only_while_the_scoreboard_could_tell_it():
+    game, match = Followed(), a_quarter()
+    said = {second: "period_summary" in ids(game.poll(match, ahead={RIVAL: 2}, clock=(2, 600 - second))) for second in (4, 10, 11)}
+    assert said == {4: False, 10: False, 11: True}

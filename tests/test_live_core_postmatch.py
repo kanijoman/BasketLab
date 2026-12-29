@@ -13,7 +13,7 @@ OWN, RIVAL = "T1", "T2"
 
 
 def score(t, team, value=2):
-    return (t, team, value)
+    return (t, team, value, 1)
 
 
 # --- runs: streaks with almost no answer ---------------------------------------------------------------------------------------
@@ -57,8 +57,8 @@ def test_the_evolution_counts_lead_changes_ties_and_the_biggest_lead_and_deficit
     scores = [score(60, OWN), score(120, RIVAL), score(180, RIVAL), score(240, OWN, 3), score(300, OWN, 3), score(360, RIVAL, 3)]
     evo = evolution(scores, OWN, RIVAL, end=600)
     assert evo["lead_changes"] == 2 and evo["ties"] == 1            # own ahead, tie, rival ahead, own ahead again
-    assert evo["max_lead"] == {"margin": 4, "elapsed": 300}
-    assert evo["max_deficit"] == {"margin": 2, "elapsed": 180}
+    assert evo["max_lead"] == {"margin": 4, "elapsed": 300, "period": 1}
+    assert evo["max_deficit"] == {"margin": 2, "elapsed": 180, "period": 1}
     assert evo["timeline"][0] == [0, 0] and evo["timeline"][-1][0] == 600
     assert all(b[0] - a[0] <= 60 for a, b in zip(evo["timeline"], evo["timeline"][1:]))
 

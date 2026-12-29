@@ -233,7 +233,7 @@ def _facts(snap: Dict[str, Any], ctx: RuleContext, periods: List[int]) -> Facts:
     worst, net = _net_range(_net_changes(of_periods(game, 1, first - 1), ctx.own_team_id, rival), changes)
     drop, drop_to, drop_from, drop_net = _net_drop(changes, start)
     rise, rise_from = _net_rise(changes, start)
-    return {"cfg": ctx.config, "basic": is_basic(snap), "start": start, "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
+    return {"cfg": ctx.config, "basic": is_basic(snap, ctx.basic_season), "start": start, "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
             "scorer": (name, pts), "fouls": sum(own_fouls.get(str(p), 0) for p in periods), "worst_net": worst, "net": net,
             "rival_fouls": sum(rival_fouls.get(str(p), 0) for p in periods), "window_s": end - start, "baselines": ctx.team_baselines,
             "trouble": _foul_trouble(snap, ctx, periods),

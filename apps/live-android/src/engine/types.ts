@@ -301,8 +301,8 @@ export interface PostMatchReport {
   evolution: {
     lead_changes: number
     ties: number
-    max_lead: { margin: number; elapsed: number }
-    max_deficit: { margin: number; elapsed: number }
+    max_lead: { margin: number; elapsed: number; period?: number }
+    max_deficit: { margin: number; elapsed: number; period?: number }
     timeline: [number, number][]
     narrative: string[]
   }

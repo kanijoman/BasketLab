@@ -22,10 +22,11 @@ _REQUIRED_STATS = ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", "
 
 class FourFactorsModel:
     def __init__(self, own_team_id: Optional[str], rival_team_id: Optional[str],
-                 baselines: Optional[Dict[str, Any]] = None, config: Optional[RuleConfig] = None) -> None:
+                 baselines: Optional[Dict[str, Any]] = None, config: Optional[RuleConfig] = None, basic_season: bool = False) -> None:
         self._own, self._rival = own_team_id, rival_team_id
         self._base = baselines or {}
         self._cfg = config or RuleConfig()
+        self._basic_season = basic_season
 
     def _n0(self) -> Dict[str, float]:
         c = self._cfg
@@ -48,7 +49,7 @@ class FourFactorsModel:
 
         shrunk = {k: shrink(raw[k], prior.get(k, 0.0), n, n0[k]) for k in WEIGHTS}
         z = {k: (shrunk[k] - mean.get(k, 0.0)) / sd[k] for k in WEIGHTS}
-        missing = MISSING_FACTORS if is_basic(snap) else ()        # what nobody writes is neither a virtue nor a deficit (#1440)
+        missing = MISSING_FACTORS if is_basic(snap, self._basic_season) else ()        # what nobody writes is neither a virtue nor a deficit (#1440)
         contributions = {k: 0.0 if k in missing else WEIGHTS[k] * z[k] for k in WEIGHTS}
         score = sum(contributions.values())
         pts100 = {k: points_per_unit(own)[k] * shrunk[k] for k in WEIGHTS}

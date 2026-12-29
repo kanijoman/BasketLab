@@ -123,7 +123,7 @@ export const ADVANCED_COLUMNS: Column[] = [
 ]
 
 /** What a basic scoresheet does not write, and the figures made of it (issue #1440): a column of zeros would be read as zeros. */
-const NOT_IN_A_BASIC_ONE = new Set(['ro', 'rd', 'rt', 'ast', 'stl', 'blk', 'tov', 'fr', 'val', 'orating', 'drating', 'net_rtg', 'ast_pct', 'tov_pct', 'stl_pct', 'blk_pct', 'drb_pct', 'orb_pct', 'pie'])
+const NOT_IN_A_BASIC_ONE = new Set(['ro', 'rd', 'rt', 'ast', 'stl', 'blk', 'tov', 'fr', 'val', 'usage', 'orating', 'drating', 'net_rtg', 'ast_pct', 'tov_pct', 'stl_pct', 'blk_pct', 'drb_pct', 'orb_pct', 'pie'])
 
 export const columnsOf = (mode: Mode, scoresheet?: Scoresheet): Column[] =>
   (mode === 'normal' ? NORMAL_COLUMNS : ADVANCED_COLUMNS).filter(c => scoresheet !== 'basic' || !NOT_IN_A_BASIC_ONE.has(c.id))

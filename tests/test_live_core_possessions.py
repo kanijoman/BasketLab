@@ -181,6 +181,14 @@ def test_technical_free_throws_do_not_change_possession_and_are_not_a_possession
     assert tracker.technical_points == {"B": 1}
 
 
+def test_the_mark_of_a_disqualification_does_not_take_the_free_throw_of_the_technical_regression():
+    """The scoresheet of FBCYL writes the technical, «Descalificado del partido» (GD) and then the free throw: it was read as a trip, one possession more."""
+    feed = _Feed().made("A", "09:50").foul("A", "09:40", "Técnica", player="x").foul("A", "09:40", "Descalificado del partido", player="x").ft("B", "09:40", player="s").made("B", "09:20")
+    possessions, tracker = _run(feed)
+    assert (tracker.quality().technical_ft, tracker.technical_points) == (1, {"B": 1})
+    assert _counted(possessions) == [("A", "made_fg"), ("B", "made_fg")]
+
+
 def test_technical_free_throw_points_are_kept_per_player_for_the_bench_count():
     """Bug (#352): the 1-2 points of a bench player's technical free throws belong to nobody, so the bench points fell short."""
     feed = _Feed().tov("B", "09:55").foul("A", "09:40", "Técnica").ft("B", "09:40", True, "b").ft("B", "09:40", True, "c")

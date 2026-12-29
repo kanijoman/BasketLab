@@ -9,7 +9,7 @@ import pytest
 
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
-from tests.builders import OWN, RIVAL, snap
+from tests.builders import OWN, RIVAL, Match, snap
 
 STATS0 = {k: 0 for k in ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", "tov", "stl", "ast", "blk")}
 
@@ -79,7 +79,10 @@ def test_c1_a_close_finish_gets_a_briefing_with_timeouts_fouls_and_free_throws()
                                         ((1300, 1310, 1320), "(+2 a 1:40): no quedan tiempos muertos (")])
 def test_c1_the_timeouts_left_are_well_said_regression(used, says):
     """Bug (#1445): «quedan 1 tiempo muerto», in more than a third of the briefings of the archive."""
-    [alert] = by_id(engine().evaluate(finish(timeouts={OWN: list(used)})), "closing_briefing")
+    match = Match()
+    for at in used:
+        match.timeout(OWN, at=at)
+    [alert] = by_id(match.score(OWN, 2, at=2300).evaluate(), "closing_briefing")
     assert says in alert.message
 
 
@@ -392,8 +395,8 @@ def with_clutch(table, **by_pid):
     return {pid: {**entry, **({"clutch": by_pid[pid]} if pid in by_pid else {})} for pid, entry in table.items()}
 
 
-def briefing(own=None, rival=None, players=None, gender="F"):
-    e = engine(baselines=with_clutch(OWN_FT, **(own or {})), rival_baselines=with_clutch(RIVAL_FT, **(rival or {})), config=RuleConfig(gender=gender))
+def briefing(own=None, rival=None, players=None):
+    e = engine(baselines=with_clutch(OWN_FT, **(own or {})), rival_baselines=with_clutch(RIVAL_FT, **(rival or {})), config=RuleConfig(gender="F"))
     [alert] = by_id(e.evaluate(finish(players=players)), "closing_briefing")
     return alert
 
@@ -409,8 +412,9 @@ def test_k2_the_rival_players_with_most_responsibility_are_named_and_labelled_ef
 @pytest.mark.parametrize("gender, who", [("F", "las"), ("M", "los"), ("", "los")])
 def test_k2_its_words_agree_with_the_gender_of_the_competition_regression(gender, who):
     """Bug (#1445): «las que más asumen» and «las propias» in a men's game."""
-    message = briefing(own={"g1": clutch(10.0)}, rival={"r1": clutch(12.0)}, gender=gender).message
-    assert f"; {who} que más asumen en el cierre: Rita" in message and f"; {who} propi{who[1:]} que más asumen en el cierre: Guard Uno" in message
+    match = Match().lineup(OWN, OWN_FT).lineup(RIVAL, RIVAL_FT).score(OWN, 2, at=2300, player="g1")
+    [alert] = by_id(match.evaluate(baselines=with_clutch(OWN_FT, g1=clutch(10.0)), rival_baselines=with_clutch(RIVAL_FT, r1=clutch(12.0)), config=RuleConfig(gender=gender)), "closing_briefing")
+    assert f"; {who} que más asumen en el cierre: r1" in alert.message and f"; {who} propi{who[1:]} que más asumen en el cierre: g1" in alert.message
 
 
 def test_k2_without_a_clutch_sample_it_uses_the_fourth_period_and_says_so():

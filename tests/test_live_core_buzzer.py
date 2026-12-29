@@ -132,6 +132,15 @@ def test_a_run_that_starts_at_the_buzzer_has_the_clock_of_its_quarter_regression
     assert (run["period"], run["clock"]) == (1, "Q1 00:00")
 
 
+def test_a_run_and_a_lead_that_start_at_the_ten_minutes_are_of_the_quarter_that_starts_regression():
+    """The other side of the same second: a technical between the two quarters was told as «Q1 00:00»."""
+    match = Match().score(OWN, 1, at=Q2).score(OWN, 3, at=Q2 + 30).score(OWN, 3, at=Q2 + 60).score(OWN, 2, at=Q2 + 90)
+    [run] = build_report(match.document(), OWN)["runs"]
+    assert (run["period"], run["clock"]) == (2, "Q2 10:00")
+    for start, clock in ((Match().score(OWN, 1, at=Q2), "Q2 10:00"), (Match().buzzer(OWN, 1, period=1), "Q1 00:00")):
+        assert build_report(start.document(), OWN)["evolution"]["narrative"][0] == f"Máxima ventaja propia: 1 puntos ({clock})."
+
+
 def test_the_quarters_of_the_scouting_add_up_too_regression():
     document = whole_game().document()
     document["HEADER"] = {**document["HEADER"], "starttime": "10-10-2026 - 17:00"}
