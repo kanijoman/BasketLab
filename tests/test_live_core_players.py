@@ -102,6 +102,7 @@ def test_j2_more_than_forty_percent_of_the_rival_points_with_twelve_or_more_says
     [alert] = by_id(evaluate(players, elapsed=1200, score={OWN: 30, RIVAL: 30}), "rival_dependence")
     assert alert.severity == "info" and alert.category == "rival" and "Rita" in alert.message and "47 %" in alert.message
     assert alert.proposal[0]["type"] == "tactic" and alert.proposal[0]["player_id"] == "r1"
+    assert alert.proposal[0]["message"] == "Negar el balón a Rita" and "negar" not in alert.message.lower()          # said once, in the proposal (#421)
 
 
 @pytest.mark.parametrize("pts, team", [(11, 24), (12, 31), (10, 20)])

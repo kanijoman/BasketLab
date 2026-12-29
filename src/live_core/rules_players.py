@@ -81,7 +81,7 @@ def rival_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
             share = round(100 * p["pts"] / team_pts)
             out.append(Advice(
                 key=f"rival_dependence:{pid}:{1 if period <= 2 else 2}", id="rival_dependence", severity="info", category="rival",
-                message=f"Rival {player_name(p)} concentra el {share} % de sus puntos ({p['pts']} de {team_pts}): negarle el balón.",
+                message=f"Rival {player_name(p)} concentra el {share} % de sus puntos ({p['pts']} de {team_pts}).",
                 evidence={"player_id": pid, "team_id": rival, "pts": p["pts"], "team_pts": team_pts, "share": share},
                 proposal=[tactic_proposal(f"Negar el balón a {player_name(p)}", pid, player_name(p))]))
     return out
