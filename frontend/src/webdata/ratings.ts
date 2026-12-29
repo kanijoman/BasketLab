@@ -16,6 +16,6 @@ export interface SeasonRatings {
   teams: Record<string, [number, number]>
 }
 
-/** The ratings of the whole season of the source of a competition. @throws WebDataUnavailable it has none (FEB and FBCYL: their ratings are learnt from their rows). */
+/** The ratings of the whole season of the source of a competition. @throws WebDataUnavailable it cannot be read; `WebDataNotPublished` if it has none (FEB and FBCYL: their ratings are learnt from their rows). */
 export const loadWebRatings = (collection: string): Promise<SeasonRatings> =>
   loadWebSection<SeasonRatings>('ratings', collection, 'Esta competición no tiene publicados los ratings de la temporada.')

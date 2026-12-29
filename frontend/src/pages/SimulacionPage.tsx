@@ -18,6 +18,7 @@ import { useCollection } from '@/context/CollectionContext'
 import Badge from '@/components/ui/Badge'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import EmptyState from '@/components/ui/EmptyState'
+import NoData from '@/components/ui/NoData'
 import PageHeader from '@/components/ui/PageHeader'
 import PageTransition from '@/components/ui/PageTransition'
 import Spinner from '@/components/ui/Spinner'
@@ -40,7 +41,7 @@ export default function SimulacionPage() {
   const header = <PageHeader title="Simulación de la liga" subtitle={collection?.label} icon={ListOrdered} />
   const wrap = (body: ReactNode) => <PageTransition><div className="space-y-5">{header}{body}</div></PageTransition>
   if (isLoading || (!model && !error)) return wrap(<Spinner />)
-  if (error) return wrap(<p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 p-3 text-sm text-bad">{error instanceof Error ? error.message : String(error)}</p>)
+  if (error) return wrap(<NoData><p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 p-3 text-sm text-bad">{error instanceof Error ? error.message : String(error)}</p></NoData>)
   if (!calendar) return wrap(<EmptyState icon={CalendarX2} title="Esta competición todavía no tiene el calendario publicado." description="La simulación necesita los partidos que quedan por jugar." />)
   if (!sim) return wrap(<Spinner />)
 

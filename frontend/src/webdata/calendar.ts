@@ -34,6 +34,6 @@ export interface Calendar {
   matches: CalendarMatch[]
 }
 
-/** The calendar of a competition. @throws WebDataUnavailable it has none published (the pages that need it stay hidden). */
+/** The calendar of a competition. @throws WebDataUnavailable it cannot be read; `WebDataNotPublished` if it has none published (the pages that need it stay hidden). */
 export const loadWebCalendar = (collection: string): Promise<Calendar> =>
   loadWebSection<Calendar>('calendar', collection, 'Esta competición no tiene el calendario publicado.')

@@ -549,10 +549,12 @@ export default function PlayerStatsPage() {
               options={[{ value: '', label: 'Todos los equipos' }, ...teamList.map(t => ({ value: t, label: t }))]} />
           </Field>
 
-          <span className="text-xs text-ink-faint ml-auto">
-            <Users className="inline w-3.5 h-3.5 mr-1" />
-            {players.length} jugadores
-          </span>
+          {players.length > 0 && (
+            <span className="text-xs text-ink-faint ml-auto">
+              <Users className="inline w-3.5 h-3.5 mr-1" />
+              {players.length} jugadores
+            </span>
+          )}
         </div>
 
         {/* Prompt when no team selected */}

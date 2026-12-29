@@ -93,8 +93,18 @@ describe('the DOCX of the individual scouting', () => {
   it('on, with no images published for the competition: the document is made without them', async () => {
     vi.spyOn(client, 'getPlayerStats').mockResolvedValue(PLAYERS)
     vi.spyOn(client, 'getLiveTeamNames').mockResolvedValue([{ id: '101', name: 'ALFA' }])
-    vi.spyOn(web, 'loadWebImages').mockRejectedValue(new DataUnavailable('Este informe no está publicado.'))
+    vi.spyOn(web, 'loadWebImages').mockRejectedValue(new web.WebDataNotPublished('Este informe no está publicado.'))
     expect(await text(await downloadIndividualScoutingDocx(FEB, '101'))).toContain('[FOTO]')
+  })
+
+  it('on, when what it needs is published and cannot be read: it says so, the document is not made half blank (#1432)', async () => {
+    vi.spyOn(client, 'getPlayerStats').mockResolvedValue(PLAYERS)
+    vi.spyOn(client, 'getLiveTeamNames').mockResolvedValue([{ id: '101', name: 'ALFA' }])
+    const images = vi.spyOn(web, 'loadWebImages').mockRejectedValue(new DataUnavailable('sin conexión'))
+    await expect(downloadIndividualScoutingDocx(FEB, '101')).rejects.toThrow('sin conexión')
+    images.mockResolvedValue(null as never)
+    vi.spyOn(client, 'getShotRaw').mockRejectedValue(new DataUnavailable('sin los tiros'))
+    await expect(downloadIndividualScoutingDocx(FEB, '101')).rejects.toThrow('sin los tiros')
   })
 
   it('on, with no key for the images: the reader must unlock, the document is not made half blank', async () => {
@@ -110,7 +120,7 @@ describe('the DOCX of the individual scouting', () => {
     function setUp(collection: string) {
       vi.spyOn(client, 'getPlayerStats').mockResolvedValue(PLAYERS)
       vi.spyOn(client, 'getLiveTeamNames').mockResolvedValue([{ id: '101', name: 'ALFA' }])
-      vi.spyOn(web, 'loadWebImages').mockRejectedValue(new DataUnavailable('no'))
+      vi.spyOn(web, 'loadWebImages').mockRejectedValue(new web.WebDataNotPublished('no'))
       const raw = vi.spyOn(client, 'getShotRaw').mockImplementation(async (_c, p) => (p.player === '2' ? [] : (SHOT as never)))
       const zones = vi.spyOn(client, 'getShotZones').mockResolvedValue(ZONES as never)
       return { raw, zones, collection }

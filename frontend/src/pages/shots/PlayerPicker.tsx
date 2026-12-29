@@ -1,6 +1,7 @@
 /** The players of a team, to see the shots of one: who plays, scores and shoots how, against the league. */
 import type { PlayerStat } from '@/api/client'
 import EmptyState from '@/components/ui/EmptyState'
+import NoData from '@/components/ui/NoData'
 import Spinner from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
 import { ratingFromQuartiles, ratingTextClass } from '@/lib/zoneRating'
@@ -33,7 +34,7 @@ export default function PlayerPicker({ team, players, loading, quartiles, select
         <p className="mt-0.5 text-xs text-ink-muted">Clic en una fila para ver el mapa de tiro individual</p>
       </div>
       {loading && <div className="flex justify-center p-6"><Spinner label="Cargando los jugadores" /></div>}
-      {!loading && players.length === 0 && <EmptyState title="Sin jugadores" description="No hay estadísticas de jugadores de este equipo." className="py-6" />}
+      {!loading && players.length === 0 && <NoData><EmptyState title="Sin jugadores" description="No hay estadísticas de jugadores de este equipo." className="py-6" /></NoData>}
       {!loading && players.length > 0 && (
         <div role="region" tabIndex={0} aria-label={`Jugadores de ${team}`} className="max-h-56 overflow-auto">
           <table className="w-full text-sm">

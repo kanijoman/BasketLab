@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
-import { DataUnavailable } from '@/datasource/resolve'
+import { DataNotAvailable, DataUnavailable } from '@/datasource/resolve'
 
 const client = vi.hoisted(() => ({ getTeamStats: vi.fn(), API_BASE: '/api/v1' }))
 const pbp = vi.hoisted(() => ({ getPointsByOrigin: vi.fn() }))
@@ -51,10 +51,15 @@ describe('getOwnComparison', () => {
   })
 
   it('when the play-by-play figures are not published the matchup goes on without them', async () => {
-    pbp.getPointsByOrigin.mockRejectedValue(new DataUnavailable('no publicado'))
+    pbp.getPointsByOrigin.mockRejectedValue(new DataNotAvailable('pbp'))
     const rows = await getOwnComparison('FEB_X', '1', '2')
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.some(r => r.key === 'bench_pct')).toBe(false)
+  })
+
+  it('when they are and cannot be read, the matchup is not made without them: the reader would not know they are missing (#1432)', async () => {
+    pbp.getPointsByOrigin.mockRejectedValue(new DataUnavailable('No se pudo conectar con los datos publicados.'))
+    await expect(getOwnComparison('FEB_X', '1', '2')).rejects.toThrow('No se pudo conectar')
   })
 
   it('a reader without the key is asked for it: that error is not an «enrichment that failed»', async () => {

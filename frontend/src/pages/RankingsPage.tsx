@@ -10,6 +10,7 @@
 import { POPULATIONS, rankingRule } from '@/lib/populations'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import NoCollection from '@/components/ui/NoCollection'
+import NoData from '@/components/ui/NoData'
 import { useQuery } from '@tanstack/react-query'
 import { Trophy, Medal, Award } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -274,7 +275,7 @@ export default function RankingsPage() {
             <Input type="text" placeholder="Buscar jugador…" value={playerSearch} onChange={e => setPlayerSearch(e.target.value)} className="py-1.5 text-xs" />
           </Field>
 
-          <span className="text-xs text-ink-faint ml-auto">{filteredRanked.length} jugadores</span>
+          {rawPlayers.length > 0 && <span className="text-xs text-ink-faint ml-auto">{filteredRanked.length} jugadores</span>}
         </div>
 
         {/* The minimum of the category: what it counts and who is left out (#763) */}
@@ -293,9 +294,7 @@ export default function RankingsPage() {
             ))}
           </div>
         ) : filteredRanked.length === 0 ? (
-          <div className="py-16 text-center text-sm text-ink-faint">
-            Sin resultados para los filtros aplicados.
-          </div>
+          <NoData><p className="py-16 text-center text-sm text-ink-faint">Sin resultados para los filtros aplicados.</p></NoData>
         ) : (
           <div ref={listRef} className="space-y-1.5">
             {filteredRanked.slice(0, 30).map((player, idx) => {

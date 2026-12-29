@@ -4,7 +4,7 @@
  * Shows key highlights (top scorer, best OER, best record, pace)
  * and a card for EVERY page of the competition, in the groups of the menu (lib/nav.ts, issue #191).
  */
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { useCollection } from '@/context/CollectionContext'
@@ -45,24 +45,16 @@ function deriveHighlights(teams: TeamStat[], players: PlayerStat[]): Highlights 
 export default function CollectionHub() {
   const { collection, navigateTo } = useCollection()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [highlights, setHighlights] = useState<Highlights | null>(null)
-
   const collectionName = collection?.name
   const navGroups = useVisibleNavGroups(collectionName)      // the pages whose data is not published for this competition have no card (#780)
-  useEffect(() => {
-    if (!collectionName) return
-    setLoading(true)
-    Promise.all([
-      getTeamStats(collectionName),
-      getPlayerStats(collectionName),
-    ])
-      .then(([teamData, playerData]) => {
-        setHighlights(deriveHighlights(teamData.team_stats, playerData))
-      })
-      .catch(() => setHighlights(null))
-      .finally(() => setLoading(false))
-  }, [collectionName])
+  const { data: highlights, isLoading } = useQuery({
+    queryKey: ['highlights', collectionName],
+    queryFn: async () => {
+      const [teams, players] = await Promise.all([getTeamStats(collectionName!), getPlayerStats(collectionName!)])
+      return deriveHighlights(teams.team_stats, players)
+    },
+    enabled: Boolean(collectionName),
+  })
 
   const goTo = (subPath: string) => navigateTo(subPath)
 
@@ -81,7 +73,7 @@ export default function CollectionHub() {
         <PageHeader title={collection.label} subtitle={sourceTitle(collection.name)} />
 
         {/* Highlight stats */}
-        {loading ? (
+        {isLoading ? (
           <div className="flex items-center gap-2 text-ink-muted text-sm">
             <Loader2 className="w-4 h-4 animate-spin" />
             Cargando datos…

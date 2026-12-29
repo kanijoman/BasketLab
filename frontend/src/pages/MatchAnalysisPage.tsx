@@ -15,6 +15,7 @@ import { useCollection } from '@/context/CollectionContext'
 import { getMatchList, getMatchAnalysis, type MatchSummary } from '@/api/client'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import { Field, Select } from '@/components/ui/Field'
 import ExportButton from '@/components/ui/ExportButton'
 import ComparisonTable from './match/ComparisonTable'
@@ -83,7 +84,7 @@ export default function MatchAnalysisPage() {
   const exportRef = useRef<HTMLDivElement>(null)
 
   // Match list
-  const { data: matches = [], isLoading: loadingList, isError: errorList } = useQuery({
+  const { data: matches = [], isLoading: loadingList, isSuccess: listed } = useQuery({
     queryKey: ['match-list', collection?.name],
     queryFn: () => getMatchList(collection!.name),
     enabled: Boolean(collection),
@@ -144,10 +145,7 @@ export default function MatchAnalysisPage() {
             {loadingList && (
               <div className="h-10 rounded-lg bg-line/40 animate-pulse" />
             )}
-            {errorList && (
-              <p className="text-sm text-bad">Error al cargar partidos.</p>
-            )}
-            {!loadingList && !errorList && (
+            {listed && (
               <div className="grid grid-cols-[1fr_2fr] gap-2">
                 <TeamFilter
                   teams={allTeams}
@@ -184,7 +182,7 @@ export default function MatchAnalysisPage() {
 
             {/* Error */}
             {errorAnalysis && (
-              <p className="text-sm text-bad">Partido no encontrado.</p>
+              <NoData><p className="text-sm text-bad">Partido no encontrado.</p></NoData>
             )}
 
             {/* Scoreboard + table */}
@@ -212,7 +210,7 @@ export default function MatchAnalysisPage() {
               </div>
             )}
 
-            {!loadingList && matches.length === 0 && (
+            {listed && matches.length === 0 && (
               <div className="card p-10 text-center">
                 <p className="text-sm text-ink-muted">No hay partidos en esta colección.</p>
               </div>

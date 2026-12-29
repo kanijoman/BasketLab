@@ -11,6 +11,6 @@ export interface SeasonSeeds {
   teams: Record<string, [number, number]>
 }
 
-/** The seeds of a competition. @throws WebDataUnavailable it has none (FBCYL, a competition outside the ladder, the first season of the archive). */
+/** The seeds of a competition. @throws WebDataUnavailable it cannot be read; `WebDataNotPublished` if it has none (FBCYL, a competition outside the ladder, the first season of the archive). */
 export const loadWebSeeds = (collection: string): Promise<SeasonSeeds> =>
   loadWebSection<SeasonSeeds>('seeds', collection, 'Esta competición no tiene publicadas las semillas de los ratings.')

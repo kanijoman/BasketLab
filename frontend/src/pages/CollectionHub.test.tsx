@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { BASE_SECTIONS } from '@/test/sections'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,14 +9,18 @@ import CollectionHub from './CollectionHub'
 import { CollectionProvider } from '@/context/CollectionContext'
 import * as client from '@/api/client'
 import { NAV_GROUPS } from '@/lib/nav'
+import { DataUnavailable } from '@/datasource/resolve'
+import { Shell } from '@/test/queries'
+
+const open = (name: string) => render(
+  <MemoryRouter initialEntries={[`/${name}`]}>
+    <Routes><Route path="/:collection" element={<CollectionProvider><CollectionHub /></CollectionProvider>} /></Routes>
+  </MemoryRouter>, { wrapper: Shell })
 
 function hub(name = 'LF2_2025_A') {
   vi.spyOn(client, 'getTeamStats').mockResolvedValue({ team_stats: [], opponent_stats: [] } as never)
   vi.spyOn(client, 'getPlayerStats').mockResolvedValue([] as never)
-  render(
-    <MemoryRouter initialEntries={[`/${name}`]}>
-      <Routes><Route path="/:collection" element={<CollectionProvider><CollectionHub /></CollectionProvider>} /></Routes>
-    </MemoryRouter>)
+  open(name)
 }
 
 beforeEach(() => {
@@ -67,6 +71,30 @@ describe('CollectionHub: pages that need published data (issue #780)', () => {
     published.publishedSectionsOf.mockResolvedValue(new Set([...BASE_SECTIONS, 'assist_connections']))
     hub()
     expect(await screen.findByRole('link', { name: /Conexiones de asistencia/ })).toHaveAttribute('href', '/LF2_2025_A/conexiones')
+  })
+})
+
+describe('CollectionHub: the figures of the competition', () => {
+  const TEAMS = { team_stats: [{ team_name: 'ALFA', offensive_rating: 104.2, possessions_per_game: 71 }, { team_name: 'BRAVO', offensive_rating: 98, possessions_per_game: 69 }], opponent_stats: [] }
+
+  it('are its best scorer, its best attack, its pace and how many teams and players it has', async () => {
+    vi.spyOn(client, 'getTeamStats').mockResolvedValue(TEAMS as never)
+    vi.spyOn(client, 'getPlayerStats').mockResolvedValue([{ player_name: 'JUGADOR 1', points_per_game: 11 }, { player_name: 'JUGADOR 2', points_per_game: 18.4 }] as never)
+    open('LF2_2025_A')
+    expect((await screen.findByText('Máx. anotador')).closest('.card')).toHaveTextContent('18.4JUGADOR 2')
+    expect(screen.getByText('Mejor OER').closest('.card')).toHaveTextContent('104.2ALFA')
+    expect(screen.getByText('Ritmo medio').closest('.card')).toHaveTextContent('70.0')
+    expect(screen.getAllByText('Equipos').map(e => e.closest('.card')?.textContent)).toContain('Equipos22 jugadores')
+  })
+
+  // #1432: without a connection they were simply not there
+  it('that cannot be read are said to be so, and «Reintentar» brings them', async () => {
+    vi.spyOn(client, 'getTeamStats').mockRejectedValueOnce(new DataUnavailable('No se pudo conectar con los datos publicados.')).mockResolvedValue(TEAMS as never)
+    vi.spyOn(client, 'getPlayerStats').mockResolvedValue([])
+    open('LF2_2025_A')
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con los datos publicados.')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Mejor OER')).toBeInTheDocument()
   })
 })
 

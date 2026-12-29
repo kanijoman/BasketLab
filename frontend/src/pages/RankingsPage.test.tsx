@@ -10,6 +10,8 @@ vi.mock('@/context/CollectionContext', () => ({
 }))
 
 import RankingsPage from './RankingsPage'
+import { DataUnavailable } from '@/datasource/resolve'
+import { Shell } from '@/test/queries'
 
 const player = (id: string, name: string, minutes: number, points: number) => ({
   player_id: id, player_name: name, team_name: 'Equipo', games_played: 5, minutes_per_game: minutes, points_per_game: points,
@@ -29,7 +31,7 @@ function renderPage() {
 const order = () => screen.getAllByText(/^(Anotador|Titular|Suplente)$/).map(n => n.textContent)
 
 describe('RankingsPage minutes', () => {
-  beforeEach(() => api.getPlayerStats.mockReset().mockResolvedValue(PLAYERS))
+  beforeEach(() => { api.getPlayerStats.mockReset().mockResolvedValue(PLAYERS) })          // in braces: vitest calls what this returns when the test ends
 
   it('ranks players by minutes per game when "Minutos" is chosen in the basic stats', async () => {
     renderPage()
@@ -52,7 +54,7 @@ describe('RankingsPage minutes', () => {
 // Issue #192 (U5a): Rankings on the base components. The groups are tabs, the stats of the open group toggle buttons that say which is on, the filters
 // have names a screen reader reads, and the page has one h1.
 describe('RankingsPage on the base components (issue #192)', () => {
-  beforeEach(() => api.getPlayerStats.mockReset().mockResolvedValue(PLAYERS))
+  beforeEach(() => { api.getPlayerStats.mockReset().mockResolvedValue(PLAYERS) })
 
   it('a long team name gives way to the games played, and both names are whole in their tooltip (#1428)', async () => {
     renderPage()
@@ -61,6 +63,15 @@ describe('RankingsPage on the base components (issue #192)', () => {
     expect(team).toHaveClass('truncate')
     expect(team).not.toHaveTextContent('PJ')
     expect(within(team.parentElement!).getByText('5PJ')).toHaveClass('shrink-0')
+  })
+
+  // #1432: without a connection it said there were no players, and that the filters left them out
+  it('what cannot be read is not a ranking without players', async () => {
+    api.getPlayerStats.mockReset().mockRejectedValue(new DataUnavailable('No se pudo conectar con los datos publicados.'))
+    render(<MemoryRouter><RankingsPage /></MemoryRouter>, { wrapper: Shell })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar')
+    expect(screen.queryByText('Sin resultados para los filtros aplicados.')).toBeNull()
+    expect(screen.queryByText('0 jugadores')).toBeNull()
   })
 
   it('has one h1 with the competition as its subtitle', async () => {
@@ -168,7 +179,7 @@ describe('RankingsPage minimum volume (issue #763)', () => {
   const THREES = [shooter('Anita', 40, 45), shooter('Berta', 30, 40), shooter('Cleo', 2, 100), shooter('Dora', 0, 0), shooter('Elena', 20, 35)]
   const names = () => screen.getAllByText(/^(Anita|Berta|Cleo|Dora|Elena)$/).map(n => n.textContent)
 
-  beforeEach(() => api.getPlayerStats.mockReset().mockResolvedValue(THREES))
+  beforeEach(() => { api.getPlayerStats.mockReset().mockResolvedValue(THREES) })
 
   it('a 100 % on two attempts does not lead the ranking of threes, and the page says the minimum', async () => {
     renderPage()

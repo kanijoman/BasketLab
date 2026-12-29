@@ -1,22 +1,16 @@
 /** The pages a competition offers (issue #780): the ones that need a section of `web-data` only appear once the publication has it for that competition.
  *  A page is deployed with the web, its data a while later (the publication takes up to an hour): until then it is hidden, not «coming soon». */
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { publishedSectionsOf } from '@/webdata/client'
 import { NAV_GROUPS, type NavGroup, type PageRequirement } from './nav'
 
-/** The sections `collection` has published, once the publication has been read (`null` while it is being read). */
+/** The sections `collection` has published, or `null` while they are not known: the publication is being read or could not be (which the shell says, #1432). */
 export function usePublishedSections(collection: string | undefined, needed: boolean): Set<string> | null {
-  const [found, setFound] = useState<{ collection: string; sections: Set<string> } | null>(null)
-  useEffect(() => {
-    if (!needed || !collection) return
-    let current = true
-    publishedSectionsOf(collection).then(sections => sections, () => new Set<string>()).then(sections => { if (current) setFound({ collection, sections }) })
-    return () => { current = false }
-  }, [collection, needed])
-  return found && found.collection === collection ? found.sections : null
+  const { data } = useQuery({ queryKey: ['published-sections', collection], queryFn: () => publishedSectionsOf(collection!), enabled: needed && Boolean(collection) })
+  return data ?? null
 }
 
-/** Whether a page with this requirement is offered: only when the sections read so far include it. */
+/** Whether a page with this requirement is offered: only when the sections are known and include it. */
 export function isOffered(requires: PageRequirement | undefined, sections: Set<string> | null): boolean {
   if (!requires) return true
   return sections !== null && sections.has(requires.section)

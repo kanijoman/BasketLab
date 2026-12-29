@@ -10,6 +10,8 @@ vi.mock('@/context/CollectionContext', () => ({
 }))
 
 import MatchAnalysisPage from './MatchAnalysisPage'
+import { DataUnavailable } from '@/datasource/resolve'
+import { Shell } from '@/test/queries'
 
 // Issue #193 (U5b): Análisis de partido on the base components — one h1 with an icon, the team filter and the match two labelled selects. Choosing a team
 // narrows the matches and forgets the one chosen; choosing a match asks for its analysis.
@@ -57,6 +59,19 @@ describe('MatchAnalysisPage on the base components (issue #193)', () => {
     expect(screen.getByLabelText('Partido')).toHaveValue('')
   })
 
+  // #1432: it said the error and, under it, that the competition had no matches; and of a match that could not be read, that it did not exist
+  it('what cannot be read is neither a competition without matches nor a match that does not exist', async () => {
+    const down = new DataUnavailable('No se pudo conectar con los datos publicados.')
+    api.getMatchList.mockRejectedValueOnce(down)
+    api.getMatchAnalysis.mockRejectedValueOnce(down)
+    render(<MemoryRouter><MatchAnalysisPage /></MemoryRouter>, { wrapper: Shell })
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(screen.queryByText('No hay partidos en esta colección.')).toBeNull()
+    fireEvent.change(await screen.findByLabelText('Partido'), { target: { value: '101' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar')
+    expect(screen.queryByText('Partido no encontrado.')).toBeNull()
+  })
+
   // Issue #1429: what was chosen became a number, so the empty option asked for the match 0
   it('going back to the empty option asks for no match and invites to choose one', async () => {
     renderPage()
@@ -79,8 +94,8 @@ describe('MatchAnalysisPage on the base components (issue #193)', () => {
 
   it('a failing match list says so instead of an empty selector', async () => {
     api.getMatchList.mockReset().mockRejectedValue(new Error('boom'))
-    renderPage()
-    expect(await screen.findByText('Error al cargar partidos.')).toBeInTheDocument()
+    render(<MemoryRouter><MatchAnalysisPage /></MemoryRouter>, { wrapper: Shell })
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.queryByLabelText('Partido')).toBeNull()
   })
 })

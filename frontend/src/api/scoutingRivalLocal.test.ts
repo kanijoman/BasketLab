@@ -20,11 +20,18 @@ describe('published scouting', () => {
     expect(scouting).toHaveBeenCalledWith(FEB, '101', 'copa')
   })
 
-  it('on, but the publication cannot say: no scopes and no report (the page generates it)', async () => {
-    vi.spyOn(web, 'loadScoutingScopes').mockRejectedValue(new web.WebDataUnavailable('down'))
-    vi.spyOn(web, 'loadWebScouting').mockRejectedValue(new web.WebDataUnavailable('down'))
+  it('a competition with no scouting published: no scopes and no report', async () => {
+    vi.spyOn(web, 'loadScoutingScopes').mockRejectedValue(new web.WebDataNotPublished('no'))
+    vi.spyOn(web, 'loadWebScouting').mockRejectedValue(new web.WebDataNotPublished('no'))
     expect(await getScoutingScopes(FEB, '101')).toEqual([])
     expect(await getPublishedScouting(FEB, '101', 'liga')).toBeNull()
+  })
+
+  it('a publication that cannot be read is a failure, not a competition without scouting (#1432)', async () => {
+    vi.spyOn(web, 'loadScoutingScopes').mockRejectedValue(new web.WebDataUnavailable('down'))
+    vi.spyOn(web, 'loadWebScouting').mockRejectedValue(new web.WebDataUnavailable('down'))
+    await expect(getScoutingScopes(FEB, '101')).rejects.toThrow('down')
+    await expect(getPublishedScouting(FEB, '101', 'liga')).rejects.toThrow('down')
   })
 
   it('on, and the reader has no key: the access error reaches the page', async () => {

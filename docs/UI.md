@@ -65,6 +65,7 @@ Gráficos (recharts, SVG): `useChartTheme()` de `lib/chartTheme.ts` (colores ya 
 | `Tabs` | cambiar **la vista entera** de una página; `trailing` para un control al final de la fila | `<Tabs label="Vistas" tabs={TABS} value={tab} onChange={setTab} />` |
 | `Card` | un panel; `title` (h2), `actions`, `padding="none"` para tablas y gráficos a sangre | `<Card title="Estadísticas por zona">…</Card>` |
 | `EmptyState` | no hay nada que enseñar: qué falta y qué hacer | `<EmptyState icon={Users} title="Sin combinaciones" description="Selecciona un equipo…" />` |
+| `NoData` | envuelve lo que afirma que no hay datos («Sin datos…», «No hay partidos…»): calla mientras algo de la página no se haya podido leer (#1432). `DataTable` ya lo lleva | `<NoData><EmptyState title="Sin jugadores" /></NoData>` |
 | `Spinner` · `Skeleton` | carga: `Spinner` lo anuncia (`role="status"`); `Skeleton` dibuja la forma (oculto al lector) | `<Spinner label="Generando DOCX" />` · `<Skeleton lines={3} />` |
 | `ProgressBar` | progreso de una tarea larga (#215): barra `role="progressbar"` con «mensaje (paso/total)»; detalle abajo | `<ProgressBar step={3} total={12} message="Gráficos" />` |
 | `AnalysisProgress` | análisis largo que llega por SSE (Combinaciones, Rotaciones; #452): «Analizando partidos…» con el porcentaje y una barra; sin porcentaje conocido solo el mensaje | `<AnalysisProgress progress={progress} />` |
@@ -156,6 +157,11 @@ Gráficos (recharts, SVG): `useChartTheme()` de `lib/chartTheme.ts` (colores ya 
 - **Una página debe caber de 320 a 1280 px con todo lo que se pueda elegir en ella y con nombres largos** (un equipo llega a 50 letras; un jugador, a 44): lo comprueba `e2e/maquetacion.spec.ts` en todas las del menú (TESTING). Si una se sale, se arregla: `min-w-0` y `break-words` en el nombre, `flex-wrap`, `shrink-0` en lo que lo acompaña, y una tabla propia dentro de una región que desplaza (`role="region"`, `tabIndex={0}`, `overflow-x-auto`).
 - **Un nombre se enseña entero donde distingue una cosa de otra** (los rivales entre los que se elige, el marcador): dos equipos pueden diferir solo en la última palabra. En una tabla bastan dos líneas con el tooltip (`TeamCell`, `PlayerCell`).
 - **A 768 px hay menos sitio que en un móvil grande**, porque aparece la barra lateral: lo que se pone lado a lado con nombres largos espera a `lg:`.
+
+### Datos que no se han podido leer (#1432)
+- Lo dice el armazón, no la página: `components/LoadFailures` (en `Layout`) pone encima «No se han podido cargar todos los datos de esta página.», el motivo y **«Reintentar»**, a partir de las consultas activas que fallaron. Lo que sí cargó sigue en su sitio. Tono `bad`, el de los errores.
+- Una página lee con `useQuery` (no con un efecto: su fallo no se vería), no pinta su propio error de lectura, envuelve en `NoData` lo que diga que no hay datos y no enseña un cero de algo que no ha contado («—», o nada).
+- «No publicado» no es un fallo: eso sí lo dice la página. Lo recorre `e2e/fallos-de-datos.spec.ts`.
 
 ### Fuentes externas en el selector (#884)
 - **Fuentes externas en la web (#884)**: el selector no cambia de forma —los cinco niveles de siempre—: el **ámbito es la fuente** (FEB, FBCYL, ACB, FIBA, NCAA), la **competición** es el nombre del catálogo («NCAA D1», «FIBA U18 EuroBasket»; el género y la división van dentro del nombre, como ya pasa con «LF Endesa» o «Primera FEB») y, en NCAA, la **conferencia es el grupo**. La **etiqueta de la fuente** que ven el camino de migas, el resumen y los recientes sale de una sola función (`sourceLabel`/`sourceTitle` de `webdata/sources.ts`, #1133): nada que no sea FBCYL es «FEB» por defecto, y en Python `CollectionService._league_of` da el mismo ámbito.

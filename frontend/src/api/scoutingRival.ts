@@ -1,7 +1,7 @@
 /** Rival scouting report (issue #299): the published report of any team, the matchup computed on the device and the PDF made in the browser. */
 import { getTeamStats } from './client'
 import { getPointsByOrigin } from './pbpExtended'
-import { DataUnavailable, fromSource } from '@/datasource/resolve'
+import { fromSource, isNotPublished } from '@/datasource/resolve'
 import { compareTeams, STAT_CATALOG, type ComparisonRow } from '@/lib/scoutingCompare'
 import { loadScoutingScopes, loadWebScouting } from '@/webdata/client'
 
@@ -85,14 +85,11 @@ export async function downloadScoutingPdf(report: ScoutingReport): Promise<Blob>
   return scoutingPdf(report, { subtitle: report.collection, ownName: report.own_team?.name ?? 'Nuestro equipo' })
 }
 
-/**
- * The scopes the scouting of a team is published for (`liga`, `copa`, `todo`) (issue #638); none when it is
- * off or the publication cannot say, so that the page keeps its job-based flow. An access error (no key) reaches the page.
- */
+/** The scopes the scouting of a team is published for (`liga`, `copa`, `todo`) (issue #638); none when it has no scouting published. What cannot be read, or without the key, is an error. */
 export const getScoutingScopes = (collection: string, teamId: string): Promise<ScoutingScope[]> =>
   fromSource<ScoutingScope[]>('scouting', () => loadScoutingScopes(collection, teamId), () => [])
 
-/** The published scouting of a team for a scope, or `null` when it is off or cannot be had. */
+/** The published scouting of a team for a scope, or `null` when it has none published. */
 export const getPublishedScouting = (collection: string, teamId: string, scope: ScoutingScope): Promise<ScoutingReport | null> =>
   fromSource<ScoutingReport | null>('scouting', () => loadWebScouting(collection, teamId, scope), () => null)
 
@@ -117,7 +114,7 @@ export async function getOwnComparison(collection: string, ownId: string, rivalI
       if (target) for (const key of PBP_KEYS) if (row[key] !== null && row[key] !== undefined) target[key] = row[key]
     }
   } catch (error) {
-    if (!(error instanceof DataUnavailable)) throw error                  // no key: the reader must unlock; «not published» only leaves those stats out
+    if (!isNotPublished(error)) throw error                  // no key: the reader must unlock; not read: the reader must know (#1432); «not published» only leaves those stats out
   }
   return compareTeams(rows[String(ownId)], rows[String(rivalId)])
 }

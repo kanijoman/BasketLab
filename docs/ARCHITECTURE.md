@@ -503,7 +503,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 ### `datasource/`: conjuntos de datos y `fromSource` (sin conmutador desde #1199)
 - `datasource/` (**#329**; el conjunto `scouting` (#638) lo leen `getScoutingScopes` y `getPublishedScouting`, y la página «Scouting del rival» muestra **Liga; Copa; Agrupado** cuando el rival tiene scouting de copa; la migración sin «big bang». `switch.ts`: qué **conjuntos de datos** leen los ficheros publicados y cuáles la API
   - **desde #334 el valor por defecto es local para todos** (sin nada guardado ni en la URL, o con almacenamiento bloqueado
-  - **desde la parte 2 de #334 no hay respaldo a la API**: si los ficheros no pueden responder, `fromSource` lanza `DataNotAvailable` —«estos datos no están disponibles todavía para esta competición o no se pueden calcular sin servidor»— o el error de los ficheros, que ya dice por qué, y devuelve un valor neutro solo donde el llamador lo dice (`whenUnavailable`: «nada publicado» es una lista vacía en el scouting del rival)
+  - **desde la parte 2 de #334 no hay respaldo a la API**: si los ficheros no pueden responder, `fromSource` lanza `DataNotAvailable` —«estos datos no están disponibles todavía para esta competición»— o el error de los ficheros, que ya dice por qué, y devuelve un valor neutro solo donde el llamador lo dice (`whenNotPublished`: «nada publicado» es una lista vacía en el scouting del rival)
   - TanStack Query no reintenta ese error); desde #1199 no hay `?data=`, ni valor guardado en el navegador, ni cabecera «Datos de la API»: el único modo es leer los ficheros publicados.
   - **el manifiesto lleva además `possessions/`, `possession_csv/`, `matches/`, `shots/`, `rotations/`, `lineups/`, `inout/`, `consistency/` y `rival_adjusted/` (#678, #686, #685, #684, #709, #710: ficheros por competición, sellados igual) y `derived/` (#676, bloque B): el `DERIVED` de cada partido —una fila por partido con sus dos entradas `DERIVED.TEAM` y los nombres de los equipos—, sellado por competición en un fichero aparte para que las tablas de temporada no lo paguen
   - es el insumo de las pestañas de Análisis PBP**; **las filas de las que se calculan salen de `rows/` de la publicación (`webdata/client.loadWebRows`: sellado por competición, clave abierta en la beta o invitación; #673) y `local-data/`, la exportación manual de `run_local_export.py`, es solo el respaldo de desarrollo**
@@ -525,10 +525,11 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
   - no publica nada nuevo y no recorta a 100 como la API—; `player-stats` también da los cuartiles de los jugadores de `ShotChartPage` (#707: `localdata/playerQuartiles.ts`, `np.percentile` lineal con la interpolación desde el extremo más cercano de numpy, sin redondear; ≥ 3 partidos y ≥ 4 valores por campo); `getTeamsInCollection` (los nombres de equipo, `distinct`) sale de las filas de `team-stats` (#706)—
 
 #### `datasource/resolve.ts`: política `fromSource`
-- `resolve.ts`: **la única política** `fromSource(conjunto, local, api)`: activo → lee lo publicado
-- si no puede (`null`, `DataUnavailable`) → la API como siempre
-- `ScopedAccessError` **no** se contesta con la API
-- cualquier otro error no se esconde
+- `resolve.ts`: **la única política** `fromSource(conjunto, local, whenNotPublished?)`: lee lo publicado; no hay otra fuente
+- **no publicado ≠ no leído (#1432)**: `DataUnavailable.notPublished` (`DataNotAvailable`, `WebDataNotPublished`) es que se leyó la publicación y no lo tiene: vale el valor neutro del llamador, y no se reintenta. Un fallo (sin conexión, servidor caído, fichero dañado) **siempre sale**, con `isNotPublished` / `isUnread` para distinguirlos: ningún lector lo convierte en «no hay»
+- `ScopedAccessError` (falta la clave) y cualquier otro error tampoco se esconden
+- `lib/queryClient.ts` es la caché de las dos webs (Analytics y Talent): un reintento, `networkMode: 'always'` (sin conexión la lectura se intenta y falla, no espera callada) y lo que falló se pide solo al volver la conexión
+- `components/LoadFailures` (en `Layout`) lo dice por todas las páginas a partir de esa caché: ver UI
 - para migrar una página: añadir su conjunto a `DATASETS`, escribir el lector local y envolver su llamada de `api/` con `fromSource`
 - en lugar de una interfaz con dos clases se usan pares de funciones, porque los nombres públicos de `api/client.ts` no cambian y no se toca ninguna página
 - la cabecera «Datos locales» dice cuáles)
@@ -573,7 +574,7 @@ Sección -> pregunta que responde (`grep -n '^#'` da el índice completo):
 
 ### `webdata/`: lectura de `web-data` (`client.ts`, `loadWebSection`, `invite.ts`, `AccessPanel`)
 - `webdata/` (**#328, #639**: lo que publica `web-data` leído desde el navegador: `client.ts` —manifiesto, índice de informes por competición y descifrado de cada informe con la clave abierta del manifiesto y las invitaciones del lector—, `loadWebSection<T>(sección, competición, mensaje)` (**#845**: el lector genérico de cualquier fichero sellado de una competición, sobre el que están los de cada sección), `calendar.ts` (`loadWebCalendar`: el calendario publicado, #842, con sus tipos
-  - `loadWebCollectionInfos` lleva además el `gender` del manifiesto, #843), `WebDataUnavailable` para volver a la API y `ScopedAccessError` que **no** se contesta con la API; `invite.ts` —`#invite=bl1.…` guarda la clave y la quita de la dirección—; el descifrado, los derechos y las invitaciones son los de la app live, vía el alias `@live-package`, una sola implementación hasta la interfaz compartida #330
+  - `loadWebCollectionInfos` lleva además el `gender` del manifiesto, #843), `WebDataUnavailable` cuando no se puede leer, `WebDataNotPublished` cuando se leyó y no está, y `ScopedAccessError` cuando falta la clave; `invite.ts` —`#invite=bl1.…` guarda la clave y la quita de la dirección—; el descifrado, los derechos y las invitaciones son los de la app live, vía el alias `@live-package`, una sola implementación hasta la interfaz compartida #330
   - `VITE_DATA_BASE` cambia el anfitrión) con `components/AccessPanel` (pide la invitación; «Informe de equipo» la muestra si falta la clave) y `api/teamReport` (con `?data=local`, `getTeamReport` y `getReportTeams` leen `web-data`)
 
 ### `localdata/`: tablas calculadas en el dispositivo (`aggregateTeams`, `aggregatePlayers`, `source.ts`)

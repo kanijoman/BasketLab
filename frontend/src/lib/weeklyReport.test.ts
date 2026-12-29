@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import vectors from '../../../tests/local_vectors/weekly_rows.json'
 import { weeklyReportFiles, weeklyReportZip, type WeeklyData } from './weeklyReport'
 import type { Row } from './weeklyRows'
+import { DataNotAvailable, DataUnavailable } from '@/datasource/resolve'
 
 // The weekly report in the browser (issue #716, D4b): the same files in the same folders as the ZIP the server made, from the tables and the charts the page already reads. The images are
 // drawn by the browser; here the drawing is replaced by its own SVG as bytes, so what each file says can be read.
@@ -106,6 +107,11 @@ describe('what is missing is left out, as the server did', () => {
     expect((await names({ consistency: async () => ({}) })).some(f => f.includes('06_Consistencia'))).toBe(false)
     expect((await names({ consistency: async () => { throw new Error('no') } })).some(f => f.includes('06_Consistencia'))).toBe(false)
     expect((await names({ players: async () => [] })).some(f => f.includes('1_Estadisticas_Individuales'))).toBe(false)
+  })
+
+  it('but what is published and cannot be read is not left out without a word: the report is not made (#1432)', async () => {
+    await expect(names({ consistency: async () => { throw new DataNotAvailable('team-stats') } })).resolves.not.toHaveLength(0)              // not published: it goes without it
+    await expect(names({ consistency: async () => { throw new DataUnavailable('sin conexión') } })).rejects.toThrow('sin conexión')
   })
 
   it('has no shot charts for a team with no shots, and a chart that fails to draw is skipped without losing the rest', async () => {

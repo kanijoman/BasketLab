@@ -1,7 +1,7 @@
 /** The DOCX of the individual scouting of a team (one page per player, blank notes section): made in the browser with the dataset `scouting` on (issue #717), by the server otherwise. */
 import { ScopedAccessError } from '@live-package/crypto'
 import { getLiveTeamNames, getPlayerStats, getShotRaw, getShotZones, type PlayerStat } from './client'
-import { fromSource, DataUnavailable } from '@/datasource/resolve'
+import { fromSource, isNotPublished, isUnread } from '@/datasource/resolve'
 import { loadWebImages, type TeamImages } from '@/webdata/client'
 import type { PlayerCharts } from '@/lib/scoutingDocx'
 import { hasLeftTeam, staffNotes } from '@/lib/playerAvailability'
@@ -13,17 +13,17 @@ async function imagesOf(collection: string, teamId: string): Promise<TeamImages 
   try {
     return await loadWebImages(collection, teamId)
   } catch (error) {
-    if (error instanceof DataUnavailable) return null
-    throw error                                          // no key: the reader must unlock, a half blank document is not what was asked for
+    if (isNotPublished(error)) return null
+    throw error                                          // no key, or not read (#1432): a half blank document is not what was asked for
   }
 }
 
-/** A chart that cannot be had is left out of the page (as the server did): only a missing key is an error, the reader must unlock. */
+/** A chart that cannot be drawn is left out of the page (as the server did). A missing key (the reader must unlock) and shots that cannot be read (#1432) are errors. */
 async function lenient<T>(make: () => Promise<T>): Promise<T | undefined> {
   try {
     return await make()
   } catch (error) {
-    if (error instanceof ScopedAccessError) throw error
+    if (error instanceof ScopedAccessError || isUnread(error)) throw error
     return undefined
   }
 }

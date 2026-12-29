@@ -2,13 +2,13 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
 import MarketApp from './MarketApp'
 import { startRehearsal } from './rehearsal'
+import { createQueryClient } from '@/lib/queryClient'
 import { applyStoredTheme } from '@/lib/theme'
 import { consumeInviteFromUrl } from '@/webdata/invite'
-import { DataNotAvailable } from '@/datasource/resolve'
 import '@design/tokens.css'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/space-grotesk'
@@ -19,14 +19,7 @@ applyStoredTheme()
 consumeInviteFromUrl()
 startRehearsal(window.location.search)
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: (failures, error) => !(error instanceof DataNotAvailable) && failures < 1,
-      staleTime: 5 * 60 * 1000,
-    },
-  },
-})
+const queryClient = createQueryClient()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

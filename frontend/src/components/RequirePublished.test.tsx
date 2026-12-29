@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +6,7 @@ const published = vi.hoisted(() => ({ publishedSectionsOf: vi.fn() }))
 vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), ...published }))
 
 import RequirePublished from './RequirePublished'
+import { Shell } from '@/test/queries'
 
 // Issue #780: with the section published the page opens. #1100: the address of a page the competition cannot offer says so (the origin of the data does not bring it) instead of going away without a word.
 const at = (path: string) => render(
@@ -16,7 +17,7 @@ const at = (path: string) => render(
         <Route path="conexiones" element={<RequirePublished requires={{ section: 'assist_connections', dataset: 'assist-connections' }}><p>Página</p></RequirePublished>} />
       </Route>
     </Routes>
-  </MemoryRouter>)
+  </MemoryRouter>, { wrapper: Shell })
 
 beforeEach(() => { localStorage.clear(); published.publishedSectionsOf.mockReset() })
 
@@ -44,4 +45,12 @@ describe('RequirePublished', () => {
     expect(screen.queryByRole('heading', { name: /no disponible/i })).toBeNull()
   })
 
+  // #1432: with the index of the publication down every page said it was not available for the competition
+  it('a publication that cannot be read is not a page the competition does not have: the shell says it, and «Reintentar» opens the page', async () => {
+    published.publishedSectionsOf.mockRejectedValueOnce(new Error('down')).mockResolvedValue(new Set(['assist_connections']))
+    at('/LF2/conexiones')
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(screen.queryByRole('heading', { name: /no disponible/i })).toBeNull()
+    expect(await screen.findByText('Página')).toBeInTheDocument()
+  })
 })

@@ -13,6 +13,7 @@ import { courtOf } from '@/lib/courts'
 import { getLiveTeamNames, getShotZones, getShotRaw, getPlayerStats, getPlayerQuartiles, type ShotZoneData, type PlayerStat, type ShotRawData, type TeamEntry } from '@/api/client'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import { IconButton } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
@@ -259,9 +260,7 @@ export default function ShotChartPage() {
                   <div className="w-6 h-6 border-2 border-secondary-text border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : !hasAnyData ? (
-                <div className="p-8 text-center text-ink-muted text-sm">
-                  No se encontraron datos de lanzamiento para esta selección.
-                </div>
+                <NoData><p className="p-8 text-center text-ink-muted text-sm">No se encontraron datos de lanzamiento para esta selección.</p></NoData>
               ) : (
                 <ZoneTable zones={zones} highlighted={highlightZone} onHighlight={setHighlightZone} />
               )}

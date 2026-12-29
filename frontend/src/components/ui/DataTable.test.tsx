@@ -51,6 +51,21 @@ describe('DataTable header groups', () => {
   })
 })
 
+describe('the count of rows', () => {
+  it('says how many there are, and how many of them pass the search', async () => {
+    render(<DataTable columns={FLAT} data={[...DATA, { name: 'Equipo B', a: 4, b: 5, c: 6 }]} searchPlaceholder="Buscar" />)
+    expect(screen.getByText('2 filas')).toBeInTheDocument()
+    await userEvent.type(screen.getByPlaceholderText('Buscar'), 'nadie')
+    expect(await screen.findByText('0 filas de 2')).toBeInTheDocument()
+  })
+
+  // #1432: under a table that could not be read, or was still being read, it said «0 filas»
+  it.each([['with nothing to count', false], ['while it loads', true]])('is not there %s', (_name, loading) => {
+    render(<DataTable columns={FLAT} data={[]} loading={loading} />)
+    expect(screen.queryByText(/filas/)).toBeNull()
+  })
+})
+
 describe('DataTable quartile colours', () => {
   const rows = [{ team: 'A', v: 1 }, { team: 'B', v: 2 }, { team: 'C', v: 3 }, { team: 'D', v: 4 }]
   const columns: ColumnDef<(typeof rows)[number], unknown>[] = [{ id: 'team', accessorKey: 'team', header: 'Equipo' }, { id: 'v', accessorKey: 'v', header: 'V' }]

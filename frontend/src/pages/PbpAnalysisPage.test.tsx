@@ -17,6 +17,7 @@ const ctx = vi.hoisted(() => ({ value: { collection: { name: 'LF_CHALLENGE', lab
 vi.mock('@/context/CollectionContext', () => ({ useCollection: () => ctx.value }))
 
 import PbpAnalysisPage from './PbpAnalysisPage'
+import { LoadFailed } from '@/lib/loadFailures'
 
 const ok = (data: unknown[]) => ({ data, isLoading: false, isError: false, error: null })
 
@@ -178,11 +179,11 @@ describe('PbpAnalysisPage', () => {
     expect(screen.getByText(/run_backfill_derived/)).toBeTruthy()
   })
 
-  it('shows the error of the API', () => {
-    hooks.usePointsByOrigin.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('Base de datos no disponible') })
-    renderPage()
+  it('a read that failed is not a collection without play by play (#1432: the shell says it)', () => {
+    hooks.usePointsByOrigin.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('sin conexión') })
+    render(<LoadFailed.Provider value={true}><MemoryRouter><PbpAnalysisPage /></MemoryRouter></LoadFailed.Provider>)
 
-    expect(screen.getByText(/Base de datos no disponible/)).toBeTruthy()
+    expect(screen.queryByText(/Sin datos del play-by-play/i)).toBeNull()
   })
 
   it('a FBCYL collection loads its figures too, with the warning about its feed (issue #432)', () => {

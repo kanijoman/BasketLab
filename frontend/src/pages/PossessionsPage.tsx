@@ -11,6 +11,7 @@ import { useCollection } from '@/context/CollectionContext'
 import { fetchPossessionQualityCsv, fetchPossessionsCsv, getPossessionStats, getTeamConsistency, type PossessionStat, type CVMap } from '@/api/client'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import Button from '@/components/ui/Button'
 import { saveBlob } from '@/lib/download'
 import Tabs from '@/components/ui/Tabs'
@@ -95,10 +96,12 @@ export default function PossessionsPage() {
             <div className="w-8 h-8 border-2 border-secondary-text border-t-transparent rounded-full animate-spin" />
           </div>
         ) : stats.length === 0 ? (
-          <div className="card p-10 flex flex-col items-center gap-3 text-center">
-            <Activity className="w-10 h-10 text-secondary-text opacity-40" />
-            <p className="text-ink-muted text-sm">Sin datos de posesiones para esta colección</p>
-          </div>
+          <NoData>
+            <div className="card p-10 flex flex-col items-center gap-3 text-center">
+              <Activity className="w-10 h-10 text-secondary-text opacity-40" />
+              <p className="text-ink-muted text-sm">Sin datos de posesiones para esta colección</p>
+            </div>
+          </NoData>
         ) : tab === 'table' ? (
           <div className="space-y-3">
             <SegmentedControl label="Vista de la tabla" size="md" value={view} onChange={setView}
