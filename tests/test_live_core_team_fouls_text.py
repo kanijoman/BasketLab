@@ -57,6 +57,13 @@ def test_a_line_that_is_not_a_foul_is_left_as_it_is():
     assert "Faltas de equipo" not in last_text(match.document())
 
 
-def test_in_overtime_it_says_the_overtime():
-    text = last_text(Match().foul(OWN, "p1", period_start(5) + 30).document())
-    assert "Faltas de equipo en la prórroga: 1)" in text
+def test_in_overtime_it_counts_the_ones_of_the_4th_quarter_too():
+    """The ones that decide the bonus (FIBA 42.1.3, #1441): neither the overtime alone nor the quarters before."""
+    match = Match().foul(OWN, "p1", period_start(3) + 30).foul(OWN, "p1", period_start(4) + 30).foul(OWN, "p1", period_start(5) + 30)
+    assert "Faltas de equipo desde el 4.º cuarto: 2)" in last_text(match.document())
+
+
+def test_a_foul_that_does_not_count_for_the_bonus_says_the_ones_that_do_regression():
+    """It kept the count of the feed, which is the one of the whole game."""
+    text = last_text(Match().foul(OWN, "p1", 100).foul(OWN, "p2", 200, kind="disqualified").document())
+    assert "Faltas de equipo en el cuarto: 1)" in text

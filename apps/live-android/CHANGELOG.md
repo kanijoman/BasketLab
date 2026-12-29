@@ -9,3 +9,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Corrección] En FBCYL ya se cuentan todas las faltas, con sus avisos de faltas y bonus.
 - [Corrección] Si el acta no apunta rebotes, asistencias ni pérdidas, la app no opina de ello.
 - [Corrección] El aviso de descalificación sigue las normas de 2026: flagrantes y técnicas de cat. 1.
+- [Corrección] El bonus cuenta todas las faltas de jugadora y sigue en la prórroga.

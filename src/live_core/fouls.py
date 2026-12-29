@@ -1,13 +1,18 @@
-"""What a foul is and what it brings (issue #1451): the only place that reads FEB's word for it.
+"""What a foul is and what it brings (issues #1451 and #1441): the only place that reads FEB's word for it.
 
 The words are the ones of the archive (259,165 lines) and the rules, the FIBA ones in force since October 2026. Two flagrant fouls, two technicals of category 1 or one of each disqualify a player (41.4);
 a disruptive foul and a technical of category 2 do not add up. The unsportsmanlike foul of the seasons before, still a word of FBCYL, counts as the flagrant one, and a technical with no category as one of
 category 1.
+
+The bonus counts every foul of a player, of any kind (42.1.1), and an overtime goes on with the ones of the 4th quarter (42.1.3). A technical of the coach or the bench is not a team foul (36.3.1), nor is
+leaving the bench in a fight (40.3.4).
 """
 from __future__ import annotations
 
 import re
-from typing import Any, Dict
+from typing import Any, Dict, Mapping, Optional
+
+from .clock import REGULATION_PERIODS
 
 SANCTIONS_TO_GO = 2          # sanctions that add up to a disqualification
 
@@ -32,3 +37,19 @@ def foul_type(text: str) -> str:
 def is_disqualified(player: Dict[str, Any]) -> bool:
     """Is a player of the snapshot out by sanction? One foul that disqualifies, or two that add up."""
     return bool(player.get("disqualified")) or player.get("unsportsmanlike", 0) + player.get("technical", 0) >= SANCTIONS_TO_GO
+
+
+def is_team_foul(kind: Optional[str], player_id: Optional[str]) -> bool:
+    """Does a foul count for the bonus? The ones of the coach and the bench have no player."""
+    return bool(player_id) and kind != "disqualified"
+
+
+def bonus_fouls(by_period: Optional[Mapping[Any, int]], period: int) -> int:
+    """The team fouls that count for the bonus in ``period``, from the ones of each period (its number, or its text in a snapshot)."""
+    first = min(period, REGULATION_PERIODS)
+    return sum(fouls for played, fouls in (by_period or {}).items() if first <= int(played) <= period)
+
+
+def bonus_scope(period: int) -> str:
+    """Since when ``bonus_fouls`` counts, in the words of an alert."""
+    return "en el periodo" if period <= REGULATION_PERIODS else "desde el 4.º cuarto"

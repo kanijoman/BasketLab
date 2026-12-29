@@ -13,8 +13,9 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional, Tuple
 
 from . import clutch as clutch_mod
-from .clock import period_length, period_start
+from .clock import REGULATION_PERIODS, period_length, period_start
 from .events import Event
+from .fouls import bonus_fouls, bonus_scope, is_team_foul
 from .lineups import LineupTracker
 from .live_possessions import PossessionCounters
 
@@ -30,11 +31,10 @@ _TEAM_FOULS_RE = re.compile(r"Faltas de equipo:\s*\d+")
 
 
 def _team_fouls_of_period(text: str, period: int, count: int) -> str:
-    """The text of a foul with its «Faltas de equipo: n» replaced by the team fouls of the period (the ones that tell when the bonus starts)."""
-    return _TEAM_FOULS_RE.sub(f"Faltas de equipo en {'el cuarto' if period <= 4 else 'la prórroga'}: {count}", text, count=1)
+    """The text of a foul with its «Faltas de equipo: n» replaced by the ones that count for the bonus."""
+    return _TEAM_FOULS_RE.sub(f"Faltas de equipo {'en el cuarto' if period <= REGULATION_PERIODS else bonus_scope(period)}: {count}", text, count=1)
 
 
-_TEAM_FOUL_TYPES = {"personal", "unsportsmanlike", "flagrant", "disruptive", "technical", "technical_2"}
 # What a box score shows of a player and can change with one action (``last_stat``, #593), in the order the keys are reported.
 _LAST_KEYS = ("pts",) + PLAYER_STAT_KEYS + ("pf", "on_court")
 
@@ -368,11 +368,13 @@ class LiveGame:
             player.pf = max(player.pf, ev.pf_count) if ev.pf_count is not None else player.pf + 1      # a foul logged late is applied before the one that carries the smaller count
             player.pf_by_period[ev.period] = player.pf_by_period.get(ev.period, 0) + 1
             self._sanction(player, ev.foul_type)
-        if team is not None and ev.foul_type in _TEAM_FOUL_TYPES:
+        if team is None:
+            return
+        if is_team_foul(ev.foul_type, ev.player_id):
             team.fouls_by_period[ev.period] = team.fouls_by_period.get(ev.period, 0) + 1
             team.fouls_game += 1
-            if self.last_event and self.last_event["text"]:      # #1346: the line says the team fouls of its period (the feed's own count is the game's or a fixed 0)
-                self.last_event["text"] = _team_fouls_of_period(self.last_event["text"], ev.period, team.fouls_by_period[ev.period])
+        if self.last_event and self.last_event["text"]:      # #1346: the line says the team fouls of the bonus (the feed's own count is the game's or a fixed 0)
+            self.last_event["text"] = _team_fouls_of_period(self.last_event["text"], ev.period, bonus_fouls(team.fouls_by_period, ev.period))
 
     @staticmethod
     def _sanction(player: _Player, kind: Optional[str]) -> None:

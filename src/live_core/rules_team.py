@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
 from .clock import game_seconds_left
+from .fouls import bonus_fouls, bonus_scope
 from .proposals import tactic_proposal
 from .rules_fouls import FOUL_OUT, evaluate_player_fouls, game_end_quiet, warn_threshold
 
@@ -86,25 +87,21 @@ def _bonus_severity(count: int, limit: int, remaining: int, cfg: Any) -> str:
 
 def team_fouls_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     period, limit, out = snap["period"], ctx.config.team_foul_bonus, []
-    contact = _contact_player(snap, ctx)
+    contact, scope = _contact_player(snap, ctx), bonus_scope(period)
     for team_id, own in ((ctx.own_team_id, True), (ctx.rival_team_id, False)):
         team = snap["teams"].get(team_id) if team_id else None
-        count = (team or {}).get("fouls_by_period", {}).get(str(period), 0)
+        count = bonus_fouls((team or {}).get("fouls_by_period"), period)
         if count < limit:
             continue
         evidence = {"team_id": team_id, "team_fouls": count, "period": period}
         if own:
-            msg = ("Equipo con {n} faltas en el periodo: el rival entra en bonus con la siguiente."
-                   if count == limit else
-                   "Equipo con {n} faltas en el periodo: el rival ya está en bonus, evitar faltas.")
+            msg = f"Equipo con {count} faltas {scope}: " + ("el rival entra en bonus con la siguiente." if count == limit else "el rival ya está en bonus, evitar faltas.")
             out.append(Advice(key=f"bonus:{team_id}:{period}", id="team_fouls_bonus",
                               severity=_bonus_severity(count, limit, snap["remaining"], ctx.config),
-                              category="faltas", message=msg.format(n=count), evidence=evidence))
+                              category="faltas", message=msg, evidence=evidence))
         else:
-            msg = ("Rival con {n} faltas de equipo en el periodo: su siguiente falta da tiros libres."
-                   if count == limit else
-                   "Rival con {n} faltas de equipo en el periodo: ya estamos en bonus, atacar el aro.")
+            msg = f"Rival con {count} faltas de equipo {scope}: " + ("su siguiente falta da tiros libres." if count == limit else "ya estamos en bonus, atacar el aro.")
             out.append(Advice(key=f"rbonus:{team_id}:{period}", id="rival_near_bonus", severity="info",
-                              category="faltas", message=msg.format(n=count), evidence=evidence,
+                              category="faltas", message=msg, evidence=evidence,
                               proposal=_attack_proposal(contact)))
     return out

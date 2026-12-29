@@ -3,6 +3,9 @@
 The unsportsmanlike foul is gone: it is a disruptive or a flagrant one now, and a technical is of category 1 or 2. Two flagrant ones, two technicals of category 1 or one of each disqualify a player (41.4);
 the disruptive and the category 2 do not add up. In the FEB games of 2026-27 nobody with two of the first played again (8 of 8 and 29 of 29) and 8 of 13 with two disruptive ones did.
 
+A team is in the bonus after four fouls of its PLAYERS, of any kind, in a quarter (42.1.1), and an overtime goes on with the ones of the 4th (42.1.3). In the archive the count was wrong in 29 % of the
+quarters of a team: it left out the offensive, disruptive and disqualifying ones, added the technicals of the bench and started every overtime at zero.
+
 ``fixtures/fbcyl_game_basic_acta_overtime.json.gz`` is a real men's game with overtime: 7015 gets a technical of category 2 and, later, two of category 1; 7004 a technical and a disruptive foul.
 """
 import gzip
@@ -12,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from src.live_core.advice import AdviceEngine
+from src.live_core.clock import period_start
 from src.live_core.engine import LiveEngine
 from src.live_core.events import parse_line
 from src.live_core.events_fbcyl import parse_move
@@ -97,3 +101,78 @@ def test_the_real_game_says_the_risk_of_each_player_at_the_foul_that_brings_it_r
     """7015 was at risk since his technical of category 2 (3rd quarter, 8:31) and, with the first of category 1, already out: nobody was told when he was really one away (4th quarter, 5:45)."""
     said = [(snapshot["period"], snapshot["remaining"], alert.evidence["player_id"]) for snapshot, home, _ in replay for alert in home if alert.id == "disqualification_risk"]
     assert said == [(2, 74, "7004"), (3, 77, "7002"), (4, 345, "7015")]
+
+
+# -- the team fouls of the bonus (#1441) --------------------------------------------------------------------------------------------------------------------------------
+
+def three_and_one_more(kind, player="p4"):
+    match = Match()
+    for i in range(1, 4):
+        match.foul(OWN, f"p{i}", at=60 * i)
+    return match.foul(OWN, player, at=240, kind=kind)
+
+
+@pytest.mark.parametrize("kind", ["personal", "offensive", "technical", "technical_2", "unsportsmanlike", "flagrant", "disruptive", "disqualifying"])
+def test_the_fourth_foul_of_the_players_announces_the_bonus_whatever_its_kind_regression(kind):
+    match = three_and_one_more(kind)
+    [own], [rival] = alerts(match, "team_fouls_bonus"), alerts(match, "rival_near_bonus", own=RIVAL, rival=OWN)
+    assert own.message == "Equipo con 4 faltas en el periodo: el rival entra en bonus con la siguiente."
+    assert rival.message == "Rival con 4 faltas de equipo en el periodo: su siguiente falta da tiros libres."
+
+
+@pytest.mark.parametrize("kind, player", [("technical", None), ("disqualifying", None), ("disqualified", "p4")])
+def test_a_technical_of_the_bench_or_a_fight_does_not_count_for_the_bonus_regression(kind, player):
+    """36.3.1 and 40.3.4. FEB writes the technical of a coach as «Técnica» and the one of the bench as «Descalificante», both without a player."""
+    match = three_and_one_more(kind, player)
+    assert not alerts(match, "team_fouls_bonus") and not alerts(match, "rival_near_bonus", own=RIVAL, rival=OWN)
+    assert read(match)["teams"][OWN]["fouls_by_period"] == {"1": 3}
+
+
+def test_the_real_game_counts_the_team_fouls_of_every_period_regression(replay):
+    """The moves of the players in the scoresheet, without the mark of the disqualified: it has an offensive foul, disruptive ones and a technical of a coach."""
+    teams = replay[-1][0]["teams"]
+    assert teams[HOME]["fouls_by_period"] == {"1": 3, "2": 4, "3": 6, "4": 5, "5": 5}
+    assert teams[AWAY]["fouls_by_period"] == {"1": 6, "2": 4, "3": 7, "4": 8, "5": 2}
+
+
+def into_overtime(fouls, periods=(4,), now=5):
+    """``fouls`` of each team in each of ``periods`` and a drawn game, 2:20 into the period ``now``."""
+    match = Match()
+    for period in periods:
+        for i in range(fouls):
+            match.foul(OWN, f"p{period}{i}", at=period_start(period) + 20 * i + 5).foul(RIVAL, f"r{period}{i}", at=period_start(period) + 20 * i + 15)
+    return match.score(OWN, 2, at=period_start(now) + 120).score(RIVAL, 2, at=period_start(now) + 140)
+
+
+@pytest.mark.parametrize("fouls, own_says, rival_says", [
+    (4, "el rival entra en bonus con la siguiente.", "su siguiente falta da tiros libres."),
+    (5, "el rival ya está en bonus, evitar faltas.", "ya estamos en bonus, atacar el aro."),
+])
+def test_an_overtime_starts_with_the_fouls_of_the_4th_quarter_regression(fouls, own_says, rival_says):
+    match = into_overtime(fouls)
+    [own], [rival] = alerts(match, "team_fouls_bonus"), alerts(match, "rival_near_bonus")
+    assert own.message == f"Equipo con {fouls} faltas desde el 4.º cuarto: {own_says}"
+    assert rival.message == f"Rival con {fouls} faltas de equipo desde el 4.º cuarto: {rival_says}"
+
+
+def test_the_second_overtime_goes_on_with_the_ones_of_the_first_too():
+    [own] = alerts(into_overtime(2, periods=(4, 5), now=6), "team_fouls_bonus")
+    assert own.evidence["team_fouls"] == 4
+
+
+@pytest.mark.parametrize("fouls, periods, now", [(3, (4,), 5), (4, (3,), 4), (4, (3,), 5)])
+def test_the_fouls_of_the_quarters_before_are_left_behind(fouls, periods, now):
+    assert not alerts(into_overtime(fouls, periods, now), "team_fouls_bonus")
+
+
+def test_the_briefing_of_the_overtime_says_the_fouls_that_count():
+    [briefing] = alerts(into_overtime(3), "closing_briefing")
+    assert "faltas de equipo desde el 4.º cuarto: 3 propias y 3 del rival" in briefing.message
+    assert briefing.evidence["fouls"] == {OWN: 3, RIVAL: 3}
+
+
+def test_the_briefing_of_the_4th_quarter_says_the_ones_of_the_quarter():
+    match = into_overtime(3, periods=(3, 4), now=4)
+    match.score(OWN, 2, at=period_start(5) - 100)
+    [briefing] = alerts(match, "closing_briefing")
+    assert "faltas de equipo en el periodo: 3 propias y 3 del rival" in briefing.message

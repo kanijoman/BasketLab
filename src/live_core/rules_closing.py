@@ -1,7 +1,7 @@
 """The finish and the pace (issue #246): C1, C4 and G1.
 
 * C1 ``closing_briefing`` (with the clutch players of K2, issue #275): a close finish (``game_context``: 4:00 or less, margin within 6, or overtime) gets ONE briefing per
-  period: the timeouts that are left (own and rival), the team fouls of the period, our poor free throws of the day (T5 is
+  period: the timeouts that are left (own and rival), the team fouls of the bonus, our poor free throws of the day (T5 is
   integrated here) and, with the package's free-throw percentages (``ft_pct`` shrunk to the league mean), the best free-throw
   shooters on court and who to foul. K2: the two rival players on court who take most responsibility in a close finish (labelled
   "eficaz" only if their shrunk accuracy is above their season's) and the own players to look for (the effective ones first). The
@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
 from .clock import clock_text, GAME_SECONDS, game_seconds_left
+from .fouls import bonus_fouls, bonus_scope
 from .game_context import game_phase
 from .proposals import tactic_proposal, timeout_proposal
 from .rules_winflip import pace_reason_text
@@ -101,11 +102,10 @@ def closing_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         return []
     own_left = timeouts_left(snap, ctx.own_team_id)
     rival_left = timeouts_left(snap, ctx.rival_team_id) if ctx.rival_team_id else None
-    fouls = {tid: ((snap["teams"].get(tid) or {}).get("fouls_by_period") or {}).get(str(snap["period"]), 0)
-             for tid in (ctx.own_team_id, ctx.rival_team_id) if tid}
+    fouls = {tid: bonus_fouls((snap["teams"].get(tid) or {}).get("fouls_by_period"), snap["period"]) for tid in (ctx.own_team_id, ctx.rival_team_id) if tid}
     parts = [f"quedan {_times(own_left)}" + (f" (rival {rival_left})" if rival_left is not None else "")]
     if fouls:
-        parts.append(f"faltas de equipo en el periodo: {fouls.get(ctx.own_team_id, 0)} propias y {fouls.get(ctx.rival_team_id, 0)} del rival")
+        parts.append(f"faltas de equipo {bonus_scope(snap['period'])}: {fouls.get(ctx.own_team_id, 0)} propias y {fouls.get(ctx.rival_team_id, 0)} del rival")
     poor = _own_free_throws(snap, ctx)
     if poor:
         parts.append(poor)
