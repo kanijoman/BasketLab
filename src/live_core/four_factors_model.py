@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional
 
 from .clock import GAME_SECONDS, seconds_to_play
 from .config import RuleConfig
+from .pace import DEFAULT_PACE
 from .four_factors import DEFAULT_SD, WEIGHTS, differentials, factors, lever_sides, points_per_unit, possessions, shrink
 from .scoresheet import MISSING_FACTORS, is_basic
 
@@ -76,9 +77,8 @@ class FourFactorsModel:
         margin_now = snap["score"][self._own] - snap["score"][self._rival]
         elapsed = snap["elapsed"]
         observed_pace40 = n / elapsed * GAME_SECONDS if elapsed else 0.0
-        prior_pace40 = self._base.get("pace_per_40")
         w = min(1.0, elapsed / GAME_SECONDS)
-        pace40 = w * observed_pace40 + (1 - w) * prior_pace40 if prior_pace40 else observed_pace40
+        pace40 = w * observed_pace40 + (1 - w) * float(self._base.get("pace_per_40") or DEFAULT_PACE)      # without a usual pace the average one: a basket in 3 seconds is no pace (#1446)
         poss_remaining = pace40 * seconds_to_play(snap) / GAME_SECONDS
         projected = margin_now + self._cfg.ff_beta * score * poss_remaining / 100
         return {"margin_now": margin_now, "pace40": round(pace40, 1),

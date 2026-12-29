@@ -62,6 +62,7 @@ Objetivo: durante un partido FEB, mostrar métricas y **alertas con propuestas**
     - `postmatch` y `postmatch_text` (informe post-partido: evolución, parciales con su explicación, quintetos, lo bueno y lo mejorable y las alertas del partido; ver *Análisis post-partido*),
     - `recent_timeout` (sin tiempo muerto tras otro reciente; ver *Feedback de la 0.2.5 en el motor*),
     - `win_prob` (probabilidad de victoria en vivo; ver *Probabilidad de victoria*), `rules_four_factors`,
+    - `ball` (quién tiene el balón y los tiros libres pendientes; ver *Posesión en el marcador* en la interfaz de la app y *Los 2 últimos minutos*),
     - `rules_rival` (jugador rival "haciendo daño" y zonas),
     - `windows` (estadísticas de una ventana del registro, sequías, rachas de tiro y causas de un mal tramo),
     - `timeouts` (presupuesto FIBA, último tiempo muerto y episodio),
@@ -375,9 +376,10 @@ Compatibilidad Python↔WebCrypto: `tests/live_vectors/demo.bpkg` (committed, co
   - El test `notify/reminders.capacitor.test.ts` usa el `registerPlugin` real de Capacitor.
 - **Detalle plegable (#484)** (`ui/CardDetails.tsx`): una flecha que gira, con nombre accesible «Ver/Ocultar detalle», en vez del texto.
 - **Última jugada del feed (#490)**: bajo el marcador, el reloj y el texto de la última línea (`snapshot.last_event.text`, nuevo en el motor). En una falta, el texto dice las **faltas de equipo que cuentan para el bonus** («Faltas de equipo en el cuarto: 3»; en la prórroga, «desde el 4.º cuarto: 6»; `state._team_fouls_of_period`, #1346, #1441) en FEB y FBCYL: ni el acumulado del partido que escribe FEB ni el 0 fijo del adaptador FBCYL; las cuenta el propio motor (`fouls_by_period`), por equipo. **Posesión en el marcador**:
-  - el motor sigue quién tiene el balón (`LiveGame.ball` → `snapshot.ball = {team_id, since, why}`: canasta → el otro equipo;
-  - fallo → balón suelto (`team_id` null) hasta el rebote; tiro libre → quien lanza; pérdida → el otro; rebote/robo → quien lo coge; fin de periodo → nadie;
-  - faltas, cambios y tiempos muertos no lo mueven) y `Scoreboard` resalta ese equipo (`has-ball`, icono de balón con `aria-label` «Tiene el balón: X»). Es informativo: ninguna regla lo usa.
+  - el motor sigue quién tiene el balón (`ball.BallTracker` → `snapshot.ball = {team_id, since, why}`) y `Scoreboard` resalta ese equipo (`has-ball`, icono de balón con `aria-label` «Tiene el balón: X»);
+  - canasta o pérdida → el otro; fallo → suelto (`team_id` null) hasta el rebote; rebote o robo → quien lo coge; falta sin tiros → quien la recibe; fin de periodo → nadie; cambios y tiempos muertos no lo mueven;
+  - **tiros libres (#1446)**: la falta dice cuántos trae (`Event.free_throws`; sin dato son dos, o uno tras canasta de quien tira). Mientras esperan, el balón es de quien tira y `snapshot.ball` lleva `free_throws` (cuántos quedan a cada equipo) y `then` (de quién será después; null = de quien coja el rebote). Tras el último: del rival si entra; de quien tira otra vez si la falta da además el balón; de quien lo tenía si era técnica.
+  - No es el recuento exacto (`possessions.py`, que solo sabe de posesiones cerradas): lo usan el marcador y la probabilidad de los 2 últimos minutos.
 
 ### Flujo de Partidos y selector de tipo de partido (feedback 0.3.3: #507, #509-#511, #569-#571)
 - **Flujo de Partidos (feedback de la 0.3.3: #507, #509, #510, #511)**: tipo de partido → liga (si hay más de una) → competición → grupo (si hay más de uno) → equipo, y **debajo la lista de lo que cumple los filtros**.
@@ -730,10 +732,12 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
 - **Modelo (#254)** (`src/live_core/win_prob.py`, `analysis.win_prob` = `{p, projected_margin, sd, poss_remaining, mu_per_100, reliable}`): el margen final ~ Normal(margen actual + μ·posesiones que quedan/100, σ²·fracción de partido que queda); P(victoria) = Φ(media/sd).
   - **μ** (rating neto esperado por 100 posesiones en lo que queda) mezcla el **prior previo** (`baselines.net_rtg_prior` + ventaja de campo si `snapshot.home_id` es uno de los dos) con el `expected_net_rtg` de los Four Factors, este último con peso `posesiones jugadas/(posesiones + wp_n0)`.
   - Sin Four Factors responde solo con el prior y el ritmo esperado, con `reliable=false`.
-  - Las posesiones que quedan salen de la proyección de los Four Factors o, si no hay, del `pace_per_40` del paquete (70 por defecto).
+  - Las posesiones que quedan salen de la proyección de los Four Factors, que mezcla el ritmo visto con el `pace_per_40` del paquete según el tiempo jugado; sin paquete, con el medio (70, `DEFAULT_PACE`; #1446).
   - **Previa (#1298)**: antes del primer documento (FBCYL solo lo tiene con el primer movimiento; FEB, unos minutos antes del saque) la tarjeta enseña la probabilidad del prior: `LiveSession.meta["preview_win_prob"]` (calculada al arrancar la sesión sobre un partido vacío, con el local primero según `competition_meta.match.home`, con un motor y unas reglas aparte, sin tocar los de la sesión; `null` si no sale). La app la muestra mientras `out` es nulo («Antes del partido: solo el valor previo…») y la sustituye por la del motor con el primer documento.
   - **Lo que queda** (`clock.seconds_to_play`, el mismo para la probabilidad, la proyección de los Four Factors y la del ritmo; #1122, #1444): el resto de los 40 minutos o, en una prórroga, el resto de **ese** periodo; con el reloj a cero, una prórroga entera si hay empate y nada si alguien ha ganado (100 % o 0 %). Por eso en una prórroga empatada siguen contando el prior y la pista, y las palancas siguen saliendo: en 199 prórrogas del archivo el local ganó el 37 % de las que se esperaba que perdiera por más de 5 puntos y el 59 % de las que se esperaba que ganara de 5 a 10.
-  - Antes de que llegue, la prórroga no se cuenta: los últimos segundos de un partido empatado son casi el 50 %.
+  - **Los 2 últimos minutos (#1446)**, del partido o de una prórroga (`wp_end_s`; 0 lo apaga): la media suma ±`wp_ball_pts` (0,5) de quien tiene el balón (`snapshot.ball`) y `wp_ft_pct` (0,72) por cada tiro libre pendiente; la varianza suma `wp_end_sd`² (1), y un empate vale lo que la prórroga que trae: P = P(por delante) + P(empate)·P(ganar la prórroga). El balón y la dispersión se apagan en los `wp_end_fade_s` (8 s) finales.
+    - Con el reloj a cero y tiros pendientes el partido no ha acabado: deciden los tiros.
+    - Medido en 4.148 partidos con el motor real: con 6 puntos o menos el log loss baja de 0,3646 a 0,3526, y justo tras una falta con tiros de 0,3102 a 0,2647. Local 1 abajo, con 11-30 s: gana el 37 % con el balón y el 17 % sin él; antes 23 % y 24 %, ahora 40 % y 21 %. Tablas y lo descartado (σ, pista, bonus, fuerza en vivo): [informe](evaluaciones/2026-12-29_probabilidad-y-palancas.md).
 
 ### Prior en el paquete (#567) y arrastre de la temporada anterior (#825, #862)
 - **Prior en el paquete** (#567, estudio del 26/10/2026):
@@ -756,11 +760,11 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
     - FBCYL no lo usa; el port de la web siembra desde la sección `seeds` de `web-data` (#1168).
 
 ### Port en el navegador (#846, épica #841)
-- **Port en el navegador (#846, épica #841)**: la previa del partido y la simulación de la liga de la web usan los mismos modelos, portados a TypeScript en `frontend/src/forecast/` (`teamRatings.ts` = `TeamRatings`, `winProb.ts` = la probabilidad al inicio del partido con `WP_BY_GENDER`, `factors.ts` = los cuatro factores y `shrunk_team_level`, `normal.ts` = la `erf` de fdlibm).
+- **Port en el navegador (#846, épica #841)**: la previa del partido y la simulación de la liga de la web usan los mismos modelos, portados a TypeScript en `frontend/src/forecast/` (`teamRatings.ts` = `TeamRatings`, `winProb.ts` = la probabilidad al inicio del partido con `WP_BY_GENDER`, `factors.ts` = los cuatro factores y `shrunk_team_level`, `normal.ts` = la `erf` de fdlibm). Los 2 últimos minutos (#1446) no se portan: la web solo calcula el partido desde el inicio.
   - **Cambiar `team_rating.py`, `WP_BY_GENDER`, `four_factors.py` o `shrunk_team_level` obliga a regenerar `tests/local_vectors/forecast.json` (`python tests/local_vectors/generate.py`)**: `test_forecast_vectors.py` falla si el fichero no es la referencia actual y los tests de vitest de `forecast/` fallan hasta que el port lo siga.
 
 ### Parámetros calibrados por familia de competiciones (#567)
-- **Parámetros** (`RuleConfig`): `wp_sigma` (puntos de dispersión del margen de un partido), `wp_n0` (posesiones de peso del prior), `wp_home_adv` (puntos por 100 posesiones de la pista local).
+- **Parámetros** (`RuleConfig`): `wp_sigma` (puntos de dispersión del margen de un partido), `wp_n0` (posesiones de peso del prior), `wp_home_adv` (puntos por 100 posesiones de la pista local); los de los 2 últimos minutos, iguales para las dos familias, en *Modelo*.
   - **Calibrados por familia de competiciones** (#567, `WP_BY_GENDER`, estudio del 26/10/2026 con 2.886 partidos): un paquete que dice su género (`rule_config.gender`, del catálogo del publicador) toma los de su familia salvo que el paquete fije alguno; las masculinas tienen más dispersión y más ventaja de campo, y en las dos el prior pesa más que los cuatro factores del partido (`wp_n0` alto).
   - Sin género, los valores por defecto (12, 120, 4) de antes.
 

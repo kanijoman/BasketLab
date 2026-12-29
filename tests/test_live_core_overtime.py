@@ -73,4 +73,5 @@ def test_the_levers_come_back_in_the_overtime_and_are_worth_less_as_it_ends_regr
 
 def test_the_quarters_still_count_what_is_left_of_the_40_minutes():
     out = analysis(drawn_until(period_start(4)), clock=(4, 300))
-    assert out["win_prob"]["poss_remaining"] == at_the_pace_seen(out, 300)
+    expected = out["four_factors"]["projection"]["pace40"]      # the usual pace still weighs a little
+    assert out["win_prob"]["poss_remaining"] == pytest.approx(expected * 300 / 2400, abs=0.06)

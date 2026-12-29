@@ -56,7 +56,13 @@ def test_free_throws():
 def test_personal_foul_carries_player_count():
     e = parse_line(_line(
         "foul", "(A) X: FALTA Personal (Faltas: 3. Faltas de equipo: 17). Tiros libres: 2"))
-    assert (e.kind, e.foul_type, e.pf_count) == ("foul", "personal", 3)
+    assert (e.kind, e.foul_type, e.pf_count, e.free_throws) == ("foul", "personal", 3, 2)
+
+
+@pytest.mark.parametrize("said, free_throws", [("Tiros libres: 0", 0), ("Tiros libres: 3", 3), ("Tiros libres: -1", None), ("", None)])
+def test_a_foul_says_its_free_throws_or_nobody_knows(said, free_throws):
+    """FEB writes them in every foul, with -1 in some technicals (11 in 1,464 games): it does not say, and that is not zero (#1446)."""
+    assert parse_line(_line("foul", f"(A) X: FALTA Técnica (Faltas: 3. Faltas de equipo: 17). {said}")).free_throws == free_throws
 
 
 def test_unsportsmanlike_foul():

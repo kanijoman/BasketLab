@@ -18,3 +18,5 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Corrección] Los avisos de rachas dicen el tramo real si el cuarto acaba de empezar.
 - [Corrección] Una sequía que llega a los 6 minutos vuelve a avisar, como crítica.
 - [Corrección] Sin tiempos muertos, un parcial largo ya no propone pedir uno.
+- [Mejora] En los 2 últimos minutos la probabilidad cuenta el balón y los tiros libres.
+- [Corrección] Sin paquete, una canasta en el primer minuto ya no hunde la probabilidad.

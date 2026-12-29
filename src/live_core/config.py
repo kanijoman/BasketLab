@@ -316,6 +316,14 @@ class RuleConfig:
     wp_sigma: float = 12.0
     wp_n0: float = 120.0
     wp_home_adv: float = 4.0
+    # The end (#1446, 4,148 games): with ``wp_end_s`` or less left of the game or of an overtime the model counts who has the ball (``wp_ball_pts`` points), the free throws that wait (each at
+    # ``wp_ft_pct``), a spread of its own (``wp_end_sd`` points: the last possessions are not like the others) and the overtime a tie brings. The ball and the spread fade away in the last
+    # ``wp_end_fade_s``. 0 seconds switches it off.
+    wp_end_s: int = 120
+    wp_ball_pts: float = 0.5
+    wp_ft_pct: float = 0.72
+    wp_end_sd: float = 1.0
+    wp_end_fade_s: int = 8
     # Levers (#256): how much faster or slower the pace is tried, and the smallest probability gain worth listing.
     wp_pace_change: float = 0.10
     # Who the recent pace favoured decides the pace advice (#488): the last ``wp_pace_recent_s`` seconds against the game before them; a change of at least

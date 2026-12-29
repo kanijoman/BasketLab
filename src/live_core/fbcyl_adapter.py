@@ -21,7 +21,7 @@ import re
 from datetime import datetime
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
-from .fbcyl_moves import bench_name, foul_word, spanish
+from .fbcyl_moves import bench_name, foul_word, free_throws, spanish
 
 SOURCE = "fbcyl"
 _TIME = re.compile(r"([A-Za-z]{3})\w*\s+(\d{1,2}),\s*(\d{4}),\s*(\d{1,2}):(\d{2}):(\d{2})\W*([AP]M)", re.IGNORECASE)
@@ -174,7 +174,8 @@ def _lines(game: Dict[str, Any], teams: List[Dict[str, Any]], licences: Dict[str
                 body += f" (Faltas: {fouls[player]}. Faltas de equipo: 0)"
             else:
                 body = f"{bench_name(move)}: {body}"         # the bench or the coach: nobody's foul, as FEB writes it
-            body += "."
+            penalty = free_throws(move)
+            body += "." + (f" Tiros libres: {penalty}" if penalty is not None else "")
             victim = waiting.pop((str(period), f"{minutes:02d}:{seconds:02d}"), None)
         made = action in ("shoot", "fthrow") and "ANOTADO" in body
         who = str(move.get("actorName") or "").strip()

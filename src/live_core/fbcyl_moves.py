@@ -28,6 +28,10 @@ _FOULS = {
     171: "Descalificante sin falta de equipo",
     200: "Descalificado del partido",                                   # the GD mark of the scoresheet: it follows the sanction that disqualifies, it is not one more
 }
+# The free throws of each code, from its name in the site and, for the ones without it, from the ones that follow (they are the ones announced in 93 to 100 % of the fouls of every code). The
+# penalties that cancel each other («compensada») bring none, and 531 «Falta» does not say it
+_FREE_THROWS = {159: 0, 109: 0, 163: 0, 168: 0, 173: 0, 543: 0, 547: 0, 563: 0, 160: 1, 165: 1, 537: 1, 540: 1, 544: 1, 565: 1, 566: 1, 570: 1, 596: 1,
+                161: 2, 166: 2, 538: 2, 545: 2, 549: 2, 571: 2, 162: 3}
 # A code that is in neither table is told by its words (without accents: the stored data has mojibake); any other move that counts a foul («999, 1a falta», «999, 6foul») is a personal one
 _WORDS = (("antideportiva", "Antideportiva"), ("disruptiva", "Disruptiva"), ("flagrante", "Flagrante"), ("sin falta de equipo", "Descalificante sin falta de equipo"),
           ("descalif", "Descalificante"), ("cnica", "Técnica"), ("falta en ataque", "Ofensiva"), ("falta", "Personal"), ("personal", "Personal"), ("foul", "Personal"))
@@ -44,6 +48,11 @@ def foul_word(move: Dict[str, Any]) -> Optional[str]:
     if code in _FOULS or code in _TEXTS or "falta recibida" in low:
         return _FOULS.get(code)
     return next((word for words, word in _WORDS if words in low), None)
+
+
+def free_throws(move: Dict[str, Any]) -> Optional[int]:
+    """The free throws the foul of a move brings; None when nobody says it."""
+    return _FREE_THROWS.get(move.get("idMove"))
 
 
 def bench_name(move: Dict[str, Any]) -> str:

@@ -18,6 +18,7 @@ _NAME_RE = re.compile(r"^\([^)]*\)\s*([^:]+):")
 # "TIRO DE 2 ANOTADO", or "MATE ANOTADO" for a dunk (a 2-point field goal; #365)
 _SHOT_RE = re.compile(r"(?:TIRO DE (\d)|(MATE)) (ANOTADO|FALLADO)", re.IGNORECASE)
 _PF_RE = re.compile(r"Faltas:\s*(\d+)\.")
+_PENALTY_RE = re.compile(r"Tiros libres:\s*(\d+)")       # FEB writes -1 now and then: it does not say
 
 _SIMPLE_KINDS = {
     "rebound": "rebound",
@@ -49,6 +50,7 @@ class Event:
     text: str = ""
     license: Optional[str] = None    # ``idLicense`` of the player of the line: how a licence found in another line is turned into a player (fouls drawn, #593)
     fouled: Optional[str] = None     # a foul: the licence of whoever suffers it (``logParam4`` of the FEB line)
+    free_throws: Optional[int] = None      # a foul: the free throws it brings; None when the line does not say it
 
 
 def _to_int(value: Any) -> Optional[int]:
@@ -75,7 +77,8 @@ def _classify(action: str, text: str) -> Dict[str, Any]:
         return {"kind": kind, "made": made, "points": (1 if kind == "ft" else value) if made else 0}
     if action == "foul":
         pf = _PF_RE.search(text)
-        return {"kind": "foul", "foul_type": foul_type(text), "pf_count": int(pf.group(1)) if pf else None}
+        penalty = _PENALTY_RE.search(text)
+        return {"kind": "foul", "foul_type": foul_type(text), "pf_count": int(pf.group(1)) if pf else None, "free_throws": int(penalty.group(1)) if penalty else None}
     if action == "period":
         if lower.lstrip().startswith("comienzo"):
             return {"kind": "period_start"}

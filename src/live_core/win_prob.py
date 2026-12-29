@@ -7,22 +7,25 @@ court) with what the game shows (the Four Factors' expected net rating), the lat
 against ``wp_n0``.
 
 What is left (``clock.seconds_to_play``) is the rest of the 40 minutes; in an overtime, the rest of that period; with the
-clock at zero, a whole overtime if the score is level and nothing if somebody won (p is 1 or 0). The chance of an
-overtime is not counted before it comes (the last seconds of a level game are close to 50 %).
+clock at zero, a whole overtime if the score is level and nothing if somebody won (p is 1 or 0).
+
+In the last two minutes, of the game or of an overtime (``wp_end_s``, #1446), a possession decides: the mean counts who
+has the ball (``snapshot.ball``) and the free throws that wait, the spread has a term of its own, and a tie is worth what
+the overtime it brings: P(win) = P(ahead) + P(tie) * P(win the overtime).
 Everything is O(1) and standard library only.
 """
 
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .config import RuleConfig
 from .four_factors import WEIGHTS, points_per_unit, side_of
 from .pace import DEFAULT_PACE
 from .summary_pace import window_pace
 from .windows import window_stats
-from .clock import GAME_SECONDS, seconds_to_play
+from .clock import GAME_SECONDS, OVERTIME_LENGTH, game_length, seconds_to_play
 
 
 def phi(x: float) -> float:
@@ -47,29 +50,53 @@ class WinProbabilityModel:
         if self._own not in score or self._rival not in score:
             return None
         margin = score[self._own] - score[self._rival]
-        fraction = seconds_to_play(snap) / GAME_SECONDS
+        shots_at_the_buzzer = (snap.get("ball") or {}).get("free_throws") and snap["elapsed"] >= game_length(snap.get("period") or 1)
+        left = 0 if shots_at_the_buzzer else seconds_to_play(snap)      # they decide: there is no overtime until they are thrown
+        fraction = left / GAME_SECONDS
         ff = four_factors or {}
         played = float(ff.get("possessions", 0.0))
         weight = played / (played + self._cfg.wp_n0) if played + self._cfg.wp_n0 else 0.0
         mu = weight * float(ff.get("expected_net_rtg", 0.0)) + (1 - weight) * self._prior_net(snap)
+        pace = float((ff.get("projection") or {}).get("pace40") or self._base.get("pace_per_40") or DEFAULT_PACE)
         poss_left = (ff.get("projection") or {}).get("poss_remaining")
-        if poss_left is None:
-            poss_left = float(self._base.get("pace_per_40") or DEFAULT_PACE) * fraction
-        return {"margin": margin, "mu": mu, "poss_left": poss_left, "sd": self._cfg.wp_sigma * math.sqrt(fraction),
-                "reliable": bool(ff.get("reliable", False))}
+        if poss_left is None or not left:
+            poss_left = pace * fraction
+        points, variance = self._end(snap, left) if left <= self._cfg.wp_end_s else (0.0, 0.0)
+        return {"margin": margin, "mu": mu, "poss_left": poss_left, "mean": margin + mu * poss_left / 100 + points,
+                "sd": math.sqrt(self._cfg.wp_sigma ** 2 * fraction + variance), "reliable": bool(ff.get("reliable", False)),
+                "overtime": self._overtime(mu, pace) if left <= self._cfg.wp_end_s else None}
+
+    def _end(self, snap: Dict[str, Any], left: int) -> Tuple[float, float]:
+        """What the last two minutes add to the margin to come: points (the ball and the free throws that wait) and variance (#1446)."""
+        cfg, ball, sign = self._cfg, snap.get("ball") or {}, {self._own: 1, self._rival: -1}
+        waiting = ball.get("free_throws") or {}
+        time_to_play = min(1.0, left / max(1, cfg.wp_end_fade_s))
+        with_the_ball = sign.get(ball.get("then") if waiting else ball.get("team_id"), 0)
+        shots = sum(sign.get(team, 0) * count for team, count in waiting.items())
+        return (cfg.wp_ball_pts * time_to_play * with_the_ball + cfg.wp_ft_pct * shots,
+                cfg.wp_end_sd ** 2 * time_to_play + cfg.wp_ft_pct * (1 - cfg.wp_ft_pct) * sum(waiting.values()))
+
+    def _overtime(self, mu: float, pace: float) -> float:
+        """The probability of winning an overtime that starts level."""
+        fraction = OVERTIME_LENGTH / GAME_SECONDS
+        return phi(mu * pace * fraction / 100 / (self._cfg.wp_sigma * math.sqrt(fraction)))
 
     @staticmethod
-    def _p(margin: float, mean: float, sd: float) -> float:
-        if sd > 0:
+    def _p(st: Dict[str, Any], more: float = 0.0, spread: float = 1.0) -> float:
+        """The probability of winning in a state, with ``more`` points for the rest of the game or its spread multiplied."""
+        mean, sd = st["mean"] + more, st["sd"] * spread
+        if sd <= 0:
+            return 1.0 if st["margin"] > 0 else 0.0 if st["margin"] < 0 else 0.5
+        if st["overtime"] is None:
             return phi(mean / sd)
-        return 1.0 if margin > 0 else 0.0 if margin < 0 else 0.5
+        ahead, not_behind = phi((mean - 0.5) / sd), phi((mean + 0.5) / sd)
+        return ahead + (not_behind - ahead) * st["overtime"]
 
     def evaluate(self, snap: Dict[str, Any], four_factors: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         st = self._state(snap, four_factors)
         if st is None:
             return None
-        mean = st["margin"] + st["mu"] * st["poss_left"] / 100
-        return {"p": round(self._p(st["margin"], mean, st["sd"]), 4), "projected_margin": round(mean, 2), "sd": round(st["sd"], 2),
+        return {"p": round(self._p(st), 4), "projected_margin": round(st["mean"], 2), "sd": round(st["sd"], 2),
                 "poss_remaining": round(st["poss_left"], 1), "mu_per_100": round(st["mu"], 3), "reliable": st["reliable"]}
 
     def levers(self, snap: Dict[str, Any], four_factors: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -83,9 +110,7 @@ class WinProbabilityModel:
         st = self._state(snap, four_factors)
         if st is None or not st["reliable"] or not four_factors or "shrunk" not in four_factors:
             return []
-        margin, mu, left, sd = st["margin"], st["mu"], st["poss_left"], st["sd"]
-        mean = margin + mu * left / 100
-        base = self._p(margin, mean, sd)
+        left, base = st["poss_left"], self._p(st)
         prior = self._base.get("four_factors_prior") or {}
         per_unit = points_per_unit(snap["teams"][self._own]["stats"])
         rows: List[Dict[str, Any]] = []
@@ -93,10 +118,10 @@ class WinProbabilityModel:
             shortfall = prior.get(factor, 0.0) - four_factors["shrunk"][factor]
             if shortfall > 0:
                 pts = per_unit[factor] * shortfall * left / 100
-                row = {"id": factor, "gain": self._p(margin, mean + pts, sd) - base, "gain_pts": pts}
+                row = {"id": factor, "gain": self._p(st, pts) - base, "gain_pts": pts}
                 side = side_of(four_factors.get("sides"), factor)
                 rows.append({**row, "side": side} if side else row)
-        pace = self._pace_row(snap, margin, mean, mu, left, sd, base)
+        pace = self._pace_row(snap, st, base)
         if pace:
             rows.append(pace)
         rows = [r for r in rows if r["gain"] >= self._cfg.wp_lever_min_gain]
@@ -113,24 +138,24 @@ class WinProbabilityModel:
         mine, theirs = window_stats(log, self._own, now - window, now), window_stats(log, self._rival, now - window, now)
         return {"change": recent - before, "net": mine["pts"] - theirs["pts"], "poss": recent * window / GAME_SECONDS}
 
-    def _pace_row(self, snap: Dict[str, Any], margin: float, mean: float, mu: float, left: float, sd: float, base: float) -> Optional[Dict[str, Any]]:
+    def _pace_row(self, snap: Dict[str, Any], st: Dict[str, Any], base: float) -> Optional[Dict[str, Any]]:
         """The pace lever (#401, #488). If the pace changed in the last minutes with a result, competitive advantage decides: keep (or push) the regime that
         favoured us, leave the one that hurt us. Otherwise the score decides: who is behind gains from more possessions, who is ahead from fewer."""
-        cfg = self._cfg
+        cfg, left = self._cfg, st["poss_left"]
         recent = self._recent_pace(snap)
         if recent and abs(recent["change"]) >= cfg.wp_pace_recent_delta and abs(recent["net"]) >= cfg.wp_pace_recent_min_net:
             faster, benefited = recent["change"] > 0, recent["net"] > 0
             up = faster == benefited                      # fast and good, or slow and bad: more pace; fast and bad, or slow and good: less
             local_mu = abs(recent["net"]) / max(recent["poss"], 1.0) * 100        # points per 100 possessions that this regime gave or took
             gain_pts = local_mu * left * cfg.wp_pace_change / 100
-            return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(margin, mean + gain_pts, sd) - base, "gain_pts": gain_pts,
+            return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(st, gain_pts) - base, "gain_pts": gain_pts,
                     "reason": {"kind": "benefit" if benefited else "harm", "faster": faster, "change": round(recent["change"], 1), "net": recent["net"]}}
-        if mean == 0:
+        if st["mean"] == 0:
             return None
-        up = mean < 0
+        up = st["mean"] < 0
         factor = 1 + cfg.wp_pace_change if up else 1 - cfg.wp_pace_change
-        pace_mean = margin + mu * left * factor / 100
-        return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(margin, pace_mean, sd * math.sqrt(factor)) - base, "gain_pts": pace_mean - mean}
+        points = st["mu"] * left * (factor - 1) / 100
+        return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(st, points, math.sqrt(factor)) - base, "gain_pts": points}
 
     def lever_gains(self, snap: Dict[str, Any], four_factors: Optional[Dict[str, Any]]) -> Dict[str, float]:
         """Lever id -> probability gain, for the alerts' evidence."""

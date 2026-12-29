@@ -167,15 +167,18 @@ class Match:
     def steal(self, team: str, at: int, player: Optional[str] = None) -> "Match":
         return self._event("steal", team, at, player_id=player or ("p1" if team == self.own else "r1"))
 
-    def foul(self, team: str, player: Optional[str], at: int, drawn_by: Optional[str] = None, kind: str = "personal") -> "Match":
-        """A foul of ``player`` (``kind``: one of ``FOUL_WORDS``); ``drawn_by`` is who suffers it (the receiver FEB writes in the line). Without a player it is the coach's
-        or the bench's, which only gets technical and disqualifying ones and carries no count."""
+    def foul(self, team: str, player: Optional[str], at: int, drawn_by: Optional[str] = None, kind: str = "personal", free_throws: Optional[int] = None,
+             **kw: Any) -> "Match":
+        """A foul of ``player`` (``kind``: one of ``FOUL_WORDS``); ``drawn_by`` is who suffers it (the receiver FEB writes in the line) and ``free_throws`` the ones it brings (FEB says it
+        in every foul; None: a line that does not, as in Primera Nacional Femenina). Without a player it is the coach's or the bench's, which only gets technical and disqualifying ones
+        and carries no count."""
         if kind not in FOUL_WORDS or player is None and kind not in ("technical", "disqualifying", "disqualified"):
             raise ValueError(f"una falta es de uno de estos tipos: {', '.join(FOUL_WORDS)} (el banquillo solo las tiene técnicas o descalificantes), no {kind!r}")
         if player is None:
-            return self._event("foul", team, at, foul_type=kind)
+            return self._event("foul", team, at, foul_type=kind, free_throws=free_throws, **kw)
         self._fouls[player] = self._fouls.get(player, 0) + 1
-        return self._event("foul", team, at, player_id=player, foul_type=kind, pf_count=self._fouls[player], fouled=f"L-{drawn_by}" if drawn_by else None)
+        return self._event("foul", team, at, player_id=player, foul_type=kind, pf_count=self._fouls[player], fouled=f"L-{drawn_by}" if drawn_by else None,
+                           free_throws=free_throws, **kw)
 
     def assist(self, team: str, at: int, player: Optional[str] = None) -> "Match":
         return self._event("assist", team, at, player_id=player or ("p1" if team == self.own else "r1"))
@@ -262,7 +265,8 @@ def _line(ev: Event) -> Dict[str, Any]:
         body = f"TIRO DE {ev.kind[-1] if ev.kind != 'ft' else 1} {'ANOTADO' if ev.made else 'FALLADO'}"
     elif ev.kind == "foul":
         who = who or f"({ev.team_id}) Entrenador: "
-        body = f"FALTA {FOUL_WORDS[ev.foul_type]}" + (f" (Faltas: {ev.pf_count or 1}. Faltas de equipo: 1)" if ev.player_id else ".")
+        body = f"FALTA {FOUL_WORDS[ev.foul_type]}" + (f" (Faltas: {ev.pf_count or 1}. Faltas de equipo: 1)" if ev.player_id else "")
+        body += "." + (f" Tiros libres: {ev.free_throws}" if ev.free_throws is not None else "")
     elif ev.kind == "period_end":
         who, body = "", f"Fin del Cuarto {ev.period}"
     else:
