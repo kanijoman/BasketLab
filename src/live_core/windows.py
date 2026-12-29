@@ -1,7 +1,7 @@
 """Statistics over a window of the event log, and the diagnosis of a run or a drought.
 
-Reads the log entries ``[elapsed, team_id, kind, value, player_id]`` of ``state.LiveGame`` (kinds: pts, fg2, fg3,
-ft, tov, orb, stl, timeout). Entries written by an older engine have no player (4 elements) and still count.
+Reads the log entries ``[elapsed, team_id, kind, value, player_id, period]`` of ``state.LiveGame`` (kinds: pts, fg2, fg3,
+ft, tov, orb, stl, timeout). Entries without a player or a period (4 or 5 elements) still count.
 Standard library only. Rules (runs, droughts, shooting streaks, hot players) build on these helpers.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .clock import period_start
+from .clock import clock_text, period_and_remaining, period_start
 from .config import RuleConfig
 
 _SHOT_KINDS = ("fg2", "fg3", "ft")
@@ -30,19 +30,39 @@ def player_of(entry: Sequence[Any]) -> Optional[str]:
     return entry[4] if len(entry) > 4 else None
 
 
+def period_of(entry: Sequence[Any]) -> int:
+    """The period of an entry; one that does not say it, by its second (the one a period ends is still of that period)."""
+    return entry[5] if len(entry) > 5 else period_and_remaining(entry[0], closing=True)[0]
+
+
+def of_periods(log: Iterable[Sequence[Any]], first: int, last: Optional[int] = None) -> List[Sequence[Any]]:
+    """The entries of the periods ``first`` to ``last`` (only ``first`` without it). A window that starts or ends with a period needs it: the windows include both ends, and the second a period ends is
+    the one the next one starts, so a basket at the buzzer was in the two (#1442)."""
+    return [e for e in log if first <= period_of(e) <= (first if last is None else last)]
+
+
+def quarter_log(snap: Dict[str, Any]) -> List[Sequence[Any]]:
+    """The entries of the period in play: what a window cut by ``run_start`` reads."""
+    return of_periods(snap.get("log", []), snap.get("period", 1))
+
+
 def run_start(snap: Dict[str, Any], length: int) -> int:
     """Where the window of a run of ``length`` seconds starts: a run does not cross the change of quarter (issue #515: «parcial 1-9» 30 s into a quarter was a 1-7 of the previous one).
     The turnover alerts and the flow windows use it too (feedback of the 0.5.2: «5 pérdidas en los últimos 5 min» 1:40 into a quarter counted three of the previous one)."""
     return max(snap["elapsed"] - length, period_start(snap.get("period", 1)))
 
 
-def recent_text(snap: Dict[str, Any], length: int) -> str:
-    """What a window of ``length`` seconds cut by ``run_start`` covered, in words: «en los últimos 5 min», or «en lo que va de cuarto (1:40)» when the period is younger."""
+def recent_text(snap: Dict[str, Any], length: int, detail: str = "") -> str:
+    """What a window of ``length`` seconds cut by ``run_start`` covered, in words: «en los últimos 5 min», «en los últimos 2:30», or «en lo que va de cuarto (1:40)» when the period is younger.
+    A ``detail`` goes in the same parentheses: «en los últimos 5 min (3 pérdidas)», «en lo que va de cuarto (1:40; 3 pérdidas)»."""
     now, period = snap["elapsed"], snap.get("period", 1)
     span = now - run_start(snap, length)
     if span >= length:
-        return f"en los últimos {length // 60} min"
-    return f"en lo que va de {'prórroga' if period > 4 else 'cuarto'} ({span // 60}:{span % 60:02d})"
+        text, notes = "en los últimos " + (clock_text(length) if length % 60 else f"{length // 60} min"), [detail]
+    else:
+        text, notes = f"en lo que va de {'prórroga' if period > 4 else 'cuarto'}", [clock_text(span), detail]
+    inside = "; ".join(note for note in notes if note)
+    return f"{text} ({inside})" if inside else text
 
 
 def window_stats(log: Iterable[Sequence[Any]], team_id: str, start: int, end: int) -> Dict[str, Any]:

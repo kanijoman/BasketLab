@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from .clock import game_seconds_left
+from .fouls import FOUL_OUT
 from .lexicon import ending
 
-FOUL_OUT = 5
 WARNING_CAP = 3
 CRITICAL_PF = FOUL_OUT - 1
 SECOND_HALF_FIRST_PERIOD = 3

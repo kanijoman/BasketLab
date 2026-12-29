@@ -6,3 +6,15 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 
 - [Corrección] «Buscar actualización» ya no se queda en «Buscando…» si Google Play no responde.
 - [Mejora] «Acerca de» y el diagnóstico dicen qué versión ofrece Google Play.
+- [Corrección] En FBCYL ya se cuentan todas las faltas, con sus avisos de faltas y bonus.
+- [Corrección] Si el acta no apunta rebotes, asistencias ni pérdidas, la app no opina de ello.
+- [Corrección] El aviso de descalificación sigue las normas de 2026: flagrantes y técnicas de cat. 1.
+- [Corrección] El bonus cuenta todas las faltas de jugadora y sigue en la prórroga.
+- [Corrección] Una canasta sobre la bocina cuenta solo en el cuarto que acaba.
+- [Corrección] Rachas y resumen de cuarto esperan si al acta le falta una canasta del marcador.
+- [Corrección] En una prórroga empatada la probabilidad de ganar ya no es siempre del 50 %.
+- [Corrección] Al dejar de estar igualado un final ya no se repiten de golpe sus avisos.
+- [Corrección] Una descalificada con menos de 5 faltas ya no se propone como relevo.
+- [Corrección] Los avisos de rachas dicen el tramo real si el cuarto acaba de empezar.
+- [Corrección] Una sequía que llega a los 6 minutos vuelve a avisar, como crítica.
+- [Corrección] Sin tiempos muertos, un parcial largo ya no propone pedir uno.

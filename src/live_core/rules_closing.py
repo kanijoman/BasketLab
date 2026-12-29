@@ -1,7 +1,7 @@
 """The finish and the pace (issue #246): C1, C4 and G1.
 
 * C1 ``closing_briefing`` (with the clutch players of K2, issue #275): a close finish (``game_context``: 4:00 or less, margin within 6, or overtime) gets ONE briefing per
-  period: the timeouts that are left (own and rival), the team fouls of the period, our poor free throws of the day (T5 is
+  period: the timeouts that are left (own and rival), the team fouls of the bonus, our poor free throws of the day (T5 is
   integrated here) and, with the package's free-throw percentages (``ft_pct`` shrunk to the league mean), the best free-throw
   shooters on court and who to foul. K2: the two rival players on court who take most responsibility in a close finish (labelled
   "eficaz" only if their shrunk accuracy is above their season's) and the own players to look for (the effective ones first). The
@@ -25,7 +25,9 @@ from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
 from .clock import clock_text, GAME_SECONDS, game_seconds_left
+from .fouls import bonus_fouls, bonus_scope
 from .game_context import game_phase
+from .lexicon import ending
 from .proposals import tactic_proposal, timeout_proposal
 from .rules_winflip import pace_reason_text
 from .timeouts import timeouts_left
@@ -33,8 +35,10 @@ from .timeouts import timeouts_left
 LAST_PERIOD = 4
 
 
-def _times(n: int) -> str:
-    return f"{n} tiempo muerto" if n == 1 else f"{n} tiempos muertos"
+def _timeouts_text(left: int) -> str:
+    if left <= 0:
+        return "no quedan tiempos muertos"
+    return "queda 1 tiempo muerto" if left == 1 else f"quedan {left} tiempos muertos"
 
 
 def _ranked(snap: Dict[str, Any], team_id: str, table: Dict[str, Dict[str, Any]], best: bool) -> List[Dict[str, Any]]:
@@ -60,6 +64,20 @@ def _clutch_players(snap: Dict[str, Any], team_id: Optional[str], table: Dict[st
 def _clutch_label(entry: Dict[str, Any]) -> str:
     tags = (["eficaz"] if entry["effective"] else []) + (["muestra pequeña"] if entry["sample"] == "small" else [])
     return entry["name"] + (f" ({', '.join(tags)})" if tags else "")
+
+
+def _add_clutch(snap: Dict[str, Any], ctx: RuleContext, parts: List[str], proposal: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """K2 in the briefing: who takes the responsibility in a close finish, of the rival (to watch) and of ours (to look for)."""
+    rival = _clutch_players(snap, ctx.rival_team_id, ctx.rival_baselines, effective_first=False) if ctx.rival_team_id else []
+    own = _clutch_players(snap, ctx.own_team_id, ctx.baselines, effective_first=True)
+    end = ending(ctx.config)
+    if rival:
+        parts.append(f"l{end}s que más asumen en el cierre: " + ", ".join(_clutch_label(r) for r in rival))
+        proposal.append(tactic_proposal("Vigilar a " + " y ".join(r["name"] for r in rival) + " en el cierre"))
+    if own:
+        parts.append(f"l{end}s propi{end}s que más asumen en el cierre: " + ", ".join(_clutch_label(o) for o in own))
+        proposal.append(tactic_proposal("Buscar a " + " y ".join(o["name"] for o in own) + " en el cierre"))
+    return {"rival_clutch": rival, "own_clutch": own}
 
 
 def _own_free_throws(snap: Dict[str, Any], ctx: RuleContext) -> Optional[str]:
@@ -101,11 +119,10 @@ def closing_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         return []
     own_left = timeouts_left(snap, ctx.own_team_id)
     rival_left = timeouts_left(snap, ctx.rival_team_id) if ctx.rival_team_id else None
-    fouls = {tid: ((snap["teams"].get(tid) or {}).get("fouls_by_period") or {}).get(str(snap["period"]), 0)
-             for tid in (ctx.own_team_id, ctx.rival_team_id) if tid}
-    parts = [f"quedan {_times(own_left)}" + (f" (rival {rival_left})" if rival_left is not None else "")]
+    fouls = {tid: bonus_fouls((snap["teams"].get(tid) or {}).get("fouls_by_period"), snap["period"]) for tid in (ctx.own_team_id, ctx.rival_team_id) if tid}
+    parts = [_timeouts_text(own_left) + (f" (rival {rival_left})" if rival_left is not None else "")]
     if fouls:
-        parts.append(f"faltas de equipo en el periodo: {fouls.get(ctx.own_team_id, 0)} propias y {fouls.get(ctx.rival_team_id, 0)} del rival")
+        parts.append(f"faltas de equipo {bonus_scope(snap['period'])}: {fouls.get(ctx.own_team_id, 0)} propias y {fouls.get(ctx.rival_team_id, 0)} del rival")
     poor = _own_free_throws(snap, ctx)
     if poor:
         parts.append(poor)
@@ -120,20 +137,13 @@ def closing_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         parts.append("hacer falta a: " + ", ".join(f"{t['name']} ({t['ft_pct']} %)" for t in targets))
         proposal.append(tactic_proposal(f"Hacer falta a {targets[0]['name']} ({targets[0]['ft_pct']} % en tiros libres)",
                                         targets[0]["player_id"], targets[0]["name"]))
-    rival_clutch = _clutch_players(snap, ctx.rival_team_id, ctx.rival_baselines, effective_first=False) if ctx.rival_team_id else []
-    own_clutch = _clutch_players(snap, ctx.own_team_id, ctx.baselines, effective_first=True)
-    if rival_clutch:
-        parts.append("las que más asumen en el cierre: " + ", ".join(_clutch_label(r) for r in rival_clutch))
-        proposal.append(tactic_proposal("Vigilar a " + " y ".join(r["name"] for r in rival_clutch) + " en el cierre"))
-    if own_clutch:
-        parts.append("las propias que más asumen en el cierre: " + ", ".join(_clutch_label(o) for o in own_clutch))
-        proposal.append(tactic_proposal("Buscar a " + " y ".join(o["name"] for o in own_clutch) + " en el cierre"))
+    clutch = _add_clutch(snap, ctx, parts, proposal)
     reminder = _ft_reminder(snap, ctx, context, shooters, targets)
     return [*reminder, Advice(
         key=f"closing:{snap['period']}", id="closing_briefing", severity="warning", category="gestion",
         message=f"Cierre igualado ({context['margin']:+d} a {clock_text(context['remaining_s'])}): " + "; ".join(parts) + ".",
         evidence={"margin": context["margin"], "own_timeouts": own_left, "rival_timeouts": rival_left, "fouls": fouls,
-                  "shooters": shooters, "foul_targets": targets, "rival_clutch": rival_clutch, "own_clutch": own_clutch},
+                  "shooters": shooters, "foul_targets": targets, **clutch},
         proposal=proposal)]
 
 

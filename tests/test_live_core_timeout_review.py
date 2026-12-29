@@ -7,7 +7,8 @@ import pytest
 
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
-from tests.builders import OWN, RIVAL, _player, pad_to_score, snap
+from src.live_core.engine import LiveEngine
+from tests.builders import OWN, RIVAL, Match, _player, pad_to_score, snap
 
 
 def pts(team, t, value=2):
@@ -185,6 +186,26 @@ def test_the_timeouts_of_long_ago_are_not_reviewed_when_the_engine_starts_late()
     assert not review(at(T + 900, RIVAL_RUN, own_timeouts=[T], period=3, remaining=300))
 
 
+@pytest.mark.parametrize("home, score", [(OWN, "9-0"), (RIVAL, "0-9")])
+@pytest.mark.parametrize("scorer, reason, balance", [(OWN, "para cortar nuestro parcial", "a favor"), (RIVAL, "para cortar el parcial rival", "en contra")])
+def test_a_review_writes_the_run_once_in_the_order_of_the_scoreboard_regression(home, score, scorer, reason, balance):
+    """Bug (#1445): with the rival as the local team the same message said «para cortar nuestro parcial (0-9)» and «parcial 9-0 a favor» (the local team goes first, #560)."""
+    match = Match()
+    for at in (100, 130, 160):
+        match.score(scorer, 3, at=at)
+    match.timeout(RIVAL if scorer == OWN else OWN, at=180)
+    [alert] = review(LiveEngine().update(match.document(home=home)))
+    run = score if scorer == OWN else score[::-1]
+    assert f"{reason} ({run})" in alert.message and f"parcial {run} {balance}" in alert.message
+
+
+def test_a_review_said_late_tells_the_score_of_the_timeout_regression():
+    """Bug (#1453): next to the clock of the timeout it said the score of the moment of the alert (an app opened with the game started, a scoresheet that comes late)."""
+    match = Match().score(OWN, 2, at=100).score(RIVAL, 3, at=130).timeout(OWN, at=140).score(RIVAL, 2, at=200).score(OWN, 3, at=230)
+    [alert] = review(match.snapshot())
+    assert "(1.er cuarto, 7:40, 2-3)" in alert.message
+
+
 # --- the two minutes after ---------------------------------------------------------------------------------------------
 
 def test_an_own_timeout_that_worked_says_so_and_asks_to_keep_what_was_done():
@@ -229,8 +250,6 @@ def test_what_happens_in_the_next_period_does_not_count_for_the_timeout_of_the_l
 # #931 (feedback 2536159, 3rd quarter): an own timeout was «sin motivo claro» after a 6-0 against. The run alert looks at 150 s (``run_window_s``) and the review
 # looked at 120 s, so a run that began 140 s before the timeout was a run for one and nothing for the other.
 def test_a_run_of_the_alert_window_is_the_reason_of_the_timeout_regression():
-    from tests.builders import Match
-
     m = Match().lineup(OWN, ["p1"], at=1200).lineup(RIVAL, ["r1"], at=1200)
     for t in (1360, 1380, 1400):
         m.score(RIVAL, 2, at=t, player="r1")
@@ -240,8 +259,6 @@ def test_a_run_of_the_alert_window_is_the_reason_of_the_timeout_regression():
 
 
 def test_a_run_older_than_the_window_is_still_no_reason():
-    from tests.builders import Match
-
     m = Match().lineup(OWN, ["p1"], at=1200).lineup(RIVAL, ["r1"], at=1200)
     for t in (1300, 1310, 1320):
         m.score(RIVAL, 2, at=t, player="r1")
@@ -255,7 +272,6 @@ def test_a_run_older_than_the_window_is_still_no_reason():
 def test_the_reason_and_the_run_of_the_text_agree_regression(called_by, against):
     """León - Extremadura 2524511 (feedback 0.8.0, #1213): the rival stopped the game after a 7-2 against it and the review said «sin motivo claro» next to «parcial 7-2 a favor»:
     the reason needed 6 net points and the good/bad balance 4. A run the text calls a run is the reason."""
-    from tests.builders import Match
     caller, other = (OWN, RIVAL) if called_by == "own" else (RIVAL, OWN)
     match = Match().lineup(OWN, ["a", "b", "c", "d", "e"], at=640).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"], at=640)      # fresh from the bench: tiredness is not the reason
     match.score(other, 2, 660).miss(other, 675).score(other, 3, 690).miss(other, 705).score(other, 2, 720)      # 7 points in 5 shots: a run, not «scores everything»

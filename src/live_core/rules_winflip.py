@@ -4,7 +4,7 @@ The probability of winning falls ``wp_flip_drop`` (20 points) or more within ``w
 main lever of the win probability (#256) and, for a Four Factors lever, the recommender's proposal (``AdviceEngine._with_proposal``); a lever whose points are lost
 in our defence (``side``, #586) says the defence's action and its proposal looks for defenders (feedback 0.5.2).
 The rule remembers the probability of every evaluation in ``ctx.memory`` and compares the current one with the highest of the
-window, so a fall spread over more than the window says nothing, and the same fall is said once (``rearm_s`` is the window: it
+window (the text says how long ago that was the last time, #1445), so a fall spread over more than the window says nothing, and the same fall is said once (``rearm_s`` is the window: it
 cannot repeat while the high point is still inside it). The probability is experimental (#257): the threshold is provisional.
 """
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
+from .clock import clock_text
 from .rules_four_factors import lever_words
 
 _PACE_TEXT = {"up": "subir el ritmo", "down": "bajar el ritmo"}
@@ -59,22 +60,19 @@ def win_flip_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     current = model.evaluate(snap, four_factors)
     if current is None:
         return []
-    window = ctx.config.wp_flip_window_s
-    history = _remember(ctx, snap["elapsed"], current["p"])
-    before = max(p for _, p in history)
+    at, before = max(_remember(ctx, snap["elapsed"], current["p"]), key=lambda said: (said[1], said[0]))
     drop = before - current["p"]
     if drop < ctx.config.wp_flip_drop:
         return []
     levers = model.levers(snap, four_factors)
-    lever = levers[0] if levers else None
+    lever, fall = levers[0] if levers else None, snap["elapsed"] - at
     return [Advice(
         key="win_flip", id="win_flip", severity="warning", category="probabilidad",
-        message=(f"La probabilidad de victoria ha caído de {before:.0%} a {current['p']:.0%} en los últimos {window // 60} min "
-                 f"(estimación).{_lever_text(lever)}"),
-        evidence={"p_before": round(before, 4), "p_now": current["p"], "drop": round(drop, 4), "window_s": window,
+        message=(f"La probabilidad de victoria ha caído de {before:.0%} a {current['p']:.0%} en {clock_text(fall)} (estimación).{_lever_text(lever)}"),
+        evidence={"p_before": round(before, 4), "p_now": current["p"], "drop": round(drop, 4), "fall_s": fall, "window_s": ctx.config.wp_flip_window_s,
                   "projected_margin": current["projected_margin"],
                   "lever": lever["id"] if lever else None, "lever_gain": lever["gain"] if lever else None,
                   **({"lever_direction": lever["direction"]} if lever and lever.get("direction") else {}),
                   **({"lever_side": lever["side"]} if lever and lever.get("side") else {})},
-        rearm_s=window,
+        rearm_s=ctx.config.wp_flip_window_s,
     )]

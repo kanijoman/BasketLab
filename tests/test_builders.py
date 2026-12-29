@@ -41,7 +41,15 @@ def test_an_unknown_team_is_an_error_not_a_silent_third_team():
 def test_a_timeout_is_in_the_team_and_in_the_log_like_the_engine_writes_it():
     snapshot = Match().score(RIVAL, 2, at=300).timeout(OWN, at=310).snapshot()
     assert snapshot["teams"][OWN]["timeouts"] == [310]
-    assert [310, OWN, "timeout", 1, None] in snapshot["log"]
+    assert [310, OWN, "timeout", 1, None, 1] in snapshot["log"]
+
+
+def test_a_buzzer_basket_is_of_the_quarter_that_ends_and_the_next_one_goes_on_from_there():
+    """The 0:00 of a quarter is the second in which the next one starts (#1442): the builder says of which of the two the basket is."""
+    match = Match().buzzer(OWN, 3, 1).score(RIVAL, 2, at=600)
+    assert [(e[0], e[1], e[5]) for e in match.snapshot()["log"] if e[2] == "pts"] == [(600, OWN, 1), (600, RIVAL, 2)]
+    with pytest.raises(ValueError, match="atrás"):
+        match.score(OWN, 2, at=599)
 
 
 def test_a_lineup_puts_five_players_on_court_and_a_substitution_changes_it():

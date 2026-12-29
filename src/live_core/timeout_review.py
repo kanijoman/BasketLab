@@ -28,12 +28,16 @@ def other_team(team: str, own: str, rival: str) -> str:
     return rival if team == own else own
 
 
+def _run_score(own_w: Dict[str, Any], rival_w: Dict[str, Any], own_first: bool) -> str:
+    """The points of a window in the order of the scoreboard: the local team goes first (#560)."""
+    return f"{own_w['pts']}-{rival_w['pts']}" if own_first else f"{rival_w['pts']}-{own_w['pts']}"
+
+
 def reason_of(team: str, own: str, rival: str, mine: Dict[str, Any], theirs: Dict[str, Any], log: List[Any], now: int, remaining: int,
               tired: List[str], cfg: RuleConfig, own_first: bool = True) -> Tuple[str, str, Optional[List[str]]]:
     """``(kind, text, names)``: why ``team`` called the timeout, from the window before it. ``mine``/``theirs`` are the window of the team and of the other one."""
     net = mine["pts"] - theirs["pts"]
-    own_w, rival_w = (mine, theirs) if team == own else (theirs, mine)
-    score = f"{own_w['pts']}-{rival_w['pts']}" if own_first else f"{rival_w['pts']}-{own_w['pts']}"      # the order of the scoreboard (#560)
+    score = _run_score(*((mine, theirs) if team == own else (theirs, mine)), own_first)
     run = ("run", ("para cortar el parcial rival (" + score + ")") if team == own else ("para cortar nuestro parcial (" + score + ")"), None)
     if net <= -cfg.timeout_run_net:
         return run
@@ -58,15 +62,15 @@ def reason_of(team: str, own: str, rival: str, mine: Dict[str, Any], theirs: Dic
     return "none", "sin motivo claro: descanso o preparar una jugada", None
 
 
-def well_and_bad(own_w: Dict[str, Any], rival_w: Dict[str, Any], cfg: RuleConfig) -> Tuple[List[str], List[str]]:
+def well_and_bad(own_w: Dict[str, Any], rival_w: Dict[str, Any], cfg: RuleConfig, own_first: bool = True) -> Tuple[List[str], List[str]]:
     """What went well and what went badly for US in the window (two lines each at most)."""
     well: List[str] = []
     bad: List[str] = []
     net = own_w["pts"] - rival_w["pts"]
     if net >= cfg.timeout_good_net:
-        well.append(f"parcial {own_w['pts']}-{rival_w['pts']} a favor")
+        well.append(f"parcial {_run_score(own_w, rival_w, own_first)} a favor")
     elif net <= -cfg.timeout_good_net:
-        bad.append(f"parcial {own_w['pts']}-{rival_w['pts']} en contra")
+        bad.append(f"parcial {_run_score(own_w, rival_w, own_first)} en contra")
     fga = own_w["fg2"][1] + own_w["fg3"][1]
     fgm = own_w["fg2"][0] + own_w["fg3"][0]
     if fga >= cfg.timeout_shots_min:

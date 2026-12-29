@@ -54,7 +54,7 @@
      "digests": {
       "alerts": "c082e7c8ba9320b1941f39395c651f5bb45a1897016fb4e7b5659d2faddda419",
       "analysis": "aaee388df2a882d4777db41d487b6b678b6823fee93f1914c1465d6676a07677",
-      "snapshot": "841985f2ad183a5bbf346051a05dc7bc13207987e78a2ac65c580dffbaf54fda"
+      "snapshot": "88822d4886f231c733e8041914e4ea5058d46ed934655f7d201b621d604db552"
      },
      "elapsed": 300,
      "lever": "ftr",
@@ -75,7 +75,7 @@
      "digests": {
       "alerts": "837b0a720be99a5e511141236d7ee5b2d5c52ee3ddcd957f4d097efbc4405ad2",
       "analysis": "a79e130f4a12ea91f2a929afb148cec54804f7b663b49998d4f6595412bad472",
-      "snapshot": "c46536f909c820a01b288652b05ca69af44afe020a3d46cc42c27698319007b9"
+      "snapshot": "dc0fbb7580dcba3972d4478a438d9e91c750630082282947a0912f2c12d0a2f9"
      },
      "elapsed": 600,
      "lever": "ftr",
@@ -93,7 +93,7 @@
      "digests": {
       "alerts": "980e4e892794d5215941a9cc3b939660ac8e16f0c8501fcf5f4a4f51ce6f54b9",
       "analysis": "a9e507f0523aaab3af3d024f916b7e6fd1dfd977978a45f82872c546bbb63542",
-      "snapshot": "0a430e5a74ae289d8f7724a8ac049c9f93f701040d5a26383dec13b2046dcd63"
+      "snapshot": "0b00fe9b10ae4d3dd6da57ecf147e4e2c98863dac1da75df65f88b2ad3de7370"
      },
      "elapsed": 900,
      "lever": "ftr",
@@ -118,9 +118,9 @@
       "timeout_review:981204:1195"
      ],
      "digests": {
-      "alerts": "3f2dc7c898b3d6a0dc3cf74f5e0cd44cd677f603828446e5468b3d5a99930bb1",
+      "alerts": "62a8355df0a04ee52aa40978dade46d777e99f9629d5bc8b537c3395d3998f2f",
       "analysis": "d2594852e28f57ea0046a005a9c7ccc19f6d91a273db0a0e1fd6c0793b88f25c",
-      "snapshot": "49be7e332eb2e9ba22e55c269e72f9319e8d1eb6816a97c98e855f2d84181840"
+      "snapshot": "244c7e77d59fbb8ea4c2e963f344bcd1118860a02ea28558663ca930af47eb82"
      },
      "elapsed": 1200,
      "lever": "ftr",
@@ -136,7 +136,7 @@
      "digests": {
       "alerts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "analysis": "5f4cb7477ee928a1983345a727ae60206c2643d8b75bbc26abcd4091b4afae09",
-      "snapshot": "755199240eecc1ca54280360e676a9044a33745c82478710b79360b4e9ae0878"
+      "snapshot": "e9cdc3665b29da3fc65c73a68a723c37e207dee497e6ffc3a45f8a1fc505ca16"
      },
      "elapsed": 1350,
      "lever": "ftr",
@@ -156,9 +156,9 @@
       "timeout_review:981204:1603"
      ],
      "digests": {
-      "alerts": "646c8725e3972dd5d3c119f3d67f4b1ccba66ada4c69630b039e6ff74dbfcef9",
+      "alerts": "7b67a82c435ce443d1b7598c4f941bd75153473197f3a00936fa6d41c8f020e0",
       "analysis": "2da9aaac4b8ddeb26cf773789044616ce0a8a3b11f95c997f29cc058e5a0f725",
-      "snapshot": "00f0b2afb69a4bd9264b436af2a0ed31caebbbc39eff4985a2da9bff20ea0cd4"
+      "snapshot": "411d5470791f296e7221490c7f9758281d96e0923fb98833d2a75f0eb9944b3a"
      },
      "elapsed": 1800,
      "lever": "ftr",
@@ -174,7 +174,7 @@
      "digests": {
       "alerts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "analysis": "9076901e921abb83817ae347839c5fcb1c2c12f093353ba3dc3729fe9c22ec3a",
-      "snapshot": "d16e690a26f7e6df54a3af1cb51618a8088b7a3f7a75e5851dca598f4589c5cd"
+      "snapshot": "1bb1f02af24ad7bfb673900efb093ee451d8336828238e7292dcbe50e2de6643"
      },
      "elapsed": 1800,
      "lever": "ftr",
@@ -194,7 +194,7 @@
      "digests": {
       "alerts": "3a7f24339ca25b5b8da537692b2ff137c8b849f050d8162f18f2d84f1f21754e",
       "analysis": "c3ac44905ba8f04358ca0a5b77511d00a592e045962b9293ccd4e29e52859c93",
-      "snapshot": "468ebecc842c22860cff5ed343475a0d6892b3fddaf1f03e87a16f3730ccca4f"
+      "snapshot": "ba7d6c15a401bed3e49ee13e3c0fd42deb442c91b06aed48cbb6d8a48add6a16"
      },
      "elapsed": 2100,
      "lever": "ftr",
@@ -213,7 +213,7 @@
      "digests": {
       "alerts": "ba8374941a4f4a29df0f48481c911cb648251080bcc5a9ad844dbeb0e503ba27",
       "analysis": "bd0f6a9a4099a6103a6a806a2e200c8249177b5baf63b062d89a8c0a2f3c64d8",
-      "snapshot": "27e199c36d075bb9fffdaf8375283bba78bb02bdba49301dab05c0c183369e91"
+      "snapshot": "518ac05954b9678ff59868128ae13eb497078e2343de9c749a6e6783f82c9575"
      },
      "elapsed": 2340,
      "lever": "tov",
@@ -234,7 +234,7 @@
      "digests": {
       "alerts": "a186e1c54d6141741f3cbefdfea551398ccab7462db7d53e4ebf6629c8cebb4e",
       "analysis": "94d436c5448cf31b941ebb5662525a92fdd62ac2be92b4a88440bbdc2c0db64c",
-      "snapshot": "9a39c4458f54ba9c050b03c99189eed0c10fb5befa2dcfad7ce403f1b1b0e33a"
+      "snapshot": "2c61c2193f186ac84f61afb9949ee3944faed1094ddb12b7b189c4448dd537c2"
      },
      "elapsed": 2400,
      "lever": "tov",
@@ -2799,7 +2799,7 @@
        "gap_s": 300
       },
       "id": "own_drought",
-      "key": "drought:1:0",
+      "key": "drought:1:0:warning",
       "message": "Sequía de 5:00 sin anotar.",
       "proposal": [
        {
@@ -2844,7 +2844,7 @@
        "gap_s": 600
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 10:00 sin anotar.",
       "proposal": [
        {
@@ -2889,7 +2889,7 @@
        "gap_s": 900
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 15:00 sin anotar.",
       "proposal": [
        {
@@ -2933,7 +2933,7 @@
        "gap_s": 1200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 20:00 sin anotar.",
       "proposal": [
        {
@@ -2979,7 +2979,7 @@
        "gap_s": 300
       },
       "id": "own_drought",
-      "key": "drought:1:0",
+      "key": "drought:1:0:warning",
       "message": "Sequía de 5:00 sin anotar.",
       "proposal": [
        {
@@ -3007,7 +3007,7 @@
        "gap_s": 600
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 10:00 sin anotar.",
       "proposal": [
        {
@@ -3035,7 +3035,7 @@
        "gap_s": 900
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 15:00 sin anotar.",
       "proposal": [
        {
@@ -3062,7 +3062,7 @@
        "gap_s": 1200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 20:00 sin anotar.",
       "proposal": [
        {
@@ -3091,7 +3091,7 @@
        "gap_s": 1200
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 20:00 sin anotar.",
       "proposal": [
        {
@@ -3153,7 +3153,7 @@
        "gap_s": 900
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 15:00 sin anotar.",
       "proposal": [
        {
@@ -3265,7 +3265,7 @@
        "gap_s": 600
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 10:00 sin anotar.",
       "proposal": [
        {
@@ -4200,7 +4200,7 @@
        "gap_s": 2150
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 35:50 sin anotar.",
       "proposal": [
        {
@@ -4252,7 +4252,7 @@
        "gap_s": 2100
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 35:00 sin anotar.",
       "proposal": [
        {
@@ -4283,7 +4283,7 @@
        "gap_s": 1700
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 28:20 sin anotar.",
       "proposal": [
        {
@@ -4309,7 +4309,7 @@
        "gap_s": 2200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 36:40 sin anotar (4 pérdidas).",
       "proposal": [
        {
@@ -4375,7 +4375,7 @@
        "gap_s": 1700
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 28:20 sin anotar.",
       "proposal": [
        {
@@ -4401,7 +4401,7 @@
        "gap_s": 2200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 36:40 sin anotar (4 pérdidas).",
       "proposal": [
        {
@@ -4458,7 +4458,32 @@
     ]
    ],
    [
-    [],
+    [
+     {
+      "category": "gestion",
+      "confirm": 1,
+      "evidence": {
+       "causes": "",
+       "gap_s": 1500
+      },
+      "id": "own_drought",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
+      "proposal": [
+       {
+        "left": 3,
+        "message": "Tiempo muerto · quedan 3",
+        "type": "timeout"
+       },
+       {
+        "message": "Cambio de sistema",
+        "type": "tactic"
+       }
+      ],
+      "rearm_s": null,
+      "severity": "critical"
+     }
+    ],
     [
      {
       "category": "alineacion",
@@ -4510,30 +4535,6 @@
       "proposal": [],
       "rearm_s": 180,
       "severity": "critical"
-     },
-     {
-      "category": "gestion",
-      "confirm": 1,
-      "evidence": {
-       "causes": "",
-       "gap_s": 1750
-      },
-      "id": "own_drought",
-      "key": "drought:3:1200",
-      "message": "Sequía de 29:10 sin anotar.",
-      "proposal": [
-       {
-        "left": 3,
-        "message": "Tiempo muerto · quedan 3",
-        "type": "timeout"
-       },
-       {
-        "message": "Cambio de sistema",
-        "type": "tactic"
-       }
-      ],
-      "rearm_s": null,
-      "severity": "critical"
      }
     ]
    ],
@@ -4560,6 +4561,30 @@
       "message": "Alineación indebida de x: solo 1 de formación en pista (mínimo 2). Corregirlo con el próximo cambio.",
       "proposal": [],
       "rearm_s": 180,
+      "severity": "critical"
+     },
+     {
+      "category": "gestion",
+      "confirm": 1,
+      "evidence": {
+       "causes": "",
+       "gap_s": 1500
+      },
+      "id": "own_drought",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
+      "proposal": [
+       {
+        "left": 3,
+        "message": "Tiempo muerto · quedan 3",
+        "type": "timeout"
+       },
+       {
+        "message": "Cambio de sistema",
+        "type": "tactic"
+       }
+      ],
+      "rearm_s": null,
       "severity": "critical"
      }
     ],
@@ -4590,50 +4615,21 @@
       "proposal": [],
       "rearm_s": 180,
       "severity": "critical"
-     },
-     {
-      "category": "gestion",
-      "confirm": 1,
-      "evidence": {
-       "causes": "",
-       "gap_s": 1750
-      },
-      "id": "own_drought",
-      "key": "drought:3:1200",
-      "message": "Sequía de 29:10 sin anotar.",
-      "proposal": [
-       {
-        "left": 3,
-        "message": "Tiempo muerto · quedan 3",
-        "type": "timeout"
-       },
-       {
-        "message": "Cambio de sistema",
-        "type": "tactic"
-       }
-      ],
-      "rearm_s": null,
-      "severity": "critical"
      }
     ]
    ],
    [
-    [],
-    [],
-    [],
-    [],
-    [],
     [
      {
       "category": "gestion",
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "gap_s": 1750
+       "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
-      "message": "Sequía de 29:10 sin anotar.",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
         "left": 3,
@@ -4648,25 +4644,25 @@
       "rearm_s": null,
       "severity": "critical"
      }
-    ]
+    ],
+    [],
+    [],
+    [],
+    [],
+    []
    ],
    [
-    [],
-    [],
-    [],
-    [],
-    [],
     [
      {
       "category": "gestion",
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "gap_s": 1750
+       "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
-      "message": "Sequía de 29:10 sin anotar.",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
         "left": 3,
@@ -4681,10 +4677,40 @@
       "rearm_s": null,
       "severity": "critical"
      }
-    ]
+    ],
+    [],
+    [],
+    [],
+    [],
+    []
    ],
    [
-    [],
+    [
+     {
+      "category": "gestion",
+      "confirm": 1,
+      "evidence": {
+       "causes": "",
+       "gap_s": 1500
+      },
+      "id": "own_drought",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
+      "proposal": [
+       {
+        "left": 3,
+        "message": "Tiempo muerto · quedan 3",
+        "type": "timeout"
+       },
+       {
+        "message": "Cambio de sistema",
+        "type": "tactic"
+       }
+      ],
+      "rearm_s": null,
+      "severity": "critical"
+     }
+    ],
     [],
     [],
     [
@@ -4737,39 +4763,17 @@
       "proposal": [],
       "rearm_s": 180,
       "severity": "critical"
-     }
-    ],
-    [],
-    [],
-    []
-   ],
-   [
-    [],
-    [],
-    []
-   ],
-   [
-    [],
-    [],
-    []
-   ],
-   [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [
+     },
      {
       "category": "gestion",
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "gap_s": 1750
+       "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
-      "message": "Sequía de 29:10 sin anotar.",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
         "left": 3,
@@ -4784,7 +4788,103 @@
       "rearm_s": null,
       "severity": "critical"
      }
-    ]
+    ],
+    [],
+    [],
+    []
+   ],
+   [
+    [
+     {
+      "category": "gestion",
+      "confirm": 1,
+      "evidence": {
+       "causes": "",
+       "gap_s": 1500
+      },
+      "id": "own_drought",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
+      "proposal": [
+       {
+        "left": 3,
+        "message": "Tiempo muerto · quedan 3",
+        "type": "timeout"
+       },
+       {
+        "message": "Cambio de sistema",
+        "type": "tactic"
+       }
+      ],
+      "rearm_s": null,
+      "severity": "critical"
+     }
+    ],
+    [],
+    []
+   ],
+   [
+    [
+     {
+      "category": "gestion",
+      "confirm": 1,
+      "evidence": {
+       "causes": "",
+       "gap_s": 1500
+      },
+      "id": "own_drought",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
+      "proposal": [
+       {
+        "left": 3,
+        "message": "Tiempo muerto · quedan 3",
+        "type": "timeout"
+       },
+       {
+        "message": "Cambio de sistema",
+        "type": "tactic"
+       }
+      ],
+      "rearm_s": null,
+      "severity": "critical"
+     }
+    ],
+    [],
+    []
+   ],
+   [
+    [
+     {
+      "category": "gestion",
+      "confirm": 1,
+      "evidence": {
+       "causes": "",
+       "gap_s": 1500
+      },
+      "id": "own_drought",
+      "key": "drought:3:1200:critical",
+      "message": "Sequía de 25:00 sin anotar.",
+      "proposal": [
+       {
+        "left": 3,
+        "message": "Tiempo muerto · quedan 3",
+        "type": "timeout"
+       },
+       {
+        "message": "Cambio de sistema",
+        "type": "tactic"
+       }
+      ],
+      "rearm_s": null,
+      "severity": "critical"
+     }
+    ],
+    [],
+    [],
+    [],
+    [],
+    []
    ],
    [
     {

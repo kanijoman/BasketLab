@@ -12,6 +12,7 @@ export type Block =
 
 const RESULT: Record<PostMatchReport['match']['result'], string> = { win: 'Victoria', loss: 'Derrota', tie: 'Empate' }
 const SEVERITY = { critical: 'Crítica', warning: 'Aviso', info: 'Info' }
+const NOT_IN_A_BASIC_SCORESHEET = ['tov', 'orb']      // nobody writes them there (issue #1440)
 const FACTOR_ROWS: [keyof PostMatchReport['four_factors']['own'], string][] = [
   ['efg', 'Acierto de tiro (eFG %)'], ['tov', 'Pérdidas (TOV %)'], ['orb', 'Rebote ofensivo (ORB %)'], ['ftr', 'Tiros libres (FTr)'],
 ]
@@ -62,6 +63,7 @@ function alertRows(alerts: ReportAlert[]): string[][] {
 
 export function reportBlocks(report: PostMatchReport): Block[] {
   const { match, evolution, players, four_factors: ff, team } = report
+  const basic = report.scoresheet === 'basic'
   const periodNotes = match.periods.filter(p => p.keys.length || p.pace_text)
     .map(p => [p.keys.length ? `${p.label}: ${join(p.keys)}. Ajustes: ${join(p.adjustments)}.` : `${p.label}: sin claves destacadas.`, p.pace_text].filter(Boolean).join(' '))
   const blocks: Block[] = [
@@ -84,8 +86,8 @@ export function reportBlocks(report: PostMatchReport): Block[] {
     { kind: 'table', head: [report.gender === 'F' ? 'Jugadora' : 'Jugador', '+/-', 'Puntos', 'Minutos'],
       rows: [...players.top, ...players.bottom].map(p => [p.name, signed(p.pm), String(p.pts), String(Math.round(p.minutes / 60))]) },
     { kind: 'heading', text: 'Four Factors' },
-    { kind: 'table', head: ['Factor', 'Propio', 'Rival'], rows: FACTOR_ROWS.map(([key, label]) => [label, pct(ff.own[key]), pct(ff.rival[key])]) },
-    { kind: 'text', text: `Posesiones: ${team.own.possessions.toFixed(0)} y ${team.rival.possessions.toFixed(0)}. Rating: ${team.own.rating.toFixed(0)} frente a ${team.rival.rating.toFixed(0)} puntos por 100 posesiones.` },
+    { kind: 'table', head: ['Factor', 'Propio', 'Rival'], rows: FACTOR_ROWS.filter(([key]) => !basic || !NOT_IN_A_BASIC_SCORESHEET.includes(key)).map(([key, label]) => [label, pct(ff.own[key]), pct(ff.rival[key])]) },
+    { kind: 'text', text: `${basic ? 'Acta básica, sin rebotes ni pérdidas: posesiones aproximadas,' : 'Posesiones:'} ${team.own.possessions.toFixed(0)} y ${team.rival.possessions.toFixed(0)}. Rating: ${team.own.rating.toFixed(0)} frente a ${team.rival.rating.toFixed(0)} puntos por 100 posesiones.` },
     { kind: 'heading', text: 'Lo que ha ido bien' },
     { kind: 'bullets', items: report.went_well.length ? report.went_well : ['Sin aspectos destacados.'] },
     { kind: 'heading', text: 'Lo que podemos mejorar' },

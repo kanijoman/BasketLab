@@ -17,10 +17,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from .advice_types import Advice, RuleContext
 from .clock import period_and_remaining, period_length, period_start
 from .proposals import tactic_proposal
+from .scoresheet import is_basic
 from .summary_cause import cause_key, fouls_key
 from .score_text import header_score, score_text
 from .summary_pace import pace_facts, pace_key, pace_line
-from .windows import player_points, window_stats
+from .windows import of_periods, player_points, window_stats
 
 _TITLES = {1: "Fin del 1.er cuarto", 2: "Descanso", 3: "Fin del 3.er cuarto"}
 _ORDINALS = {1: "1.er", 2: "2.º", 3: "3.er"}
@@ -42,7 +43,7 @@ def _pct(made: int, attempts: int) -> float:
 
 
 def _turnovers(f: Facts) -> Optional[Tuple[str, str]]:
-    if f["own"]["tov"] - f["rival"]["tov"] >= f["cfg"].summary_tov_diff:
+    if not f["basic"] and f["own"]["tov"] - f["rival"]["tov"] >= f["cfg"].summary_tov_diff:
         return f"Pérdidas: {f['own']['tov']} vs {f['rival']['tov']}", "Asegurar el balón en la salida de pista"
     return None
 
@@ -118,15 +119,15 @@ def _pace(f: Facts) -> Optional[Tuple[str, str]]:
 _PERIOD_NAMES = {1: "1.er cuarto", 2: "2.º cuarto", 3: "3.er cuarto", 4: "4.º cuarto"}
 
 
-def _moment(at: int) -> Tuple[str, str]:
-    """``(period name, clock)`` of a game second, e.g. ``("2.º cuarto", "4:36")``."""
-    period, remaining = period_and_remaining(at)
+def _moment(at: int, start: int) -> Tuple[str, str]:
+    """``(period name, clock)`` of a second of a window that begins in ``start``, e.g. ``("2.º cuarto", "4:36")``. A basket at the buzzer is of the quarter that ends (#1442)."""
+    period, remaining = period_and_remaining(at, closing=at > start)
     return _PERIOD_NAMES.get(period, "prórroga"), f"{remaining // 60}:{remaining % 60:02d}"
 
 
 def _origin(f: Facts) -> str:
     """Where a conceded run comes from (#565): the score difference it started from and reached, and between which moments."""
-    (p_from, c_from), (p_to, c_to) = _moment(f["drop_from"]), _moment(f["drop_to"])
+    (p_from, c_from), (p_to, c_to) = _moment(f["drop_from"], f["start"]), _moment(f["drop_to"], f["start"])
     when = f"en el {p_from} del {c_from} al {c_to}" if p_from == p_to else f"del {p_from} {c_from} al {p_to} {c_to}"
     return f"de {f['drop_net']:+d} a {f['drop_net'] - f['drop']:+d}, {when}"
 
@@ -164,45 +165,47 @@ _CANDIDATES: List[Tuple[str, _Candidate]] = [
 ]
 
 
-def _net_range(log: List[Any], own: str, rival: str, start: int, end: int) -> Tuple[int, int]:
-    """(worst, final) net points (own - rival) inside ``[start, end]``: the deepest the net went, the start counting, and where it ended.
-    What happened before ``start`` only gives the net the window starts from (issue #419: a quarter is measured on its own)."""
-    net = sum((e[3] if e[1] == own else -e[3] if e[1] == rival else 0) for e in log if e[2] == "pts" and e[0] < start)
+def _net_changes(log: List[Any], own: str, rival: str) -> List[Tuple[int, int]]:
+    """``(second, change of the net score (own - rival))`` of every basket."""
+    return [(e[0], e[3] if e[1] == own else -e[3]) for e in log if e[2] == "pts" and e[1] in (own, rival)]
+
+
+def _net_range(before: List[Tuple[int, int]], changes: List[Tuple[int, int]]) -> Tuple[int, int]:
+    """(worst, final) net points of the window: the deepest the net went, the start counting, and where it ended.
+    What happened ``before`` only gives the net the window starts from (issue #419: a quarter is measured on its own)."""
+    net = sum(change for _, change in before)
     worst = net
-    for e in log:
-        if start <= e[0] <= end and e[2] == "pts":
-            net += e[3] if e[1] == own else -e[3] if e[1] == rival else 0
-            worst = min(worst, net)
+    for _, change in changes:
+        net += change
+        worst = min(worst, net)
     return worst, net
 
 
-def _net_drop(log: List[Any], own: str, rival: str, start: int, end: int) -> Tuple[int, int, int, int]:
-    """The biggest fall of the net score (own - rival) from its best point within ``[start, end]``: a hard run conceded.
+def _net_drop(changes: List[Tuple[int, int]], start: int) -> Tuple[int, int, int, int]:
+    """The biggest fall of the net score from its best point within the window: a hard run conceded.
     ``(drop, low_at, high_at, high_net)``: its size, the moment it ended, the moment it started and the net it started from."""
     net = best = drop = 0
     low_at = high_at = high_net = start
     best_at = start
-    for e in log:
-        if start <= e[0] <= end and e[2] == "pts":
-            net += e[3] if e[1] == own else -e[3] if e[1] == rival else 0
-            if net > best:
-                best, best_at = net, e[0]
-            if best - net > drop:
-                drop, low_at, high_at, high_net = best - net, e[0], best_at, best
+    for at, change in changes:
+        net += change
+        if net > best:
+            best, best_at = net, at
+        if best - net > drop:
+            drop, low_at, high_at, high_net = best - net, at, best_at, best
     return drop, low_at, high_at, high_net
 
 
-def _net_rise(log: List[Any], own: str, rival: str, start: int, end: int) -> Tuple[int, int]:
-    """The biggest rise of the net score from a low point to a later one within ``[start, end]`` (our best run), and the moment it started (issue #516)."""
+def _net_rise(changes: List[Tuple[int, int]], start: int) -> Tuple[int, int]:
+    """The biggest rise of the net score from a low point to a later one within the window (our best run), and the moment it started (issue #516)."""
     net = low = rise = 0
     low_at = rise_from = start
-    for e in log:
-        if start <= e[0] <= end and e[2] == "pts":
-            net += e[3] if e[1] == own else -e[3] if e[1] == rival else 0
-            if net < low:
-                low, low_at = net, e[0]
-            if net - low > rise:
-                rise, rise_from = net - low, low_at
+    for at, change in changes:
+        net += change
+        if net < low:
+            low, low_at = net, at
+        if net - low > rise:
+            rise, rise_from = net - low, low_at
     return rise, rise_from
 
 
@@ -215,24 +218,27 @@ def _foul_trouble(snap: Dict[str, Any], ctx: RuleContext, periods: List[int]) ->
     return [t for t in found if t["pf"] >= ctx.config.summary_foul_trouble_pf]
 
 
-def _facts(snap: Dict[str, Any], ctx: RuleContext, start: int, end: int, periods: List[int]) -> Facts:
-    """What the summary of the window ``[start, end]`` knows. Everything is measured inside the window, except the pace, which is also
+def _facts(snap: Dict[str, Any], ctx: RuleContext, periods: List[int]) -> Facts:
+    """What the summary of one period, or of the first half, knows. Everything is measured inside it, except the pace, which is also
     compared with the game before it."""
-    log, rival = snap.get("log", []), ctx.rival_team_id or ""
+    first, last, game = periods[0], periods[-1], snap.get("log", [])
+    start, end = period_start(first), period_start(last) + period_length(last)
+    log, rival = of_periods(game, first, last), ctx.rival_team_id or ""
     scorers = [(player_points(log, pid, start, end), p["name"].strip()) for pid, p in snap["players"].items()
                if p["team_id"] == rival]
     pts, name = max(scorers, default=(0, ""))
     own_fouls = ((snap["teams"].get(ctx.own_team_id) or {}).get("fouls_by_period") or {})
     rival_fouls = ((snap["teams"].get(rival) or {}).get("fouls_by_period") or {})
-    worst, net = _net_range(log, ctx.own_team_id, rival, start, end)
-    drop, drop_to, drop_from, drop_net = _net_drop(log, ctx.own_team_id, rival, start, end)
-    rise, rise_from = _net_rise(log, ctx.own_team_id, rival, start, end)
-    return {"cfg": ctx.config, "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
+    changes = _net_changes(log, ctx.own_team_id, rival)
+    worst, net = _net_range(_net_changes(of_periods(game, 1, first - 1), ctx.own_team_id, rival), changes)
+    drop, drop_to, drop_from, drop_net = _net_drop(changes, start)
+    rise, rise_from = _net_rise(changes, start)
+    return {"cfg": ctx.config, "basic": is_basic(snap, ctx.basic_season), "start": start, "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
             "scorer": (name, pts), "fouls": sum(own_fouls.get(str(p), 0) for p in periods), "worst_net": worst, "net": net,
             "rival_fouls": sum(rival_fouls.get(str(p), 0) for p in periods), "window_s": end - start, "baselines": ctx.team_baselines,
             "trouble": _foul_trouble(snap, ctx, periods),
             "drop": drop, "drop_to": drop_to, "drop_from": drop_from, "drop_net": drop_net, "rise": rise, "rise_from": rise_from, "scope": "en la 1.ª parte" if len(periods) > 1 else "en el cuarto",
-            "pace": pace_facts(log, ctx.own_team_id, rival, start, end, ctx.team_baselines)}
+            "pace": pace_facts(game, ctx.own_team_id, rival, first, last, ctx.team_baselines)}
 
 
 def _period_to_sum_up(snap: Dict[str, Any], grace_s: int) -> Optional[int]:
@@ -248,30 +254,35 @@ def _period_to_sum_up(snap: Dict[str, Any], grace_s: int) -> Optional[int]:
 
 def period_keys(snap: Dict[str, Any], ctx: RuleContext, period: int) -> Tuple[List[str], List[str]]:
     """The keys and the adjustments of ONE period as the summary of the quarter would say them (used by the post-match report)."""
-    facts = _facts(snap, ctx, period_start(period), period_start(period) + period_length(period), [period])
+    facts = _facts(snap, ctx, [period])
     found = [hit for _, test in _CANDIDATES if (hit := test(facts)) is not None][:MAX_KEYS]
     return [text for text, _ in found], list(dict.fromkeys(adjustment for _, adjustment in found))[:MAX_ADJUSTMENTS]
+
+
+def _points_of(snap: Dict[str, Any], ctx: RuleContext, first: int, last: int) -> Tuple[int, int]:
+    """``(own, rival)`` points of the periods ``first`` to ``last``, by the log."""
+    log = of_periods(snap.get("log", []), first, last)
+    own, rival = (sum(e[3] for e in log if e[2] == "pts" and e[1] == team) for team in (ctx.own_team_id, ctx.rival_team_id or ""))
+    return own, rival
 
 
 def summary_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     period = _period_to_sum_up(snap, ctx.config.summary_grace_s)
     if period is None:
         return []
-    start = 0 if period == 2 else period_start(period)           # halftime sums up the whole first half
     end = period_start(period) + period_length(period)
-    facts = _facts(snap, ctx, start, end, [1, 2] if period == 2 else [period])
+    facts = _facts(snap, ctx, [1, 2] if period == 2 else [period])               # halftime sums up the whole first half
     found = [(key, hit) for key, test in _CANDIDATES if (hit := test(facts)) is not None][:MAX_KEYS]
     adjustments = list(dict.fromkeys(adjustment for _, (_, adjustment) in found))[:MAX_ADJUSTMENTS]
     own, rival = facts["own"]["pts"], facts["rival"]["pts"]
-    log, rival_id = snap.get("log", []), ctx.rival_team_id or ""
-    log_score = (window_stats(log, ctx.own_team_id, 0, end)["pts"], window_stats(log, rival_id, 0, end)["pts"])     # the game, up to the end of the period, by the log
+    rival_id = ctx.rival_team_id or ""
+    log_score = _points_of(snap, ctx, 1, period)                                                                     # the game, up to the end of the period, by the log
     # what the staff sees on the scoreboard wins over the log when both are at the end of the period: a correction of the table can leave the log with other points (#560)
-    header = header_score(snap, ctx.own_team_id, rival_id, end)
+    header = header_score(snap, ctx.own_team_id, rival_id, period)
     score = header or log_score
-    if header and start == 0:
+    if header and period <= 2:
         own, rival = score                                                                                           # the first quarter and the first half start at 0-0
-    quarter = score if header and period == 1 else (window_stats(log, ctx.own_team_id, period_start(period), end)["pts"],
-                                                    window_stats(log, rival_id, period_start(period), end)["pts"])
+    quarter = score if header and period == 1 else _points_of(snap, ctx, period, period)
     own_id = ctx.own_team_id
     message = f"{_TITLES[period]}: {_points('marcador', snap, own_id, score)}; " + (
         f"1.ª parte {score_text(snap, own_id, own, rival)}; 2.º cuarto {score_text(snap, own_id, quarter[0], quarter[1])}."
@@ -291,9 +302,10 @@ def summary_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
 
 def _edge_nets(snap: Dict[str, Any], ctx: RuleContext, through: int, kind: str) -> List[int]:
     """Net points (own - rival) of the first or last ``edge_window_s`` of each quarter up to ``through``."""
-    log, rival, width = snap.get("log", []), ctx.rival_team_id or "", ctx.config.edge_window_s
+    rival, width = ctx.rival_team_id or "", ctx.config.edge_window_s
     nets = []
     for p in range(1, through + 1):
+        log = of_periods(snap.get("log", []), p)
         start, end = period_start(p), period_start(p) + period_length(p)
         lo, hi = (start, start + width) if kind == "start" else (end - width, end)
         nets.append(window_stats(log, ctx.own_team_id, lo, hi)["pts"] - window_stats(log, rival, lo, hi)["pts"])

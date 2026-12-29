@@ -31,6 +31,7 @@ __all__ = ["Possession", "PossessionQuality", "PossessionTracker", "level_for_br
 
 MAX_AND1_GAP_S = 15
 _ACTIONS = frozenset(("fg2", "fg3", "ft", "turnover", "rebound"))
+_SAME_AS = {"flagrant": "unsportsmanlike", "technical_2": "technical"}      # fouls that give the ball and the free throws of another one (#1451)
 _NEXT_ORIGIN = {"made_fg": "made_basket", "ft_made": "made_basket", "turnover": "turnover", "missed_shot": "def_rebound",
                 "trip": "trip"}
 
@@ -136,9 +137,12 @@ class PossessionTracker:
             self._pending, self._pending_ev = ev.team_id, ev
 
     def _foul(self, ev: Event) -> None:
-        self._fouls_since.add(ev.foul_type)
-        if ev.foul_type != "technical":
-            self._foul_type = ev.foul_type
+        if ev.foul_type == "disqualified":
+            return            # a player is out, with no penalty of its own: the free throws that follow are the ones of the sanction before it
+        kind = _SAME_AS.get(ev.foul_type, ev.foul_type)
+        self._fouls_since.add(kind)
+        if kind != "technical":
+            self._foul_type = kind
         elif self._foul_type in (None, "technical"):
             self._foul_type = "technical"       # nothing is waiting: every free throw that follows is the technical's
         else:

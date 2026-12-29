@@ -46,6 +46,27 @@ const REPORT: PostMatchReport = {
 const kinds = (blocks: Block[]) => blocks.map(b => b.kind)
 const headings = (blocks: Block[]) => blocks.filter(b => b.kind === 'heading').map(b => (b as { text: string }).text)
 
+describe('the report of a match with a basic scoresheet (issue #1440)', () => {
+  const factors = (report: PostMatchReport) => {
+    const blocks = reportBlocks(report)
+    const table = blocks.find(b => b.kind === 'table' && (b as { head: string[] }).head[0] === 'Factor') as Extract<Block, { kind: 'table' }>
+    const next = blocks[blocks.indexOf(table) + 1] as { text: string }
+    return { rows: table.rows.map(r => r[0]), text: next.text }
+  }
+
+  it('has only the factors it can tell and says that the possessions are an estimate without rebounds or turnovers', () => {
+    const { rows, text } = factors({ ...REPORT, scoresheet: 'basic' })
+    expect(rows).toEqual(['Acierto de tiro (eFG %)', 'Tiros libres (FTr)'])
+    expect(text).toMatch(/^Acta básica, sin rebotes ni pérdidas: posesiones aproximadas, 62 y 61\./)
+  })
+
+  it('a full one has the four and says the possessions as they are', () => {
+    const { rows, text } = factors(REPORT)
+    expect(rows).toHaveLength(4)
+    expect(text).toMatch(/^Posesiones: 62 y 61\./)
+  })
+})
+
 describe('the players section follows the gender of the competition (issue #475)', () => {
   const players = (report: PostMatchReport) => {
     const blocks = reportBlocks(report)

@@ -13,9 +13,10 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .config import RuleConfig
+from .fouls import can_play
 from .lineups import lineup_key
 from .profiles import role_distance
-from .rules_fouls import FOUL_OUT, evaluate_player_fouls
+from .rules_fouls import evaluate_player_fouls
 from .rules_lineup import roster_known
 from .rules_rotation import fatigue_index
 from .clock import GAME_SECONDS
@@ -75,8 +76,8 @@ class Recommender:
         return entry.get("z") if entry else None
 
     def _available(self, snap: Dict[str, Any], pid: str, player: Dict[str, Any]) -> bool:
-        if player["pf"] >= FOUL_OUT:
-            return False
+        if not can_play(player):
+            return False  # fouled out or disqualified (#1445)
         if evaluate_player_fouls(pid, player["name"], player["pf"], snap["period"]) is not None:
             return False  # already in foul trouble
         if snap["period"] <= 1 and player["pf"] >= self._cfg.foul_risk_pf_first_period:

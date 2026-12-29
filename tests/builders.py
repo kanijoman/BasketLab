@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from src.live_core.advice import AdviceEngine
 from src.live_core.clock import clock_text, period_and_remaining, period_length, period_start
@@ -38,7 +38,9 @@ def _with_a_valid_five(players):
     return players
 
 
-def snap(elapsed=600, period=1, players=None, fouls_by_period=None, log=None):
+def snap(elapsed=600, period=None, players=None, fouls_by_period=None, log=None):
+    """``period``: the one ``elapsed`` belongs to when it is not given (the log entries belong to the quarter of their second, #1442: second 1200 of «period 1» is no state at all)."""
+    period = period or period_and_remaining(elapsed, closing=True)[0]
     fouls_by_period = fouls_by_period or {}
     players = _with_a_valid_five(players)
     return {
@@ -52,8 +54,7 @@ def snap(elapsed=600, period=1, players=None, fouls_by_period=None, log=None):
 
 
 def pad_to_score(log, score):
-    """The log of a snapshot whose header says ``score`` (team -> points): a log that holds fewer points than the header is a play-by-play that is behind it, a state the engine
-    waits in (score_settle). A fixture that only wants a header score gets the missing points as one early basket per team, so it describes a state of a settled game."""
+    """The log of a snapshot whose ``score`` (team -> points) is written by hand: the engine counts the score from the log, so the missing points go in as one early basket per team."""
     padding = []
     for team, header in (score or {}).items():
         have = sum(e[3] for e in log if e[1] == team and e[2] == "pts")
@@ -68,6 +69,10 @@ def engine(**kw):
 
 def ids(advices):
     return [a.id for a in advices]
+
+
+def by_id(advices, advice_id):
+    return [a for a in advices if a.id == advice_id]
 
 
 def _pts(t, team, v):
@@ -113,7 +118,7 @@ class Match:
             raise ValueError(f"equipo desconocido: {team!r} (los de este partido son {self.own} y {self.rival})")
         if at < self._now and not self._late:
             raise ValueError(f"el tiempo no puede ir hacia atrás: {at} s después de {self._now} s (usa ``late()`` para una línea registrada tarde)")
-        period, remaining = period_and_remaining(at)
+        period, remaining = kw.pop("clock", None) or period_and_remaining(at)
         self._num += 1
         self._now = max(self._now, at)
         name = kw.pop("name", kw.get("player_id"))
@@ -132,12 +137,16 @@ class Match:
         finally:
             self._late = False
 
-    def score(self, team: str, points: int, at: int, player: Optional[str] = None) -> "Match":
+    def score(self, team: str, points: int, at: int, player: Optional[str] = None, **kw: Any) -> "Match":
         """A made basket (2 or 3 points) or a free throw (1)."""
         if points not in (1, 2, 3):
             raise ValueError(f"una canasta vale 1, 2 o 3 puntos, no {points}")
         kind = {1: "ft", 2: "fg2", 3: "fg3"}[points]
-        return self._event(kind, team, at, made=True, points=points, player_id=player or ("p1" if team == self.own else "r1"))
+        return self._event(kind, team, at, made=True, points=points, player_id=player or ("p1" if team == self.own else "r1"), **kw)
+
+    def buzzer(self, team: str, points: int, period: int, player: Optional[str] = None) -> "Match":
+        """A basket with the clock of ``period`` at 0:00. Its second is also the 10:00 of the next one, so ``score(at=...)`` cannot say it (it would be of the next period)."""
+        return self.score(team, points, at=period_start(period) + period_length(period), player=player, clock=(period, 0))
 
     def miss(self, team: str, at: int, kind: str = "fg2", player: Optional[str] = None) -> "Match":
         if kind not in ("fg2", "fg3", "ft"):
@@ -158,10 +167,13 @@ class Match:
     def steal(self, team: str, at: int, player: Optional[str] = None) -> "Match":
         return self._event("steal", team, at, player_id=player or ("p1" if team == self.own else "r1"))
 
-    def foul(self, team: str, player: str, at: int, drawn_by: Optional[str] = None, kind: str = "personal") -> "Match":
-        """A foul of ``player`` (``kind``: personal, technical, unsportsmanlike); ``drawn_by`` is who suffers it (the receiver FEB writes in the line)."""
-        if kind not in ("personal", "technical", "unsportsmanlike"):
-            raise ValueError(f"una falta es personal, technical o unsportsmanlike, no {kind!r}")
+    def foul(self, team: str, player: Optional[str], at: int, drawn_by: Optional[str] = None, kind: str = "personal") -> "Match":
+        """A foul of ``player`` (``kind``: one of ``FOUL_WORDS``); ``drawn_by`` is who suffers it (the receiver FEB writes in the line). Without a player it is the coach's
+        or the bench's, which only gets technical and disqualifying ones and carries no count."""
+        if kind not in FOUL_WORDS or player is None and kind not in ("technical", "disqualifying", "disqualified"):
+            raise ValueError(f"una falta es de uno de estos tipos: {', '.join(FOUL_WORDS)} (el banquillo solo las tiene técnicas o descalificantes), no {kind!r}")
+        if player is None:
+            return self._event("foul", team, at, foul_type=kind)
         self._fouls[player] = self._fouls.get(player, 0) + 1
         return self._event("foul", team, at, player_id=player, foul_type=kind, pf_count=self._fouls[player], fouled=f"L-{drawn_by}" if drawn_by else None)
 
@@ -181,7 +193,9 @@ class Match:
             raise ValueError(f"el periodo {period} ya había terminado: el reloj está en {self._now} s")
         self._num += 1
         self._now = end
-        self.game.apply(Event(num=self._num, period=period, remaining=0, elapsed=end, kind="period_end"))
+        event = Event(num=self._num, period=period, remaining=0, elapsed=end, kind="period_end")
+        self.events.append(event)
+        self.game.apply(event)
         return self
 
     def lineup(self, team: str, players: Iterable[str], at: int = 0) -> "Match":
@@ -212,17 +226,22 @@ class Match:
 
     # -- the FEB document of the match ------------------------------------------------------------------------------------------------
 
-    def document(self) -> Dict[str, Any]:
-        """The match as FEB serves it: a document with the play-by-play lines (newest first, as the feed lists them) that ``LiveEngine`` and the sessions read."""
+    def document(self, ahead: Optional[Dict[str, int]] = None, clock: Optional[Tuple[int, int]] = None, home: Optional[str] = None) -> Dict[str, Any]:
+        """The match as FEB serves it: a document with the play-by-play lines (newest first, as the feed lists them) that ``LiveEngine`` and the sessions read.
+
+        The header is the scoreboard: the points of the lines and the clock of the last one unless the test says otherwise. ``ahead`` (team -> points): what the scoreboard has over the
+        play-by-play, which comes later (negative: behind it); ``clock``: its period and seconds remaining; ``home``: the local team, the first of the header (own)."""
         players: Dict[str, str] = {}
         for ev in self.events:
             if ev.player_id and ev.team_id:
                 players.setdefault(ev.player_id, ev.team_id)
-        last = self.events[-1] if self.events else None
+        last, points = (self.events[-1] if self.events else None), self.game.snapshot()["score"]
+        quarter, remaining = clock or ((last.period, last.remaining) if last else (1, 600))
+        teams = (self.own, self.rival) if home in (None, self.own) else (self.rival, self.own)
         return {
-            "HEADER": {"TEAM": [{"id": self.own, "name": self.own}, {"id": self.rival, "name": self.rival}],
-                       "quarter": last.period if last else 1, "time": clock_text(last.remaining) if last else "10:00"},
-            "BOXSCORE": {"TEAM": [{"id": team, "PLAYER": [{"id": pid, "name": pid} for pid, owner in players.items() if owner == team]} for team in (self.own, self.rival)]},
+            "HEADER": {"TEAM": [{"id": team, "name": team, "pts": str(points[team] + (ahead or {}).get(team, 0))} for team in teams],
+                       "quarter": quarter, "time": clock_text(remaining)},
+            "BOXSCORE": {"TEAM": [{"id": team, "PLAYER": [{"id": pid, "name": pid} for pid, owner in players.items() if owner == team]} for team in teams]},
             "PLAYBYPLAY": {"LINES": [_line(ev) for ev in reversed(self.events)]},
         }
 
@@ -231,6 +250,9 @@ _ACTIONS = {"fg2": "shoot", "fg3": "shoot", "ft": "fthrow", "rebound": "rebound"
             "timeout": "timeout", "foul": "foul", "sub_in": "subst", "sub_out": "subst", "period_end": "period"}
 _BODIES = {"rebound": "REBOTE (Rebotes: 1)", "turnover": "PÉRDIDA (Pérdidas: 1)", "steal": "ROBO (Robos: 1)", "assist": "ASISTENCIA (Asistencias: 1)",
            "block": "TAPÓN (Tapones: 1)", "timeout": "Tiempo muerto", "sub_in": "Entra a pista", "sub_out": "Sale de pista"}
+# The word FEB writes after «FALTA» for each kind of foul (counted in the archive, 259,165 lines, #1451); the kinds of the FIBA rules of October 2026 are flagrant, disruptive and the category of a technical
+FOUL_WORDS = {"personal": "Personal", "offensive": "Ofensiva", "technical": "Técnica Categoría 1", "technical_2": "Técnica Categoría 2", "unsportsmanlike": "Antideportiva",
+              "flagrant": "Flagrante", "disruptive": "Disruptiva", "disqualifying": "Descalificante", "disqualified": "Enfrentamiento"}
 
 
 def _line(ev: Event) -> Dict[str, Any]:
@@ -239,7 +261,8 @@ def _line(ev: Event) -> Dict[str, Any]:
     if ev.kind in ("fg2", "fg3", "ft"):
         body = f"TIRO DE {ev.kind[-1] if ev.kind != 'ft' else 1} {'ANOTADO' if ev.made else 'FALLADO'}"
     elif ev.kind == "foul":
-        body = f"FALTA {'Técnica' if ev.foul_type == 'technical' else ev.foul_type.capitalize()} (Faltas: {ev.pf_count or 1}. Faltas de equipo: 1)"
+        who = who or f"({ev.team_id}) Entrenador: "
+        body = f"FALTA {FOUL_WORDS[ev.foul_type]}" + (f" (Faltas: {ev.pf_count or 1}. Faltas de equipo: 1)" if ev.player_id else ".")
     elif ev.kind == "period_end":
         who, body = "", f"Fin del Cuarto {ev.period}"
     else:

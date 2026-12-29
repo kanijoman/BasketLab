@@ -20,7 +20,8 @@ from .four_factors import side_of
 from .four_factors_model import FourFactorsModel
 from .recent_timeout import adapt_for_recent_timeout
 from .lineup_settle import LINEUP_RULES, lineup_unsettled
-from .score_settle import RECENT_ACTION_RULES, log_lags
+from .score_settle import QUARTER_END_RULES, RECENT_ACTION_RULES, ScoreLag, at_a_quarter_end
+from .scoresheet import NEEDS_FULL, is_basic, season_is_basic
 from .win_prob import WinProbabilityModel
 from .game_context import adjust_for_phase, game_phase, kept_when_decided
 from .pace import PaceModel
@@ -91,7 +92,8 @@ class AdviceEngine:
         lineups: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         cfg = config or RuleConfig()
-        self._model = FourFactorsModel(own_team_id, rival_team_id, team_baselines, cfg) if own_team_id else None
+        self._basic_season = season_is_basic(baselines or {}, rival_baselines or {})
+        self._model = FourFactorsModel(own_team_id, rival_team_id, team_baselines, cfg, self._basic_season) if own_team_id else None
         self._pace = PaceModel(own_team_id, rival_team_id, team_baselines, cfg) if own_team_id else None
         self._win_prob = WinProbabilityModel(own_team_id, rival_team_id, team_baselines, cfg) if own_team_id and rival_team_id else None
         lineup_table = {lineup_key(row["players"]): row for row in (lineups or [])}
@@ -102,13 +104,13 @@ class AdviceEngine:
             RuleContext(own_team_id, rival_team_id, cfg, baselines or {}, self._model,
                         rival_baselines or {}, impact_league or {}, zone_ref or {}, roster or {}, self._recommender,
                         pace=self._pace, team_baselines=team_baselines or {}, win_prob=self._win_prob,
-                        lineups=lineup_table)
+                        lineups=lineup_table, basic_season=self._basic_season)
             if own_team_id else None
         )
         self._last: Dict[str, int] = {}
         self._streak: Dict[str, int] = {}   # key -> consecutive evaluations it has appeared in (alerts that ask to confirm)
         self._coherence = Coherence()
-        self._lag: Dict[str, Any] = {}      # the log is behind the scoreboard (score_settle): what is being waited for, and the offset that became normal
+        self._lag = ScoreLag()              # how far the log is from the scoreboard (score_settle)
         self._count: Dict[str, int] = {}
 
     @classmethod
@@ -130,6 +132,8 @@ class AdviceEngine:
     def analyze(self, snapshot: Dict[str, Any]) -> Dict[str, Any]:
         """Non-alert insights for the UI cards (Four Factors, lever, projection, game pace)."""
         analysis: Dict[str, Any] = {}
+        if is_basic(snapshot, self._basic_season):
+            analysis["scoresheet"] = "basic"         # the app hides what it does not write and says so (#1440)
         result = self._model.evaluate(snapshot) if self._model else None
         if result:
             analysis["four_factors"] = result
@@ -183,11 +187,14 @@ class AdviceEngine:
                    if cfg.enabled("game_context") else None)
         streaks: Dict[str, int] = {}
         settled = not lineup_unsettled(snapshot)
-        waiting = log_lags(snapshot, self._ctx.own_team_id, self._ctx.rival_team_id or "", self._lag, cfg.log_lag_max_s)
+        basic = is_basic(snapshot, self._basic_season)
+        behind, apart = self._lag.read(snapshot, self._ctx.own_team_id, self._ctx.rival_team_id or "", cfg.log_lag_max_s)
         for rule_id, rule in RULES:
             if not cfg.enabled(rule_id) or (rule_id in LINEUP_RULES and not settled):
                 continue       # who is on court may be stale until the lines of the stoppage arrive (#413)
-            if waiting and rule_id in RECENT_ACTION_RULES:
+            if basic and rule_id in NEEDS_FULL:
+                continue       # nobody writes what the rule counts (#1440)
+            if (behind and rule_id in RECENT_ACTION_RULES) or (apart and at_a_quarter_end(snapshot) and rule_id in QUARTER_END_RULES):
                 continue       # the log is behind the scoreboard: the last actions are not all there yet (#564)
             for raw in rule(snapshot, self._ctx):
                 advice = adjust_for_phase(raw, context) if context else raw
@@ -201,18 +208,24 @@ class AdviceEngine:
                     advice = self._coherence.check(advice, now, cfg.conflict_window_s)
                     if advice is None:
                         continue         # it contradicts something said a moment ago: it waits, it is not recorded as said (#568)
-                    self._coherence.said(advice, now)
-                    self._last[advice.key] = now
+                    self._record(advice, raw, now)
                     emitted.append(adapt_for_recent_timeout(self._with_proposal(self._numbered(advice), snapshot), snapshot,
                                                             self._ctx.own_team_id, self._ctx.config))
         self._streak = streaks   # an alert that was not there this time starts again
         return sorted(emitted, key=lambda a: SEVERITY_RANK[a.severity])  # stable: critical first
 
+    def _record(self, advice: Advice, raw: Advice, now: int) -> None:
+        """Remember an alert as said. One the phase RAISED counts as said under its plain key too: it was heard louder than usual, so it is not repeated when the phase ends (#1453)."""
+        self._coherence.said(advice, now)
+        self._last[advice.key] = now
+        if SEVERITY_RANK[advice.severity] < SEVERITY_RANK[raw.severity]:
+            self._last[raw.key] = now
+
     def _is_new(self, advice: Advice, base_key: str, now: int) -> bool:
         """Never said, or a re-armed alert whose interval has passed.
 
-        An alert the phase lowered (``key~phase``) counts what was already said under its plain key, so a change of phase
-        does not repeat it; the other way round it does (the plain key was never said), as the game reopened.
+        An alert the phase changed (``key~phase``) counts what was already said under its plain key, so a change of phase
+        does not repeat it; one said LOWERED does not count for the plain key, so it is said again when the game reopens.
         """
         last = self._last.get(advice.key)
         if last is None and advice.key != base_key:

@@ -59,7 +59,10 @@ Claves raíz: `HEADER, SCOREBOARD, TEAMSTATS, TICKER, OVERVIEW, PLAYBYPLAY, BANN
 
 ### PLAYBYPLAY.LINES
 - **`PLAYBYPLAY.LINES[]`** (en el documento guardado, **orden descendente por `num`**): `num`, `quarter` (str), `time` = **tiempo RESTANTE** `mm:ss`, `team` `'1'`/`'2'` (= `HEADER.TEAM[0]`/`[1]`), `idTeam`, `idPlayer`, `action` ∈ `subst, shoot, fthrow, rebound, foul, assist, lose, recovery, blockshot, period, timeout`, `text` (español), `scoreA/B` (solo en canastas; A = `TEAM[0]`), `deleted`.
-  - Textos: `Sustitución (Entra a pista|Sale de pista)`, `TIRO DE 2|3 ANOTADO (Puntos: n)|FALLADO` (los mates llegan como `MATE ANOTADO|FALLADO`, tiro de 2: #365), `FALTA Personal|Antideportiva (Faltas: n. Faltas de equipo: m)`
+  - Textos: `Sustitución (Entra a pista|Sale de pista)`, `TIRO DE 2|3 ANOTADO (Puntos: n)|FALLADO` (los mates llegan como `MATE ANOTADO|FALLADO`, tiro de 2: #365), `FALTA <tipo> (Faltas: n. Faltas de equipo: m). Tiros libres: k`
+    - tipos de falta (259.165 líneas del archivo, 29/12/2026): Personal, Ofensiva, Técnica, Antideportiva, Descalificante, Enfrentamiento y Doble; desde octubre de 2026 (reglamento FIBA nuevo) la antideportiva deja paso a **Disruptiva** y **Flagrante**, y la técnica dice su categoría («Técnica Categoría 1|2»). Las lee `live_core/fouls.py` (#1451)
+    - `Faltas de equipo: m` es la cuenta de **todo el partido**, no la del cuarto
+    - las del entrenador y el banquillo van sin `idPlayer` ni cuenta: «(EQUIPO) Entrenador: FALTA Técnica. Tiros libres: 1»; una técnica del banquillo se escribe «Banquillo: FALTA Descalificante»
     - `REBOTE (Rebotes: n)` (**sin distinguir ofensivo/defensivo**: se infiere por el último fallo
     - los **rebotes de equipo** llegan como `(EQUIPO) REBOTE (Rebotes: n)` **sin `idPlayer`**
     - el pbp con ellos suma exactamente el total del PDF
@@ -180,6 +183,26 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
 - **`stats.teams[]`**: `teamIdIntern` (propio del partido), `teamIdExtern` (estable, el que usa la app), `name`, `players[]` (`uuid`, `actorId`, `dorsal`, `timePlayed`, `inOutsList` con precisión de **1 minuto** (`minuteAbsolut` = techo del tiempo transcurrido; `pointDiff` = diferencia de marcador **en el momento exacto del cambio**, el `score` de su movimiento, así que el +/- de caja `Σ pointDiff(OUT) − pointDiff(IN)` es exacto; #378), `data{…}` con contadores como `shotsOfTwoSuccessful`).
 - **`moves[]`** (cronológico): `idTeam` (**intern**), `actorId`, `actorName`, `move` (texto), `period`, `min`/`sec` = tiempo **RESTANTE** en el periodo (cuenta atrás desde la duración del periodo hasta 0:00, como FEB; `live_core.events_fbcyl` lo convierte a segundos de juego, como el reloj de FEB, #370). La duración es la de `stats.periodDurationList` (`pbp.period_scheme.scheme_of`: cuatro periodos iguales, 10 minutos salvo minibasket, que juega de 6; una lista incompleta o desigual es 4 de 10, y una prórroga dura 5, #1185); un movimiento **sin reloj** (`min` y `sec` ausentes) queda donde estaba el anterior, o al inicio del partido si es el primero (0:00 es un reloj: el final del periodo).
   - El +/- en pista calculado desde `moves` aún no cuadra con el de caja (#378).
+  - **Dos actas (#1439, contado sobre 1.116 partidos el 29/12/2026)**. Primera Nacional Femenina (143) lleva estadística completa. El resto (973: 1ª División masculina, sénior, UEMC, júnior, cadete, infantil y minibasket) lleva un **acta básica**: tiros, faltas, cambios y tiempos muertos; ni rebotes, ni asistencias, ni robos, ni tapones, ni «Falta recibida», y como pérdida solo la de la falta en ataque. En ellas la estimación de posesiones es `FGA + 0,44·FTA` más esas pérdidas. El motor live la reconoce sola (`live_core/scoresheet.py`, #1440).
+  - **Qué es cada movimiento lo dice `idMove`, no el texto** (`live_core/fbcyl_moves.py`, la única tabla): `msstats` escribe en castellano, el streaming en catalán y un tipo que la web aún no traduce llega como su propio número («571, 1a falta»). Códigos de falta y palabra de FEB con la que se escriben:
+
+    | `idMove` | Texto del acta | Falta |
+    |---|---|---|
+    | 531 | «Falta, 3a falta» (solo en el acta completa, para todas) | Personal |
+    | 159, 160, 161, 162, 163 | «Personal», «Personal 1 / 2 / 3 tiros libres», «Personal TL Comp» | Personal |
+    | 596 | «Falta de servicio» (en el saque, art. 34.1.2) | Personal |
+    | 109 | «Falta en ataque» (le sigue su «Pérdida») | Ofensiva |
+    | 165, 166, 168 | «Antideportiva 1 / 2 tiros libres», «Antideportiva TL Comp» | Antideportiva (desde octubre de 2026, la flagrante) |
+    | 570, 571 | sin nombre en la web; 1 y 2 tiros libres | Disruptiva (**deducido**) |
+    | 173, 537, 538 | «Técnica compensada», «Falta técnica 1 / 2 tiros libres» | Técnica |
+    | 565, 566 | sin nombre en la web; 1 tiro libre | Técnica Categoría 2 (**deducido**) |
+    | 540, 543 · 544, 545, 547 | «Técnica entrenador…» · «Técnica banquillo…» (sin `actorId`) | Técnica de nadie en pista |
+    | 549, 563 | «Descalificante 2 tiros libres», «Descalificante compensada» | Descalificante |
+    | 171 | «Descalificante sin falta de equipo» | Descalificante sin falta de equipo |
+    | 200 | «Descalifcante de partido» (*sic*) | la marca GD del acta: sigue a la sanción que descalifica, no es otra |
+
+    Deducido del archivo: 570, 571, 565 y 566 aparecen con el reglamento FIBA de octubre de 2026 y guardan con las demás la misma proporción que en FEB. Con dos sanciones de las que descalifican nadie sigue jugando (21 casos); con un 571 de por medio sí (6 de 18), y un jugador con 565 y una técnica solo se va con la segunda técnica.
+  - **Faltas de una jugadora**: el número de movimientos de falta suyos, incluida la marca 200, es `data.faults` en las 24.899 fichas del archivo. La cuenta del texto pasa a escribirse «6foul» desde la sexta.
   - Con datos reales trae `Rebote ofensivo` / `Rebote defensivo` explícitos, siempre con jugador (la muestra del repo no los tiene).
   - **Rebotes de equipo**: no están en el pbp (suma de rebotes del pbp = suma de `players[].data`, 12/12), pero **sí** en `stats.teams[].data.offensiveRebound/defensiveRebound`, que son mayores que la suma de jugadores (+0–3 ORB, +0–6 DRB).
   - Criterio opuesto al de FEB (donde el boxscore los excluye); los pipelines FBCYL usan el total de equipo.
@@ -218,11 +241,11 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
 ### Adaptador FBCYL a documento FEB (#445)
 - **Adaptador a documento FEB (#445)** (`live_core/fbcyl_adapter.py`, `to_feb_document`): `{uuid, moves, stats}` → `{_id (= idMatchExtern), HEADER (equipos con `teamIdExtern`, local primero; `starttime` en el formato FEB; `source: "fbcyl"`), BOXSCORE (plantilla: la **licencia** de la jugadora, dorsal, nombre), PLAYBYPLAY.LINES, SHOTCHART con los tiros de las coordenadas (#446)}`. **Identidad estable (#1306)**: el motor y el paquete conocen a cada jugadora por su **licencia** y no por el `actorId` del partido (que FBCYL cambia en cada uno: antes una temporada eran 99 «jugadoras» con 1 partido cada una y el paquete no tenía baseline de nadie). La licencia es el `licenseId` de los movimientos de `msstats` y el `playerIdExtern` de las jugadoras del streaming (**el mismo número**: coincide en las 22 jugadoras de un partido real); una jugadora a la que ningún movimiento da licencia (un partido antiguo guardado sin ellas) conserva el id del partido.
   - Cada movimiento es una línea con acción FEB (`shoot`, `fthrow`, `rebound`, `lose`, `recovery`, `assist`, `blockshot`, `subst`, `foul`, `timeout`, `period`) y texto FEB
-  - «Falta recibida» se descarta (es la misma falta vista desde la víctima), los rebotes ofensivo/defensivo son una sola línea `rebound` (el motor decide cuál es, como en FEB), `Falta, Na falta` da `pf_count` (las demás faltas llevan la cuenta propia de la jugadora) y se añade un «Comienzo del Cuarto N» por periodo.
+  - «Falta recibida» se descarta (es la misma falta vista desde la víctima), los rebotes ofensivo/defensivo son una sola línea `rebound` (el motor decide cuál es, como en FEB), `pf_count` es la cuenta de movimientos de falta de la jugadora, una técnica del banquillo o del entrenador se escribe como en FEB («(EQUIPO) Entrenador: FALTA Técnica.») y se añade un «Comienzo del Cuarto N» por periodo.
   - Con ello el motor, el constructor de paquetes, el evaluador y el generador de demos funcionan igual con FBCYL (tienen un `Feed` por liga en `live_prep/game_sources.py`).
   - Sin shotchart las reglas de zonas no disparan y sin columna «Formación» la regla de formación queda apagada.
   - **Experimental**: el pbp lo anotan los clubes y tiene errores que el feed no corrige; los paquetes lo marcan con `competition_meta.data_quality = "experimental"`.
-  - El directo de FBCYL sigue sin existir (#444, #446).
+  - En directo, el mismo documento sale del streaming (`from_streaming`, #446; ver LIVE, *FBCYL en directo*).
 
 ## FIBA (fuente externa `fiba`; `_id` = `fiba:<gameId>`; #887, informe [evaluaciones/2026-11-18_fiba-cuadre.md](evaluaciones/2026-11-18_fiba-cuadre.md))
 - Fuente: la ficha pública `fiba.basketball/en/events/<evento>/games/<id>-<equipos>` (Next: los datos van en los trozos `self.__next_f.push`; sin clave).

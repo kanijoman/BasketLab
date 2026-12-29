@@ -79,7 +79,10 @@ export interface Snapshot {
   remaining: number
   /** Game-seconds since tip-off. */
   elapsed: number
+  /** The points of the play-by-play. */
   score: Record<string, number>
+  /** The points of FEB's header, the score on the court: a basket ahead of `score` until its line arrives; null when the document does not say it, or at 0-0 (#1443). */
+  scoreboard?: Record<string, number> | null
   /** Local team (the first of FEB's header): the engine says it because the JSON boundary sorts keys. */
   home_id?: string | null
   teams: Record<string, { name: string; fouls_game: number; stats?: PlayerStats & { tov_team?: number; pts?: number } }>
@@ -220,6 +223,9 @@ export interface WinLever {
 /** What the engine says of a reading of the FBCYL streaming: the output of the update, or ``stale`` when the reading goes back against the best seen (issue #446) and there is nothing to show. */
 export type StreamingOutput = EngineOutput | { stale: true }
 
+/** ``basic``: the match is kept without rebounds, assists, steals, blocks, turnovers or fouls suffered (src/live_core/scoresheet.py, issue #1440); absent with a full one. */
+export type Scoresheet = 'basic'
+
 export interface EngineOutput {
   snapshot: Snapshot
   alerts: Alert[]
@@ -230,6 +236,7 @@ export interface EngineOutput {
     boxscore?: Record<string, BoxscoreEntry>
     /** Deviation of the totals of each team against the rival's, by team id (#699). */
     boxscore_teams?: Record<string, Record<string, number | null>>
+    scoresheet?: Scoresheet
   }
   /** Whether the teams of the package are the teams of the match (issue #417); when not, there are no alerts nor analysis. */
   package_match?: { ok: boolean; expected: string[]; found: string[] }
@@ -294,8 +301,8 @@ export interface PostMatchReport {
   evolution: {
     lead_changes: number
     ties: number
-    max_lead: { margin: number; elapsed: number }
-    max_deficit: { margin: number; elapsed: number }
+    max_lead: { margin: number; elapsed: number; period?: number }
+    max_deficit: { margin: number; elapsed: number; period?: number }
     timeline: [number, number][]
     narrative: string[]
   }
@@ -304,6 +311,8 @@ export interface PostMatchReport {
   lineups: { best: ReportLineup[]; worst: ReportLineup[] }
   players: { top: ReportPlayer[]; bottom: ReportPlayer[] }
   four_factors: { own: ReportFactors; rival: ReportFactors }
+  /** With a basic one the turnover and rebound factors say nothing. */
+  scoresheet?: Scoresheet
   team: Record<'own' | 'rival', { possessions: number; rating: number; factors: ReportFactors; stats: Record<string, number> }>
   went_well: string[]
   to_improve: string[]

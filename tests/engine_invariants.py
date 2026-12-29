@@ -4,34 +4,48 @@ Each ``check_*`` takes the snapshot and the alerts of ONE poll of ONE engine (pl
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, Tuple
 
 from src.live_core.clock import period_start
 from src.live_core.coherence import stance_of
 from tests.builders import OWN, RIVAL
 
-def _points(log: list, team: str, start: int, end: int) -> int:
-    return sum(e[3] for e in log if e[1] == team and e[2] == "pts" and start <= e[0] <= end)
+
+def _points(log: list, team: str) -> int:
+    return sum(e[3] for e in log if e[1] == team and e[2] == "pts")
+
+
+_WINDOW = re.compile(r"en los últimos (\d+)(?::(\d\d)| min)")          # «en los últimos 5 min», «en los últimos 2:30»
+
+
+def check_windows(snap: Dict[str, Any], alerts: list) -> None:
+    """#1445: no alert tells «en los últimos 5 min» of a quarter that has had less: its window is cut at the start of the quarter."""
+    played = snap["elapsed"] - period_start(snap["period"])
+    for a in alerts:
+        for minutes, seconds in _WINDOW.findall(a.message):
+            assert int(minutes) * 60 + int(seconds or 0) <= played, f"#1445 {a.message} (el cuarto lleva {played} s)"
 
 
 FLOW_COUNTS = {"rival_turnovers": ("turnovers", "tov"), "rival_orb_window": ("orb", "orb")}
 
 
-def _count(log: list, team: str, kind: str, start: int, end: int) -> int:
-    return sum(1 for e in log if e[1] == team and e[2] == kind and start <= e[0] <= end)
+def _count(log: list, team: str, kind: str) -> int:
+    return sum(1 for e in log if e[1] == team and e[2] == kind)
 
 
 def check_runs(snap: Dict[str, Any], alerts: list, own_id: str = OWN, rival_id: str = RIVAL) -> None:
     """#515: a run counts no point the team scored before the quarter in play began; nor do the turnover streak and the flow windows count an earlier turnover or
-    rebound (feedback 0.5.2: «5 pérdidas en los últimos 5 min» 1:40 into a quarter)."""
-    now, start, log = snap["elapsed"], period_start(snap["period"]), snap["log"]
-    own, rival = _points(log, own_id, start, now), _points(log, rival_id, start, now)
+    rebound (feedback 0.5.2: «5 pérdidas en los últimos 5 min» 1:40 into a quarter). The quarter is the one each entry says: a basket at the buzzer shares its second with the
+    10:00 of the next one (#1442)."""
+    log = [e for e in snap["log"] if e[5] == snap["period"]]
+    own, rival = _points(log, own_id), _points(log, rival_id)
     for a in alerts:
         if a.id == "turnover_streak":
-            assert a.evidence["turnovers"] <= _count(log, own_id, "tov", start, now), f"0.5.2 {a.message} (pérdidas en el cuarto: {_count(log, own_id, 'tov', start, now)})"
+            assert a.evidence["turnovers"] <= _count(log, own_id, "tov"), f"0.5.2 {a.message} (pérdidas en el cuarto: {_count(log, own_id, 'tov')})"
         elif a.id in FLOW_COUNTS:
             field, kind = FLOW_COUNTS[a.id]
-            assert a.evidence[field] <= _count(log, rival_id, kind, start, now), f"0.5.2 {a.message} (en el cuarto: {_count(log, rival_id, kind, start, now)})"
+            assert a.evidence[field] <= _count(log, rival_id, kind), f"0.5.2 {a.message} (en el cuarto: {_count(log, rival_id, kind)})"
         if a.id == "rival_run":
             assert a.evidence["rival_points"] <= rival and a.evidence["own_points"] <= own, f"#515 {a.message} (en el cuarto: {own}-{rival})"
         elif a.id == "own_run":

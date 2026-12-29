@@ -6,11 +6,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .advice_types import Advice, RuleContext
 from .config import RuleConfig
+from .fouls import can_play
 from .game_context import game_phase
-from .rules_fouls import FOUL_OUT
 from .rules_players import orb_dominant
 from .clock import clock_text, GAME_SECONDS, period_start
-from .windows import player_form, run_start, window_stats
+from .windows import player_form, quarter_log, run_start, window_stats
 
 
 def _clamp(value: float) -> float:
@@ -80,7 +80,7 @@ def _level(index: float, cfg: RuleConfig, stint: int = 10 ** 6) -> Optional[str]
 
 def _reason_to_keep(snap: Dict[str, Any], ctx: RuleContext, pid: str) -> Optional[str]:
     """Why a tired player may stay for now: the team is on a run, or he is on a hot streak (else None)."""
-    cfg, own, rival, now, log = ctx.config, ctx.own_team_id, ctx.rival_team_id, snap["elapsed"], snap.get("log", [])
+    cfg, own, rival, now, log = ctx.config, ctx.own_team_id, ctx.rival_team_id, snap["elapsed"], quarter_log(snap)
     start = run_start(snap, cfg.run_window_s)
     net = window_stats(log, own, start, now)["pts"] - (window_stats(log, rival, start, now)["pts"] if rival else 0)
     if net >= cfg.own_run_net:
@@ -108,11 +108,6 @@ def _stoppage_open(snap: Dict[str, Any]) -> bool:
     return any(len(e) > 2 and e[2] == "timeout" and e[0] == now for e in snap.get("log", []))
 
 
-def _can_play(player: Dict[str, Any]) -> bool:
-    """Not out of the game: fewer than five fouls and not disqualified (FIBA: two unsportsmanlike, two technical or one of each). An injury is not in the feed."""
-    return player["pf"] < FOUL_OUT and player.get("unsportsmanlike", 0) + player.get("technical", 0) < 2
-
-
 def _lineup_is_credible(snap: Dict[str, Any], team_id: str, on_court: int) -> bool:
     """Five on court is a lineup that can be trusted. Six cannot happen. Fewer than five is a lost substitution, unless the team cannot field five (eight inscribed and the rest
     fouled out, disqualified...: playing with four is legal and unusual, #1124): then it is what it looks like."""
@@ -120,7 +115,7 @@ def _lineup_is_credible(snap: Dict[str, Any], team_id: str, on_court: int) -> bo
         return True
     if on_court > 5:
         return False
-    return sum(1 for p in snap["players"].values() if p["team_id"] == team_id and (p["on_court"] or _can_play(p))) < 5
+    return sum(1 for p in snap["players"].values() if p["team_id"] == team_id and (p["on_court"] or can_play(p))) < 5
 
 
 def fatigue_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:

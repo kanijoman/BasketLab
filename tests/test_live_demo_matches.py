@@ -47,15 +47,23 @@ def test_the_package_carries_the_roster_of_both_teams_with_the_formation_mark(co
     assert any(row.get("formacion") is True for row in roster.values())
 
 
-@pytest.mark.parametrize("code", DEMOS)
-def test_the_recording_replays_through_the_session_to_the_final_score(code):
+def played(code):
+    """The demo replayed by the session of its package up to its last poll: ``(last output, the recording)``. Its scoreboard never tells what has not happened yet: it said the final score from
+    the tip-off (#1443)."""
     session = LiveSession((RECORDINGS / f"{code}.package.json").read_text(encoding="utf-8"))
     session.load_recording((RECORDINGS / f"{code}.rec.json.gz").read_bytes())
-    feed = RecordedFeed.load(RECORDINGS / f"{code}.rec.json.gz")
-    last = None
+    feed, last = RecordedFeed.load(RECORDINGS / f"{code}.rec.json.gz"), None
     for t in range(0, int(feed.duration) + 30, 30):
-        result = session.play(t)
-        last = result["output"] or last
+        output = session.play(t)["output"]
+        if output:
+            last, snap = output, output["snapshot"]
+            assert snap["scoreboard"] in (None, snap["score"]), f"{t} s"
+    return last, feed
+
+
+@pytest.mark.parametrize("code", DEMOS)
+def test_the_recording_replays_through_the_session_to_the_final_score(code):
+    last, feed = played(code)
     assert last is not None and last["snapshot"]["elapsed"] > 2000
     final = feed.document_at(feed.duration)
     assert str(final["HEADER"]["status"]) == "3"
@@ -79,12 +87,7 @@ def test_the_fbcyl_demo_is_the_package_of_unileon_marked_as_experimental():
 
 def test_the_fbcyl_demo_replays_through_the_session_to_the_final_score():
     code = FBCYL_DEMO[0]
-    session = LiveSession((RECORDINGS / f"{code}.package.json").read_text(encoding="utf-8"))
-    session.load_recording((RECORDINGS / f"{code}.rec.json.gz").read_bytes())
-    feed = RecordedFeed.load(RECORDINGS / f"{code}.rec.json.gz")
-    last = None
-    for t in range(0, int(feed.duration) + 30, 30):
-        last = session.play(t)["output"] or last
+    last, feed = played(code)
     assert last["snapshot"]["elapsed"] >= 2400 and last["snapshot"]["score"] == {"40083": 45, "39609": 59}
     assert str(feed.document_at(feed.duration)["HEADER"]["status"]) == "3"
     assert (RECORDINGS / f"{code}.rec.json.gz").stat().st_size < 60_000

@@ -7,7 +7,7 @@ overtimes (period >= 5) last 5. "Elapsed" is seconds since tip-off.
 from __future__ import annotations
 
 import re
-from typing import NamedTuple, Optional
+from typing import Any, Dict, NamedTuple, Optional
 
 REGULATION_PERIODS = 4
 REGULATION_LENGTH = 600
@@ -46,6 +46,14 @@ def game_seconds_left(period: int, remaining: int) -> int:
     return max(0, remaining) + later
 
 
+def seconds_to_play(snap: Dict[str, Any]) -> int:
+    """Seconds of play a snapshot still has ahead, what every projection counts (#1444): the rest of the 40 minutes or, in an overtime, of that period (nobody knows whether there
+    will be another one); with the clock at zero and the score level, the whole overtime that comes."""
+    left = max(0, game_length(snap.get("period") or 1) - snap["elapsed"])
+    score = list((snap.get("score") or {}).values())
+    return left or (OVERTIME_LENGTH if len(score) == 2 and score[0] == score[1] else 0)
+
+
 def period_start(period: int, scheme: Scheme = FEB_SCHEME) -> int:
     """Elapsed seconds at the start of ``period``."""
     if period <= scheme.periods:
@@ -63,10 +71,13 @@ def elapsed_seconds(period: int, remaining: int, scheme: Scheme = FEB_SCHEME) ->
     return period_start(period, scheme) + period_length(period, scheme) - remaining
 
 
-def period_and_remaining(elapsed: int) -> "tuple[int, int]":
-    """Inverse of :func:`elapsed_seconds`: (period, seconds remaining in it)."""
+def period_and_remaining(elapsed: int, closing: bool = False) -> "tuple[int, int]":
+    """Inverse of :func:`elapsed_seconds`: (period, seconds remaining in it).
+
+    The second a period ends is the one the next starts: it is the 10:00 of the next one or, with ``closing``, the 0:00 of the one that ends (what has just happened, such as a
+    basket at the buzzer, #1442)."""
     period = 1
-    while elapsed >= period_start(period) + period_length(period):
+    while elapsed >= period_start(period) + period_length(period) + closing:
         period += 1
     return period, period_start(period) + period_length(period) - max(elapsed, 0)
 

@@ -40,3 +40,4 @@ class RuleContext:
     team_baselines: Dict[str, Any] = field(default_factory=dict)               # the package's team baselines (paces, three-point rate...)
     win_prob: Optional[Any] = None                                             # WinProbabilityModel (None without a rival)
     lineups: Dict[str, Dict[str, Any]] = field(default_factory=dict)           # quintet key (lineups.lineup_key) -> season row of the package
+    basic_season: bool = False                                                 # the package says the scoresheets of this competition are basic (scoresheet.py)

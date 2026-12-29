@@ -18,7 +18,6 @@ DROUGHT_S = 240
 FOLLOW_S = 120
 LONG_STINT_S = 420
 _SCORING = ("fg2", "fg3", "ft")
-_FOUL_OUT = 5
 
 
 def _points(events: Iterable[Event], team: str, start: float, end: float) -> int:

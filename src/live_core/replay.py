@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import copy
 import time
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Iterable, Iterator, Optional
 
 from .clock import elapsed_seconds, parse_clock
-from .events import parse_line
+from .events import Event, parse_line
 
 LIVE_STATUS = "2"
 LIVE_STATUS_TEXT = "EN DIRECTO (REPLAY)"
@@ -21,6 +21,19 @@ _TEAM_FIELDS = ("id", "name", "logo", "teamCode", "clubCode")
 
 def _clock_text(remaining: int) -> str:
     return f"{remaining // 60:02d}:{remaining % 60:02d}"
+
+
+def running_score(events: Iterable[Optional[Event]]) -> Iterator[Dict[str, int]]:
+    """Team id -> points after each line of a document, in its order: what the scoreboard said then. Of two lines with the same number the last one counts, as in the engine (#1121)."""
+    seen: Dict[int, Event] = {}
+    score: Dict[str, int] = {}
+    for event in events:
+        if event is not None:
+            for line, sign in ((seen.get(event.num), -1), (event, 1)):
+                if line is not None and line.points and line.team_id and not line.deleted:
+                    score[line.team_id] = score.get(line.team_id, 0) + sign * line.points
+            seen[event.num] = event
+        yield dict(score)
 
 
 def _cut_shotchart(feed: Any, cut: int) -> Any:
@@ -60,11 +73,7 @@ def truncate_doc(doc: Dict[str, Any], period: int, remaining: int) -> Dict[str, 
             kept.append(line)
     out["PLAYBYPLAY"] = {**out["PLAYBYPLAY"], "LINES": kept}
 
-    points: Dict[str, int] = {}
-    for line in kept:
-        event = parse_line(line)
-        if event and event.points and event.team_id and not event.deleted:
-            points[event.team_id] = points.get(event.team_id, 0) + event.points
+    points = ([{}] + list(running_score(map(parse_line, kept))))[-1]
 
     header = out["HEADER"]
     header.update(status=LIVE_STATUS, statusText=LIVE_STATUS_TEXT, quarter=str(period),

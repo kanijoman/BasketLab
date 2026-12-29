@@ -14,7 +14,8 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .clock import parse_clock, period_and_remaining
+from .clock import parse_clock, period_length, period_start
+from .windows import period_of
 
 Key = Tuple[int, int, int, int]       # period, seconds remaining, team index, made (1) or missed (0)
 
@@ -34,7 +35,7 @@ def _shot_key(shot: Any, teams: int) -> Optional[Tuple[Key, str]]:
 def infer_numbers(log: Iterable[Sequence[Any]], shots: Iterable[Any], team_ids: Sequence[str]) -> Dict[str, str]:
     """Player id -> jersey number (as the shot chart writes it) for the field goals that can be told apart.
 
-    ``log``: the chronological ``[elapsed, team_id, kind, value, player_id]`` of ``LiveGame`` (``fg2``/``fg3``: 1 made, 0 missed); ``shots``: the shots of the chart;
+    ``log``: the chronological ``[elapsed, team_id, kind, value, player_id, period]`` of ``LiveGame`` (``fg2``/``fg3``: 1 made, 0 missed); ``shots``: the shots of the chart;
     ``team_ids``: HEADER order (the chart's ``team`` 0/1 are indexes into it)."""
     teams = {tid: i for i, tid in enumerate(team_ids)}
     lines: Dict[Key, List[Optional[str]]] = defaultdict(list)
@@ -42,7 +43,8 @@ def infer_numbers(log: Iterable[Sequence[Any]], shots: Iterable[Any], team_ids: 
         elapsed, team, kind, value, pid = entry[0], entry[1], entry[2], entry[3], entry[4]
         if kind not in ("fg2", "fg3") or team not in teams:
             continue
-        period, remaining = period_and_remaining(int(elapsed))
+        period = period_of(entry)
+        remaining = period_start(period) + period_length(period) - int(elapsed)
         lines[(period, remaining, teams[team], 1 if value else 0)].append(pid)
     numbers: Dict[Key, List[str]] = defaultdict(list)
     for shot in shots:

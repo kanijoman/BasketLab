@@ -13,8 +13,9 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional, Tuple
 
 from . import clutch as clutch_mod
-from .clock import period_length, period_start
+from .clock import REGULATION_PERIODS, period_length, period_start
 from .events import Event
+from .fouls import bonus_fouls, bonus_scope, is_team_foul
 from .lineups import LineupTracker
 from .live_possessions import PossessionCounters
 
@@ -30,11 +31,10 @@ _TEAM_FOULS_RE = re.compile(r"Faltas de equipo:\s*\d+")
 
 
 def _team_fouls_of_period(text: str, period: int, count: int) -> str:
-    """The text of a foul with its «Faltas de equipo: n» replaced by the team fouls of the period (the ones that tell when the bonus starts)."""
-    return _TEAM_FOULS_RE.sub(f"Faltas de equipo en {'el cuarto' if period <= 4 else 'la prórroga'}: {count}", text, count=1)
+    """The text of a foul with its «Faltas de equipo: n» replaced by the ones that count for the bonus."""
+    return _TEAM_FOULS_RE.sub(f"Faltas de equipo {'en el cuarto' if period <= REGULATION_PERIODS else bonus_scope(period)}: {count}", text, count=1)
 
 
-_TEAM_FOUL_TYPES = {"personal", "unsportsmanlike", "technical"}
 # What a box score shows of a player and can change with one action (``last_stat``, #593), in the order the keys are reported.
 _LAST_KEYS = ("pts",) + PLAYER_STAT_KEYS + ("pf", "on_court")
 
@@ -59,8 +59,10 @@ class _Player:
     left_at: int = -1   # game-second of his last ``sub_out`` (a line logged late, with an earlier clock, does not bring him back, #1124)
     pf: int = 0
     pf_by_period: Dict[int, int] = field(default_factory=dict)
-    unsports: int = 0   # unsportsmanlike fouls (FIBA: disqualified with two, or with one and a technical)
-    techs: int = 0      # technical fouls of the player
+    unsports: int = 0   # unsportsmanlike and flagrant fouls: disqualified with two, or with one and a technical (see ``fouls``)
+    flagrants: int = 0  # the ones the feed calls flagrant
+    techs: int = 0      # technical fouls, but for the ones of category 2, that do not add up
+    out: bool = False   # a foul that disqualifies by itself
     pts: int = 0
     credit: int = 0  # rest credited to the current stint (see QUARTER_BREAK_CREDIT_S)
     stints_done: int = 0  # finished stints and their rest-adjusted total length (for baselines)
@@ -107,7 +109,7 @@ class LiveGame:
         self.lineups = LineupTracker(list(self.teams))
         self.possessions = PossessionCounters(list(self.teams))   # exact possessions and points by origin (#357)
         self._rested_through = 1  # last period whose opening break has been credited
-        # Chronological [elapsed, team_id, kind, value, player_id] (player None when the event has none):
+        # Chronological [elapsed, team_id, kind, value, player_id, period] (player None when the event has none; the period, because the second of a buzzer is in two of them, #1442):
         # pts (points of a made shot), fg2/fg3/ft (an attempt: 1 made, 0 missed), tov, orb, stl, timeout.
         self.log: list = []
         # A finished game knows its starters (#1215): nobody else is guessed on court from the tip-off, a player who is not one of them comes on with her entry or with a
@@ -323,7 +325,7 @@ class LiveGame:
         self._last_miss_team = None
 
     def _log(self, ev: Event, kind: str, value: int) -> None:
-        self.log.append([ev.elapsed, ev.team_id, kind, value, ev.player_id or None])
+        self.log.append([ev.elapsed, ev.team_id, kind, value, ev.player_id or None, ev.period])
 
     def _count(self, key: str, team: Optional[_Team], player: Optional[_Player] = None) -> None:
         if team is not None:
@@ -354,7 +356,7 @@ class LiveGame:
     def _on_timeout(self, ev, player, team):
         if team is not None:
             team.timeouts.append(ev.elapsed)
-            self.log.append([ev.elapsed, ev.team_id, "timeout", 1, None])  # a timeout never has a player
+            self._log(ev, "timeout", 1)
             for on_court in self.players.values():
                 if on_court.on_court:
                     on_court.credit += TIMEOUT_CREDIT_S
@@ -363,17 +365,24 @@ class LiveGame:
         if ev.fouled:
             self._drawn[ev.fouled] = self._drawn.get(ev.fouled, 0) + 1
         if player:
-            player.pf = ev.pf_count if ev.pf_count is not None else player.pf + 1
+            player.pf = max(player.pf, ev.pf_count) if ev.pf_count is not None else player.pf + 1      # a foul logged late is applied before the one that carries the smaller count
             player.pf_by_period[ev.period] = player.pf_by_period.get(ev.period, 0) + 1
-            if ev.foul_type == "unsportsmanlike":
-                player.unsports += 1
-            elif ev.foul_type == "technical":
-                player.techs += 1
-        if team is not None and ev.foul_type in _TEAM_FOUL_TYPES:
+            self._sanction(player, ev.foul_type)
+        if team is None:
+            return
+        if is_team_foul(ev.foul_type, ev.player_id):
             team.fouls_by_period[ev.period] = team.fouls_by_period.get(ev.period, 0) + 1
             team.fouls_game += 1
-            if self.last_event and self.last_event["text"]:      # #1346: the line says the team fouls of its period (the feed's own count is the game's or a fixed 0)
-                self.last_event["text"] = _team_fouls_of_period(self.last_event["text"], ev.period, team.fouls_by_period[ev.period])
+        if self.last_event and self.last_event["text"]:      # #1346: the line says the team fouls of the bonus (the feed's own count is the game's or a fixed 0)
+            self.last_event["text"] = _team_fouls_of_period(self.last_event["text"], ev.period, bonus_fouls(team.fouls_by_period, ev.period))
+
+    @staticmethod
+    def _sanction(player: _Player, kind: Optional[str]) -> None:
+        """What the foul adds to the disqualification of its player (FIBA 41.4, see ``fouls``)."""
+        player.unsports += kind in ("unsportsmanlike", "flagrant")
+        player.flagrants += kind == "flagrant"
+        player.techs += kind == "technical"
+        player.out = player.out or kind in ("disqualifying", "disqualified")
 
     def set_clock(self, period: int, remaining: int) -> None:
         """Advance the clock from the live header (never moves backwards)."""
@@ -404,6 +413,7 @@ class LiveGame:
                 "stints_done": p.stints_done, "stint_sum": p.stint_sum, "stats": dict(p.stats),
                 "pf_by_period": {str(k): v for k, v in sorted(p.pf_by_period.items())},
                 "clutch": dict(p.clutch), "q4": dict(p.q4), "pm": p.pm, "stint_pm": p.stint_pm, "fd": drawn.get(pid, 0),
+                **({"flagrant": p.flagrants} if p.flagrants else {}), **({"disqualified": True} if p.out else {}),
             }
         teams = {
             tid: {

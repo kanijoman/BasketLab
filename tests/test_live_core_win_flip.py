@@ -8,7 +8,7 @@ import pytest
 
 from src.live_core.advice import AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
-from tests.builders import OWN, RIVAL, snap
+from tests.builders import OWN, RIVAL, Match, snap
 
 
 def board(margin, elapsed, period=None, remaining=300):
@@ -40,6 +40,14 @@ def test_a_fall_of_twenty_points_in_five_minutes_is_a_warning_with_the_numbers()
     assert a.evidence["p_before"] > 0.7 and a.evidence["p_now"] < 0.2
     assert a.evidence["drop"] >= 0.20 and a.evidence["window_s"] == 300
     assert "probabilidad de victoria" in a.message.lower() and "%" in a.message
+
+
+def test_it_says_how_long_the_fall_took_regression():
+    """Bug (#1445): «en los últimos 5 min» of a fall of 3:00, and 0:18 into the game. What counts is since the last time it was at its highest."""
+    eng, match, said = engine(), Match().score(OWN, 3, at=1100), []
+    for team, points, at in ((OWN, 3, 1230), (RIVAL, 2, 1260), (RIVAL, 2, 1290), (RIVAL, 3, 1410)):      # +6 at its best, then +4, +2 and -1
+        said += flips(eng, match.score(team, points, at=at).snapshot())
+    assert ["en 3:00 (estimación)" in a.message for a in said] == [True] and said[0].evidence["fall_s"] == 180
 
 
 def test_a_fall_that_takes_longer_than_the_window_does_not_count():

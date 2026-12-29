@@ -10,8 +10,8 @@
   above what her minutes and her usual rate give: keep her on court (the fatigue warning of that player goes down a level too, see
   ``rules_rotation``). It is said again every ``orb_player_min`` rebounds.
 * ``rival_star_bench``: V1 the rival's key player (the most production: minutes x points per 40 in the package) leaves
-  the court (the moment to press) and comes back with fouls (attack him). It remembers who was on court in
-  ``ctx.memory``, so it needs evaluations in order, as the engine does.
+  the court (the moment to press; for good if he is fouled out or disqualified, #1445) and comes back with fouls (attack him). It
+  remembers who was on court in ``ctx.memory``, so it needs evaluations in order, as the engine does.
 
 Streaks of one player are said once per player and period; thresholds are provisional, in ``RuleConfig``.
 """
@@ -21,10 +21,11 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
+from .fouls import can_play
 from .lexicon import jugador, object_pronoun
 from .proposals import tactic_proposal
 from .clock import GAME_SECONDS, period_start
-from .windows import player_form, player_name
+from .windows import player_form, player_name, quarter_log, recent_text
 
 DEFAULT_ORB40 = 1.5   # the league's offensive rebounds per 40 minutes when the package has no rate for the player
 
@@ -63,17 +64,17 @@ def rival_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     rival = ctx.rival_team_id
     if not rival:
         return []
-    cfg, log, now, period, out = ctx.config, snap.get("log", []), snap["elapsed"], snap["period"], []
+    cfg, log, now, period, out = ctx.config, quarter_log(snap), snap["elapsed"], snap["period"], []
     team_pts = (snap.get("score") or {}).get(rival) or 0
     for pid, p in snap["players"].items():
         if p["team_id"] != rival:
             continue
         form = player_form(log, rival, pid, now, cfg.hot_player_window_s, period_start(period))
         if p["on_court"] and is_hot(form, cfg):
+            row = f"{form['made_in_row']} canastas seguidas" if form["made_in_row"] > 1 else ""
             out.append(Advice(
                 key=f"rival_hot:{pid}:{period}", id="rival_hot_run", severity="warning", category="rival",
-                message=(f"Rival {player_name(p)} en racha: {form['pts']} puntos en los últimos {cfg.hot_player_window_s // 60} min "
-                         f"({form['made_in_row']} canastas seguidas)."),
+                message=f"Rival {player_name(p)} en racha: {form['pts']} puntos {recent_text(snap, cfg.hot_player_window_s, row)}.",
                 evidence={"player_id": pid, "team_id": rival, **form},
                 proposal=[tactic_proposal(f"2x1 o cambiar el emparejamiento sobre {player_name(p)}", pid, player_name(p))]))
         if team_pts and p["pts"] >= cfg.dependence_min_pts and p["pts"] / team_pts > cfg.dependence_share:
@@ -103,7 +104,7 @@ def _cold_volume(p: Dict[str, Any], base: Optional[Dict[str, Any]], cfg: Any) ->
 
 
 def own_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
-    cfg, log, now, period, out = ctx.config, snap.get("log", []), snap["elapsed"], snap["period"], []
+    cfg, log, now, period, out = ctx.config, quarter_log(snap), snap["elapsed"], snap["period"], []
     for pid, p in snap["players"].items():
         if p["team_id"] != ctx.own_team_id or not p["on_court"]:
             continue
@@ -111,7 +112,7 @@ def own_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         if is_hot(form, cfg):
             out.append(Advice(
                 key=f"own_hot:{pid}:{period}", id="own_hot_player", severity="info", category="four_factors",
-                message=f"{player_name(p)} en racha: {form['pts']} puntos en los últimos {cfg.hot_player_window_s // 60} min.",
+                message=f"{player_name(p)} en racha: {form['pts']} puntos {recent_text(snap, cfg.hot_player_window_s)}.",
                 evidence={"player_id": pid, "team_id": p["team_id"], **form},
                 proposal=[tactic_proposal(f"Buscar a {player_name(p)}", pid, player_name(p))]))
         cold = _cold_volume(p, ctx.baselines.get(pid), cfg)
@@ -146,11 +147,12 @@ def rival_star_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         if before is None:
             continue
         if before["on"] and not p["on_court"]:
+            where, press = ("sale a banquillo", f"Apretar mientras {player_name(p)} descansa") if can_play(p) else ("queda fuera del partido", f"Apretar: el rival ya no tiene a {player_name(p)}")
             out.append(Advice(
                 key=f"star_out:{pid}:{exits}", id="rival_star_out", severity="info", category="rival",
-                message=f"{player_name(p)}, su {jugador(ctx.config)} clave, sale a banquillo.",
+                message=f"{player_name(p)}, su {jugador(ctx.config)} clave, {where}.",
                 evidence={"player_id": pid, "team_id": p["team_id"], "pf": p["pf"]},
-                proposal=[tactic_proposal(f"Apretar mientras {player_name(p)} descansa", pid, player_name(p))]))
+                proposal=[tactic_proposal(press, pid, player_name(p))]))
         elif not before["on"] and p["on_court"] and p["pf"] >= ctx.config.key_return_pf:
             out.append(Advice(
                 key=f"star_back:{pid}:{exits}", id="rival_star_back", severity="warning", category="rival",

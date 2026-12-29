@@ -12,19 +12,21 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from .clock import GAME_SECONDS
+from .clock import GAME_SECONDS, seconds_to_play
 from .config import RuleConfig
 from .four_factors import DEFAULT_SD, WEIGHTS, differentials, factors, lever_sides, points_per_unit, possessions, shrink
+from .scoresheet import MISSING_FACTORS, is_basic
 
 _REQUIRED_STATS = ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", "tov", "pts")
 
 
 class FourFactorsModel:
     def __init__(self, own_team_id: Optional[str], rival_team_id: Optional[str],
-                 baselines: Optional[Dict[str, Any]] = None, config: Optional[RuleConfig] = None) -> None:
+                 baselines: Optional[Dict[str, Any]] = None, config: Optional[RuleConfig] = None, basic_season: bool = False) -> None:
         self._own, self._rival = own_team_id, rival_team_id
         self._base = baselines or {}
         self._cfg = config or RuleConfig()
+        self._basic_season = basic_season
 
     def _n0(self) -> Dict[str, float]:
         c = self._cfg
@@ -47,7 +49,8 @@ class FourFactorsModel:
 
         shrunk = {k: shrink(raw[k], prior.get(k, 0.0), n, n0[k]) for k in WEIGHTS}
         z = {k: (shrunk[k] - mean.get(k, 0.0)) / sd[k] for k in WEIGHTS}
-        contributions = {k: WEIGHTS[k] * z[k] for k in WEIGHTS}
+        missing = MISSING_FACTORS if is_basic(snap, self._basic_season) else ()        # what nobody writes is neither a virtue nor a deficit (#1440)
+        contributions = {k: 0.0 if k in missing else WEIGHTS[k] * z[k] for k in WEIGHTS}
         score = sum(contributions.values())
         pts100 = {k: points_per_unit(own)[k] * shrunk[k] for k in WEIGHTS}
         pts100_raw = {k: points_per_unit(own)[k] * raw[k] for k in WEIGHTS}   # without the shrinkage towards the prior
@@ -66,17 +69,17 @@ class FourFactorsModel:
             "score": round(score, 4), "lever": lever,
             "expected_net_rtg": round(self._cfg.ff_beta * score, 3),
             "projection": self._project(snap, n, score),
+            **({"missing": list(missing)} if missing else {}),
         }
 
     def _project(self, snap: Dict[str, Any], n: float, score: float) -> Dict[str, Any]:
         margin_now = snap["score"][self._own] - snap["score"][self._rival]
         elapsed = snap["elapsed"]
-        remaining = max(0, GAME_SECONDS - elapsed)
         observed_pace40 = n / elapsed * GAME_SECONDS if elapsed else 0.0
         prior_pace40 = self._base.get("pace_per_40")
         w = min(1.0, elapsed / GAME_SECONDS)
         pace40 = w * observed_pace40 + (1 - w) * prior_pace40 if prior_pace40 else observed_pace40
-        poss_remaining = pace40 * remaining / GAME_SECONDS
+        poss_remaining = pace40 * seconds_to_play(snap) / GAME_SECONDS
         projected = margin_now + self._cfg.ff_beta * score * poss_remaining / 100
         return {"margin_now": margin_now, "pace40": round(pace40, 1),
                 "poss_remaining": round(poss_remaining, 1), "projected_margin": round(projected, 2)}

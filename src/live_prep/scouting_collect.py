@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 from src.live_core.advice import AdviceEngine
 from src.live_core.engine import LiveEngine
 from src.live_core.four_factors import GAME_SECONDS, factors
+from src.live_core.windows import of_periods, period_of
 
 from src.pbp.game_derived import DERIVED_VERSION, derive_game_fields
 from src.pbp.game_possessions import game_pace
@@ -146,17 +147,18 @@ class _Agg:
 
     def _quarters_and_timeouts(self, log: Sequence[Sequence[Any]], opp: str) -> None:
         for p in range(1, 5):
-            lo, hi = (p - 1) * QUARTER_S, p * QUARTER_S
+            quarter = of_periods(log, p)                    # by its period: the second of a buzzer is in two quarters (#1442)
+            before, hi = (p - 1) * QUARTER_S - 1, p * QUARTER_S
             self.quarters.setdefault(p, [0, 0])
-            self.quarters[p][0] += _points(log, self.team, lo, hi)
-            self.quarters[p][1] += _points(log, opp, lo, hi)
-            for edge, (a, b) in (("start", (lo, lo + EDGE_S)), ("close", (hi - EDGE_S, hi))):
-                self.edges[edge][p][0] += _points(log, self.team, a, b)
-                self.edges[edge][p][1] += _points(log, opp, a, b)
+            self.quarters[p][0] += _points(quarter, self.team, before, hi)
+            self.quarters[p][1] += _points(quarter, opp, before, hi)
+            for edge, (a, b) in (("start", (before, before + 1 + EDGE_S)), ("close", (hi - EDGE_S, hi))):
+                self.edges[edge][p][0] += _points(quarter, self.team, a, b)
+                self.edges[edge][p][1] += _points(quarter, opp, a, b)
         for e in log:
             if e[1] == self.team and e[2] == "timeout":
                 self.timeouts["n"] += 1
-                self.timeouts["first_half" if e[0] <= GAME_SECONDS / 2 else "second_half"] += 1
+                self.timeouts["first_half" if period_of(e) <= 2 else "second_half"] += 1
                 self.timeouts["after_for"] += _points(log, self.team, e[0], e[0] + TIMEOUT_WINDOW_S)
                 self.timeouts["after_against"] += _points(log, opp, e[0], e[0] + TIMEOUT_WINDOW_S)
 

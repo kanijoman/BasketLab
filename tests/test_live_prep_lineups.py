@@ -124,4 +124,4 @@ def test_the_live_quintets_of_a_game_with_an_overtime_are_the_ones_the_web_publi
     assert snapshot["period"] == 5                                      # the game did go to the overtime
     web = game_onoff(doc, False)
     assert _same_court_seconds_and_points(snapshot, web, ["1", "2"]) >= 2
-    assert sum(r["seconds"] for r in snapshot["lineups"]["1"]) == snapshot["elapsed"] == 2650      # every second up to the last line, the overtime's too: none lost at the end of the 4th
+    assert sum(r["seconds"] for r in snapshot["lineups"]["1"]) == snapshot["elapsed"] == 2700      # every second up to the closing line, the overtime's too: none lost at the end of the 4th

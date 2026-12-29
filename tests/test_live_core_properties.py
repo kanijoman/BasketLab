@@ -4,7 +4,7 @@ Every example is a match played event by event through the real state machine (`
 like the app does, every few events, with ONE engine that keeps its memory. Each invariant comes from a bug the staff found; Hypothesis shrinks a
 counterexample to the shortest match that breaks it.
 
-* #515: a run (parcial) counts only points of the quarter in play.
+* #515: a run (parcial) counts only points of the quarter in play, not even the basket at the buzzer of the one before (#1442).
 * #517: a flow alert said again counts only what happened after it was said the last time.
 * #568: an alert that takes the opposite stance of the last one said on its topic, within ``conflict_window_s``, says that it changes what was said.
 * #561: a finished game lasts what it played, with or without the closing line ``Fin del Cuarto N``.
@@ -29,7 +29,7 @@ from src.live_core.config import RuleConfig
 from src.live_core.session import LiveSession
 from src.live_core.vectors import unwrap_extended_json
 from tests.builders import OWN, RIVAL, Match
-from tests.engine_invariants import check_coherence, check_flow_repeats, check_runs
+from tests.engine_invariants import check_coherence, check_flow_repeats, check_runs, check_windows
 
 settings.register_profile("ci", max_examples=40, deadline=None, derandomize=True, suppress_health_check=[HealthCheck.too_slow])
 settings.register_profile("explore", max_examples=500, deadline=None, suppress_health_check=[HealthCheck.too_slow])
@@ -101,6 +101,8 @@ def play(generated: List[Tuple[int, str, str, int, int]], every: int) -> Iterato
     for i, (wait, action, team, pick, repeat) in enumerate(generated, start=1):
         end = period_start(period) + period_length(period)
         if at + wait + REPEAT_GAP * (repeat - 1) >= end:                 # the quarter is over before this step
+            if action == "score":
+                game.match.buzzer(team, (2, 3)[pick % 2], period, player=game.on_court[team][pick % 5])
             game.match.period_end(period)
             snap = game.match.snapshot()
             yield snap, engine.evaluate(snap)
@@ -138,6 +140,7 @@ def test_the_engine_keeps_its_invariants_on_any_reachable_match(generated, every
     last: Dict[str, Tuple[str, int]] = {}
     for snap, alerts in play(generated, every):
         check_runs(snap, alerts)
+        check_windows(snap, alerts)
         check_flow_repeats(snap, alerts, said)
         check_coherence(snap, alerts, last, window)
 

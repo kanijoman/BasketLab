@@ -14,6 +14,7 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 
 from .four_factors import DEFAULT_SD, FT_POSSESSION_COST, GAME_SECONDS
+from .scoresheet import MISSING_FACTORS
 
 Key = Optional[Tuple[str, str]]
 
@@ -63,7 +64,7 @@ def cause_key(f: Dict[str, Any], clear: bool = True) -> Key:
     prior, sd = base.get("four_factors_prior") or {}, {**DEFAULT_SD, **(base.get("four_factors_sd") or {})}
     scale = math.sqrt(GAME_SECONDS / max(f["window_s"], 1))        # a quarter says less than a game: its spread is wider
     sign = 1 if net > 0 else -1
-    zs = {k: (gap - prior.get(k, 0.0)) / (sd[k] * scale) for k, gap in _gaps(rates).items()}
+    zs = {k: (gap - prior.get(k, 0.0)) / (sd[k] * scale) for k, gap in _gaps(rates).items() if not (f.get("basic") and k in MISSING_FACTORS)}
     best = max(zs, key=lambda k: sign * zs[k])
     if sign * zs[best] < cfg.summary_cause_z:
         if clear:

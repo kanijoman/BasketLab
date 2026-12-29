@@ -5,14 +5,14 @@ rule evaluator and the demo generator read, so they work on FBCYL without a seco
 
 * ``idTeam`` of a move is ``teamIdIntern`` (per game); the document uses ``teamIdExtern`` (stable between games and seasons), home first.
 * ``min``/``sec`` of a move is the time REMAINING in the period, the same as FEB's ``time``; the moves have no number, their position is the order.
-* The text of a move is matched without accents (the stored data has mojibake). "Falta recibida" is the same foul seen from the victim and has
-  no FEB counterpart: it is dropped. Offensive and defensive rebounds are one ``rebound`` line (the engine decides which it is, as in FEB).
+* What a move is comes from its ``idMove`` (``fbcyl_moves``). "Falta recibida" is the same foul seen from the victim and has no FEB counterpart: it is dropped. Offensive and
+  defensive rebounds are one ``rebound`` line (the engine decides which it is, as in FEB).
 * The shots come with the coordinates in the players' stats (``shootingOf{Two,Three}{Successful,Failed}Point``): they become ``SHOTCHART.SHOTS`` with ``folded`` (FBCYL folds both teams
   into one half court, so the zone of a shot is that of ``feb_to_fiba(x, y, 0)`` whoever shot it). No roster mark of "formación".
 * The play-by-play is annotated by the clubs and has errors the feed does not fix: ``HEADER.source = "fbcyl"`` lets consumers label it experimental.
 
 ``from_streaming`` does the same for a match IN PROGRESS, read from the web's streaming service (``streaming/match-id/{adGameId}``, issue #446): its body is the stats and the moves
-together, its moves are written in CATALAN (``idMove`` is the same number as in ``msstats``, so it decides what a move is) and the header carries the period and the clock remaining.
+together, its moves are written in CATALAN (``idMove`` is the same number as in ``msstats``) and the header carries the period and the clock remaining.
 """
 
 from __future__ import annotations
@@ -21,9 +21,10 @@ import re
 from datetime import datetime
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
+from .fbcyl_moves import bench_name, foul_word, spanish
+
 SOURCE = "fbcyl"
 _TIME = re.compile(r"([A-Za-z]{3})\w*\s+(\d{1,2}),\s*(\d{4}),\s*(\d{1,2}):(\d{2}):(\d{2})\W*([AP]M)", re.IGNORECASE)
-_FOUL_N = re.compile(r"(\d+)a falta", re.IGNORECASE)
 _SHOT = re.compile(r"^(canasta|intento fallado) de ([123])$")
 _MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 
@@ -36,26 +37,6 @@ def starttime(stats: Dict[str, Any]) -> Optional[str]:
     hour = int(match.group(4)) % 12 + (12 if match.group(7).upper() == "PM" else 0)
     when = datetime(int(match.group(3)), _MONTHS[match.group(1).lower()], int(match.group(2)), hour, int(match.group(5)))
     return when.strftime("%d-%m-%Y - %H:%M")
-
-
-# idMove -> the text msstats gives it (Castilian). The streaming service writes the same moves in Catalan («Cistella de 2», «Surt del camp») with the SAME idMove, so the code decides;
-# a code that is not here (a type of move none of the real games had) keeps its own text and, if the words do not say what it is, it is ``other`` (ignored by the engine).
-_MOVE_ES = {
-    92: "Canasta de 1", 93: "Canasta de 2", 94: "Canasta de 3", 96: "Intento fallado de 1", 97: "Intento fallado de 2", 98: "Intento fallado de 3",
-    101: "Rebote ofensivo", 102: "Tapón", 103: "Recuperación", 104: "Rebote defensivo", 106: "Pérdida", 107: "Asistencia", 110: "Falta recibida",
-    112: "Entra al campo", 113: "Tiempo muerto", 115: "Sale del campo", 116: "Fin de período",
-}
-_FOUL_CODE = 531      # «Falta, 3a falta» (msstats) and «Falta» / «Falta, 3a falta» (streaming): the count is the player's, the adapter counts it when the text has none
-
-
-def _spanish(move: Dict[str, Any]) -> str:
-    """The text of a move as msstats writes it, whatever language the feed spoke."""
-    text = str(move.get("move") or "")
-    if move.get("idMove") in _MOVE_ES:
-        return _MOVE_ES[move["idMove"]]
-    if move.get("idMove") == _FOUL_CODE and not _FOUL_N.search(text):
-        return "Falta,"
-    return text
 
 
 def _classify(move: str) -> Tuple[str, str]:
@@ -85,16 +66,7 @@ def _classify(move: str) -> Tuple[str, str]:
         return "timeout", "Tiempo muerto"
     if low.startswith("fin de"):
         return "period", "FIN"
-    if low.startswith(("falta,", "falta antideportiva", "antideportiva", "falta t", "t", "falta descalificante", "descalificante", "falta en ataque")):
-        return "foul", move
     return "other", move
-
-
-def _foul_text(move: str, count: int) -> str:
-    low = move.lower()
-    kind = ("Antideportiva" if "antideportiva" in low else "Tecnica" if "cnica" in low or low.startswith("falta t") or low.startswith("t")
-            else "Descalificante" if "descalificante" in low else "Ataque" if "ataque" in low else "Personal")
-    return f"FALTA {kind} (Faltas: {count}. Faltas de equipo: 0)."
 
 
 def _period_lengths(stats: Dict[str, Any]) -> List[int]:
@@ -178,7 +150,7 @@ def _lines(game: Dict[str, Any], teams: List[Dict[str, Any]], licences: Dict[str
             waiting[clock] = victim            # the foul comes next
 
     for move in game.get("moves") or []:
-        text = _spanish(move)
+        text, foul = spanish(move), foul_word(move)
         try:
             period, minutes, seconds = int(move.get("period") or 1), int(move.get("min") or 0), int(move.get("sec") or 0)
         except (TypeError, ValueError):
@@ -192,14 +164,17 @@ def _lines(game: Dict[str, Any], teams: List[Dict[str, Any]], licences: Dict[str
             add(period, length, 0, None, None, "period", f"Comienzo del Cuarto {period}")
         team = ext.get(move.get("idTeam"))
         player = licences.get(str(move["actorId"]), str(move["actorId"])) if move.get("actorId") else None
-        action, body = _classify(text)
+        action, body = ("foul", f"FALTA {foul}") if foul else _classify(text)
         if action == "period":
             add(period, minutes, seconds, None, None, "period", f"Fin del Cuarto {period}")
             continue
-        if action == "foul":
-            counted = _FOUL_N.search(text)
-            fouls[player or ""] = int(counted.group(1)) if counted else fouls.get(player or "", 0) + 1
-            body = _foul_text(text, fouls[player or ""])
+        if foul:
+            if player:
+                fouls[player] = fouls.get(player, 0) + 1        # counted, not read («3a falta»): the feed repeats a number now and then and the scoresheet does not
+                body += f" (Faltas: {fouls[player]}. Faltas de equipo: 0)"
+            else:
+                body = f"{bench_name(move)}: {body}"         # the bench or the coach: nobody's foul, as FEB writes it
+            body += "."
             victim = waiting.pop((str(period), f"{minutes:02d}:{seconds:02d}"), None)
         made = action in ("shoot", "fthrow") and "ANOTADO" in body
         who = str(move.get("actorName") or "").strip()

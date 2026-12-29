@@ -80,13 +80,13 @@ def _side_sentence(lever: str, side: str, result: Dict[str, Any]) -> str:
 
 
 def _stable_lever(result: Dict[str, Any], ctx: RuleContext) -> str:
-    """The main lever, but the one already said stays while it still costs points and the new one is not clearly worse.
+    """The main lever, but the one already said stays while it still costs points and the new one is not clearly worse (unless the scoresheet turned out not to write it, #1440).
 
     Two factors with almost the same deficit swap places all the time; without this every swap would be a "new" lever.
     """
     lever, config = result["lever"], ctx.config
     previous = (ctx.memory.get("lever") or {}).get("name")
-    if previous and previous != lever:
+    if previous and previous != lever and previous not in result.get("missing", ()):
         still = result["pts100"][previous] <= -config.ff_lever_min_pts100
         if still and result["pts100"][lever] > result["pts100"][previous] - config.lever_step_pts100:
             return previous

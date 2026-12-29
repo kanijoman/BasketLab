@@ -21,6 +21,11 @@ def timeout_proposal(left: int) -> Dict[str, Any]:
     return {"type": "timeout", "left": left, "message": timeout_message(left)}
 
 
+def stop_proposal(left: int) -> Dict[str, Any]:
+    """What cuts a run of the rival: a timeout or, with none left, a change on court."""
+    return timeout_proposal(left) if left > 0 else tactic_proposal("Sin tiempos muertos: cambio táctico o de defensa")
+
+
 def tactic_proposal(message: str, player_id: Optional[str] = None, player_name: Optional[str] = None) -> Dict[str, Any]:
     proposal: Dict[str, Any] = {"type": "tactic", "message": message}
     if player_id is not None:
