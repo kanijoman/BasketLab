@@ -19,7 +19,7 @@ from .score_text import own_first, plain_score
 from .rules_rotation import _level as fatigue_level, fatigue_index
 from .timeout_review import proposals_for, reason_of, well_and_bad
 from .timeouts import timeouts_left
-from .windows import names_of, window_stats
+from .windows import names_of, of_periods, window_stats
 
 _ORDINAL = {1: "1.er cuarto", 2: "2.º cuarto", 3: "3.er cuarto", 4: "4.º cuarto"}
 
@@ -60,7 +60,8 @@ def timeout_review_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         other = rival if team == own else own
         period, remaining = period_and_remaining(at)
         start = max(at - max(cfg.timeout_review_window_s, cfg.run_window_s), period_start(period))   # #931: never narrower than the window of the run alert
-        mine, theirs = window_stats(log, team, start, at), window_stats(log, other, start, at)
+        quarter = of_periods(log, period)
+        mine, theirs = window_stats(quarter, team, start, at), window_stats(quarter, other, start, at)
         own_w, rival_w = (mine, theirs) if team == own else (theirs, mine)
         tired = _tired(snap, ctx, team)
         kind, reason, who = reason_of(team, own, rival, mine, theirs, log, at, remaining, [n for _, n in tired], cfg, own_first(snap, own))
@@ -98,7 +99,8 @@ def timeout_followup_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice
         if end - start < cfg.timeout_followup_min_s or now < end or now - end > cfg.timeout_fresh_s:
             continue
         other = rival if team == own else own
-        mine, theirs = window_stats(log, team, start + 1, end), window_stats(log, other, start + 1, end)
+        quarter = of_periods(log, period_and_remaining(at)[0])
+        mine, theirs = window_stats(quarter, team, start + 1, end), window_stats(quarter, other, start + 1, end)
         net = mine["pts"] - theirs["pts"]
         own_side = team == own
         if own_side:

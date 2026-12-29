@@ -18,7 +18,7 @@ from .advice_types import Advice, RuleContext
 from .proposals import tactic_proposal, timeout_proposal
 from .score_text import plain_score
 from .timeouts import episode, timeout_within, timeouts_left
-from .windows import names_of, recent_text, run_causes, run_start, window_stats
+from .windows import names_of, quarter_log, recent_text, run_causes, run_start, window_stats
 from .clock import clock_text
 
 
@@ -35,7 +35,7 @@ def _run_level(rival: int, own: int, cfg: Any) -> Optional[str]:
 def run_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if not ctx.rival_team_id or timeout_within(snap, ctx.own_team_id, ctx.config.after_timeout_quiet_s):
         return []
-    cfg, now, log = ctx.config, snap["elapsed"], snap.get("log", [])
+    cfg, now, log = ctx.config, snap["elapsed"], quarter_log(snap)
     start = run_start(snap, cfg.run_window_s)
     own = window_stats(log, ctx.own_team_id, start, now)
     rival = window_stats(log, ctx.rival_team_id, start, now)
@@ -59,7 +59,7 @@ def turnover_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if timeout_within(snap, ctx.own_team_id, cfg.after_timeout_quiet_s):
         return []
     start = run_start(snap, cfg.turnover_window_s)          # it does not cross the change of quarter (feedback 0.5.2)
-    own = window_stats(snap.get("log", []), ctx.own_team_id, start, now)
+    own = window_stats(quarter_log(snap), ctx.own_team_id, start, now)
     if own["tov"] < cfg.turnover_streak:
         return []
     main = max(sorted(own["tov_by_player"].items()), key=lambda kv: kv[1], default=(None, 0))

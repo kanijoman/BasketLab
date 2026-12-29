@@ -109,7 +109,7 @@ class LiveGame:
         self.lineups = LineupTracker(list(self.teams))
         self.possessions = PossessionCounters(list(self.teams))   # exact possessions and points by origin (#357)
         self._rested_through = 1  # last period whose opening break has been credited
-        # Chronological [elapsed, team_id, kind, value, player_id] (player None when the event has none):
+        # Chronological [elapsed, team_id, kind, value, player_id, period] (player None when the event has none; the period, because the second of a buzzer is in two of them, #1442):
         # pts (points of a made shot), fg2/fg3/ft (an attempt: 1 made, 0 missed), tov, orb, stl, timeout.
         self.log: list = []
         # A finished game knows its starters (#1215): nobody else is guessed on court from the tip-off, a player who is not one of them comes on with her entry or with a
@@ -325,7 +325,7 @@ class LiveGame:
         self._last_miss_team = None
 
     def _log(self, ev: Event, kind: str, value: int) -> None:
-        self.log.append([ev.elapsed, ev.team_id, kind, value, ev.player_id or None])
+        self.log.append([ev.elapsed, ev.team_id, kind, value, ev.player_id or None, ev.period])
 
     def _count(self, key: str, team: Optional[_Team], player: Optional[_Player] = None) -> None:
         if team is not None:
@@ -356,7 +356,7 @@ class LiveGame:
     def _on_timeout(self, ev, player, team):
         if team is not None:
             team.timeouts.append(ev.elapsed)
-            self.log.append([ev.elapsed, ev.team_id, "timeout", 1, None])  # a timeout never has a player
+            self._log(ev, "timeout", 1)
             for on_court in self.players.values():
                 if on_court.on_court:
                     on_court.credit += TIMEOUT_CREDIT_S

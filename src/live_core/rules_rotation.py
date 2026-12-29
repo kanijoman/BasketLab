@@ -11,7 +11,7 @@ from .game_context import game_phase
 from .rules_fouls import FOUL_OUT
 from .rules_players import orb_dominant
 from .clock import clock_text, GAME_SECONDS, period_start
-from .windows import player_form, run_start, window_stats
+from .windows import player_form, quarter_log, run_start, window_stats
 
 
 def _clamp(value: float) -> float:
@@ -81,7 +81,7 @@ def _level(index: float, cfg: RuleConfig, stint: int = 10 ** 6) -> Optional[str]
 
 def _reason_to_keep(snap: Dict[str, Any], ctx: RuleContext, pid: str) -> Optional[str]:
     """Why a tired player may stay for now: the team is on a run, or he is on a hot streak (else None)."""
-    cfg, own, rival, now, log = ctx.config, ctx.own_team_id, ctx.rival_team_id, snap["elapsed"], snap.get("log", [])
+    cfg, own, rival, now, log = ctx.config, ctx.own_team_id, ctx.rival_team_id, snap["elapsed"], quarter_log(snap)
     start = run_start(snap, cfg.run_window_s)
     net = window_stats(log, own, start, now)["pts"] - (window_stats(log, rival, start, now)["pts"] if rival else 0)
     if net >= cfg.own_run_net:

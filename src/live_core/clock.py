@@ -63,10 +63,13 @@ def elapsed_seconds(period: int, remaining: int, scheme: Scheme = FEB_SCHEME) ->
     return period_start(period, scheme) + period_length(period, scheme) - remaining
 
 
-def period_and_remaining(elapsed: int) -> "tuple[int, int]":
-    """Inverse of :func:`elapsed_seconds`: (period, seconds remaining in it)."""
+def period_and_remaining(elapsed: int, closing: bool = False) -> "tuple[int, int]":
+    """Inverse of :func:`elapsed_seconds`: (period, seconds remaining in it).
+
+    The second a period ends is the one the next starts: it is the 10:00 of the next one or, with ``closing``, the 0:00 of the one that ends (what has just happened, such as a
+    basket at the buzzer, #1442)."""
     period = 1
-    while elapsed >= period_start(period) + period_length(period):
+    while elapsed >= period_start(period) + period_length(period) + closing:
         period += 1
     return period, period_start(period) + period_length(period) - max(elapsed, 0)
 

@@ -21,7 +21,7 @@ from typing import Any, Dict, List
 from .advice_types import Advice, RuleContext
 from .proposals import tactic_proposal, timeout_proposal
 from .timeouts import episode, timeout_within, timeouts_left
-from .windows import field_goal_gap, names_of, points_after_turnovers, recent_text, run_causes, run_start, scores_after_timeouts, scoring_gap, window_stats
+from .windows import field_goal_gap, names_of, points_after_turnovers, quarter_log, recent_text, run_causes, run_start, scores_after_timeouts, scoring_gap, window_stats
 from .clock import clock_text
 
 
@@ -70,7 +70,7 @@ def long_run_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     rival = ctx.rival_team_id
     if not rival:
         return []
-    cfg, own, now, log, out = ctx.config, ctx.own_team_id, snap["elapsed"], snap.get("log", []), []
+    cfg, own, now, log, out = ctx.config, ctx.own_team_id, snap["elapsed"], quarter_log(snap), []
     long_start = run_start(snap, cfg.long_run_window_s)
     long_net = window_stats(log, own, long_start, now)["pts"] - window_stats(log, rival, long_start, now)["pts"]
     if long_net <= -cfg.long_run_net and not _quiet(snap, ctx):
@@ -94,7 +94,7 @@ def window_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     rival = ctx.rival_team_id
     if not rival:
         return []
-    cfg, own, now, log, out = ctx.config, ctx.own_team_id, snap["elapsed"], snap.get("log", []), []
+    cfg, own, now, log, out = ctx.config, ctx.own_team_id, snap["elapsed"], quarter_log(snap), []
     window = cfg.flow_window_s
     recent = recent_text(snap, window)                  # «en los últimos 3 min», or what the quarter has had when it is younger (feedback 0.5.2)
     said = ctx.memory.setdefault("flow_said", {})       # alert id -> where its last window ended: the same events are never counted for it twice (issue #517)

@@ -11,8 +11,8 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 from .four_factors import FT_POSSESSION_COST
-from .windows import window_stats
-from .clock import GAME_SECONDS
+from .windows import of_periods, window_stats
+from .clock import GAME_SECONDS, period_length, period_start
 
 MIN_POSSESSIONS = 8        # fewer possessions per team in the window say nothing about the pace
 
@@ -29,13 +29,14 @@ def window_pace(log: Sequence[Sequence[Any]], own: str, rival: str, start: int, 
     return mean / (end - start) * GAME_SECONDS if mean >= MIN_POSSESSIONS else None
 
 
-def pace_facts(log: Sequence[Sequence[Any]], own: str, rival: str, start: int, end: int,
+def pace_facts(log: Sequence[Sequence[Any]], own: str, rival: str, first: int, last: int,
                baselines: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Optional[float]]]:
-    """The pace of the window, of the game before it and the usual paces of both teams; None when the window has no pace."""
-    current = window_pace(log, own, rival, start, end)
+    """The pace of the periods ``first`` to ``last``, of the game before them and the usual paces of both teams; None when they have no pace."""
+    start, end = period_start(first), period_start(last) + period_length(last)
+    current = window_pace(of_periods(log, first, last), own, rival, start, end)
     if current is None:
         return None
-    before = window_pace(log, own, rival, 0, start) if start > 0 else None
+    before = window_pace(of_periods(log, 1, first - 1), own, rival, 0, start) if first > 1 else None
     base = baselines or {}
     rounded = lambda v: None if v is None else round(float(v), 1)  # noqa: E731
     return {"per40": rounded(current), "before40": rounded(before),

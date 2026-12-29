@@ -421,12 +421,14 @@ Compatibilidad Python↔WebCrypto: `tests/live_vectors/demo.bpkg` (committed, co
   - **Contexto** = el partido del paquete (`live:<código>`; sin código, `live:<id del paquete>`) o, sin paquete, la demostración (`demo:<partido>`): cada partido tiene su historial.
 
 ## Registro de eventos y ventanas: LiveGame.log, windows.py (#237)
-- `state.LiveGame.log` guarda, en orden cronológico, una entrada por evento relevante: `[elapsed, team_id, kind, value, player_id]` (`player_id` = `null` si el evento no tiene jugador).
+- `state.LiveGame.log` guarda, en orden cronológico, una entrada por evento relevante: `[elapsed, team_id, kind, value, player_id, period]` (`player_id` = `null` si el evento no tiene jugador).
   - Tipos: `pts` (puntos de un tiro anotado; el jugador que anota), `fg2` / `fg3` / `ft` (un **intento**: valor 1 anotado, 0 fallado; así se pueden medir rachas y tiros libres fallados), `tov` (sin jugador si es pérdida de equipo), `orb` (el reboteador; los defensivos no se registran), `stl` (equipo y jugador que roba) y `timeout` (sin jugador).
   - Un tiro anotado genera dos entradas: el intento y sus puntos.
-  - `windows` sigue leyendo entradas de 4 elementos, sin jugador.
+  - El **periodo** va escrito porque el segundo no basta: el 0:00 de un cuarto y el 10:00 del siguiente son el mismo segundo (#1442). Una canasta sobre la bocina es solo del cuarto que acaba; un tiro libre a 10:00, del que empieza.
+  - `windows` sigue leyendo entradas de 4 o 5 elementos (sin jugador o sin periodo); a la que no dice su periodo se lo da su segundo (`period_of`: el de una bocina, el cuarto que acaba).
 
 `live_core/windows.py` (biblioteca estándar) trabaja sobre ese registro, siempre en segundos de juego y con la ventana `[inicio, fin]` **inclusiva**:
+- **Una ventana que empieza o acaba con un periodo lee solo las entradas de ese periodo** (`of_periods(log, primero, último)`; `quarter_log(snap)`, las del cuarto en juego, para lo que corta `run_start`): por segundos, una canasta sobre la bocina estaba en los dos cuartos (#1442). Lo usan el resumen de cuarto, el ritmo de un periodo, los parciales, las pérdidas y los avisos de flujo del cuarto en juego, las jugadoras en racha, el repaso del tiempo muerto, el informe post-partido y los cuartos del scouting: los puntos de los periodos suman siempre el marcador.
 - `window_stats(log, equipo, inicio, fin)`: puntos, `[anotados, intentados]` de `fg2`/`fg3`/`ft`, pérdidas (y por jugador), rebotes ofensivos, robos y tiempos muertos.
 - `scoring_gap` / `field_goal_gap`: segundos desde la última anotación (tiros libres incluidos) o desde la última **canasta en juego**; sin anotaciones cuenta desde `since` (el inicio del partido por defecto).
 - `last_shots` (últimos N intentos, del equipo o de un jugador) y `trailing_makes` (aciertos seguidos al final) para rachas; `player_points`.

@@ -38,7 +38,9 @@ def _with_a_valid_five(players):
     return players
 
 
-def snap(elapsed=600, period=1, players=None, fouls_by_period=None, log=None):
+def snap(elapsed=600, period=None, players=None, fouls_by_period=None, log=None):
+    """``period``: the one ``elapsed`` belongs to when it is not given (the log entries belong to the quarter of their second, #1442: second 1200 of «period 1» is no state at all)."""
+    period = period or period_and_remaining(elapsed, closing=True)[0]
     fouls_by_period = fouls_by_period or {}
     players = _with_a_valid_five(players)
     return {
@@ -117,7 +119,7 @@ class Match:
             raise ValueError(f"equipo desconocido: {team!r} (los de este partido son {self.own} y {self.rival})")
         if at < self._now and not self._late:
             raise ValueError(f"el tiempo no puede ir hacia atrás: {at} s después de {self._now} s (usa ``late()`` para una línea registrada tarde)")
-        period, remaining = period_and_remaining(at)
+        period, remaining = kw.pop("clock", None) or period_and_remaining(at)
         self._num += 1
         self._now = max(self._now, at)
         name = kw.pop("name", kw.get("player_id"))
@@ -136,12 +138,16 @@ class Match:
         finally:
             self._late = False
 
-    def score(self, team: str, points: int, at: int, player: Optional[str] = None) -> "Match":
+    def score(self, team: str, points: int, at: int, player: Optional[str] = None, **kw: Any) -> "Match":
         """A made basket (2 or 3 points) or a free throw (1)."""
         if points not in (1, 2, 3):
             raise ValueError(f"una canasta vale 1, 2 o 3 puntos, no {points}")
         kind = {1: "ft", 2: "fg2", 3: "fg3"}[points]
-        return self._event(kind, team, at, made=True, points=points, player_id=player or ("p1" if team == self.own else "r1"))
+        return self._event(kind, team, at, made=True, points=points, player_id=player or ("p1" if team == self.own else "r1"), **kw)
+
+    def buzzer(self, team: str, points: int, period: int, player: Optional[str] = None) -> "Match":
+        """A basket with the clock of ``period`` at 0:00. Its second is also the 10:00 of the next one, so ``score(at=...)`` cannot say it (it would be of the next period)."""
+        return self.score(team, points, at=period_start(period) + period_length(period), player=player, clock=(period, 0))
 
     def miss(self, team: str, at: int, kind: str = "fg2", player: Optional[str] = None) -> "Match":
         if kind not in ("fg2", "fg3", "ft"):

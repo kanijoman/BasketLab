@@ -24,7 +24,7 @@ from .advice_types import Advice, RuleContext
 from .lexicon import jugador, object_pronoun
 from .proposals import tactic_proposal
 from .clock import GAME_SECONDS, period_start
-from .windows import player_form, player_name
+from .windows import player_form, player_name, quarter_log
 
 DEFAULT_ORB40 = 1.5   # the league's offensive rebounds per 40 minutes when the package has no rate for the player
 
@@ -63,7 +63,7 @@ def rival_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     rival = ctx.rival_team_id
     if not rival:
         return []
-    cfg, log, now, period, out = ctx.config, snap.get("log", []), snap["elapsed"], snap["period"], []
+    cfg, log, now, period, out = ctx.config, quarter_log(snap), snap["elapsed"], snap["period"], []
     team_pts = (snap.get("score") or {}).get(rival) or 0
     for pid, p in snap["players"].items():
         if p["team_id"] != rival:
@@ -103,7 +103,7 @@ def _cold_volume(p: Dict[str, Any], base: Optional[Dict[str, Any]], cfg: Any) ->
 
 
 def own_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
-    cfg, log, now, period, out = ctx.config, snap.get("log", []), snap["elapsed"], snap["period"], []
+    cfg, log, now, period, out = ctx.config, quarter_log(snap), snap["elapsed"], snap["period"], []
     for pid, p in snap["players"].items():
         if p["team_id"] != ctx.own_team_id or not p["on_court"]:
             continue

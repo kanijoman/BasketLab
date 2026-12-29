@@ -14,7 +14,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .advice_types import RuleContext
-from .clock import elapsed_seconds, parse_clock, period_length, period_start
+from .clock import elapsed_seconds, parse_clock, period_and_remaining
 from .config import RuleConfig
 from .engine import _events, _roster, _teams
 from .four_factors import factors, possessions
@@ -23,7 +23,7 @@ from .rules_summary import period_keys
 from .scoresheet import is_basic
 from .summary_pace import pace_facts, pace_line
 from .state import LiveGame
-from .windows import window_stats
+from .windows import of_periods, window_stats
 
 REPORT_VERSION = 1
 RUN_MIN_PTS = 8            # points scored in a run...
@@ -117,13 +117,6 @@ def clock_text(period: int, remaining: int) -> str:
     return f"{'PR' + str(period - 4) if period > 4 else 'Q' + str(period)} {remaining // 60:02d}:{remaining % 60:02d}"
 
 
-def _split(elapsed: int) -> Tuple[int, int]:
-    period = 1
-    while elapsed >= period_start(period) + period_length(period):
-        period += 1
-    return period, period_start(period) + period_length(period) - elapsed
-
-
 def _on_court(game: LiveGame, team_id: str) -> List[str]:
     return sorted(pid for pid, p in game.players.items() if p.on_court and p.team_id == team_id)
 
@@ -135,7 +128,7 @@ def _replay(doc: Dict[str, Any], own: str) -> Tuple[LiveGame, List[Tuple[Score, 
     for ev in (e for e in _events(doc) if not e.deleted):
         before = len(game.log)
         game.apply(ev)
-        for t, team, kind, value, _pid in game.log[before:]:
+        for t, team, kind, value, *_ in game.log[before:]:
             if kind == "pts":
                 baskets.append(((t, team, value), _on_court(game, own)))
     header = doc.get("HEADER") or {}
@@ -149,10 +142,10 @@ def _periods(snap: Dict[str, Any], own: str, rival: str, cfg: RuleConfig) -> Lis
     ctx = RuleContext(own_team_id=own, rival_team_id=rival, config=cfg, baselines={})
     out = []
     for period in range(1, snap["period"] + 1):
-        start, end = period_start(period), period_start(period) + period_length(period)
-        mine, theirs = (window_stats(snap["log"], t, start, end)["pts"] for t in (own, rival))
+        quarter = of_periods(snap["log"], period)
+        mine, theirs = (sum(e[3] for e in quarter if e[1] == t and e[2] == "pts") for t in (own, rival))
         keys, adjustments = period_keys(snap, ctx, period)
-        pace = pace_facts(snap["log"], own, rival, start, end)
+        pace = pace_facts(snap["log"], own, rival, period, period)
         out.append({"period": period, "label": _label(period), "own": mine, "rival": theirs, "net": mine - theirs,
                     "keys": keys, "adjustments": adjustments, "pace": pace, "pace_text": pace_line(pace)})
     return out
@@ -171,7 +164,7 @@ def _run_row(run: Dict[str, Any], baskets: List[Tuple[Score, List[str]]], snap: 
     before = earlier[-1] if earlier else on_court
     entered = [names.get(p, p) for p in sorted(set(on_court) - set(before))]
     left = [names.get(p, p) for p in sorted(set(before) - set(on_court))]
-    period, remaining = _split(run["start"])
+    period, remaining = period_and_remaining(run["start"], closing=True)          # a basket at the buzzer is of the quarter that ends (#1442)
     stats = {t: window_stats(snap["log"], t, run["start"], run["end"]) for t in (own, rival)}
     return {
         "team": "own" if run["team"] == own else "rival", "start": run["start"], "end": run["end"], "pts": run["pts"],
@@ -237,7 +230,7 @@ def _narrative(evo: Dict[str, Any]) -> List[str]:
     out = []
     for key, text in (("max_lead", "Máxima ventaja propia"), ("max_deficit", "Máxima desventaja")):
         if evo[key]["margin"]:
-            period, remaining = _split(evo[key]["elapsed"])
+            period, remaining = period_and_remaining(evo[key]["elapsed"], closing=True)
             out.append(f"{text}: {evo[key]['margin']} puntos ({clock_text(period, remaining)}).")
     out.append(f"{evo['lead_changes']} cambios de ventaja y {evo['ties']} empates.")
     return out
