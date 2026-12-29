@@ -6,9 +6,11 @@ handled and scoring droughts. ``game_behaviour`` reads one game; ``summarize_coa
 import pytest
 
 from src.live_core.clock import period_and_remaining
+from src.live_core.config import RuleConfig
 from src.live_core.events import Event
 from src.live_prep.eval_coach import game_behaviour, simulate_run_rule, summarize_coach
 from src.live_prep.eval_labels import Actions
+from src.live_prep.rule_evaluation import RUN_SPECS
 
 A, B = "T1", "T2"
 
@@ -34,7 +36,14 @@ def test_each_timeout_records_what_the_five_minutes_and_the_last_two_and_a_half_
               ev(40, "turnover"), ev(50, "turnover"), ev(95, "turnover"), ev(98, "turnover"), ev(120, "timeout")]
     [t] = behaviour(events)["timeouts"]
     assert (t["team"], t["elapsed"]) == (A, 120)
-    assert t["opp_150"] == 7 and t["own_150"] == 2 and t["own_tov_300"] == 4
+    assert t["opp_150"] == 7 and t["own_150"] == 2 and t["own_tov_300"] == 4 and t["run_150"] == 0      # we answered the 0-7
+
+
+def test_a_timeout_knows_the_run_that_was_on_as_the_rule_sees_it():
+    events = [basket(620, A), basket(640, B, 3), basket(660, B), basket(680, B), ev(700, "timeout")]
+    assert behaviour(events)["timeouts"][0]["run_150"] == 7
+    crossed = [basket(560, B, 3), basket(590, B), basket(610, B), ev(640, "timeout")]             # 0-7 in 1:20, but only two points are of this quarter
+    assert behaviour(crossed)["timeouts"][0]["run_150"] == 2
 
 
 def test_timeouts_without_a_team_are_ignored():
@@ -87,8 +96,8 @@ def test_short_gaps_are_not_droughts():
 # --- aggregation -------------------------------------------------------------------------
 
 def make_games():
-    g1 = {"timeouts": [{"team": A, "elapsed": 100, "opp_150": 9, "own_150": 0, "own_tov_300": 1},
-                       {"team": B, "elapsed": 500, "opp_150": 2, "own_150": 4, "own_tov_300": 5}],
+    g1 = {"timeouts": [{"team": A, "elapsed": 100, "opp_150": 9, "own_150": 2, "run_150": 7, "own_tov_300": 1},
+                       {"team": B, "elapsed": 500, "opp_150": 2, "own_150": 4, "run_150": 0, "own_tov_300": 5}],
           "stints": [{"team": A, "stint_s": 200}, {"team": A, "stint_s": 300}, {"team": B, "stint_s": 500}],
           "foul_cases": [{"pf": 2, "period": 1, "subbed_120": True}, {"pf": 3, "period": 4, "subbed_120": False},
                          {"pf": 3, "period": 4, "subbed_120": True}],
@@ -99,7 +108,7 @@ def make_games():
 def test_summary_counts_timeouts_per_team_game_and_their_context():
     s = summarize_coach(make_games(), team_games=4)
     assert s["games"] == 2 and s["timeouts"]["total"] == 2 and s["timeouts"]["per_team_game"] == 0.5
-    assert s["timeouts"]["after_rival_net_run_6"] == 0.5 and s["timeouts"]["after_four_turnovers"] == 0.5
+    assert s["timeouts"]["after_rival_run_7"] == s["timeouts"]["after_rival_net_run_6"] == 0.5 and s["timeouts"]["after_four_turnovers"] == 0.5
 
 
 def test_summary_describes_stints_fouls_and_droughts():
@@ -127,3 +136,23 @@ def test_the_simulation_counts_fires_followed_timeouts_and_covered_timeouts():
     assert unanswered["followed"] == 1.0 and unanswered["covered"] == 0.5   # 1 of the 2 timeouts had a fire before it
     assert net["spec"] == "6 netos en 150 s" and net["fires"] == 1   # it fires earlier, at 60, and is followed too
     assert net["followed"] == 1.0
+
+
+def test_the_simulated_unanswered_run_is_the_one_of_the_engine_since_our_last_point():
+    """#1450: it asked for 150 s without a point of ours, so a 0-7 in 1:00 right after our basket did not fire in the table and did in the engine."""
+    fast = [basket(100, A), basket(120, B, 3), basket(140, B), basket(160, B)]
+    assert simulate_run_rule([Actions(fast)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 1
+    answered = [basket(100, B, 3), basket(120, B), basket(140, A), basket(160, B)]
+    assert simulate_run_rule([Actions(answered)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 0
+
+
+def test_the_simulation_says_each_run_once_and_the_next_one_again():
+    long = [basket(20 + 40 * i, B) for i in range(10)]                               # 0-20 in 6:20 without an answer: one run
+    assert simulate_run_rule([Actions(long)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 1
+    two = [basket(20 + 10 * i, B) for i in range(4)] + [basket(60, A)] + [basket(70 + 10 * i, B) for i in range(4)]
+    assert simulate_run_rule([Actions(two)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 2
+
+
+def test_the_stock_run_rule_is_one_of_the_simulated_ones():
+    stock = RuleConfig()
+    assert {(stock.run_points, stock.run_window_s, "unanswered"), (stock.run_critical_points, stock.run_window_s, "unanswered")} <= set(RUN_SPECS)

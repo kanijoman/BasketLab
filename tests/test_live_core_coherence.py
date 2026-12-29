@@ -104,7 +104,7 @@ def test_over_a_milder_advice_on_the_same_player_it_says_it_changes_it(monkeypat
     (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "tov"}), []),
     (keep(), [("rotation", "keep")]), (change(), [("rotation", "change"), ("player:p1", "rest")]),
     (sits(), [("rotation", "change"), ("player:p1", "rest")]), (comes_back(), [("rotation", "change"), ("player:p1", "play")]),
-    (Advice("l", "lineup_net", "warning", "rotacion", "x", {}), [("rotation", "change")]),
+    (Advice("l", "lineup_net", "info", "rotacion", "x", {}), []),          # a fact, not an advice (#1450)
     (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": True}), [("rotation", "keep")]),
     (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": False}), []),
     (Advice("f", "foul_trouble", "warning", "faltas", "x", {}), []),

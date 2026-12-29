@@ -7,7 +7,7 @@ import pytest
 
 from src.live_core.recorded_feed import RecordedFeed
 from src.live_prep.eval_labels import ACTION_FOR
-from src.live_prep.rule_evaluation import ConfigSpec, evaluate, validate_config
+from src.live_prep.rule_evaluation import RUN_SPECS, ConfigSpec, evaluate, validate_config
 
 A, B, C = "982047", "981204", "900003"
 RECORDINGS = Path(__file__).parent / "recordings"
@@ -76,8 +76,8 @@ def test_each_team_game_says_how_long_it_lasted_how_it_was_timed_and_its_timeout
 
 
 def test_the_run_rule_is_simulated_with_other_thresholds_on_every_game(two_configs):
-    assert [row["spec"] for row in two_configs.simulation][:2] == ["8 sin respuesta en 150 s", "6 netos en 150 s"]
-    assert len(two_configs.simulation) == 6 and all("fires" in row for row in two_configs.simulation)
+    assert [row["spec"] for row in two_configs.simulation][:2] == ["7 sin respuesta en 150 s", "9 sin respuesta en 150 s"]
+    assert len(two_configs.simulation) == len(RUN_SPECS) and all("fires" in row for row in two_configs.simulation)
 
 
 # --- the alerts ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@ import pytest
 
 from live_helpers import OWN, RIVAL, TABLE, snap
 from src.live_core.advice import RULES, AdviceEngine
+from src.live_core.coherence import stances_of
 from src.live_core.config import RULE_IDS, RuleConfig
 from src.live_core.lineups import lineup_key
 
@@ -46,12 +47,13 @@ def test_the_rules_are_registered_and_can_be_switched_off():
 
 # --- R9: the quintet --------------------------------------------------------------------------------------------------
 
-def test_r9_a_quintet_six_down_after_three_minutes_says_to_consider_a_change_with_who_could_come_in():
+def test_r9_a_quintet_six_down_after_three_minutes_is_a_fact_and_asks_for_nothing():
+    """#1450: after a -6 the five who stay do +1.17 +- 0.47 in the next 2:30 and the ones that change +0.02 +- 0.14 (4,909 games): nothing supports «valorar cambio»."""
     [alert] = by_id(engine(baselines=TABLE).evaluate(stage(stint_pm={"b1": -6})), "lineup_net")
-    assert alert.severity == "warning" and alert.category == "rotacion"
-    assert "-6" in alert.message and "3:00" in alert.message and "cambio" in alert.message.lower()
+    assert alert.severity == "info" and alert.category == "rotacion"
+    assert alert.message.startswith("El quinteto en pista (") and alert.message.endswith(") lleva -6 en 3:00.") and "Guard Uno" in alert.message
     assert alert.evidence["net"] == -6 and alert.evidence["players"] == sorted(FIVE)
-    assert any(p["type"] == "sub" and p["out_id"] == "b1" for p in alert.proposal)          # the worst of the five goes out
+    assert alert.proposal == [] and stances_of(alert) == []          # nobody to take out, and «no romper el quinteto» does not contradict it
 
 
 @pytest.mark.parametrize("kw", [dict(net=-5), dict(seconds=179), dict(net=4)])
@@ -107,8 +109,8 @@ def test_j7_the_bench_does_not_count_and_it_is_said_once_per_stint():
 
 
 def test_the_alerts_are_json_serialisable():
-    [alert] = by_id(engine(baselines=TABLE).evaluate(stage()), "lineup_net")
-    assert json.loads(json.dumps(alert.proposal)) == alert.proposal
+    [alert] = by_id(engine(baselines=TABLE).evaluate(stage(net=0, seconds=60, stint_pm={"g1": -9}, stint=300)), "player_plus_minus")
+    assert alert.proposal and json.loads(json.dumps(alert.proposal)) == alert.proposal
 
 
 def test_the_lineup_key_is_the_sorted_ids_joined():

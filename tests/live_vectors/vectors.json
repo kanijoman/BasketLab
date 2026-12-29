@@ -73,7 +73,7 @@
       "timeout_followup:982047:470"
      ],
      "digests": {
-      "alerts": "837b0a720be99a5e511141236d7ee5b2d5c52ee3ddcd957f4d097efbc4405ad2",
+      "alerts": "1ac686a8b68fe1d16d478ea0f0e30bbdd69d47c54b7dcdffaf766eaed6ae6ce0",
       "analysis": "19a58fc63a05d71b7d8e615fd466e89489d1b15135f03906093fea96ac8d06a0",
       "snapshot": "9c5ef0d6952bd44c19b016532dadf2e17ffa1d51f4bbfaf6b2bae6e1494309d1"
      },
@@ -118,7 +118,7 @@
       "timeout_review:981204:1195"
      ],
      "digests": {
-      "alerts": "c60822d76e27ffc379e7936f8da3ea78ee0ece519ea4c4530e463095a2f11b5f",
+      "alerts": "2b760067e8c8d09f2ca46164b9f0ab6aec7db01b724efc8666f2032b520a1c54",
       "analysis": "d98ba2486cd71d32d9702579edd29b8ce58fa7a491306223f752a0a3e8d84f42",
       "snapshot": "da7f16a218c77fe44a5ffe72469e29330ae0235e0b970d5960cdeaaf6e1fbfed"
      },
@@ -156,7 +156,7 @@
       "timeout_review:981204:1603"
      ],
      "digests": {
-      "alerts": "c0a858e104acd60d39f87954282c393d71499ce4eec2ec18c9c87415183a96c1",
+      "alerts": "2059f0657f31808f2ec3dbb4f5e3f31c9d7162941ec136a1851d6708ae427825",
       "analysis": "601cfb7a28267cf426343c8e9dbbb92c2db556179237c9112391941c8e588e28",
       "snapshot": "6e7d6b48ea44ab8194c4705080f2b4cea10ec9a7b1176388ea5de8ca5666adc4"
      },
@@ -4226,14 +4226,14 @@
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "net": 8,
+       "net": 9,
        "own_points": 0,
-       "rival_points": 8,
+       "rival_points": 9,
        "window_s": 150
       },
       "id": "rival_run",
       "key": "rival_run:4:1800:critical",
-      "message": "Parcial de 0-8 en contra en los últimos 2:30.",
+      "message": "Parcial de 0-9 en contra en 2:30.",
       "proposal": [
        {
         "left": 3,
@@ -4278,14 +4278,14 @@
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "net": 8,
+       "net": 9,
        "own_points": 0,
-       "rival_points": 8,
+       "rival_points": 9,
        "window_s": 150
       },
       "id": "rival_run",
       "key": "rival_run:4:1800:critical",
-      "message": "Parcial de 0-8 en contra en los últimos 2:30.",
+      "message": "Parcial de 0-9 en contra en 2:30.",
       "proposal": [
        {
         "left": 3,
@@ -31185,7 +31185,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31198,7 +31198,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31246,7 +31246,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31259,7 +31259,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31307,7 +31307,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31320,7 +31320,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31368,7 +31368,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31381,7 +31381,7 @@
         2340,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2390,
@@ -31443,7 +31443,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31456,7 +31456,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31504,7 +31504,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31517,7 +31517,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31565,7 +31565,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31578,7 +31578,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31626,7 +31626,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31639,7 +31639,7 @@
         2340,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2390,

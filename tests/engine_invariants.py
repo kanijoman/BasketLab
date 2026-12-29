@@ -47,7 +47,9 @@ def check_runs(snap: Dict[str, Any], alerts: list, own_id: str = OWN, rival_id: 
             field, kind = FLOW_COUNTS[a.id]
             assert a.evidence[field] <= _count(log, rival_id, kind), f"0.5.2 {a.message} (en el cuarto: {_count(log, rival_id, kind)})"
         if a.id == "rival_run":
-            assert a.evidence["rival_points"] <= rival and a.evidence["own_points"] <= own, f"#515 {a.message} (en el cuarto: {own}-{rival})"
+            answered = max((e[0] for e in log if e[1] == own_id and e[2] == "pts"), default=-1)
+            since = _points([e for e in log if e[0] > answered], rival_id)
+            assert a.evidence["rival_points"] <= since, f"#515 #1450 {a.message} (desde nuestro último punto del cuarto: {since})"
         elif a.id == "own_run":
             assert a.evidence["net"] <= own, f"#515 {a.message} (el equipo lleva {own} en el cuarto)"
         elif a.id == "long_run":

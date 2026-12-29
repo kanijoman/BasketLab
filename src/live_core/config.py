@@ -239,9 +239,9 @@ class RuleConfig:
     timeout_rival_answer_net: int = 4
     # Team fouls: the next foul after this many in a period puts the opponent in the bonus.
     team_foul_bonus: int = 4
-    # Scoring run against us: opponent points with no answer inside the window.
-    run_points: int = 8
-    run_net_info: int = 6   # net points of a run that is already information (issue #241)
+    # Scoring run against us: opponent points since our last one, inside the window (#1450).
+    run_points: int = 7
+    run_critical_points: int = 9
     run_window_s: int = 150
     # Own turnovers inside the window.
     turnover_streak: int = 5

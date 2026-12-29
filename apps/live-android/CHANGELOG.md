@@ -24,3 +24,6 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Mejora] El aviso de tiro, balón, rebote o tiros libres dice los puntos que ya ha costado.
 - [Corrección] El aviso de una rival que concentra los puntos ya no repite el consejo.
 - [Novedad] Avisa si una jugadora clave sigue en el banquillo en un final igualado.
+- [Mejora] El parcial en contra avisa con 0-7 sin respuesta y es crítico con 0-9.
+- [Mejora] El quinteto que va perdiendo se dice como dato, sin pedir un cambio.
+- [Corrección] El análisis de un tiempo muerto nombra el mismo parcial que su aviso.

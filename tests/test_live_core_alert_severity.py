@@ -56,7 +56,7 @@ def test_only_the_fourth_foul_and_the_rival_run_are_critical():
     fourth = engine().evaluate(snap(period=3, players={"p1": _player("Ana", OWN, pf=4)}))
     assert [a.severity for a in third if a.id == "foul_trouble"] == ["warning"]
     assert [a.severity for a in fourth if a.id == "foul_trouble"] == ["critical"]
-    run = engine().evaluate(snap(elapsed=1110, log=[[1000, RIVAL, "pts", 3], [1040, RIVAL, "pts", 2], [1100, RIVAL, "pts", 3]]))
+    run = engine().evaluate(snap(elapsed=1110, log=[[1000, RIVAL, "pts", 3], [1040, RIVAL, "pts", 3], [1100, RIVAL, "pts", 3]]))
     assert [a.severity for a in run if a.id == "rival_run"] == ["critical"]
 
 
@@ -67,14 +67,14 @@ REAL_MATCH_TABLE = {
     ("cold_3p_streak", "info"): 2, ("cold_3p_volume", "info"): 3, ("comeback_plan", "info"): 1,
     ("fatigue_high", "critical"): 2, ("fatigue_high", "warning"): 3, ("fg_drought", "warning"): 2,
     ("first_half_timeouts", "info"): 1, ("foul_trouble", "warning"): 4,
-    ("four_factors_lever", "info"): 4, ("lineup_net", "warning"): 2, ("long_run", "warning"): 2,
+    ("four_factors_lever", "info"): 4, ("lineup_net", "info"): 2, ("long_run", "warning"): 2,
     ("own_cold_player", "info"): 2, ("own_drought", "critical"): 1, ("own_drought", "warning"): 2,
     ("own_zone_cold", "info"): 2, ("paint_battle", "warning"): 2, ("period_edge_deficit", "info"): 2,
     ("period_summary", "info"): 3, ("player_plus_minus", "info"): 7, ("rest_starters", "info"): 4,
     ("rival_concedes_zone", "info"): 1, ("rival_drought", "info"): 1, ("rival_foul_pair", "warning"): 1,
     ("rival_foul_trouble", "info"): 2, ("rival_foul_trouble", "warning"): 2, ("rival_hot_player", "warning"): 2,
     ("rival_hot_run", "warning"): 1, ("rival_near_bonus", "info"): 2,
-    ("rival_orb_window", "warning"): 2, ("rival_run", "info"): 2, ("rival_run", "warning"): 1, ("rival_star_out", "info"): 1,
+    ("rival_orb_window", "warning"): 2, ("rival_run", "warning"): 2, ("rival_star_out", "info"): 1,
     ("rival_zone", "info"): 1, ("static_offense", "info"): 1, ("team_fouls_bonus", "info"): 2, ("timeout_followup", "info"): 2, ("timeout_review", "info"): 3,
     ("turnover_streak", "warning"): 1, ("win_flip", "warning"): 2,
 }

@@ -1,5 +1,5 @@
 """Revision of the existing rules (issue #241): R4 fouls by risk, F3 bonus by time left, R8 rival fouls with a concrete tactic,
-R1 rival run by levels, R3 turnovers with a timeout, R5 escalated fatigue, R6 lever only when it changes or worsens.
+R1 the rival's run, R3 turnovers with a timeout, R5 escalated fatigue, R6 lever only when it changes or worsens.
 
 After this change no revised rule repeats by ``rearm_s``: each says a new thing (a new key) or nothing.
 """
@@ -10,7 +10,7 @@ import pytest
 from live_helpers import TABLE
 from src.live_core.advice import AdviceEngine
 from src.live_core.config import RuleConfig
-from tests.builders import OWN, RIVAL, _player, ff_snap, snap
+from tests.builders import OWN, RIVAL, Match, _player, ff_snap, snap
 
 MIN = 60
 
@@ -176,63 +176,84 @@ def test_r8_the_near_bonus_alert_names_the_same_player():
     assert alert.proposal[0]["player_id"] == "b1"
 
 
-# --- R1: rival run by levels ---------------------------------------------------------------------
+# --- R1: the rival's run --------------------------------------------------------------------------
+# #1450, on 9,818 team-games of the archive: 0-7 unanswered in 2:30 is followed by our timeout within two minutes more often (38 %) than 6 net points (31 %), and is said half as often.
 
-def points(team, total, start=300, step=10):
-    """Baskets of 2 (the last of 1 if odd) of ``team`` spaced inside the run window."""
-    out, n, t = [], total, start
-    while n > 0:
-        value = 2 if n >= 2 else 1
-        out += [[t, team, "pts", value, "p1"]]
-        n, t = n - value, t + step
-    return out
-
-
-def run_alerts(rival, own=0, elapsed=400, extra=(), timeouts=None, eng=None):
-    s = snap(elapsed=elapsed, log=[*points(RIVAL, rival), *points(OWN, own, start=305), *extra])
-    for team, times in (timeouts or {}).items():
-        s["teams"][team]["timeouts"] = times
-    return by_id((eng or engine()).evaluate(s), "rival_run")
+def run(*points, answer=None, **timeouts):
+    """A quarter in which the rival makes ``points`` one after the other, 20 s apart, after our basket of 5:00; ``answer`` (after how many baskets, our points) breaks it."""
+    match = Match().score(OWN, 2, at=300)
+    for i, value in enumerate(points):
+        if answer and i == answer[0]:
+            match.score(OWN, answer[1], at=310 + 20 * i)
+        match.score(RIVAL, value, at=320 + 20 * i)
+    return match
 
 
-@pytest.mark.parametrize("rival, own, severity", [
-    (6, 0, "info"), (8, 2, "info"), (10, 4, "info"), (10, 2, "warning"), (12, 4, "warning"), (8, 0, "critical"), (14, 0, "critical"),
-])
-def test_r1_the_run_has_levels_by_net_points_and_the_unanswered_one_is_critical(rival, own, severity):
-    [alert] = run_alerts(rival, own)
-    assert alert.severity == severity and alert.category == "gestion"
-    assert alert.evidence["rival_points"] == rival and alert.evidence["own_points"] == own
+def run_alerts(match, engine=None):
+    return by_id((engine or match.engine()).evaluate(match.snapshot()), "rival_run")
 
 
-@pytest.mark.parametrize("rival, own", [(5, 0), (8, 3), (4, 0)])
-def test_r1_less_than_six_net_is_not_a_run(rival, own):
-    assert not run_alerts(rival, own)
+@pytest.mark.parametrize("points, severity", [((3, 2, 2), "warning"), ((2, 2, 2, 2), "warning"), ((3, 3, 3), "critical"), ((3, 2, 2, 2, 3), "critical")])
+def test_r1_seven_unanswered_points_are_a_warning_and_nine_critical(points, severity):
+    [alert] = run_alerts(run(*points))
+    assert (alert.severity, alert.category, alert.evidence["rival_points"], alert.evidence["own_points"]) == (severity, "gestion", sum(points), 0)
 
 
-def test_r1_it_says_why_with_the_causes_of_the_window():
-    extra = [[310, RIVAL, "orb", 1, "r1"], [330, RIVAL, "orb", 1, "r1"]]
-    [alert] = run_alerts(8, 2, extra=extra)
-    assert "2 rebotes ofensivos del rival" in alert.message
+@pytest.mark.parametrize("match", [run(3, 3), run(3, 2, 2, 3, answer=(2, 1)), run(3, 3, 3, 2, 2, answer=(3, 2))], ids=["0-6", "un tiro libre la corta", "contestada"])
+def test_r1_six_points_or_an_answered_run_say_nothing(match):
+    assert not run_alerts(match)
+
+
+def test_r1_a_fast_run_right_after_our_basket_counts_regression():
+    """It asked for 150 s without a point of ours: a 0-9 in 1:00 after our basket was only «+7 net»."""
+    [alert] = run_alerts(run(3, 3, 3))
+    assert alert.severity == "critical" and alert.message == "Parcial de 0-9 en contra en 1:00 (3 triples del rival)."
+
+
+def test_r1_only_the_last_two_minutes_and_a_half_count():
+    slow = Match().score(OWN, 2, at=100).score(RIVAL, 3, at=200).score(RIVAL, 2, at=340)
+    assert not run_alerts(slow.score(RIVAL, 2, at=351))                                       # 0-7, but the first three are 2:31 old
+    [alert] = run_alerts(slow.score(RIVAL, 3, at=360))
+    assert alert.message == "Parcial de 0-7 en contra en 2:30."
+
+
+def test_r1_it_says_why_with_the_causes_of_the_run():
+    match = run(3, 2).turnover(OWN, at=345, player="p1").turnover(OWN, at=350, player="p1").score(RIVAL, 2, at=360)
+    assert run_alerts(match)[0].message == "Parcial de 0-7 en contra en 1:00 (2 pérdidas (2 de p1))."
 
 
 def test_r1_it_proposes_a_timeout_only_if_there_are_some_left():
-    [alert] = run_alerts(8, 2)
+    [alert] = run_alerts(run(3, 2, 2))
     assert alert.proposal[0]["type"] == "timeout" and alert.proposal[0]["left"] == 2
-    [none_left] = run_alerts(8, 2, timeouts={OWN: [100, 200]})
-    assert [p["type"] for p in none_left.proposal] == ["tactic"] and "Sin tiempos muertos" in none_left.proposal[0]["message"]
+    spent = Match().timeout(OWN, at=100).timeout(OWN, at=200)
+    [alert] = run_alerts(spent.score(RIVAL, 3, at=320).score(RIVAL, 2, at=340).score(RIVAL, 2, at=360))
+    assert [p["type"] for p in alert.proposal] == ["tactic"] and "Sin tiempos muertos" in alert.proposal[0]["message"]
 
 
-def test_r1_it_is_silent_in_the_minute_after_our_timeout():
-    assert not run_alerts(8, 2, timeouts={OWN: [380]})
+def test_r1_it_is_silent_in_the_minute_after_our_timeout_and_goes_on_if_the_timeout_did_not_stop_it():
+    match = run(3, 2, 2)
+    engine = match.engine()
+    assert [a.severity for a in run_alerts(match, engine)] == ["warning"]
+    match.timeout(OWN, at=365).score(RIVAL, 2, at=380)
+    assert not run_alerts(match, engine)                                                       # 0-9, 15 s after it
+    assert [a.severity for a in run_alerts(match.score(RIVAL, 2, at=430), engine)] == ["critical"]
 
 
-def test_r1_each_level_is_said_once_and_nothing_repeats_by_time():
-    e = engine()
-    assert [a.severity for a in run_alerts(6, 0, eng=e)] == ["info"]
-    assert not run_alerts(6, 0, elapsed=410, eng=e)
-    assert [a.severity for a in run_alerts(10, 2, elapsed=420, eng=e)] == ["warning"]
-    assert not run_alerts(10, 2, elapsed=700, eng=e)
-    assert all(a.rearm_s is None for a in run_alerts(8, 0, elapsed=800, eng=e))
+def test_r1_each_run_is_said_once_per_level_and_the_next_one_is_another():
+    match = run(3, 2, 2)
+    engine = match.engine()
+    said = [len(run_alerts(match, engine)), len(run_alerts(match.miss(OWN, at=370), engine)), len(run_alerts(match.score(OWN, 2, at=400), engine))]
+    for at, points in ((420, 3), (440, 2), (460, 2)):
+        said.append(len(run_alerts(match.score(RIVAL, points, at=at), engine)))
+    assert said == [1, 0, 0, 0, 0, 1]
+
+
+def test_r1_what_is_left_of_a_run_already_said_as_critical_is_not_a_warning():
+    match = run(2, 3, 2, 2)
+    engine = match.engine()
+    assert [a.severity for a in run_alerts(match, engine)] == ["critical"]
+    assert not run_alerts(match.miss(OWN, at=475), engine)                                     # 0-7 in the last 2:30: the same run, with less in the window
+    assert [a.severity for a in run_alerts(match)] == ["warning"]                              # an engine that arrives now does say it
 
 
 # --- R3: turnovers ----------------------------------------------------------------------------------

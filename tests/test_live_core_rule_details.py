@@ -125,7 +125,7 @@ def test_a_long_run_proposes_a_timeout_only_if_there_is_one_left_regression(time
 
 
 @pytest.mark.parametrize("advice_id, scorer, whole", [
-    ("rival_run", RIVAL, "en los últimos 2:30"), ("own_run", OWN, "en los últimos 2:30"), ("long_run", RIVAL, "en los últimos 5 min"),
+    ("own_run", OWN, "en los últimos 2:30"), ("long_run", RIVAL, "en los últimos 5 min"),
     ("rival_hot_run", RIVAL, "en los últimos 3 min"), ("own_hot_player", OWN, "en los últimos 3 min"),
 ])
 @pytest.mark.parametrize("start, young", [(600, "en lo que va de cuarto (0:50"), (2400, "en lo que va de prórroga (0:50"), (900, None)])
@@ -150,8 +150,8 @@ def test_a_streak_tells_the_baskets_in_a_row_only_when_there_are_regression(bask
     assert re.findall(r"\d+ canastas? seguidas?", alert.message) == ([row] if row else [])
 
 
-@pytest.mark.parametrize("start, said", [(600, "en lo que va de cuarto (0:50; 5 pérdidas (5 de p1))"), (900, "en los últimos 2:30 (5 pérdidas (5 de p1))")])
-def test_the_causes_of_a_run_share_the_parentheses_of_its_window(start, said):
+@pytest.mark.parametrize("start, said", [(600, "en 0:50 (5 pérdidas (5 de p1))"), (900, "en 2:30 (5 pérdidas (5 de p1))")])
+def test_a_run_says_how_long_it_has_lasted_and_its_causes(start, said):
     match = Match()
     for i in range(5):
         match.score(RIVAL, 2, at=start + 10 * (i + 1)).turnover(OWN, at=start + 10 * (i + 1), player="p1")

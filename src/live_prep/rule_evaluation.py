@@ -26,9 +26,9 @@ from .eval_source import game_code, merge_recordings, same_start_groups
 from .package_builder import SeasonAccumulator
 
 FIXED_CREATED_AT = "1970-01-01T00:00:00Z"   # a fixed date: two runs over the same games give the same packages
-# (points, window in s, mode) of the "rival run" rule to simulate on the finished games
+# (points, window in s, mode) of the "rival run" rule to simulate on the finished games; the first two are the stock ones
 RUN_SPECS: Tuple[Tuple[int, int, str], ...] = (
-    (8, 150, "unanswered"), (6, 150, "net"), (8, 150, "net"), (10, 180, "net"), (8, 240, "net"), (10, 240, "net"),
+    (7, 150, "unanswered"), (9, 150, "unanswered"), (6, 150, "unanswered"), (8, 150, "unanswered"), (6, 150, "net"), (8, 150, "net"), (10, 180, "net"), (10, 240, "net"),
 )
 
 

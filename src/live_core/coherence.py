@@ -46,7 +46,6 @@ _STANCES: Dict[str, _Read] = {
     "timeout_followup": lambda a: [("rotation", "keep")] if a.evidence.get("worked") is True else [],
     "fatigue_high": _player("rest"),
     "own_key_bench": _player("play"),
-    "lineup_net": lambda a: [("rotation", "change")],
     "player_plus_minus": _player("rest"),
 }
 

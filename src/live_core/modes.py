@@ -16,7 +16,7 @@ DEFAULT_MODE = "medium"
 MODES: Dict[str, Dict[str, Any]] = {
     "aggressive": {
         "fatigue_alert_index": 65.0, "fatigue_warning_index": 75.0,
-        "run_points": 7, "long_run_net": 9, "own_run_net": 7,
+        "run_points": 6, "long_run_net": 9, "own_run_net": 7,
         "drought_own_s": 210, "drought_rival_s": 180, "drought_fg_s": 150,
         "ff_lever_min_pts100": 2.0, "lever_step_pts100": 4.0, "lever_min_cost_pts": 1.5,
         "wp_flip_drop": 0.15, "lineup_net": 5, "pm_player_net": 7,
@@ -26,7 +26,7 @@ MODES: Dict[str, Dict[str, Any]] = {
     "medium": {},
     "conservative": {
         "fatigue_alert_index": 85.0, "fatigue_warning_index": 90.0,
-        "run_points": 10, "long_run_net": 12, "own_run_net": 10,
+        "run_points": 8, "long_run_net": 12, "own_run_net": 10,
         "drought_own_s": 300, "drought_rival_s": 270, "drought_fg_s": 240,
         "ff_lever_min_pts100": 4.5, "lever_step_pts100": 6.5, "lever_min_cost_pts": 3.0,
         "wp_flip_drop": 0.30, "lineup_net": 8, "pm_player_net": 10,

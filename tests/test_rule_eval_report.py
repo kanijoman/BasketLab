@@ -22,7 +22,7 @@ def evaluation(extra_rows=()):
             row(config="sin_fatiga", game="G1", key="x", e=400)] + list(extra_rows)
     games = [{"game": "G1", "team": OWN, "rival": "T2", "prior": 4, "duration_s": 2400, "timing": "game_clock",
               "polls": 300, "timeouts": [140]}]
-    coach = [{"timeouts": [{"team": OWN, "elapsed": 140, "opp_150": 9, "own_150": 0, "own_tov_300": 4}],
+    coach = [{"timeouts": [{"team": OWN, "elapsed": 140, "opp_150": 9, "own_150": 0, "run_150": 9, "own_tov_300": 4}],
               "stints": [{"team": OWN, "stint_s": 300, "period": 1}], "foul_cases": [{"pf": 3, "period": 4, "subbed_120": False}],
               "droughts": [{"team": OWN, "start": 0, "length": 300, "timeout": True}]}]
     simulation = [{"spec": "8 sin respuesta en 150 s", "fires": 1, "per_team_game": 0.5, "followed": 1.0, "covered": 0.5}]
