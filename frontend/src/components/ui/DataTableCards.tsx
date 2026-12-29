@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react'
 import { flexRender, type Cell, type Header, type Row, type Table } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
+import RowButton from './RowButton'
 
 function label<TData>(cell: Cell<TData, unknown>, headers: Map<string, Header<TData, unknown>>): ReactNode {
   const { column } = cell
@@ -27,9 +28,10 @@ export default function DataTableCards<TData>({ table, cellClass, onRowClick }: 
     <ul role="list" className="space-y-2">
       {table.getRowModel().rows.map(row => {
         const [first, ...rest] = row.getVisibleCells()
+        const title = first && flexRender(first.column.columnDef.cell, first.getContext())
         return (
           <li key={row.id} onClick={() => onRowClick?.(row)} className={cn('card p-3', onRowClick && 'cursor-pointer')}>
-            <h3 className="mb-2 text-sm font-semibold text-ink">{first && flexRender(first.column.columnDef.cell, first.getContext())}</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">{onRowClick ? <RowButton onPress={() => onRowClick(row)}>{title}</RowButton> : title}</h3>
             <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-x-4 gap-y-1 text-xs">
               {rest.map(cell => (
                 <div key={cell.id} className="flex items-baseline justify-between gap-2 border-b border-line/40 py-0.5">

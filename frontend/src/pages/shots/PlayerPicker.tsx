@@ -2,6 +2,7 @@
 import type { PlayerStat } from '@/api/client'
 import EmptyState from '@/components/ui/EmptyState'
 import NoData from '@/components/ui/NoData'
+import RowButton from '@/components/ui/RowButton'
 import Spinner from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
 import { ratingFromQuartiles, ratingTextClass } from '@/lib/zoneRating'
@@ -31,7 +32,7 @@ export default function PlayerPicker({ team, players, loading, quartiles, select
     <div className="card overflow-hidden p-0">
       <div className="border-b border-line p-3">
         <p className="text-sm font-medium text-ink">Jugadores — {team}</p>
-        <p className="mt-0.5 text-xs text-ink-muted">Clic en una fila para ver el mapa de tiro individual</p>
+        <p className="mt-0.5 text-xs text-ink-muted">Pulsa un jugador para ver su mapa de tiro</p>
       </div>
       {loading && <div className="flex justify-center p-6"><Spinner label="Cargando los jugadores" /></div>}
       {!loading && players.length === 0 && <NoData><EmptyState title="Sin jugadores" description="No hay estadísticas de jugadores de este equipo." className="py-6" /></NoData>}
@@ -47,10 +48,11 @@ export default function PlayerPicker({ team, players, loading, quartiles, select
             <tbody>
               {players.map(p => {
                 const chosen = selected === p.player_id
+                const choose = () => onSelect(chosen ? '' : p.player_id)
                 return (
-                  <tr key={p.player_id} onClick={() => onSelect(chosen ? '' : p.player_id)}
+                  <tr key={p.player_id} onClick={choose}
                     className={cn('cursor-pointer border-t border-line/50 transition-colors', chosen ? 'bg-secondary/15' : 'hover:bg-surface-raised/50')}>
-                    <td className={cn(CELL, 'font-medium', chosen ? 'text-secondary-text' : 'text-ink')}>{p.player_name}</td>
+                    <td className={cn(CELL, 'font-medium', chosen ? 'text-secondary-text' : 'text-ink')}><RowButton onPress={choose} pressed={chosen}>{p.player_name}</RowButton></td>
                     <td className={cn(FIGURE, 'text-ink-muted')}>{p.minutes_per_game.toFixed(0)}</td>
                     <td className={cn(FIGURE, 'text-ink-muted')}>{p.points_per_game.toFixed(1)}</td>
                     <Percentage value={p.fg2_percentage} quartiles={quartiles?.fg2_percentage} />

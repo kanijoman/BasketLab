@@ -66,6 +66,7 @@ Gráficos (recharts, SVG): `useChartTheme()` de `lib/chartTheme.ts` (colores ya 
 | `Card` | un panel; `title` (h2), `actions`, `padding="none"` para tablas y gráficos a sangre | `<Card title="Estadísticas por zona">…</Card>` |
 | `EmptyState` | no hay nada que enseñar: qué falta y qué hacer | `<EmptyState icon={Users} title="Sin combinaciones" description="Selecciona un equipo…" />` |
 | `NoData` | envuelve lo que afirma que no hay datos («Sin datos…», «No hay partidos…»): calla mientras algo de la página no se haya podido leer (#1432). `DataTable` ya lo lleva | `<NoData><EmptyState title="Sin jugadores" /></NoData>` |
+| `RowButton` | la fila que abre o elige algo: su nombre es un botón, para el teclado y el lector (#1433); la fila entera sigue respondiendo al ratón. `DataTable` lo pone solo con `onRowClick`; una lista a mano, en su primera celda | `<RowButton onPress={choose} pressed={chosen}>{name}</RowButton>` |
 | `Spinner` · `Skeleton` | carga: `Spinner` lo anuncia (`role="status"`); `Skeleton` dibuja la forma (oculto al lector) | `<Spinner label="Generando DOCX" />` · `<Skeleton lines={3} />` |
 | `ProgressBar` | progreso de una tarea larga (#215): barra `role="progressbar"` con «mensaje (paso/total)»; detalle abajo | `<ProgressBar step={3} total={12} message="Gráficos" />` |
 | `AnalysisProgress` | análisis largo que llega por SSE (Combinaciones, Rotaciones; #452): «Analizando partidos…» con el porcentaje y una barra; sin porcentaje conocido solo el mensaje | `<AnalysisProgress progress={progress} />` |

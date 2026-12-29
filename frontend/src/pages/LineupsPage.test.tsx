@@ -81,4 +81,18 @@ describe('LineupsPage on the base components (issue #194)', () => {
     expect(working).toHaveAttribute('aria-busy', 'true')
     expect(working).toBeDisabled()
   })
+
+  // Issue #1433: a line-up could only be opened with the mouse
+  it('a line-up is a button with the names of its players, pressed while it is the one open', async () => {
+    const lineup = (players: string[], net_rating: number) => ({ players, net_rating, minutes: 40, games_played: 6, plus_minus: 5, points_for: 90, points_against: 80, game_log: [] })
+    api.streamLineupAnalysis.mockReset().mockResolvedValue([lineup(['A. UNO', 'B. DOS'], 12), lineup(['C. TRES', 'D. CUATRO'], -8)])
+    page(new QueryClient(), <LineupsPage />)
+    await screen.findByRole('option', { name: 'Alfa' })
+    fireEvent.change(screen.getByLabelText('Equipo'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analizar' }))
+    const button = await screen.findByRole('button', { name: 'A. UNO, B. DOS' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(button)
+    expect(screen.getByRole('button', { name: 'A. UNO, B. DOS' })).toHaveAttribute('aria-pressed', 'true')
+  })
 })

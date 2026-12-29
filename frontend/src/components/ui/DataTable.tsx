@@ -30,6 +30,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import DataTableCards from './DataTableCards'
 import EmptyState from './EmptyState'
 import NoData from './NoData'
+import RowButton from './RowButton'
 import Spinner from './Spinner'
 
 const DENSITY = { compact: 'py-1', normal: 'py-1.5', comfortable: 'py-2.5' } as const
@@ -259,6 +260,7 @@ export default function DataTable<TData>({
                   >
                     {row.getVisibleCells().map((cell, i) => {
                       const qClass = cellClass(cell)
+                      const content = flexRender(cell.column.columnDef.cell, cell.getContext())
                       return (
                         <td
                           key={cell.id}
@@ -270,7 +272,7 @@ export default function DataTable<TData>({
                             qClass,
                           )}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {i === 0 && onRowClick ? <RowButton onPress={() => onRowClick(row)}>{content}</RowButton> : content}
                         </td>
                       )
                     })}

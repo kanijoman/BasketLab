@@ -1,5 +1,6 @@
 /** The shots of a team or a player by zone, against the league. It scrolls sideways where it does not fit: its last columns were cut on a phone (#1428). */
 import type { ShotZoneData } from '@/api/client'
+import RowButton from '@/components/ui/RowButton'
 import Tooltip from '@/components/ui/Tooltip'
 import { useChartTheme } from '@/lib/chartTheme'
 import { STAT_LABELS } from '@/lib/statLabels'
@@ -38,17 +39,18 @@ export default function ZoneTable({ zones, highlighted, onHighlight }: Props) {
           </tr>
         </thead>
         <tbody>
-          {zones.map(z => (
-            <tr
-              key={z.zone}
-              onClick={() => onHighlight(highlighted === z.zone ? null : z.zone)}
-              className={cn('cursor-pointer border-t border-line/50 transition-colors', highlighted === z.zone ? 'bg-surface-raised' : 'hover:bg-surface-raised/50')}
-            >
+          {zones.map(z => {
+            const chosen = highlighted === z.zone
+            const choose = () => onHighlight(chosen ? null : z.zone)
+            return (
+            <tr key={z.zone} onClick={choose} className={cn('cursor-pointer border-t border-line/50 transition-colors', chosen ? 'bg-surface-raised' : 'hover:bg-surface-raised/50')}>
               <td className={cn(CELL, 'text-ink')}>
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: ratingColor(z.fga > 0 ? z.rating : 'none', chart) }} />
-                  {z.zone_label}
-                </span>
+                <RowButton onPress={choose} pressed={chosen}>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: ratingColor(z.fga > 0 ? z.rating : 'none', chart) }} />
+                    {z.zone_label}
+                  </span>
+                </RowButton>
               </td>
               <td className={cn(FIGURE, 'text-ink-muted')}>{z.fgm}</td>
               <td className={cn(FIGURE, 'text-ink-muted')}>{z.fga}</td>
@@ -56,7 +58,8 @@ export default function ZoneTable({ zones, highlighted, onHighlight }: Props) {
               <td className={cn(FIGURE, 'text-ink-muted')} title={z.low_sample ? 'Muestra pequeña: valoración poco fiable' : undefined}>{againstLeague(z)}</td>
               <td className={cn(FIGURE, 'text-ink-muted')}>{z.points === 3 ? '3P' : '2P'}</td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

@@ -1,12 +1,12 @@
 /**
- * SlideDrawer — animated side panel sliding from the right.
+ * SlideDrawer — animated side panel sliding from the right. It is a modal dialog (#1433): the focus goes into it when it opens, does not leave it with Tab, and goes back to what opened it.
  *
  * Usage:
  *   <SlideDrawer open={open} onClose={() => setOpen(false)} title="Jugador">
  *     <PlayerDetail player={player} />
  *   </SlideDrawer>
  */
-import { ReactNode, useEffect } from 'react'
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -26,6 +26,20 @@ const SIZES = {
   lg: 'max-w-xl',
 }
 
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), summary, [tabindex="0"]'
+
+/** Tab goes round inside the panel. */
+function keepInside(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Tab') return
+  const panel = event.currentTarget
+  const stops = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  const [first, last] = [stops[0], stops[stops.length - 1]]
+  const at = document.activeElement
+  if (event.shiftKey ? at !== first && at !== panel : at !== last) return
+  event.preventDefault()
+  ;(event.shiftKey ? last : first)?.focus()
+}
+
 export default function SlideDrawer({
   open,
   onClose,
@@ -33,6 +47,14 @@ export default function SlideDrawer({
   size = 'md',
   children,
 }: Props) {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    panel.current?.focus({ preventScroll: true })
+    return () => opener?.focus()
+  }, [open])
+
   // Close on Escape
   useEffect(() => {
     if (!open) return
@@ -59,13 +81,19 @@ export default function SlideDrawer({
           {/* Panel */}
           <motion.div
             key="panel"
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            tabIndex={-1}
+            onKeyDown={keepInside}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             className={cn(
               'fixed right-0 top-0 bottom-0 w-full bg-surface border-l border-line',
-              'flex flex-col z-50 shadow-panel',
+              'flex flex-col z-50 shadow-panel focus-visible:ring-0',
               SIZES[size],
             )}
           >

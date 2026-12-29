@@ -27,6 +27,19 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
+test('what a row opens is reached with the keyboard (#1433)', async ({ page }) => {
+  await servePublication(page)
+  await page.goto(`/${C}/players`)
+  await page.getByLabel('Filtrar por equipo').selectOption({ index: 1 })
+  const name = page.locator('main tbody tr').first().getByRole('button')
+  await name.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(name).toBeFocused()                                                            // it goes back to where it was
+})
+
 test('with reduced motion asked for, nothing animates for long (spinners, transitions, page changes)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`/${C}/teams`)
