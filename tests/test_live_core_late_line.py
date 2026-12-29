@@ -3,6 +3,8 @@
 FEB writes a correction or a forgotten action with a higher line number than the ones already applied but an earlier clock. The engine applies lines by number, so the game clock
 went BACK to that line and the next one credited the seconds in between a second time: a lineup got 400 s in 300 s of game.
 """
+import pytest
+
 from src.live_core.clock import period_and_remaining
 from src.live_core.events import Event
 from src.live_core.state import LiveGame
@@ -73,3 +75,15 @@ def test_a_late_line_that_arrives_in_a_later_poll_gives_the_same_as_the_whole_do
     after = engine.update(doc)
     fresh = LiveEngine().update(doc)
     assert (after["score"], after["possessions"], after["lineup_now"]) == (fresh["score"], fresh["possessions"], fresh["lineup_now"])
+
+
+# -- the fouls of a player with a late one (#1439) -------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("late_at, first_at", [(150, 200), (590, 640)], ids=["same quarter", "the quarter before"])
+def test_a_foul_logged_late_does_not_take_one_from_its_player_regression(late_at, first_at):
+    """The line of the second foul has an earlier clock, so the engine applies «Faltas: 2» and then «Faltas: 1», and the player was left with one. The biggest count is the official one in
+    the 141,608 players of the FEB archive (the last one applied failed in 11) and in the 24,899 of FBCYL."""
+    from src.live_core.engine import LiveEngine
+    from tests.builders import OWN, Match
+    match = Match().foul(OWN, "p1", first_at).late("foul", OWN, "p1", at=late_at)
+    assert LiveEngine().update(match.document())["players"]["p1"]["pf"] == 2

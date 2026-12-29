@@ -26,7 +26,7 @@ Objetivo: durante un partido FEB, mostrar métricas y **alertas con propuestas**
     - `jerseys` (el dorsal de cada jugadora leído del shot chart, #599; ver *Boxscore*),
     - `advanced_stats` y `advanced_ratings` (las fórmulas de la estadística avanzada individual de la web, que viven aquí para que el boxscore en vivo calcule **lo mismo**; `src/stats` las reexporta),
     - `four_factors` (las fórmulas: pesos de Oliver, posesiones estimadas, factores, encogimiento al prior; las usan también los pipelines de temporada y las secciones de `web-data`) y `four_factors_model` (el modelo del partido en vivo, que lee `RuleConfig`: palanca principal y proyección; aparte desde #945 para que ajustar un umbral de las reglas no recalcule `web-data`),
-    - `events_fbcyl` (movimientos de FBCYL como el mismo `Event`),
+    - `events_fbcyl` (movimientos de FBCYL como el mismo `Event`) y `fbcyl_moves` (qué es cada movimiento por su `idMove` y qué falta es, con la palabra de FEB; la única tabla, la leen `events_fbcyl` y `fbcyl_adapter`, #1439; códigos en DATA_FORMATS),
     - `lexicon` (las palabras que concuerdan con el género de la competición, #475: `rule_config.gender`, masculino neutro si no se dice),
     - `version` (hash del motor para el «Acerca de» y **`REPLAY_COMPAT`**, el número con el que la app sella lo que guarda —partidos finalizados y grabaciones, #562—: se sube a mano, aquí y en `feed/replayCompat.ts`, cuando un cambio hace poco fiable la revisión de lo guardado antes; la app avisa de esos partidos y propone eliminarlos),
     - `coherence` (las alertas no se contradicen, #568: algunas toman una **postura** sobre un tema —ritmo subir/bajar, rotación mantener/cambiar; `stance_of` es una tabla por regla—; una alerta con la postura **contraria** a otra dicha hace menos de `conflict_window_s` = 300 s espera (no se da por dicha: vuelve si sigue valiendo) salvo que sea más grave, y entonces avisa «Cambia lo dicho antes (…)»),
@@ -1045,8 +1045,8 @@ Estado, faltas por jugador, totales de equipo (tiros, ORB/DRB, pérdidas, robos,
 ### FBCYL en directo (#446): from_streaming, FbcylFeed, update_streaming
 - **FBCYL en directo (#446, PR 1: el motor)**: `fbcyl_adapter.from_streaming(cuerpo, finished=False)` convierte la lectura del streaming (`streaming/match-id/{adGameId}`: estadística y movimientos en un solo cuerpo) en el **mismo documento FEB** que el motor ya lee, de modo que la app trata las dos ligas igual (criterio del usuario: el ámbito de la competición es transparente en lo que se ve).
   - Lo que resuelve: (1) los movimientos del streaming vienen **en catalán** («Cistella de 2», «Surt del camp») y siempre, sin importar `Accept-Language`;
-  - `idMove` es el mismo número que en `msstats`, así que manda el código (`_MOVE_ES`; una falta `531` sin cuenta es «Falta,»);
-  - un código desconocido conserva su texto y, si no dice qué es, es `other` (el motor lo ignora);
+  - `idMove` es el mismo número que en `msstats`, así que manda el código (`fbcyl_moves`);
+  - un código desconocido se lee por sus palabras: si cuenta una falta («999, 1a falta») es una personal y, si no dice qué es, `other` (el motor lo ignora);
   - (2) la cabecera de un partido en juego no es FINAL: `status 2`, `quarter` = periodo y `time` = `matchTime` (reloj **restante**) y el marcador es el del cuadro; con `finished` es FINAL;
   - (3) los jugadores del streaming traen `id` y no `actorId`, y **el motor las llama por su licencia** (`playerIdExtern`, el mismo número que el `licenseId` de `msstats`, #1306): así el id del directo es el que el paquete guardó en la temporada;
   - (4) **las zonas de tiro** salen de las coordenadas de la estadística de cada jugadora (`shootingOf{Two,Three}{Successful,Failed}Point`, `xnormalize`/`ynormalize`) y se escriben como `SHOTCHART.SHOTS` con `folded: true` (FBCYL pliega los dos equipos a una media pista, así que `zones.classify_shot` usa siempre `team=0`).

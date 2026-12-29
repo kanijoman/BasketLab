@@ -6,8 +6,8 @@ while ``min:sec`` falls) and has no line numbers: the position in the list is th
 accent-insensitive (the stored data has mojibake). Notes on the real feed:
 
 * "Mate" / "Mate fuera" are lines of a dunk made / missed, written after its own offensive rebound.
-* A foul is written twice: "Falta, 3a falta" for who commits it and "Falta recibida" for who suffers it; only the
-  first is a foul here. Technical and unsportsmanlike fouls carry their name when the feed gives it.
+* What a move is comes from its ``idMove`` (``fbcyl_moves``). A foul is written twice in the full scoresheet: "Falta, 3a falta" for who
+  commits it and "Falta recibida" for who suffers it; only the first is a foul here.
 * Offensive fouls ("Falta en ataque") are followed by their own "Pérdida".
 """
 
@@ -17,23 +17,17 @@ import re
 from typing import Any, Dict, List, Optional
 
 from .clock import FEB_SCHEME, Scheme, period_length, period_start
-from .events import Event
+from .events import Event, foul_type
+from .fbcyl_moves import foul_word, spanish
 
 _SHOT = re.compile(r"^(canasta|intento fallado) de ([123])$")
 
 
-def _foul_type(low: str) -> str:
-    if "antideportiva" in low:
-        return "unsportsmanlike"
-    if "cnica" in low:
-        return "technical"
-    if low.startswith("falta en ataque"):
-        return "other"
-    return "personal"
-
-
-def _classify(text: str) -> Dict[str, Any]:
-    low = text.lower().strip()
+def _classify(move: Dict[str, Any]) -> Dict[str, Any]:
+    foul = foul_word(move)
+    if foul:
+        return {"kind": "foul", "foul_type": foul_type(foul)}
+    low = spanish(move).lower().strip()
     shot = _SHOT.match(low)
     if shot:
         value, made = int(shot.group(2)), shot.group(1) == "canasta"
@@ -61,9 +55,6 @@ def _classify(text: str) -> Dict[str, Any]:
         return {"kind": "period_end"}
     if low.startswith(("comienzo", "inicio")):
         return {"kind": "period_start"}
-    if low.startswith(("falta,", "personal", "antideportiva", "técnica", "tecnica", "t�cnica", "descalificante",
-                       "falta en ataque")):
-        return {"kind": "foul", "foul_type": _foul_type(low)}
     return {"kind": "other"}
 
 
@@ -92,7 +83,7 @@ def parse_move(move: Dict[str, Any], index: int, scheme: Scheme = FEB_SCHEME, af
         num=index + 1, period=period, remaining=remaining,
         elapsed=period_start(period, scheme) + period_length(period, scheme) - remaining, team_id=str(team) if team else None,
         player_id=str(actor) if actor else None, name=move.get("actorName"), text=str(move.get("move") or ""),
-        **_classify(str(move.get("move") or "")))
+        **_classify(move))
 
 
 def parse_moves(moves: List[Dict[str, Any]], scheme: Scheme = FEB_SCHEME) -> List[Event]:

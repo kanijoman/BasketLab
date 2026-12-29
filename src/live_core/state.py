@@ -363,7 +363,7 @@ class LiveGame:
         if ev.fouled:
             self._drawn[ev.fouled] = self._drawn.get(ev.fouled, 0) + 1
         if player:
-            player.pf = ev.pf_count if ev.pf_count is not None else player.pf + 1
+            player.pf = max(player.pf, ev.pf_count) if ev.pf_count is not None else player.pf + 1      # a foul logged late is applied before the one that carries the smaller count
             player.pf_by_period[ev.period] = player.pf_by_period.get(ev.period, 0) + 1
             if ev.foul_type == "unsportsmanlike":
                 player.unsports += 1

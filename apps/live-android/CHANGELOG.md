@@ -6,3 +6,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 
 - [Corrección] «Buscar actualización» ya no se queda en «Buscando…» si Google Play no responde.
 - [Mejora] «Acerca de» y el diagnóstico dicen qué versión ofrece Google Play.
+- [Corrección] En FBCYL ya se cuentan todas las faltas, con sus avisos de faltas y bonus.

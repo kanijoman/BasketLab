@@ -57,7 +57,7 @@ def _to_int(value: Any) -> Optional[int]:
         return None
 
 
-def _foul_type(text: str) -> str:
+def foul_type(text: str) -> str:
     upper = text.upper()
     if "ANTIDEPORTIVA" in upper or "FLAGRANTE" in upper:  # a flagrant foul is an unsportsmanlike one: two free throws and the ball stays (real game 2524463)
         return "unsportsmanlike"
@@ -85,7 +85,7 @@ def _classify(action: str, text: str) -> Dict[str, Any]:
         return {"kind": kind, "made": made, "points": (1 if kind == "ft" else value) if made else 0}
     if action == "foul":
         pf = _PF_RE.search(text)
-        return {"kind": "foul", "foul_type": _foul_type(text), "pf_count": int(pf.group(1)) if pf else None}
+        return {"kind": "foul", "foul_type": foul_type(text), "pf_count": int(pf.group(1)) if pf else None}
     if action == "period":
         if lower.lstrip().startswith("comienzo"):
             return {"kind": "period_start"}
