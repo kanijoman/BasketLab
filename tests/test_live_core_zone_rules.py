@@ -5,11 +5,15 @@ Zones are grouped in families (aro, zona, media distancia, esquina, ala, centro 
 from the package (``tables.zones``: league, own, rival_conceded) and fall back to the league defaults of ``zones.py``.
 """
 import json
+from pathlib import Path
 
 import pytest
 
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
+from src.live_core.engine import LiveEngine
+from src.live_core.recorded_feed import RecordedFeed
+from src.live_core.replay import truncate_doc
 from tests.builders import OWN, RIVAL, snap
 
 RULE_GROUPS = ("own_zones", "rival_defence_zones", "rival_zone_player", "paint_battle")
@@ -77,9 +81,12 @@ def test_z2_a_zone_where_we_score_far_below_what_is_expected_says_to_change_the_
 
 
 def test_z2_a_cold_rim_is_a_fact_and_does_not_ask_for_fewer_shots_there():
-    """#1456: at 2/9 from the rim it said «menos tiros desde el aro», the zone with most points per shot of the league in every package of ``tests/recordings`` (1.23-1.39)."""
-    [alert] = by_id(engine().evaluate(zone_snap(own={"restricted_area": cell(9, 2, 4)})), "own_zone_cold")
-    assert alert.message.startswith("Desde el aro solo 2/9 (0.44 puntos por tiro") and alert.proposal == []
+    """#1456: it said «menos tiros desde el aro», the zone with most points per shot of the league in every package of ``tests/recordings`` (1.23-1.39). A real game, at 7:00 of the 2nd quarter."""
+    feed, own = RecordedFeed.load(Path(__file__).parent / "recordings" / "2536311.rec.json.gz"), "1008978"
+    game = truncate_doc(feed.document_at(feed.duration), 2, 420)
+    [rival] = {str(team["id"]) for team in game["HEADER"]["TEAM"]} - {own}
+    [alert] = by_id(AdviceEngine(own_team_id=own, rival_team_id=rival).evaluate(LiveEngine().update(game)), "own_zone_cold")
+    assert alert.message.startswith("Desde el aro solo 2/7 (0.57 puntos por tiro") and alert.proposal == []
 
 
 def test_z2_it_needs_seven_attempts_and_a_deficit():

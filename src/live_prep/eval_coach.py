@@ -12,6 +12,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from src.live_core.clock import period_start
 from src.live_core.events import Event
+from src.live_core.windows import of_periods, unanswered_run, window_stats
 
 from .eval_labels import Actions
 
@@ -22,14 +23,22 @@ LONG_STINT_S = 420
 _SCORING = ("fg2", "fg3", "ft")
 
 
-def _points(events: Iterable[Event], team: str, start: float, end: float) -> int:
-    return sum(e.points for e in events if e.kind in _SCORING and e.points and e.team_id == team and start < e.elapsed <= end)
+def _score_log(events: Iterable[Event]) -> List[List[Any]]:
+    """The points of the events as the log of the engine has them (``state.LiveGame``): its own functions read them."""
+    return [[e.elapsed, e.team_id, "pts", e.points, e.player_id, e.period] for e in events if e.kind in _SCORING and e.points]
 
 
-def _run_at(events: Sequence[Event], team: str, opp: str, now: Event, window: int = RUN_S) -> Tuple[int, int]:
-    """The run against ``team`` as the engine sees it at ``now`` (#1450): ``(since, points)``, what ``opp`` has scored since the last point of ``team`` in the period, within ``window`` seconds."""
-    since = max([period_start(now.period), *(e.elapsed for e in events if e.kind in _SCORING and e.points and e.team_id == team and e.elapsed <= now.elapsed)])
-    return since, _points(events, opp, max(since, now.elapsed - window), now.elapsed)
+def _points(log: Sequence[Sequence[Any]], team: str, now: int, window: int) -> int:
+    """The points of ``team`` in the last ``window`` seconds."""
+    return window_stats(log, team, now - window + 1, now)["pts"]
+
+
+def _run_at(log: Sequence[Sequence[Any]], team: str, opp: str, now: Event, window: int = RUN_S) -> Tuple[int, int]:
+    """The run against ``team`` as the engine sees it at ``now`` (#1450): ``(since, points)``, what ``opp`` has scored since the last point of ``team`` in the period, within ``window`` seconds.
+    ``log``: the points written until then, because what comes later in the same second had not happened yet."""
+    quarter = of_periods(log, now.period)
+    since, start = unanswered_run(quarter, team, now.elapsed, period_start(now.period), window)
+    return since, window_stats(quarter, opp, start, now.elapsed)["pts"]
 
 
 def _percentile(values: Sequence[float], q: float) -> Optional[float]:
@@ -49,17 +58,16 @@ def _at_boundary(e: Event) -> bool:
 
 def _timeouts(actions: Actions, teams: Tuple[str, str]) -> List[Dict[str, Any]]:
     out = []
-    for e in actions.events:
+    for i, e in enumerate(actions.events):
         if e.kind != "timeout" or e.team_id not in teams:
             continue
-        opp = teams[1] if e.team_id == teams[0] else teams[0]
+        opp, before = teams[1] if e.team_id == teams[0] else teams[0], actions.events[:i]
+        log = _score_log(before)
         out.append({
             "team": e.team_id, "elapsed": e.elapsed,
-            "opp_150": _points(actions.events, opp, e.elapsed - 150, e.elapsed),
-            "own_150": _points(actions.events, e.team_id, e.elapsed - 150, e.elapsed),
-            "run_150": _run_at(actions.events, e.team_id, opp, e)[1],
-            "own_tov_300": sum(1 for x in actions.events
-                               if x.kind == "turnover" and x.team_id == e.team_id and e.elapsed - 300 < x.elapsed <= e.elapsed),
+            "opp_150": _points(log, opp, e.elapsed, RUN_S), "own_150": _points(log, e.team_id, e.elapsed, RUN_S),
+            "run_150": _run_at(log, e.team_id, opp, e)[1],
+            "own_tov_300": sum(1 for x in before if x.kind == "turnover" and x.team_id == e.team_id and e.elapsed - 300 < x.elapsed),
         })
     return out
 
@@ -163,14 +171,16 @@ def _fires(events: List[Event], team: str, opp: str, threshold: int, window: int
     """When the rule would speak: ``unanswered`` like the engine (each run once), ``net`` on the balance of the window (not twice within it)."""
     fired: List[int] = []
     last = float("-inf")
-    for e in events:
-        if e.team_id != opp or e.kind not in _SCORING or not e.points:
+    scores = [e for e in events if e.kind in _SCORING and e.points]
+    log = _score_log(scores)
+    for i, e in enumerate(scores):
+        if e.team_id != opp:
             continue
         if mode == "unanswered":
-            since, against = _run_at(events, team, opp, e, window)
+            since, against = _run_at(log[:i + 1], team, opp, e, window)
             speaks = last <= since and against >= threshold
         else:
-            net = _points(events, opp, e.elapsed - window, e.elapsed) - _points(events, team, e.elapsed - window, e.elapsed)
+            net = _points(log[:i + 1], opp, e.elapsed, window) - _points(log[:i + 1], team, e.elapsed, window)
             speaks = e.elapsed - last >= window and net >= threshold
         if speaks:
             fired.append(e.elapsed)

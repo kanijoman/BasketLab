@@ -74,6 +74,12 @@ def on_the_line(margin, left, shots=2, kind="personal"):
     return finish(margin, left, OWN).foul(RIVAL, "r1", at=END - left, kind=kind, free_throws=shots)
 
 
+def at_the_buzzer(margin, shots):
+    """The rival makes a foul of ``shots`` free throws with the clock at zero (none: the game is over)."""
+    match = finish(margin, 1, OWN)
+    return match.foul(RIVAL, "r1", at=END, clock=(4, 0), free_throws=shots) if shots else match.period_end(4)
+
+
 def test_one_point_down_with_two_free_throws_is_an_even_game_regression():
     """The archive, in the last 30 seconds: whoever goes to the line one down with two wins 54 %, and the model said 18 %."""
     p = [chance(on_the_line(-1, 10))]
@@ -91,11 +97,22 @@ def test_a_foul_that_also_gives_the_ball_is_worth_more_than_a_personal_one():
     assert chance(on_the_line(-2, 15, kind="flagrant")) > chance(on_the_line(-2, 15)) + 0.10
 
 
-@pytest.mark.parametrize("margin, shots, least, most", [(-1, 2, 0.60, 0.80), (0, 2, 0.90, 1.0), (-2, 2, 0.15, 0.35), (-3, 2, 0.0, 0.03), (1, 1, 0.97, 1.0)])
-def test_with_the_clock_at_zero_the_free_throws_decide_regression(margin, shots, least, most):
-    """A foul at the buzzer: the game was over for the model (0 % one down) and there were two free throws to come."""
-    match = finish(margin, 1, OWN).foul(RIVAL, "r1", at=END, clock=(4, 0), free_throws=shots)
-    assert least <= chance(match) <= most
+@pytest.mark.parametrize("margin, shots, expected", [(-1, 2, 0.72), (0, 2, 0.961), (-2, 2, 0.259), (0, 1, 0.86)])
+def test_with_the_clock_at_zero_the_free_throws_decide_regression(margin, shots, expected):
+    """A foul at the buzzer: the game was over for the model (0 % one down) and there were two free throws to come. One down, both go in (0.72 x 0.72) or one does (0.40) and there is an overtime."""
+    assert chance(at_the_buzzer(margin, shots)) == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.parametrize("margin, shots, expected", [(-3, 2, 0.0), (1, 1, 1.0), (3, 2, 1.0), (-1, 0, 0.0)])
+def test_with_the_clock_at_zero_what_the_free_throws_cannot_change_is_certain_regression(margin, shots, expected):
+    """Three down with two free throws had 2 % (a curve gives something to results that do not exist)."""
+    assert chance(at_the_buzzer(margin, shots)) == expected
+
+
+def test_with_the_clock_at_zero_the_free_throws_of_both_teams_count_regression():
+    """Level, two of ours and one of theirs for a technical: more of ours go in 63.1 % of the times and as many 31.2 %, which is an overtime."""
+    match = at_the_buzzer(0, 2).foul(OWN, "p2", at=END, clock=(4, 0), kind="technical", free_throws=1)
+    assert chance(match) == pytest.approx(0.631 + 0.312 / 2, abs=0.004)
 
 
 @pytest.mark.parametrize("period", [1, 2, 3])

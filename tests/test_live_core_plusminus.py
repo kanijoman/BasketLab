@@ -11,6 +11,7 @@ from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.coherence import stances_of
 from src.live_core.config import RULE_IDS, RuleConfig
 from src.live_core.lineups import lineup_key
+from tests.builders import Match
 
 FIVE = ["g1", "w1", "w2", "b1", "g3"]          # the five on court of live_helpers.snap
 
@@ -28,6 +29,14 @@ def stage(net=-6, seconds=180, since=1000, elapsed=1200, stint_pm=None, stint=No
         if pid in FIVE and stint is not None:
             p["stint"] = stint
     return s
+
+
+def played(*theirs):
+    """A match in which our five start and the rival scores ``theirs``: ``(points, second)``."""
+    match = Match().lineup(OWN, FIVE).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"])
+    for points, at in theirs:
+        match.score(RIVAL, points, at=at)
+    return match
 
 
 def engine(**kw):
@@ -49,9 +58,9 @@ def test_the_rules_are_registered_and_can_be_switched_off():
 
 def test_r9_a_quintet_six_down_after_three_minutes_is_a_fact_and_asks_for_nothing():
     """#1450: after a -6 the five who stay do +1.17 +- 0.47 in the next 2:30 and the ones that change +0.02 +- 0.14 (4,909 games): nothing supports «valorar cambio»."""
-    [alert] = by_id(engine(baselines=TABLE).evaluate(stage(stint_pm={"b1": -6})), "lineup_net")
+    [alert] = by_id(played((3, 60), (3, 180)).evaluate(baselines=TABLE), "lineup_net")
     assert alert.severity == "info" and alert.category == "rotacion"
-    assert alert.message.startswith("El quinteto en pista (") and alert.message.endswith(") lleva -6 en 3:00.") and "Guard Uno" in alert.message
+    assert alert.message == "El quinteto en pista (b1, g1, g3, w1, w2) lleva -6 en 3:00."
     assert alert.evidence["net"] == -6 and alert.evidence["players"] == sorted(FIVE)
     assert alert.proposal == [] and stances_of(alert) == []          # nobody to take out, and «no romper el quinteto» does not contradict it
 
@@ -88,9 +97,11 @@ def test_r9_the_season_of_the_quintet_in_the_package_is_added_when_it_has_enough
 
 def test_j7_a_player_very_negative_in_his_stint_is_a_fact_and_asks_for_nothing():
     """#1456: in 22,333 cases of the archive the team did -0.08 +- 0.12 in the next 2:30 when she was relieved within a minute and +0.13 +- 0.05 when she stayed: nothing supports «valorar relevo»."""
-    s = stage(net=0, seconds=60, stint_pm={"g1": -9}, stint=300)
-    [alert] = by_id(engine(baselines=TABLE).evaluate(s), "player_plus_minus")
-    assert (alert.message, alert.severity, alert.category) == ("Guard Uno lleva -9 desde que entró (5:00 en pista).", "info", "rotacion")
+    match = played((3, 60), (3, 120), (3, 180))                      # nine down with the five who started, and four of them go to the bench
+    for out, into in (("w1", "g2"), ("w2", "b2"), ("b1", "b3"), ("g3", "x1")):
+        match.substitution(OWN, out, into, at=240)
+    [alert] = by_id(match.miss(RIVAL, at=300).evaluate(baselines=TABLE), "player_plus_minus")
+    assert (alert.message, alert.severity, alert.category) == ("g1 lleva -9 desde que entró (5:00 en pista).", "info", "rotacion")
     assert alert.evidence == {"player_id": "g1", "team_id": OWN, "stint_pm": -9, "stint_s": 300}
     assert alert.proposal == [] and stances_of(alert) == []          # nobody to bring in, and it does not contradict «no romper el quinteto»
 

@@ -256,6 +256,25 @@ def test_r1_what_is_left_of_a_run_already_said_as_critical_is_not_a_warning():
     assert [a.severity for a in run_alerts(match)] == ["warning"]                              # an engine that arrives now does say it
 
 
+def test_r1_a_critical_run_nobody_heard_does_not_silence_the_warning_when_the_game_reopens_regression():
+    """21 up in the 4th the game is decided and the run is not said; two points later it is open again, with eight points of the run in the window."""
+    match = Match()
+    for i in range(10):
+        match.score(OWN, 3, at=100 + 40 * i)
+    engine = match.engine()
+    for at in (1900, 1960, 1990):
+        assert not run_alerts(match.score(RIVAL, 3, at=at), engine)
+    assert [a.severity for a in run_alerts(match.score(RIVAL, 2, at=2060), engine)] == ["warning"]
+
+
+def test_r1_our_point_in_the_first_second_of_the_quarter_answers_the_ones_before_it_regression():
+    """Free throws with the clock at 10:00, two of the rival and then one of ours: the run starts after it, not at the start of the quarter."""
+    theirs = Match().score(RIVAL, 1, at=600).score(RIVAL, 1, at=600)
+    ours_too = Match().score(RIVAL, 1, at=600).score(RIVAL, 1, at=600).score(OWN, 1, at=600)
+    found = [run_alerts(match.score(RIVAL, 3, at=620).score(RIVAL, 2, at=640)) for match in (theirs, ours_too)]
+    assert [len(alerts) for alerts in found] == [1, 0]
+
+
 # --- R3: turnovers ----------------------------------------------------------------------------------
 
 def tov_snap(by_player, elapsed=400, timeouts=None):

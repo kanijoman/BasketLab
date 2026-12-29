@@ -36,6 +36,7 @@ class RuleContext:
     roster: Dict[str, Dict[str, Any]] = field(default_factory=dict)           # player id -> FEB roster entry (formación...)
     recommender: Optional[Any] = None                                          # Recommender (None without player baselines)
     memory: Dict[str, Any] = field(default_factory=dict)                       # what a rule remembers between evaluations (one per engine)
+    said: Dict[str, int] = field(default_factory=dict)                         # key -> second of the alerts the engine HAS SAID (its own record, for reading): a rule does not know which are silenced
     pace: Optional[Any] = None                                                 # PaceModel (None without a perspective)
     team_baselines: Dict[str, Any] = field(default_factory=dict)               # the package's team baselines (paces, three-point rate...)
     win_prob: Optional[Any] = None                                             # WinProbabilityModel (None without a rival)

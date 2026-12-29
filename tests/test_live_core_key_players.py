@@ -21,9 +21,9 @@ USUAL = {"g1": (1500, 14, 16), "w1": (1300, 12, 14), "b1": (1400, 8, 9), "d1": (
 
 
 def row(seconds, points, valuation, games=10):
-    """A player of the package (``live_prep.package_builder``): the seconds per game and the rest per 40 minutes."""
-    return {"games": games, "avg_min": seconds, "val_per40": valuation * 2400 / seconds,
-            "impact40": {"pts": points * 2400 / seconds, "orb": 1.5, "stl": 1.4, "ast": 3.5, "fg3m": 1.7, "fta": 3.5}}
+    """A player of the package (``live_prep.package_builder``): the seconds per game and the rest per 40 minutes, with its three decimals."""
+    return {"games": games, "avg_min": seconds, "val_per40": round(valuation * 2400 / seconds, 3),
+            "impact40": {"pts": round(points * 2400 / seconds, 3), "orb": 1.5, "stl": 1.4, "ast": 3.5, "fg3m": 1.7, "fta": 3.5}}
 
 
 SEASON = {pid: row(*usual) for pid, usual in USUAL.items()}
@@ -45,6 +45,13 @@ def top(match, season=SEASON, n=2, **kw):
 def test_the_weight_is_the_mean_of_her_share_of_the_minutes_the_points_and_the_valuation():
     """g1: 1500/12000, 14/62 and 16/68 in the season (0.195) and a fifth of everything today: (10 x 0.195 + 3 x 0.10 + 3 x 0.20) / 16."""
     assert weights(game().snapshot(), OWN, SEASON)["g1"] == pytest.approx(0.1784, abs=1e-4)
+
+
+def test_the_order_of_the_rows_of_the_package_does_not_change_the_weights_regression():
+    """The sums of decimals gave another last digit, and with it another first one of two players who are worth the same."""
+    snapshot, rows = game().snapshot(), list(SEASON.items())
+    found = [weights(snapshot, OWN, dict(rows[i:] + rows[:i])) for i in range(len(rows))]
+    assert found == [found[0]] * len(rows)
 
 
 def test_who_plays_most_is_not_key_if_she_does_not_make_the_points_or_the_valuation():

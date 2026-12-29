@@ -100,14 +100,14 @@ class AdviceEngine:
         games_played = ((team_baselines or {}).get("sample_games") or {}).get("own")
         self._recommender = (Recommender(own_team_id, baselines, cfg, roster=roster, lineups=lineup_table, games_played=games_played)
                              if own_team_id and baselines else None)
+        self._last: Dict[str, int] = {}
         self._ctx = (
             RuleContext(own_team_id, rival_team_id, cfg, baselines or {}, self._model,
                         rival_baselines or {}, impact_league or {}, zone_ref or {}, roster or {}, self._recommender,
-                        pace=self._pace, team_baselines=team_baselines or {}, win_prob=self._win_prob,
+                        said=self._last, pace=self._pace, team_baselines=team_baselines or {}, win_prob=self._win_prob,
                         lineups=lineup_table, basic_season=self._basic_season)
             if own_team_id else None
         )
-        self._last: Dict[str, int] = {}
         self._streak: Dict[str, int] = {}   # key -> consecutive evaluations it has appeared in (alerts that ask to confirm)
         self._coherence = Coherence()
         self._lag = ScoreLag()              # how far the log is from the scoreboard (score_settle)

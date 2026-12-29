@@ -9,7 +9,7 @@ import pytest
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
 from src.live_core.windows import player_form
-from tests.builders import OWN, RIVAL, snap
+from tests.builders import OWN, RIVAL, Match, snap
 
 STATS0 = {k: 0 for k in ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", "tov", "stl", "ast", "blk")}
 
@@ -97,8 +97,10 @@ def test_j1_it_is_about_the_rival_and_is_said_once_per_player_and_period():
 # --- J2: dependence on one rival player --------------------------------------------------------------------
 
 def test_j2_more_than_forty_percent_of_the_rival_points_with_twelve_or_more_says_to_deny_the_ball():
-    players = {"r1": player("Rita", RIVAL, pts=14), "r2": player("Rosa", RIVAL, pts=10)}
-    [alert] = by_id(evaluate(players, elapsed=1200, score={OWN: 30, RIVAL: 30}), "rival_dependence")
+    match = Match()
+    for i, name in enumerate("Rita Rosa Rita Raquel Rita Rosa Rita Rosa Raquel Rita Rosa Rita Raquel Rosa Rita".split()):          # 14, 10 and 6 of the 30 points
+        match.score(OWN, 2, at=60 + 70 * i).score(RIVAL, 2, at=90 + 70 * i, player={"Rita": "r1", "Rosa": "r2", "Raquel": "r3"}[name], name=name)
+    [alert] = by_id(match.evaluate(), "rival_dependence")
     assert alert.severity == "info" and alert.category == "rival" and "Rita" in alert.message and "47 %" in alert.message
     assert alert.proposal[0]["type"] == "tactic" and alert.proposal[0]["player_id"] == "r1"
     assert alert.proposal[0]["message"] == "Negar el balón a Rita" and "negar" not in alert.message.lower()          # said once, in the proposal (#421)

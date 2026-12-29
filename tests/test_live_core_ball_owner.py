@@ -2,6 +2,7 @@
 
 An indicator, not an official statistic: it is read from the events as they come (the exact possessions of ``possessions.py`` are only known once a possession is closed).
 """
+import gzip
 import json
 from pathlib import Path
 
@@ -120,6 +121,26 @@ def test_a_technical_in_the_middle_of_a_trip_is_one_more_free_throw():
     assert owner(match.score(OWN, 1, at=110).score(OWN, 1, at=110)) == RIVAL
 
 
+@pytest.mark.parametrize("last_made, ours_after", [(True, RIVAL), (False, None)])
+def test_the_free_throws_of_a_technical_thrown_last_do_not_say_whose_ball_it_is_regression(last_made, ours_after):
+    """The rules leave them for the end after some fights of the bench (FIBA 42.2.4) and the feed writes them in any order: the ball was given by the last line, as if the rival's were the ones in play."""
+    match = two_shots().foul(OWN, "p2", at=110, kind="technical", free_throws=1).score(OWN, 1, at=110)
+    match = match.score(OWN, 1, at=110) if last_made else match.miss(OWN, at=110, kind="ft")
+    assert ball(match) == {"team_id": RIVAL, "since": 110, "why": "free_throw", "free_throws": {RIVAL: 1}, "then": ours_after}
+    assert owner(match.score(RIVAL, 1, at=110)) == ours_after
+
+
+@pytest.mark.parametrize("home_first", [True, False])
+@pytest.mark.parametrize("code, name", [(163, "Personal TL Comp"), (168, "Antideportiva TL Comp"), (563, "Descalificante compensada")])
+def test_two_penalties_that_cancel_each_other_leave_the_ball_where_it_was_regression(code, name, home_first):
+    """FBCYL has a code for each (10 fouls in 1,116 games of the archive): the second one gave the ball to who suffered it."""
+    game = json.loads(gzip.open(ROOT / "fixtures" / "fbcyl_game_ok.json.gz").read())
+    at = next(i for i, move in enumerate(game["moves"]) if move["idMove"] == 93)                      # the first basket of the game
+    teams = sorted({move["idTeam"] for move in game["moves"] if move["idTeam"]}, reverse=home_first)
+    game["moves"] = game["moves"][:at + 1] + [{**game["moves"][at], "idTeam": team, "idMove": code, "move": f"{name}, 1a falta"} for team in teams]
+    assert LiveEngine().update(to_feb_document(game))["ball"]["why"] == "made_basket"
+
+
 def test_the_mark_of_a_disqualified_player_brings_nothing():
     """The scoresheet of FBCYL writes it after the sanction: the free throws that wait are the ones of the foul before."""
     assert ball(two_shots("disqualifying").foul(RIVAL, "r1", at=110, kind="disqualified")) == ball(two_shots("disqualifying"))
@@ -139,6 +160,20 @@ def test_when_the_feed_does_not_say_how_many_they_are_two_or_one_after_a_basket(
     assert owner(match) == OWN
     assert owner(match.score(OWN, 1, at=50)) == RIVAL
     assert owner(Match().score(OWN, 2, at=50).foul(RIVAL, "r1", at=50).score(OWN, 1, at=50)) == RIVAL
+
+
+@pytest.mark.parametrize("made", [True, False])
+def test_a_third_free_throw_nobody_announced_is_one_more_and_not_the_first_of_two_regression(made):
+    """A foul on a three-point shot of Primera Nacional Femenina. With the third one the trip began again: the ball stayed with the shooter, even after the rebound of its same second."""
+    match = Match().foul(RIVAL, "r1", at=50).score(OWN, 1, at=50).score(OWN, 1, at=50)
+    match = match.score(OWN, 1, at=50) if made else match.miss(OWN, at=50, kind="ft").rebound(RIVAL, at=50)
+    assert owner(match) == RIVAL and "free_throws" not in ball(match)
+
+
+def test_a_play_ends_the_trip_whose_length_was_a_guess_regression():
+    """The free throw of an and-one written a second after its basket looks like the first of two: its rebound was taken for one more line of the stoppage."""
+    match = Match().score(OWN, 2, at=50).foul(RIVAL, "r1", at=50).miss(OWN, at=51, kind="ft").rebound(RIVAL, at=51)
+    assert ball(match) == {"team_id": RIVAL, "since": 51, "why": "rebound"}
 
 
 def test_free_throws_nobody_wrote_are_forgotten_with_the_next_play():
@@ -170,7 +205,6 @@ def feb_sample():
 
 
 def fbcyl(name):
-    import gzip
     return to_feb_document(json.loads(gzip.open(ROOT / "fixtures" / f"{name}.json.gz").read()))
 
 

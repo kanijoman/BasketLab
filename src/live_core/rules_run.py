@@ -2,7 +2,7 @@
 
 * ``rival_run`` (#1450): the points of the rival since our last one, within ``run_window_s``: a warning from ``run_points``, critical from ``run_critical_points``; says why
   (``windows.run_causes``) and proposes a timeout if there are any left. Each run (it starts at our last point) is said once per level, and not again as a warning when fewer of the
-  points of a critical one are left in the window (``ctx.memory``).
+  points of one said as critical are left in the window.
 * ``turnover_streak``: ``turnover_streak`` own turnovers in ``turnover_window_s``, not before the start of the quarter (feedback 0.5.2); proposes a timeout, names the player who
   concentrates them (``turnover_player_min`` or more) and proposes taking him off the ball handling.
 
@@ -32,14 +32,12 @@ def run_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     cfg, now, log, period = ctx.config, snap["elapsed"], quarter_log(snap), snap.get("period", 1)
     since, start = unanswered_run(log, ctx.own_team_id, now, period_start(period), cfg.run_window_s)
     own, rival = (window_stats(log, team, start, now) for team in (ctx.own_team_id, ctx.rival_team_id))
-    level, run = _run_level(rival["pts"], cfg), (period, since)
-    if level is None or (level == "warning" and ctx.memory.get("critical_run") == run):
+    level, run = _run_level(rival["pts"], cfg), f"rival_run:{period}:{since}"
+    if level is None or level == "warning" and any(key.startswith(f"{run}:critical") for key in ctx.said):
         return []
-    if level == "critical":
-        ctx.memory["critical_run"] = run
     causes, lasted = "; ".join(c["text"] for c in run_causes(own, rival, names_of(snap), cfg)), min(now - since, cfg.run_window_s)
     return [Advice(
-        key=f"rival_run:{period}:{since}:{level}", id="rival_run", severity=level, category="gestion",
+        key=f"{run}:{level}", id="rival_run", severity=level, category="gestion",
         message=f"Parcial de {plain_score(snap, ctx.own_team_id, 0, rival['pts'])} en contra en {clock_text(lasted)}{f' ({causes})' if causes else ''}.",
         evidence={"rival_points": rival["pts"], "own_points": 0, "window_s": lasted, "net": rival["pts"], "causes": causes},
         proposal=[stop_proposal(timeouts_left(snap, ctx.own_team_id))],

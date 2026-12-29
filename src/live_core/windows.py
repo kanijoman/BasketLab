@@ -112,8 +112,9 @@ def field_goal_gap(log: Iterable[Sequence[Any]], team_id: str, now: int, since: 
 def unanswered_run(log: Iterable[Sequence[Any]], team_id: str, now: int, first: int, length: int) -> Tuple[int, int]:
     """The run against ``team_id`` that is still on at ``now`` in the period that starts at ``first`` (#1450): ``(since, start)``. ``since`` is the second of its last point (``first`` without any), which
     identifies the run; the points of the other team count from ``start``: after that point, and only those of the last ``length`` seconds."""
-    since = now - scoring_gap(log, team_id, now, first)
-    return since, max(since + 1 if since > first else first, now - length)
+    scored = [e[0] for e in log if e[1] == team_id and e[2] == "pts" and first <= e[0] <= now]
+    since = max(scored, default=first)
+    return since, max(since + 1 if scored else first, now - length)
 
 
 def last_shots(log: Iterable[Sequence[Any]], team_id: str, n: int, kinds: Sequence[str] = _FIELD_GOALS,

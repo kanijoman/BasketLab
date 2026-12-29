@@ -203,6 +203,7 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
     | 171 | «Descalificante sin falta de equipo» | Descalificante sin falta de equipo |
     | 200 | «Descalifcante de partido» (*sic*) | la marca GD del acta: sigue a la sanción que descalifica, no es otra |
 
+    Las compensadas (163, 168, 173, 543, 547, 563) no llevan tiros ni dan el balón: `free_throws` no dice nada de ellas.
     Deducido del archivo: 570, 571, 565 y 566 aparecen con el reglamento FIBA de octubre de 2026 y guardan con las demás la misma proporción que en FEB. Con dos sanciones de las que descalifican nadie sigue jugando (21 casos); con un 571 de por medio sí (6 de 18), y un jugador con 565 y una técnica solo se va con la segunda técnica.
   - **Faltas de una jugadora**: el número de movimientos de falta suyos, incluida la marca 200, es `data.faults` en las 24.899 fichas del archivo. La cuenta del texto pasa a escribirse «6foul» desde la sexta.
   - Con datos reales trae `Rebote ofensivo` / `Rebote defensivo` explícitos, siempre con jugador (la muestra del repo no los tiene).

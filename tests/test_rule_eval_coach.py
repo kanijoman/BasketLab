@@ -3,8 +3,11 @@
 Replaces the provisional analysis scripts: timeouts and what preceded them, voluntary stint lengths, how fouls are
 handled and scoring droughts. ``game_behaviour`` reads one game; ``summarize_coach`` aggregates many.
 """
+import random
+
 import pytest
 
+from builders import Match
 from src.live_core.clock import period_and_remaining
 from src.live_core.config import RuleConfig
 from src.live_core.events import Event
@@ -13,6 +16,7 @@ from src.live_prep.eval_labels import Actions
 from src.live_prep.rule_evaluation import RUN_SPECS
 
 A, B = "T1", "T2"
+SEVEN = (7, 150, "unanswered")                                   # the rule of the engine
 
 
 def ev(elapsed, kind, team=A, player=None, made=None, points=0, pf=None, foul_type=None):
@@ -39,11 +43,23 @@ def test_each_timeout_records_what_the_five_minutes_and_the_last_two_and_a_half_
     assert t["opp_150"] == 7 and t["own_150"] == 2 and t["own_tov_300"] == 4 and t["run_150"] == 0      # we answered the 0-7
 
 
+def seven_unanswered(start):
+    """Our basket and seven points of the rival in the next 50 seconds."""
+    return Match().score(A, 2, at=start).score(B, 3, at=start + 10).score(B, 2, at=start + 30).score(B, 2, at=start + 50)
+
+
 def test_a_timeout_knows_the_run_that_was_on_as_the_rule_sees_it():
-    events = [basket(620, A), basket(640, B, 3), basket(660, B), basket(680, B), ev(700, "timeout")]
-    assert behaviour(events)["timeouts"][0]["run_150"] == 7
-    crossed = [basket(560, B, 3), basket(590, B), basket(610, B), ev(640, "timeout")]             # 0-7 in 1:20, but only two points are of this quarter
-    assert behaviour(crossed)["timeouts"][0]["run_150"] == 2
+    assert behaviour(seven_unanswered(630).timeout(A, at=700).events)["timeouts"][0]["run_150"] == 7
+    crossed = Match().score(B, 3, at=560).score(B, 2, at=590).score(B, 2, at=610).timeout(A, at=640)             # 0-7 in 1:20, but only two points are of this quarter
+    assert behaviour(crossed.events)["timeouts"][0]["run_150"] == 2
+
+
+def test_what_is_written_after_a_timeout_in_its_same_second_did_not_lead_to_it_regression():
+    """The free throws of the foul that stopped the clock: one of ours erased the 0-7 the timeout was asked for, and the turnover of the way back counted as one before it."""
+    match = seven_unanswered(90).timeout(A, at=160)
+    asked = behaviour(match.events)["timeouts"]
+    assert asked[0]["run_150"] == 7
+    assert behaviour(match.score(A, 1, at=160).score(B, 1, at=160).turnover(A, at=160).events)["timeouts"] == asked
 
 
 def test_timeouts_without_a_team_are_ignored():
@@ -138,19 +154,42 @@ def test_the_simulation_counts_fires_followed_timeouts_and_covered_timeouts():
     assert net["followed"] == 1.0
 
 
+def fires(match):
+    return simulate_run_rule([Actions(match.events)], [(A, B)], [SEVEN])[0]["fires"]
+
+
 def test_the_simulated_unanswered_run_is_the_one_of_the_engine_since_our_last_point():
     """#1450: it asked for 150 s without a point of ours, so a 0-7 in 1:00 right after our basket did not fire in the table and did in the engine."""
-    fast = [basket(100, A), basket(120, B, 3), basket(140, B), basket(160, B)]
-    assert simulate_run_rule([Actions(fast)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 1
-    answered = [basket(100, B, 3), basket(120, B), basket(140, A), basket(160, B)]
-    assert simulate_run_rule([Actions(answered)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 0
+    assert fires(seven_unanswered(100)) == 1
+    assert fires(Match().score(B, 3, at=100).score(B, 2, at=120).score(A, 2, at=140).score(B, 2, at=160)) == 0
 
 
 def test_the_simulation_says_each_run_once_and_the_next_one_again():
-    long = [basket(20 + 40 * i, B) for i in range(10)]                               # 0-20 in 6:20 without an answer: one run
-    assert simulate_run_rule([Actions(long)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 1
-    two = [basket(20 + 10 * i, B) for i in range(4)] + [basket(60, A)] + [basket(70 + 10 * i, B) for i in range(4)]
-    assert simulate_run_rule([Actions(two)], [(A, B)], [(7, 150, "unanswered")])[0]["fires"] == 2
+    long, two = Match(), Match()
+    for i in range(10):
+        long.score(B, 2, at=20 + 40 * i)                                             # 0-20 in 6:20 without an answer: one run
+    for i in range(9):
+        two.score(A if i == 4 else B, 2, at=20 + 10 * i)
+    assert (fires(long), fires(two)) == (1, 2)
+
+
+def runs_of_the_engine(match_seed):
+    """Three quarters of scores at random: the match, and the runs against us and against the rival the engine says, once each."""
+    rng, match, said, at = random.Random(match_seed), Match(), set(), 0
+    engines = {A: match.engine(), B: Match(own=B, rival=A).engine()}
+    while (at := at + rng.randint(10, 60)) < 1800:
+        match.score(rng.choice((A, B)), rng.choice((1, 2, 3)), at=at)
+        for team, engine in engines.items():
+            said |= {(team, *a.key.split(":")[1:3]) for a in engine.evaluate(match.snapshot()) if a.id == "rival_run"}
+    return match, said
+
+
+def test_the_simulation_fires_as_many_times_as_the_engine_speaks_regression():
+    """The table only helps to choose a threshold if it is the rule of the engine: a basket 150 s old counted for one and not for the other."""
+    assert fires(Match().score(B, 3, at=10).score(B, 2, at=100).score(B, 2, at=160)) == 1
+    played = [runs_of_the_engine(seed) for seed in range(8)]
+    assert sum(len(said) for _, said in played) > 10
+    assert [fires(match) for match, _ in played] == [len(said) for _, said in played]
 
 
 def test_the_stock_run_rule_is_one_of_the_simulated_ones():

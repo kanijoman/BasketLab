@@ -59,10 +59,14 @@ def test_personal_foul_carries_player_count():
     assert (e.kind, e.foul_type, e.pf_count, e.free_throws) == ("foul", "personal", 3, 2)
 
 
-@pytest.mark.parametrize("said, free_throws", [("Tiros libres: 0", 0), ("Tiros libres: 3", 3), ("Tiros libres: -1", None), ("", None)])
-def test_a_foul_says_its_free_throws_or_nobody_knows(said, free_throws):
-    """FEB writes them in every foul, with -1 in some technicals (11 in 1,464 games): it does not say, and that is not zero (#1446)."""
-    assert parse_line(_line("foul", f"(A) X: FALTA Técnica (Faltas: 3. Faltas de equipo: 17). {said}")).free_throws == free_throws
+@pytest.mark.parametrize("text, free_throws", [
+    ("FALTA Personal (Faltas: 3. Faltas de equipo: 17). Tiros libres: 0", 0), ("FALTA Personal (Faltas: 1. Faltas de equipo: 9). Tiros libres: 3", 3),
+    ("FALTA Técnica (Faltas: 2. Faltas de equipo: 12). Tiros libres: -1", None), ("FALTA Técnica Categoría 1 (Faltas: 3. Faltas de equipo: 11). Tiros libres: -1", None),
+    ("FALTA Descalificante. Tiros libres: -1", None),                                              # of the coach
+])
+def test_a_foul_says_its_free_throws_or_nobody_knows(text, free_throws):
+    """The lines as FEB writes them. Every foul says how many, and 68 of the 259,165 of the archive say -1, nearly all technicals: nobody knows, and that is not zero (#1446)."""
+    assert parse_line(_line("foul", f"(A) X: {text}")).free_throws == free_throws
 
 
 def test_unsportsmanlike_foul():

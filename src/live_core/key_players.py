@@ -59,7 +59,7 @@ def _share(of: Tuple[Callable[[Row], Optional[float]], Callable[[Row], float]], 
 
 def weights(snap: Row, team_id: str, baselines: Dict[str, Row], basic: bool = False) -> Dict[str, float]:
     """player_id -> weight of the players of ``team_id`` who have played today (0.10 is a reserve; the first of a team has 0.17). Empty without the season of the team (``baselines``)."""
-    season = {pid: row for pid, row in baselines.items() if row.get("games") and row.get("avg_min")}
+    season = {pid: row for pid, row in sorted(baselines.items()) if row.get("games") and row.get("avg_min")}       # sorted: a sum of decimals depends on the order
     today = {pid: p for pid, p in snap["players"].items() if p["team_id"] == team_id and p["minutes"] > 0}
     if not season or not today:
         return {}

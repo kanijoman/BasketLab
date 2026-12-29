@@ -94,15 +94,29 @@ def test_a_four_factors_lever_brings_the_recommenders_proposal():
     assert a.proposal and a.proposal[0]["lever"] == "tov"
 
 
-def test_the_lever_is_the_costliest_one_that_can_still_be_corrected_regression():
-    """#1447: the free throws correct themselves, so they say where points were lost but not what to do from now on."""
-    ftr, efg = {"id": "ftr", "cost_pts": 9.0, "gain": 0.0, "gain_pts": 0.0}, {"id": "efg", "cost_pts": 6.0, "gain": 0.004, "gain_pts": 0.2}
-    for rows, expected in (([ftr, efg], "efg"), ([ftr], None)):
-        eng = engine()
-        eng._win_prob.levers = lambda s, f, rows=rows: rows
-        flips(eng, board(6, 1200))
-        [a] = flips(eng, board(-8, 1380))
-        assert a.evidence["lever"] == expected
+def sent_to_the_line(we_miss):
+    """An even half, one basket every two shots for both, and then the rival scores every time from the line, while we go on like before or (``we_miss``) miss one more of every four.
+    Returns the alert and the levers of that moment."""
+    match, eng = Match(), engine()
+    for i in range(48):
+        at, second_half = 10 + 50 * i, i >= 24
+        for team, other, start in ((OWN, RIVAL, at), (RIVAL, OWN, at + 25)):
+            if second_half and team == RIVAL:
+                match.foul(OWN, f"p{2 + i % 9}", at=start, free_throws=2).score(RIVAL, 1, at=start).score(RIVAL, 1, at=start)
+            elif i % 2 or second_half and team == OWN and we_miss and i % 4 == 0:
+                match.miss(team, at=start).rebound(other, at=start + 2)
+            else:
+                match.score(team, 2, at=start)
+        said = flips(eng, match.snapshot())
+        if said:
+            return said[0], [row["id"] for row in eng.analyze(match.snapshot())["win_levers"]]
+
+
+@pytest.mark.parametrize("we_miss, levers", [(True, ["ftr", "efg", "pace"]), (False, ["ftr", "pace"])])
+def test_the_lever_is_the_costliest_one_that_can_still_be_corrected_regression(we_miss, levers):
+    """#1447: the free throws correct themselves, so they say where points were lost but not what to do from now on: that is the next one of the list."""
+    alert, found = sent_to_the_line(we_miss)
+    assert found == levers and alert.evidence["lever"] == levers[1]
 
 
 def test_without_a_lever_it_still_warns():

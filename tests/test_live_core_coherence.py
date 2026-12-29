@@ -7,7 +7,7 @@ import pytest
 
 from src.live_core import advice as advice_module
 from src.live_core.advice import Advice, AdviceEngine
-from src.live_core.coherence import stances_of
+from src.live_core.coherence import Coherence, stances_of
 from src.live_core.config import RuleConfig
 from tests.builders import OWN, RIVAL, snap
 
@@ -73,25 +73,28 @@ def test_what_was_withheld_is_not_lost_it_is_said_when_the_window_is_over(monkey
     assert said == [["pace:up"], [], ["pace:down"]]
 
 
-def test_who_was_told_to_rest_is_not_told_to_come_back_a_moment_later(monkeypatch):
-    """#1449: «X: riesgo de fatiga, valorar descanso» and two minutes later «X, jugadora clave, lleva 1:00 en el banquillo». Another player may come back."""
-    window = RuleConfig().conflict_window_s
-    said, _ = run(monkeypatch, [(2000, [change()]), (2120, [comes_back(), comes_back("p2")]), (2000 + window, [comes_back()])])
-    assert said == [["fatigue:p1"], ["key_bench:p2"], ["key_bench:p1"]]
+def after(said, at, advice, now):
+    """What the engine says of ``advice`` at second ``now`` when it has said ``said`` at second ``at``; None if it waits."""
+    memory = Coherence()
+    memory.said(said, at)
+    return memory.check(advice, now, RuleConfig().conflict_window_s)
 
 
-def test_nor_the_other_way_round(monkeypatch):
-    said, _ = run(monkeypatch, [(2120, [comes_back()]), (2300, [change()])])
-    assert said == [["key_bench:p1"], []]
+def test_who_was_told_to_rest_is_not_told_to_come_back_a_moment_later():
+    """#1449: «X: riesgo de fatiga, valorar descanso» and two minutes later «X, jugadora clave, lleva 1:00 en el banquillo». Another player may come back.
+    Played with the rules of the engine in ``test_live_core_key_bench.py``."""
+    assert after(change(), 2000, comes_back(), now=2120) is None
+    assert after(change(), 2000, comes_back("p2"), now=2120) == comes_back("p2")
+    assert after(change(), 2000, comes_back(), now=2000 + RuleConfig().conflict_window_s) == comes_back()
 
 
-def test_over_a_milder_advice_on_the_same_player_it_says_it_changes_it(monkeypatch):
+def test_nor_the_other_way_round():
+    assert after(comes_back(), 2120, change(), now=2300) is None
+
+
+def test_over_a_milder_advice_on_the_same_player_it_says_it_changes_it():
     """The fatigue of somebody on a streak is only information (``rules_rotation``)."""
-    queue = {2000: [change(severity="info")], 2120: [comes_back()]}
-    monkeypatch.setattr(advice_module, "RULES", [("fake", lambda s, ctx: queue.get(s["elapsed"], []))])
-    engine = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, config=RuleConfig())
-    engine.evaluate(snap(elapsed=2000))
-    [alert] = engine.evaluate(snap(elapsed=2120))
+    alert = after(change(severity="info"), 2000, comes_back(), now=2120)
     assert alert.message.endswith("Cambia lo dicho antes (4.º cuarto 6:40): entonces se aconsejó darle descanso.")
 
 

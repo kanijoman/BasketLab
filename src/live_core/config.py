@@ -320,7 +320,7 @@ class RuleConfig:
     wp_home_adv: float = 4.0
     # The end (#1446, 4,148 games): with ``wp_end_s`` or less left of the game or of an overtime the model counts who has the ball (``wp_ball_pts`` points), the free throws that wait (each at
     # ``wp_ft_pct``), a spread of its own (``wp_end_sd`` points: the last possessions are not like the others) and the overtime a tie brings. The ball and the spread fade away in the last
-    # ``wp_end_fade_s``. 0 seconds switches it off.
+    # ``wp_end_fade_s`` (0: they count whole to the last second). ``wp_end_s = 0`` leaves only the clock at zero, where the free throws that wait decide.
     wp_end_s: int = 120
     wp_ball_pts: float = 0.5
     wp_ft_pct: float = 0.72

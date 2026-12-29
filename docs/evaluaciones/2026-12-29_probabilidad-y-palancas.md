@@ -10,7 +10,7 @@ El modelo solo veía el marcador y el reloj. Ahora, con 2:00 o menos (del partid
 - **Una dispersión propia**: 1 punto de desviación más (`wp_end_sd`), porque las últimas posesiones no son como las demás.
 - **La prórroga que trae un empate**: P(ganar) = P(ir por delante) + P(empate) · P(ganar la prórroga). Antes, un empate a falta de un segundo era un 50 % aunque hubiera un favorito.
 
-El balón y la dispersión se apagan en los 8 últimos segundos (`wp_end_fade_s`).
+El balón y la dispersión se apagan en los 8 últimos segundos (`wp_end_fade_s`). Con el reloj a cero y tiros por lanzar no hay curva: se suma cada resultado posible.
 
 | Tramo | Partidos | Antes | Ahora | Diferencia [IC 95 %] |
 |---|---|---|---|---|
@@ -54,6 +54,7 @@ Lo sigue `live_core/ball.py` jugada a jugada. Comprobado en el archivo:
 - FEB dice cuántos tiros libres trae la falta en 205.724 de 205.782. En las personales, los que se tiran son los anunciados en el 97 %.
 - Tras una falta que además da el balón (antideportiva, flagrante, disruptiva) la siguiente jugada es del equipo que tiró en el 98-100 % de los casos. La descalificante con **un** tiro libre es la técnica que echa a quien entrena: el balón vuelve a quien lo tenía.
 - En 2025-26, en 816 de 1.666 antideportivas FEB escribe una «PÉRDIDA» de quien la hace entre la falta y sus tiros. No cambia de quién es el balón.
+- Primera Nacional Femenina no dice cuántos tiros trae una falta (147 partidos). Tras un tercer tiro del mismo equipo en el mismo segundo, si entra, juega el rival en 23 de 24: era el último. Si quien tira después es el otro equipo, suelen ser dos (24 series frente a 5 de uno).
 
 ## Palancas: lo que un factor ha costado y lo que aún se recupera (#1447)
 Cuánto de la desviación de la 1.ª parte respecto a lo esperado sigue en la 2.ª (9.818 equipo-partidos, unas 39 posesiones por parte):

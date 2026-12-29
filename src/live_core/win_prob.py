@@ -11,7 +11,8 @@ clock at zero, a whole overtime if the score is level and nothing if somebody wo
 
 In the last two minutes, of the game or of an overtime (``wp_end_s``, #1446), a possession decides: the mean counts who
 has the ball (``snapshot.ball``) and the free throws that wait, the spread has a term of its own, and a tie is worth what
-the overtime it brings: P(win) = P(ahead) + P(tie) * P(win the overtime).
+the overtime it brings: P(win) = P(ahead) + P(tie) * P(win the overtime). With the clock at zero and free throws to come
+there is no curve: it is the sum of what can happen with each one.
 Everything is O(1) and standard library only.
 """
 
@@ -48,7 +49,8 @@ class WinProbabilityModel:
         if self._own not in score or self._rival not in score:
             return None
         margin = score[self._own] - score[self._rival]
-        shots_at_the_buzzer = (snap.get("ball") or {}).get("free_throws") and snap["elapsed"] >= game_length(snap.get("period") or 1)
+        waiting = (snap.get("ball") or {}).get("free_throws")
+        shots_at_the_buzzer = bool(waiting) and snap["elapsed"] >= game_length(snap.get("period") or 1)
         left = 0 if shots_at_the_buzzer else seconds_to_play(snap)      # they decide: there is no overtime until they are thrown
         fraction = left / GAME_SECONDS
         ff = four_factors or {}
@@ -60,9 +62,10 @@ class WinProbabilityModel:
         if poss_left is None or not left:
             poss_left = pace * fraction
         points, variance = self._end(snap, left) if left <= self._cfg.wp_end_s else (0.0, 0.0)
+        overtime = self._overtime(mu, pace) if left <= self._cfg.wp_end_s else None
         return {"margin": margin, "mu": mu, "poss_left": poss_left, "mean": margin + mu * poss_left / 100 + points,
                 "sd": math.sqrt(self._cfg.wp_sigma ** 2 * fraction + variance), "reliable": bool(ff.get("reliable", False)),
-                "overtime": self._overtime(mu, pace) if left <= self._cfg.wp_end_s else None}
+                "overtime": overtime, "settled": self._on_the_line(margin, waiting, overtime) if shots_at_the_buzzer else None}
 
     def _end(self, snap: Dict[str, Any], left: int) -> Tuple[float, float]:
         """What the last two minutes add to the margin to come: points (the ball and the free throws that wait) and variance (#1446)."""
@@ -74,6 +77,13 @@ class WinProbabilityModel:
         return (cfg.wp_ball_pts * time_to_play * with_the_ball + cfg.wp_ft_pct * shots,
                 cfg.wp_end_sd ** 2 * time_to_play + cfg.wp_ft_pct * (1 - cfg.wp_ft_pct) * sum(waiting.values()))
 
+    def _on_the_line(self, margin: int, waiting: Dict[str, int], overtime: float) -> float:
+        """The probability of winning when only the free throws that wait are left: each one goes in or not, and level is an overtime."""
+        ours, theirs = ([math.comb(n, made) * self._cfg.wp_ft_pct ** made * (1 - self._cfg.wp_ft_pct) ** (n - made) for made in range(n + 1)]
+                        for n in (waiting.get(self._own, 0), waiting.get(self._rival, 0)))
+        return sum(p * q * (1.0 if margin + own > rival else overtime if margin + own == rival else 0.0)
+                   for own, p in enumerate(ours) for rival, q in enumerate(theirs))
+
     def _overtime(self, mu: float, pace: float) -> float:
         """The probability of winning an overtime that starts level."""
         fraction = OVERTIME_LENGTH / GAME_SECONDS
@@ -82,6 +92,8 @@ class WinProbabilityModel:
     @staticmethod
     def _p(st: Dict[str, Any], more: float = 0.0, spread: float = 1.0) -> float:
         """The probability of winning in a state, with ``more`` points for the rest of the game or its spread multiplied."""
+        if st["settled"] is not None:                                   # nothing else can change it
+            return st["settled"]
         mean, sd = st["mean"] + more, st["sd"] * spread
         if sd <= 0:
             return 1.0 if st["margin"] > 0 else 0.0 if st["margin"] < 0 else 0.5
