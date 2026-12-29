@@ -1,4 +1,4 @@
-# Probabilidad de victoria y palancas (#1446, #1448)
+# Probabilidad de victoria y palancas (#1446, #1447, #1448)
 
 Medido sobre los partidos FEB del archivo con play-by-play (2025-26 y 2026-27, 6 competiciones) cuyos dos equipos llevaban ya 3 partidos: **4.148 partidos, 170 prórrogas**. Cada partido se reproduce con el motor real (`LiveGame`) y se puntúa con el paquete que cada equipo habría tenido ese día. *Error* = log loss del local; los intervalos salen de remuestrear partidos enteros. Los parámetros se eligieron con una temporada y se comprobaron con la otra.
 
@@ -55,6 +55,35 @@ Lo sigue `live_core/ball.py` jugada a jugada. Comprobado en el archivo:
 - Tras una falta que además da el balón (antideportiva, flagrante, disruptiva) la siguiente jugada es del equipo que tiró en el 98-100 % de los casos. La descalificante con **un** tiro libre es la técnica que echa a quien entrena: el balón vuelve a quien lo tenía.
 - En 2025-26, en 816 de 1.666 antideportivas FEB escribe una «PÉRDIDA» de quien la hace entre la falta y sus tiros. No cambia de quién es el balón.
 
+## Palancas: lo que un factor ha costado y lo que aún se recupera (#1447)
+Cuánto de la desviación de la 1.ª parte respecto a lo esperado sigue en la 2.ª (9.818 equipo-partidos, unas 39 posesiones por parte):
+
+| Factor | Dura [IC 95 %] | `n0` equivalente | Antes |
+|---|---|---|---|
+| Tiro (eFG%) | 5,0 % [3,1; 7,1] | 740 | 40 |
+| Pérdidas (TOV%) | 6,7 % [4,5; 8,7] | 550 | 25 |
+| Rebote ofensivo (ORB%) | 8,0 % [6,2; 10,2] | 450 | 30 |
+| Tiros libres (FTr) | −5,7 % [−8,2; −3,0] | se corrige solo | 40 |
+
+El motor daba por duradera la mitad o más de la desviación. «Nos cuesta unos 17 puntos cada 100 posesiones» no era ni lo ocurrido ni lo esperable, y con los dos equipos al 50 % de acierto podía decir 20 si la temporada venía en contra. Ahora:
+
+- **El aviso cuenta lo ocurrido**: «nos ha costado unos 6 puntos». Con solo tiros, es la diferencia del marcador.
+- **Lo que se puede recuperar es solo la parte que dura** (`n0` medido). Los tiros libres dicen dónde se han perdido puntos, pero no son la palanca de un vuelco. La probabilidad en sí no cambia: con `wp_n0` = 960, al descanso ya cuenta un 2 % de esa desviación.
+- **Un factor es palanca desde 2 puntos de coste** (`lever_min_cost_pts`; 1,5 en el modo agresivo y 3 en el conservador). Con 2 salen tantos avisos como antes:
+
+| Coste mínimo (126 partidos FEB, los dos banquillos) | Antes | 1,5 | **2** | 3 | 4 |
+|---|---|---|---|---|---|
+| Avisos `four_factors_lever` | 689 | 702 | **694** | 636 | 553 |
+| `win_flip` con un factor · con el ritmo · sin palanca (de 698) | 521 · 6 · 171 | 503 · 8 · 187 | **469 · 15 · 214** | 379 · 38 · 281 | 315 · 60 · 323 |
+
+| Con el mínimo de 2 puntos | 249 partidos FEB | 136 partidos FBCYL |
+|---|---|---|
+| Avisos `four_factors_lever` | 1.327 → 1.339 | 503 → 499 |
+| `win_flip` con los tiros libres como palanca | 219 → 0 (de 1.418) | 68 → 0 (de 469) |
+| `win_flip` sin palanca | 334 → 435 | 190 → 238 |
+
+**Límite.** Lo esperado de cada equipo se calculó con el resto de su temporada, partidos posteriores incluidos.
+
 ## Ritmo: el consejo sale del marcador (#1448)
 Desde #488, si el ritmo de los 5 últimos minutos había cambiado y esos minutos habían dado un resultado, el consejo era seguir con lo que nos favoreció y dejar lo que no. Medido en 24.545 ventanas de 5 minutos:
 
@@ -69,3 +98,5 @@ Decide solo el marcador: por detrás, más posesiones; por delante, menos. El re
 | `pace_control` | 301 → 252 | 86 → 76 |
 | Resúmenes de cuarto que aconsejaban ritmo | 151 → 0 (de 1.504) | 93 → 0 (de 816) |
 | `win_flip` con el ritmo como palanca | 140 → 16 (de 1.418) | 74 → 23 (de 469) |
+
+Con #1447 son 36 y 39: el ritmo es la palanca cuando ningún factor ha costado 2 puntos.

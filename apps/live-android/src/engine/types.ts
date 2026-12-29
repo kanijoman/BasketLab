@@ -207,10 +207,12 @@ export interface WinProb {
   reliable: boolean
 }
 
-/** What moves the win probability in our favour (issue #256): a Four Factors factor or the pace. */
+/** Where the game is being lost and what can still be won there (issues #256, #1447): the Four Factors, the costliest first, and then the pace. */
 export interface WinLever {
   id: 'efg' | 'tov' | 'orb' | 'ftr' | 'pace' | string
-  /** Probability gain (0-1) if the factor goes back to its usual level, or with the pace change. */
+  /** Factor levers: the points it has cost so far against the usual level of the matchup. */
+  cost_pts?: number
+  /** Probability (0-1) that can still be won: the part of a factor's deviation that lasts (none in the free throws), or the pace change. */
   gain: number
   gain_pts: number
   /** Pace only: who is behind wants it faster ('up'), who is ahead slower ('down'). */

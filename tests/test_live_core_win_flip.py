@@ -94,6 +94,17 @@ def test_a_four_factors_lever_brings_the_recommenders_proposal():
     assert a.proposal and a.proposal[0]["lever"] == "tov"
 
 
+def test_the_lever_is_the_costliest_one_that_can_still_be_corrected_regression():
+    """#1447: the free throws correct themselves, so they say where points were lost but not what to do from now on."""
+    ftr, efg = {"id": "ftr", "cost_pts": 9.0, "gain": 0.0, "gain_pts": 0.0}, {"id": "efg", "cost_pts": 6.0, "gain": 0.004, "gain_pts": 0.2}
+    for rows, expected in (([ftr, efg], "efg"), ([ftr], None)):
+        eng = engine()
+        eng._win_prob.levers = lambda s, f, rows=rows: rows
+        flips(eng, board(6, 1200))
+        [a] = flips(eng, board(-8, 1380))
+        assert a.evidence["lever"] == expected
+
+
 def test_without_a_lever_it_still_warns():
     eng = engine()
     eng._win_prob.levers = lambda s, f: []

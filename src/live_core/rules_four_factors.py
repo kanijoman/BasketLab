@@ -1,4 +1,7 @@
-"""Four Factors rule: advise on the main lever when it costs enough points per 100 possessions.
+"""Four Factors rule: advise on the main lever when it costs enough points per 100 possessions, and say how many it has cost.
+
+The model picks the factor (its value leans towards the season's), the message tells what has happened: the points the factor has cost against the rival so far, at least ``lever_min_cost_pts``
+(#1447). A factor the season has against us and this game does not costs nothing and is not said.
 
 It is said when the lever appears and again only if the lever changes or its deficit gets ``lever_step_pts100`` (5) points
 per 100 worse than the worst already said, measured on the value without the shrinkage towards the season prior (issue
@@ -11,6 +14,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from .advice_types import Advice, RuleContext
+from .config import RuleConfig
 from .four_factors import side_of
 
 # lever -> (title, what we do in the staff's words, what to do about it); the numbers are OURS against the RIVAL'S in what has been played of the game (#566)
@@ -79,31 +83,31 @@ def _side_sentence(lever: str, side: str, result: Dict[str, Any]) -> str:
     return f" Es sobre todo {'el ataque' if side == 'attack' else 'la defensa'}: {template.format(game=fmt(game), expected=fmt(expected))}."
 
 
-def _stable_lever(result: Dict[str, Any], ctx: RuleContext) -> str:
-    """The main lever, but the one already said stays while it still costs points and the new one is not clearly worse (unless the scoresheet turned out not to write it, #1440).
+def _costly(result: Dict[str, Any], config: RuleConfig) -> List[str]:
+    """The factors that cost points in the model and have cost them in the game, the main one first (never one the scoresheet does not write, #1440)."""
+    weight = result["contributions"]
+    return sorted((f for f in weight if weight[f] < 0 and result["pts100"][f] <= -config.ff_lever_min_pts100 and result["cost_pts"][f] >= config.lever_min_cost_pts), key=weight.get)
+
+
+def _stable_lever(result: Dict[str, Any], ctx: RuleContext) -> Optional[str]:
+    """The main lever, but the one already said stays while it still costs points and the new one is not clearly worse; None when nothing costs enough.
 
     Two factors with almost the same deficit swap places all the time; without this every swap would be a "new" lever.
     """
-    lever, config = result["lever"], ctx.config
-    previous = (ctx.memory.get("lever") or {}).get("name")
-    if previous and previous != lever and previous not in result.get("missing", ()):
-        still = result["pts100"][previous] <= -config.ff_lever_min_pts100
-        if still and result["pts100"][lever] > result["pts100"][previous] - config.lever_step_pts100:
-            return previous
-    return lever
+    costly, previous = _costly(result, ctx.config), (ctx.memory.get("lever") or {}).get("name")
+    if previous in costly and result["pts100"][costly[0]] > result["pts100"][previous] - ctx.config.lever_step_pts100:
+        return previous
+    return costly[0] if costly else None
 
 
 def four_factors_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if ctx.model is None:
         return []
     result = ctx.model.evaluate(snap)
-    if not result or not result["reliable"] or not result["lever"]:
+    lever = _stable_lever(result, ctx) if result and result["reliable"] else None
+    if lever is None:
         return []
-    lever = _stable_lever(result, ctx)
-    pts100 = result["pts100"][lever]
-    if pts100 > -ctx.config.ff_lever_min_pts100:
-        return []
-    template = _LABELS[lever][1]
+    template, cost = _LABELS[lever][1], result["cost_pts"][lever]
     raw = result["pts100_raw"][lever]
     step = int(max(0.0, -raw) // ctx.config.lever_step_pts100)
     memory = ctx.memory.setdefault("lever", {"name": None, "changes": 0, "step": -1})
@@ -119,8 +123,8 @@ def four_factors_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     action = lever_words(lever, side)[1]
     return [Advice(
         key=f"lever:{lever}:{memory['changes']}:{step}", id="four_factors_lever", severity="info", category="four_factors",
-        message=f"{template.format(**_own_vs_rival(lever, result))}: nos cuesta unos {-pts100:.0f} puntos cada 100 posesiones.{side_text} {action}",
-        evidence={"lever": lever, "pts100": pts100, "pts100_raw": raw, "possessions": result["possessions"],
+        message=f"{template.format(**_own_vs_rival(lever, result))}: nos ha costado unos {cost:.0f} puntos.{side_text} {action}",
+        evidence={"lever": lever, "cost_pts": cost, "pts100": result["pts100"][lever], "pts100_raw": raw, "possessions": result["possessions"],
                   "factors_own": result["factors_own"], "factors_rival": result["factors_rival"],
                   "contributions": result["contributions"], **({"side": side} if side else {})},
     )]

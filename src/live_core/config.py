@@ -321,7 +321,13 @@ class RuleConfig:
     wp_ft_pct: float = 0.72
     wp_end_sd: float = 1.0
     wp_end_fade_s: int = 8
-    # Levers (#256): how much faster or slower the pace is tried, and the smallest probability gain worth listing.
+    # Levers (#256, #1447). A factor is one, in the list and in the alert, when it has cost at least ``lever_min_cost_pts`` points (2: as many alerts as before). What can still be won with it is the part of its deviation
+    # that lasts, possessions / (possessions + n0), measured between halves in 9,818 team-games; the free throws have no n0 because theirs corrects itself. The pace is tried ``wp_pace_change``
+    # faster or slower and listed from ``wp_lever_min_gain`` of probability.
+    lever_min_cost_pts: float = 2.0
+    wp_lever_n0_efg: float = 740.0
+    wp_lever_n0_tov: float = 550.0
+    wp_lever_n0_orb: float = 450.0
     wp_pace_change: float = 0.10
     wp_lever_min_gain: float = 0.01
     # Flip alert (#258): the probability of winning falls this much (0-1) within this many game-seconds. Provisional: to confirm with the

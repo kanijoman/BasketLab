@@ -21,3 +21,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Mejora] En los 2 últimos minutos la probabilidad cuenta el balón y los tiros libres.
 - [Corrección] Sin paquete, una canasta en el primer minuto ya no hunde la probabilidad.
 - [Mejora] El consejo de subir o bajar el ritmo sale del marcador, no de la última racha.
+- [Mejora] El aviso de tiro, balón, rebote o tiros libres dice los puntos que ya ha costado.

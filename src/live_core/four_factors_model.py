@@ -55,6 +55,7 @@ class FourFactorsModel:
         score = sum(contributions.values())
         pts100 = {k: points_per_unit(own)[k] * shrunk[k] for k in WEIGHTS}
         pts100_raw = {k: points_per_unit(own)[k] * raw[k] for k in WEIGHTS}   # without the shrinkage towards the prior
+        cost_pts = {k: round(-v * n / 100, 1) + 0.0 for k, v in pts100_raw.items()}       # what each one has cost against the rival so far, in points of the scoreboard (#1447)
 
         deficits = {k: v for k, v in contributions.items() if v < 0 and pts100[k] < 0}
         lever = min(deficits, key=deficits.get) if deficits else None
@@ -65,7 +66,7 @@ class FourFactorsModel:
             "factors_own": _round(factors(own, rival)),
             "factors_rival": _round(factors(rival, own)),
             "diffs": _round(raw), "shrunk": _round(shrunk), "z": _round(z),
-            "contributions": _round(contributions), "pts100": _round(pts100), "pts100_raw": _round(pts100_raw),
+            "contributions": _round(contributions), "pts100": _round(pts100), "pts100_raw": _round(pts100_raw), "cost_pts": cost_pts,
             "sides": lever_sides(self._base.get("team_levels"), factors(own, rival), factors(rival, own), points_per_unit(own)),
             "score": round(score, 4), "lever": lever,
             "expected_net_rtg": round(self._cfg.ff_beta * score, 3),

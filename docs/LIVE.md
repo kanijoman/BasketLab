@@ -463,7 +463,7 @@ Una regla **no se repite por tiempo**: cada cosa nueva es una clave nueva y, si 
 | **R1** `rival_run` | niveles por puntos netos en `run_window_s` (150 s): info desde `run_net_info` (6), aviso desde `run_points` (8) y crítica con 8 o más del rival sin respuesta; las causas del tramo (`run_causes`) en el texto; propuesta de tiempo muerto si quedan; calla en el minuto siguiente al nuestro; clave `rival_run:<episodio>:<nivel>` |
 | **R3** `turnover_streak` | ≥ `turnover_streak` (5, antes 4: #426) pérdidas propias en `turnover_window_s` (300 s); propone tiempo muerto (si quedan); si un jugador tiene `turnover_player_min` (3) o más de las pérdidas, lo nombra («3 de Ana») y propone «Sacar a Ana del manejo del balón» (táctica con `player_id`); calla tras nuestro tiempo muerto; los relevos del recomendador van después; clave por episodio |
 | **R5** `fatigue_high` | escalada **aviso (índice 80 = `fatigue_alert_index` = `fatigue_warning_index`) → crítica (`fatigue_critical_index`, 95)**; |
-| **R6** `four_factors_lever` | solo si **cambia la palanca** o su déficit **empeora `lever_step_pts100` (5)** puntos por 100 respecto al peor ya dicho, medido sobre el valor **sin contraer** (`pts100_raw` en el análisis); |
+| **R6** `four_factors_lever` | solo de un factor que haya **costado `lever_min_cost_pts` (2) puntos** o más frente al rival (#1447), y solo si **cambia la palanca** o su déficit **empeora `lever_step_pts100` (5)** puntos por 100 respecto al peor ya dicho, medido sobre el valor **sin contraer** (`pts100_raw` en el análisis); |
 | **R7** contexto | hecho en #239 |
 
 #### Detalle de la tabla: Revisión de las reglas actuales
@@ -486,10 +486,9 @@ Una regla **no se repite por tiempo**: cada cosa nueva es una clave nueva y, si 
   - Los pesos del índice siguen sin calibrar; el umbral sí (calibración de 3 temporadas, #426)
 - **R6** `four_factors_lever` · Cambio (sigue):
   - la palanca ya dicha se mantiene mientras siga costando puntos y la nueva no sea claramente peor (histéresis). Memoria en `ctx.memory["lever"]`.
-  - El mensaje lleva también el valor sin contraer · **y no antes de `ff_lever_gap_s` (300 s) después de la anterior** (22/10/2026: 1,10 por 10 min, 55 % repetida, 21 % seguida;
-  - el cambio espera y se dice entonces si sigue cumpliéndose) Texto en lenguaje de staff (#566, 0.4.0;
-  - una guarda con `ast` lo exige a todas las reglas: ver TESTING):
-  - «Tiro: acertamos el 60 % de nuestros tiros (los triples valen más) frente al 75 % del rival: nos cuesta unos 12 puntos cada 100 posesiones», sin siglas ni referencia al ajuste con el histórico (el número del mensaje es el ya ajustado).
+  - No sale antes de `ff_lever_gap_s` (300 s) después de la anterior (22/10/2026: 1,10 por 10 min, 55 % repetida, 21 % seguida): el cambio espera y se dice entonces si sigue cumpliéndose.
+  - Texto en lenguaje de staff (#566; una guarda con `ast` lo exige a todas las reglas: ver TESTING): «Tiro: acertamos el 60 % de nuestros tiros (los triples valen más) frente al 75 % del rival: nos ha costado unos 5 puntos.», sin siglas.
+  - **El número es lo ocurrido** (`four_factors.cost_pts`, #1447): la diferencia con el rival por lo que vale el factor y por las posesiones jugadas. El valor ajustado con la temporada solo elige el factor; uno en el que solemos perder pero hoy no, no se dice.
 
 ### Fatiga con poca muestra y suelo absoluto (#479, feedback 0.3.2)
 - Reglas (umbrales confirmados por el usuario el 22/10/2026): 1) una línea base de **menos de 3 partidos (`fatigue_min_games`) o de 8 tramos (`fatigue_min_stints`) no se usa**: se toma el tramo por defecto (`fatigue_default_avg_stint_s` = **300 s**) y se dejan fuera los componentes de minutos (un paquete que no dice su muestra, como los antiguos, se fía como antes);
@@ -505,7 +504,7 @@ Las cinco reglas de prioridad C del catálogo, integradas al cerrar la épica #2
 | **J8** `own_orb_player` · `own_orb_player` (#251) | `rules_players.py` | una propia en pista con ≥ `orb_player_min` (3) rebotes ofensivos y ≥ `orb_player_excess` (2) sobre lo que dan sus minutos y su tasa (`rates.orb40` del paquete, 1,5 por 40 sin ella) | info «mantenerle en pista»; **su aviso de fatiga baja un nivel** («está dominando el rebote ofensivo», en `_reason_to_keep`). Vuelve cada 3 rebotes |
 | **G4** `static_offense` · `static_offense` (#252) | `rules_flow.py` | ≥ `static_min_fgm` (10) canastas con asistencias / canastas ≤ `static_ast_share` (0,35) | info «Juego estático: 3 asistencias en 10 canastas (30 %). Mover el balón»; una vez por mitad; nunca con acta básica (#1440) |
 | **C2** `comeback_plan` · `comeback_plan` (#253) | `rules_closing.py` (usa `PaceModel`) | 4.º cuarto, ≥ `comeback_margin` (8) abajo y ≤ `comeback_left_s` (10:00) | info: posesiones que quedan por equipo (ritmo actual × tiempo), **netos por posesión que hacen falta** frente a los de hoy y el consejo: |
-| **W1** `win_flip` · `win_flip` (#258) | `rules_winflip.py` (usa `WinProbabilityModel`) | la probabilidad de victoria **cae `wp_flip_drop` (0,20) o más en `wp_flip_window_s` (300 s)**: se compara la actual con la más alta de la ventana (la regla guarda el historial en `ctx.memory`, sin estado nuevo en el motor; un salto atrás del reproductor lo recorta) | warning (categoría `probabilidad`): «ha caído de X % a Y % en 3:00 (estimación)», lo que ha tardado desde la última vez que estuvo en lo más alto (`evidence.fall_s`, #1445), con la **palanca principal** de la probabilidad (#256) y, si es un factor, la propuesta del recomendador; sin palanca fiable avisa igual. |
+| **W1** `win_flip` · `win_flip` (#258) | `rules_winflip.py` (usa `WinProbabilityModel`) | la probabilidad de victoria **cae `wp_flip_drop` (0,20) o más en `wp_flip_window_s` (300 s)**: se compara la actual con la más alta de la ventana (la regla guarda el historial en `ctx.memory`, sin estado nuevo en el motor; un salto atrás del reproductor lo recorta) | warning (categoría `probabilidad`): «ha caído de X % a Y % en 3:00 (estimación)», lo que ha tardado desde la última vez que estuvo en lo más alto (`evidence.fall_s`, #1445), con la **palanca principal** de la probabilidad (la que más ha costado de las que aún se pueden corregir, #1447: nunca los tiros libres; si no hay factor, el ritmo) y, si es un factor, la propuesta del recomendador; sin palanca avisa igual. |
 
 #### Detalle de la tabla: Reglas que estaban aplazadas
 - **C2** `comeback_plan` · `comeback_plan` (#253) · Texto y propuesta (sigue):
@@ -689,7 +688,7 @@ Con la fase `decided` (ver *Tiempos muertos FIBA y contexto del partido*: |marge
   - `AdviceEngine.from_package(paquete, modo)` los aplica **por debajo del `rule_config` del paquete** (lo que dice el paquete gana).
   - En la app: *Acerca de → Modo de alertas* (`ui/useAlertMode`, recordado en `localStorage` `basketlab-live-alert-mode`; Medio por defecto), con una descripción llana de cada uno;
   - el motor oye el modo antes del primer paquete (`EngineApi.setMode` → `set_mode_json`, también con la sesión en marcha: reconstruye el motor de alertas, que olvida lo ya dicho, y la lista de la app no repite claves) y queda en el registro de sesión y en el JSON del feedback (`alert_mode`).
-  - **Valores provisionales**: fijados a mano alrededor de los de serie y comprobados sobre el partido grabado (Zamora–León: 113 alertas en agresivo, 102 en medio, 81 en conservador; las críticas se mantienen).
+  - **Valores provisionales**: fijados a mano alrededor de los de serie y comprobados sobre el partido grabado (Zamora–León, 29/12/2026: 92 alertas en agresivo, 81 en medio, 66 en conservador; las críticas se mantienen).
   - Calibrar con el evaluador de reglas (#238) y los partidos reales; sin prisa, con el feedback del staff por modo.
 
 ## Alineación indebida: jugadoras de formación en pista, formation_lineup (#272)
@@ -764,13 +763,13 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
   - Sin género, los valores por defecto (12, 120, 4) de antes.
 
 ### Palancas (#256), sin ganancia prometida (#585), ataque o defensa (#586)
-- **Palancas (#256)** (`WinProbabilityModel.levers`, `analysis.win_levers` = lista ordenada por ganancia de `{id, gain, gain_pts[, direction][, proposal]}`):
-  - por cada factor de los Four Factors, la **ganancia de probabilidad** si en lo que queda el diferencial vuelve de lo que el modelo espera ahora (`shrunk`) al **nivel habitual** del equipo (`baselines.four_factors_prior`), valorado con `points_per_unit` y las posesiones que quedan; solo si el partido es fiable.
-  - **Ritmo** (`id: "pace"`): quien va perdiendo gana con más posesiones y más varianza (`direction: "up"`), quien va ganando con menos (`"down"`), probando un cambio de `wp_pace_change` (10 %).
-  - Se descartan las ganancias menores de `wp_lever_min_gain` (1 pt de probabilidad, ruido).
-  - Cada palanca de factor lleva el `proposal` de `Recommender.suggest_for_lever`, y la alerta `four_factors_lever` añade `evidence.win_gain` (la app compone «Entra X por Y: +6 % de probabilidad»).
-  - **Sin ganancia prometida (#585, 0.4.1)**: el estudio de #567 no encontró que lo que un factor muestra en el partido prediga los 5 minutos siguientes, así que ni las alertas (`win_flip`, `pace_control`, `four_factors_lever`: se quitó `evidence.win_gain`) ni la tarjeta («Dónde se pierden puntos») dicen «+N % de victoria»: la palanca es el **diagnóstico** de lo ocurrido y su orden por ganancia;
-  - `gain` sigue en `analysis.win_levers` solo para ordenar.
+- **Palancas (#256, #1447)** (`WinProbabilityModel.levers`, `analysis.win_levers` = lista de `{id, gain, gain_pts[, cost_pts][, side][, direction][, proposal]}`): los Four Factors **por lo que han costado**, de más a menos, y al final el ritmo; solo si el partido es fiable.
+  - `cost_pts`: los puntos que el factor ha costado en lo jugado **respecto a lo habitual del emparejamiento** (`baselines.four_factors_prior`; sin paquete, respecto al rival), valorado con `points_per_unit`. Con menos de `lever_min_cost_pts` (2) no es palanca. La alerta `four_factors_lever` mide el suyo respecto al rival, que es con quien compara su frase.
+  - `gain_pts` y `gain` (probabilidad): lo que aún se puede recuperar, que es **solo la parte de esa desviación que dura**: `coste · posesiones que quedan / (jugadas + n0)`. `n0` está medido entre la 1.ª y la 2.ª parte de 9.818 equipo-partidos: tiro 740 (dura el 5 %), pérdidas 550 (7 %), rebote ofensivo 450 (8 %). La de los **tiros libres** se corrige sola (−6 %): dicen dónde se han perdido puntos, con `gain` 0 ([medida](evaluaciones/2026-12-29_probabilidad-y-palancas.md)).
+  - **Ritmo** (`id: "pace"`): quien va perdiendo gana con más posesiones y más varianza (`direction: "up"`), quien va ganando con menos (`"down"`), probando un cambio de `wp_pace_change` (10 %). Se descarta si gana menos de `wp_lever_min_gain` (1 pt de probabilidad, ruido).
+  - Cada palanca de factor lleva el `proposal` de `Recommender.suggest_for_lever`.
+  - **Sin ganancia prometida (#585, 0.4.1)**: el estudio de #567 no encontró que lo que un factor muestra en el partido prediga los 5 minutos siguientes, así que ni las alertas (`win_flip`, `pace_control`, `four_factors_lever`: se quitó `evidence.win_gain`) ni la tarjeta («Dónde se pierden puntos») dicen «+N % de victoria»: la palanca es el **diagnóstico** de lo ocurrido.
+  - `gain` no se enseña: decide qué palanca nombra `win_flip` (la primera con algo que recuperar).
   - La guarda de lenguaje (`test_live_core_staff_language`) prohíbe «% de victoria» y «si vuelve a su nivel habitual».
   - **Ataque o defensa (#586, 0.4.1)**: el paquete trae `baselines.team_levels` (`SeasonAccumulator._team_levels`: cómo ataca y defiende cada equipo y la liga en los cuatro factores, encogido a la liga con `juegos/(juegos+PRIOR_SHRINK_GAMES)`; ausente sin partidos de liga, esquema aditivo).
   - `four_factors.lever_sides` compara cada factor del partido con lo esperable del **emparejamiento** (lo que hacemos habitualmente más lo que el rival suele conceder, y viceversa) y reparte el coste en `ataque` y `defensa`; `side_of` dice `attack`/`defence`/`both` (si ninguno pesa más de `SIDE_SHARE` = 70 %) o `None` sin niveles.

@@ -53,8 +53,8 @@ def win_flip_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     drop = before - current["p"]
     if drop < ctx.config.wp_flip_drop:
         return []
-    levers = model.levers(snap, four_factors)
-    lever, fall = levers[0] if levers else None, snap["elapsed"] - at
+    lever = next((row for row in model.levers(snap, four_factors) if row["gain"] > 0), None)      # the costliest one that can still be corrected: the free throws correct themselves (#1447)
+    fall = snap["elapsed"] - at
     return [Advice(
         key="win_flip", id="win_flip", severity="warning", category="probabilidad",
         message=(f"La probabilidad de victoria ha caído de {before:.0%} a {current['p']:.0%} en {clock_text(fall)} (estimación).{_lever_text(lever)}"),

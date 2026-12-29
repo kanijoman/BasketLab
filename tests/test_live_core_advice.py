@@ -239,7 +239,7 @@ def test_the_lever_alert_speaks_the_staff_language_and_says_whose_numbers_are_wh
     out = engine().evaluate(ff_snap(_stats(**own), _stats(**rival)))
     [a] = [a for a in out if a.id == "four_factors_lever"]
     assert a.evidence["lever"] == lever and a.message.startswith(expected)
-    assert " frente al " in a.message and "del rival" in a.message and "cada 100 posesiones" in a.message
+    assert " frente al " in a.message and "del rival" in a.message and "nos ha costado unos " in a.message
     for jargon in ("pts/100", "histórico", "ajustar", "eFG", "TOV%", "ORB%"):
         assert jargon not in a.message
 

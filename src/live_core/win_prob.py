@@ -98,32 +98,33 @@ class WinProbabilityModel:
                 "poss_remaining": round(st["poss_left"], 1), "mu_per_100": round(st["mu"], 3), "reliable": st["reliable"]}
 
     def levers(self, snap: Dict[str, Any], four_factors: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """What moves the probability in our favour (issue #256), best first; nothing until the game is reliable.
+        """Where the game is being lost and what can still be won there (issues #256 and #1447); nothing until the game is reliable.
 
-        Per Four Factors factor: if for the rest of the game the differential goes back from what the model expects now
-        (shrunk) to the team's usual level (the package prior), it is worth ``gain_pts`` and ``gain`` of probability. Pace:
-        who is behind gains from more possessions (more variance), who is ahead from fewer. Gains under
-        ``wp_lever_min_gain`` are noise and are not listed.
+        First the Four Factors, by the points each one has cost against the usual level of the matchup (``cost_pts``, the package prior), from ``lever_min_cost_pts``. What it is worth
+        to correct it (``gain_pts``, ``gain`` of probability) is only the part of that deviation that lasts. Then the pace, if it is worth ``wp_lever_min_gain``.
         """
         st = self._state(snap, four_factors)
-        if st is None or not st["reliable"] or not four_factors or "shrunk" not in four_factors:
+        if st is None or not st["reliable"] or not four_factors or "diffs" not in four_factors:
             return []
-        left, base = st["poss_left"], self._p(st)
-        prior = self._base.get("four_factors_prior") or {}
-        per_unit = points_per_unit(snap["teams"][self._own]["stats"])
+        base = self._p(st)
+        pace = self._pace_row(st, base)
+        rows = sorted(self._factor_rows(snap, four_factors, st, base), key=lambda r: -r["cost_pts"])
+        rows += [pace] if pace and pace["gain"] >= self._cfg.wp_lever_min_gain else []
+        return [{**r, "gain": round(r["gain"], 4), "gain_pts": round(r["gain_pts"], 2)} for r in rows]
+
+    def _factor_rows(self, snap: Dict[str, Any], four_factors: Dict[str, Any], st: Dict[str, Any], base: float) -> List[Dict[str, Any]]:
+        cfg, played = self._cfg, four_factors["possessions"]
+        n0 = {"efg": cfg.wp_lever_n0_efg, "tov": cfg.wp_lever_n0_tov, "orb": cfg.wp_lever_n0_orb}
+        usual, per_unit = self._base.get("four_factors_prior") or {}, points_per_unit(snap["teams"][self._own]["stats"])
         rows: List[Dict[str, Any]] = []
         for factor in (f for f in WEIGHTS if f not in four_factors.get("missing", ())):
-            shortfall = prior.get(factor, 0.0) - four_factors["shrunk"][factor]
-            if shortfall > 0:
-                pts = per_unit[factor] * shortfall * left / 100
-                row = {"id": factor, "gain": self._p(st, pts) - base, "gain_pts": pts}
-                side = side_of(four_factors.get("sides"), factor)
-                rows.append({**row, "side": side} if side else row)
-        pace = self._pace_row(st, base)
-        if pace:
-            rows.append(pace)
-        rows = [r for r in rows if r["gain"] >= self._cfg.wp_lever_min_gain]
-        return [{**r, "gain": round(r["gain"], 4), "gain_pts": round(r["gain_pts"], 2)} for r in sorted(rows, key=lambda r: -r["gain"])]
+            cost = round(per_unit[factor] * (usual.get(factor, 0.0) - four_factors["diffs"][factor]) * played / 100, 1)
+            if cost < cfg.lever_min_cost_pts:
+                continue
+            points = cost * st["poss_left"] / (played + n0[factor]) if factor in n0 else 0.0
+            side = side_of(four_factors.get("sides"), factor)
+            rows.append({"id": factor, "cost_pts": cost, "gain": self._p(st, points) - base, "gain_pts": points, **({"side": side} if side else {})})
+        return rows
 
     def _pace_row(self, st: Dict[str, Any], base: float) -> Optional[Dict[str, Any]]:
         """The pace lever (#401): who is behind gains from more possessions, who is ahead from fewer. The score decides alone: what the pace of the last minutes gave does not tell the next ones (#1448)."""
@@ -133,7 +134,3 @@ class WinProbabilityModel:
         factor = 1 + self._cfg.wp_pace_change if up else 1 - self._cfg.wp_pace_change
         points = st["mu"] * st["poss_left"] * (factor - 1) / 100
         return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(st, points, math.sqrt(factor)) - base, "gain_pts": points}
-
-    def lever_gains(self, snap: Dict[str, Any], four_factors: Optional[Dict[str, Any]]) -> Dict[str, float]:
-        """Lever id -> probability gain, for the alerts' evidence."""
-        return {r["id"]: r["gain"] for r in self.levers(snap, four_factors)}

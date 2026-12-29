@@ -7,7 +7,7 @@ expected net rating), weighted by the possessions played. P(win) = Phi(mean / sd
 import pytest
 
 from src.live_core.config import RuleConfig
-from src.live_core.win_prob import WinProbabilityModel, phi
+from src.live_core.win_prob import WinProbabilityModel
 
 OWN, RIVAL = "1", "2"
 
@@ -125,82 +125,8 @@ def test_the_advice_engine_publishes_it_in_the_analysis(feb_game_doc):
     assert (wp["p"] > 0.5) == (margin > 0) or margin == 0
 
 
-# -- levers (issue #256): how much the probability moves if the team gets back to its usual level -----------------
-
-LEVER_STATS = dict(fg2m=20, fg2a=40, fg3m=6, fg3a=20, ftm=10, fta=14, orb=8, drb=25, tov=10, tov_team=0, stl=5, ast=12, blk=2, pts=0)
-
-
-def lever_snap(margin=0, elapsed=1200):
-    s = snap(margin, elapsed)
-    s["teams"] = {OWN: {"stats": dict(LEVER_STATS)}, RIVAL: {"stats": dict(LEVER_STATS)}}
-    return s
-
-
-def lever_ff(shrunk=None, prior=None, poss_remaining=40.0, reliable=True):
-    zero = {"efg": 0.0, "tov": 0.0, "orb": 0.0, "ftr": 0.0}
-    return {**ff(poss=40.0, poss_remaining=poss_remaining, reliable=reliable), "shrunk": {**zero, **(shrunk or {})}}
-
-
-def levers(margin=0, shrunk=None, prior=None, ff_over=None, **cfg):
-    m = model({"four_factors_prior": prior or {}}, **cfg)
-    s = lever_snap(margin)
-    return m.levers(s, {**lever_ff(shrunk), **(ff_over or {})})
-
-
 def by_id(rows):
     return {r["id"]: r for r in rows}
-
-
-def test_a_factor_below_its_usual_level_is_a_lever_worth_its_gain_in_probability():
-    from src.live_core.four_factors import points_per_unit
-
-    rows = by_id(levers(margin=-4, shrunk={"efg": -0.05}, prior={"efg": 0.0}))
-    assert "efg" in rows and rows["efg"]["gain"] > 0
-    extra = points_per_unit(LEVER_STATS)["efg"] * 0.05 * 40 / 100        # points over what is left of the game
-    m = model()
-    base = m.evaluate(lever_snap(-4), lever_ff())
-    expected = phi((-4 + extra) / base["sd"]) - base["p"]
-    assert rows["efg"]["gain"] == pytest.approx(expected, abs=1e-3)
-    assert rows["efg"]["gain_pts"] == pytest.approx(extra, abs=0.01)
-
-
-def test_a_factor_at_or_above_its_usual_level_is_not_a_lever():
-    rows = by_id(levers(margin=-4, shrunk={"efg": 0.03, "tov": 0.0}, prior={"efg": 0.0, "tov": 0.0}))
-    assert "efg" not in rows and "tov" not in rows
-
-
-def test_the_usual_level_is_the_prior_of_the_package():
-    # shrunk 0.0 is below a prior of +0.04: back to usual means improving
-    assert "orb" in by_id(levers(margin=-4, shrunk={"orb": 0.0}, prior={"orb": 0.04}))
-
-
-def test_levers_come_ordered_by_gain_and_small_ones_are_dropped():
-    rows = levers(margin=-4, shrunk={"efg": -0.08, "tov": -0.03, "ftr": -0.0001})
-    gains = [r["gain"] for r in rows if r["id"] != "pace"]
-    assert gains == sorted(gains, reverse=True) and "ftr" not in by_id(rows)
-    assert all(r["gain"] >= RuleConfig().wp_lever_min_gain for r in rows)
-
-
-def test_no_levers_without_a_reliable_game_or_four_factors():
-    assert levers(margin=-4, shrunk={"efg": -0.08}, ff_over={"reliable": False}) == []
-    assert model().levers(lever_snap(-4), None) == []
-
-
-def test_trailing_team_gains_from_a_faster_game_and_the_leader_from_a_slower_one():
-    behind = by_id(levers(margin=-6))["pace"]
-    ahead = by_id(levers(margin=6))["pace"]
-    assert behind["direction"] == "up" and ahead["direction"] == "down"
-    assert behind["gain"] > 0 and ahead["gain"] > 0
-    assert "pace" not in by_id(levers(margin=0))
-
-
-def test_a_decided_game_has_no_pace_lever():
-    assert "pace" not in by_id(levers(margin=40))
-
-
-def test_lever_gain_by_id_for_the_alerts():
-    gains = model().lever_gains(lever_snap(-4), lever_ff({"efg": -0.05}))
-    assert set(gains) >= {"efg"} and gains["efg"] > 0
 
 
 # -- the pace lever comes from the score alone (issue #1448) --------------------------------------------------------------------------------
@@ -217,8 +143,8 @@ def changed_pace(before, after, we_win, end=1200, baskets=(3, 3, 3)):
     for first, last, every in ((0, start - before, before), (start, end - 20, after)):
         for at in range(first, last, every):
             match.miss(own, at=at).rebound(rival, at=at + 1).miss(rival, at=at + every // 2).rebound(own, at=at + every // 2 + 1)
-    for back, value in zip((15, 10, 5), baskets):
-        match.score(own if we_win else rival, value, at=end - back)
+    for i, value in enumerate(baskets):
+        match.score(own if we_win else rival, value, at=end - 15 + i)
     return match
 
 
@@ -228,6 +154,12 @@ def test_the_score_decides_the_pace_advice_whoever_the_last_minutes_favoured_reg
     match = changed_pace(before, after, we_win)
     lever = by_id(match.engine().analyze({**match.snapshot(), "home_id": None})["win_levers"])["pace"]      # nobody at home: the same game from both sides
     assert lever["direction"] == direction and set(lever) == {"id", "direction", "gain", "gain_pts"}
+
+
+@pytest.mark.parametrize("baskets", [(), (3,) * 14], ids=["igualado", "decidido"])
+def test_a_level_game_and_a_decided_one_have_no_pace_lever(baskets):
+    match = changed_pace(60, 60, True, baskets=baskets)
+    assert "pace" not in by_id(match.engine().analyze({**match.snapshot(), "home_id": None})["win_levers"])
 
 
 def test_in_overtime_a_one_point_lead_with_almost_a_whole_period_left_is_not_certain_regression():
