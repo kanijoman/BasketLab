@@ -45,7 +45,7 @@ Evitar: arreglar un bug sin test de regresión previo · añadir feature y tests
 
 | Tocas… | Ejecuta |
 |---|---|
-| `src/live_core`, `live_prep`, `pbp` | `pytest --no-cov -n auto tests/test_live_core*.py tests/test_live_prep*.py tests/test_rule_eval*.py tests/test_docs_consistency.py tests/test_live_vectors*.py` (≈ 2 min: la selección por área dejó pasar dos fallos que esta tanda cazó) y, si cambian vectores o paquetes, `cd apps/live-android && npm run test:run`. Tras regenerar vectores, **revisa el diff de `vectors.json`**: solo debe cambiar lo esperado |
+| `src/live_core`, `live_prep`, `pbp` | `pytest --no-cov -n auto tests/test_live_core*.py tests/test_live_prep*.py tests/test_rule_eval*.py tests/test_docs_consistency.py tests/test_*vectors*.py` (≈ 3 min; si cambian los avisos, `tests/local_vectors/generate_web_data.py`) y, si cambian vectores o paquetes, `cd apps/live-android && npm run test:run`. Tras regenerar vectores, **revisa el diff de `vectors.json`**: solo debe cambiar lo esperado |
 | `tests/builders.py` o un helper de tests | los tests que lo usan (`grep -rl`) |
 | `frontend/` | `vitest run <ruta>` |
 | docs o `CLAUDE.md` | `pytest --no-cov tests/test_docs_consistency.py` |
