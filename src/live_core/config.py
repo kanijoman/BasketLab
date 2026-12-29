@@ -12,7 +12,7 @@ from .clutch import CLOSE_MARGIN
 # ``rule_config["rules_off"]``. ``team_fouls`` covers both team_fouls_bonus and rival_near_bonus.
 RULE_IDS: Tuple[str, ...] = (
     "foul_trouble", "rival_foul_trouble", "formation_lineup", "team_fouls", "rival_run", "turnover_streak",
-    "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters",
+    "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters", "own_key_bench",
     "cold_shooting", "rival_hot_shooting", "free_throw_cold", "scoring_drought", "long_run", "game_flow_windows",
     "rival_player_form", "own_player_form", "rival_star_bench",
     "disqualification", "timeout_budget", "first_half_timeouts", "key_fouls_close", "rival_foul_pair",
@@ -64,6 +64,11 @@ class RuleConfig:
     # Rest in a decided game: a player is important with at least this average and this many seconds played today.
     rest_important_avg_min_s: int = 1200
     rest_important_today_s: int = 600
+    # A key own player on the bench in a close finish (#1449, agreed with the user on 29/12/2026): one of the ``key_bench_n`` with most weight in the team today (``key_players``), seated for
+    # ``key_bench_s`` or more, with ``key_bench_left_s`` or less of the game to play and the margin of a close game (``close_margin``).
+    key_bench_n: int = 2
+    key_bench_s: int = 60
+    key_bench_left_s: int = 300
     decided_remaining_s: int = 480
     close_margin: int = CLOSE_MARGIN          # the close game of the clutch window too (``clutch.CLOSE_MARGIN``)
     close_remaining_s: int = 120   # 2:00 since #932 (feedback 2536159); it was 4:00

@@ -390,6 +390,7 @@ class LiveGame:
                 "pf_by_period": {str(k): v for k, v in sorted(p.pf_by_period.items())},
                 "clutch": dict(p.clutch), "q4": dict(p.q4), "pm": p.pm, "stint_pm": p.stint_pm, "fd": drawn.get(pid, 0),
                 **({"flagrant": p.flagrants} if p.flagrants else {}), **({"disqualified": True} if p.out else {}),
+                **({"left_at": p.left_at} if not p.on_court and p.left_at >= 0 else {}),       # since when whoever has played is on the bench (#1449)
             }
         teams = {
             tid: {

@@ -8,7 +8,7 @@ import re
 from typing import Any, Dict, Tuple
 
 from src.live_core.clock import period_start
-from src.live_core.coherence import stance_of
+from src.live_core.coherence import stances_of
 from tests.builders import OWN, RIVAL
 
 
@@ -75,7 +75,7 @@ def check_coherence(snap: Dict[str, Any], alerts: list, last: Dict[str, Tuple[st
     changes what was said, in one of its alerts: once the change is said, the alerts after it in the same poll agree with it (five «riesgo de
     fatiga» after a «no romper el quinteto»: the first one carries the note)."""
     now = snap["elapsed"]
-    stances = [(a, s) for a, s in ((a, stance_of(a)) for a in alerts) if s]
+    stances = [(a, s) for a in alerts for s in stances_of(a)]
     for topic in {s[0] for _, s in stances}:
         here = [(a, s) for a, s in stances if s[0] == topic]
         before = last.get(topic)

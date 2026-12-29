@@ -1,8 +1,8 @@
 """What the coach did about an alert, read from the finished game (rule evaluator).
 
 For an alert, ``E`` is the game-second of the snapshot that produced it and ``S`` the game-second on screen when it
-was shown (S >= E). Each rule has an expected action (``ACTION_FOR``): the named player leaves the court, the team
-calls a timeout, or one of the proposed players comes in. Rules without one are judged only by their outcome. A
+was shown (S >= E). Each rule has an expected action (``ACTION_FOR``): the named player leaves the court or comes back to it,
+the team calls a timeout, or one of the proposed players comes in. Rules without one are judged only by their outcome. A
 matching action counts from ``E - lookback_s`` (the feed delays the lines the engine had seen) and is
 ``anticipada`` if it happened by S (the coach decided alone), ``seguida`` within ``follow_s`` after S, ``tarde``
 within ``late_s``, and ``no`` otherwise. ``outcome_of`` compares the five minutes after S with the five before.
@@ -26,6 +26,7 @@ ACTION_FOR: Dict[str, str] = {
     "long_run": "timeout",
     "four_factors_lever": "proposed_sub",
     "rest_starters": "proposed_sub",
+    "own_key_bench": "sub_in",
 }
 
 SUB_PAIR_S = 10   # a player coming in this close to the one leaving is his replacement
@@ -70,6 +71,8 @@ def _action_times(kind: str, row: Dict[str, Any], actions: Actions) -> List[int]
     if kind == "sub_out":
         player = (row.get("evidence") or {}).get("player_id")
         return actions.voluntary_sub_outs(str(player)) if player is not None else []
+    if kind == "sub_in":
+        return actions.sub_ins(row["team"], [str((row.get("evidence") or {}).get("player_id"))])
     if kind == "timeout":
         return actions.timeouts(row["team"])
     if kind == "proposed_sub":

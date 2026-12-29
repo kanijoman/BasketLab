@@ -10,7 +10,7 @@ the resulting quintet (rebounding, creation, spacing, interior). When there is a
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from .config import RuleConfig
 from .fouls import can_play
@@ -146,24 +146,35 @@ class Recommender:
         if not z_out or not outgoing or not outgoing["on_court"] or outgoing["team_id"] != self._own:
             return []
 
-        out: List[Dict[str, Any]] = []
-        before = self._formation_on_court(snap)
-        for pid, p in players.items():
-            z_in = self._z(pid)
-            if (pid == out_pid or p["team_id"] != self._own or p["on_court"] or not z_in
-                    or not self._available(snap, pid, p)):
-                continue
-            distance = role_distance(z_out, z_in)
-            if distance > self._cfg.rec_max_role_distance:
-                continue
-            after = self._formation_after(before, out_pid, pid)
-            if self._breaks_formation(before, after):
-                continue  # it would leave fewer than the minimum (or make an illegal lineup worse)
-            candidate = self._with_fouls(self._candidate(snap, out_pid, outgoing, pid, p, z_out, z_in, distance, lever), p)
-            out.append(self._with_formation(candidate, after))
-
+        bench = (pid for pid, p in players.items()
+                 if pid != out_pid and p["team_id"] == self._own and not p["on_court"] and self._z(pid) and self._available(snap, pid, p))
+        out = [swap for swap in (self._swap(snap, out_pid, pid, lever) for pid in bench) if swap]
         out.sort(key=lambda c: (not c["balance_ok"], -c["score"], c["in_id"]))
         return out[: max_results or self._cfg.rec_max_results]
+
+    def suggest_return(self, snap: Dict[str, Any], in_pid: str, keep: Iterable[str] = ()) -> List[Dict[str, Any]]:
+        """Who makes room for ``in_pid``, an own player on the bench the staff wants back (#1449): the closest role on court, never one of ``keep``. At most one swap.
+
+        Whether she can play is for the caller to say: neither her fouls nor her minutes rule her out here.
+        """
+        if not self._z(in_pid):
+            return []
+        court = [pid for pid, p in snap["players"].items() if p["on_court"] and p["team_id"] == self._own and pid not in keep and self._z(pid)]
+        found = [swap for swap in (self._swap(snap, pid, in_pid, None) for pid in court) if swap]
+        return sorted(found, key=lambda c: (not c["balance_ok"], -c["score"], c["out_id"]))[:1]
+
+    def _swap(self, snap: Dict[str, Any], out_pid: str, in_pid: str, lever: Optional[str]) -> Optional[Dict[str, Any]]:
+        """The proposal «``in_pid`` for ``out_pid``», or None: their roles are too far apart, or it would leave fewer formación players than the minimum (or make an illegal lineup worse)."""
+        players, z_out, z_in = snap["players"], self._z(out_pid), self._z(in_pid)
+        distance = role_distance(z_out, z_in)
+        if distance > self._cfg.rec_max_role_distance:
+            return None
+        before = self._formation_on_court(snap)
+        after = self._formation_after(before, out_pid, in_pid)
+        if self._breaks_formation(before, after):
+            return None
+        candidate = self._candidate(snap, out_pid, players[out_pid], in_pid, players[in_pid], z_out, z_in, distance, lever)
+        return self._with_formation(self._with_fouls(candidate, players[in_pid]), after)
 
     def suggest_rest(self, snap: Dict[str, Any], out_pid: str, exclude=(),
                      max_results: Optional[int] = None) -> List[Dict[str, Any]]:

@@ -12,6 +12,7 @@ from src.live_core.config import RULE_IDS, RuleConfig, unknown_rule_ids
 from tests.builders import BASE, OWN, RIVAL, _player, _stats, ff_snap, snap
 from tests.test_live_core_rival_alerts import BASELINES as RIVAL_BASELINES, rival_snap
 from tests.test_live_core_players import basket as pl_basket, impact as pl_impact, pl_snap, player as pl_player
+from tests.test_live_core_key_bench import BASE as KB_BASE, finish as kb_finish
 from tests.test_live_core_closing import end_of as cl_end_of, finish as cl_finish, pace_late as cl_pace_late, pts as cl_pts
 from tests.test_live_core_plusminus import stage as pm_stage
 from tests.test_live_core_zone_rules import cell as zr_cell, player as zr_player, zone_snap as zr_snap
@@ -25,7 +26,7 @@ from tests.test_live_core_timeout_review import RIVAL_RUN as tr_run, T as tr_t, 
 from tests.test_live_core_win_flip import board as wf_board
 
 EXPECTED_IDS = ("foul_trouble", "rival_foul_trouble", "formation_lineup", "team_fouls", "rival_run", "turnover_streak",
-                "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters",
+                "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters", "own_key_bench",
                 "cold_shooting", "rival_hot_shooting", "free_throw_cold",
                 "scoring_drought", "long_run", "game_flow_windows",
                 "rival_player_form", "own_player_form", "rival_star_bench",
@@ -95,6 +96,7 @@ SCENARIOS = {
     "rival_hot_player": (lambda: rival_snap({"orb": 4}), {"rival_hot_player"}, {"rival_baselines": RIVAL_BASELINES}),
     "rival_zone": (_zone, {"rival_zone"}, {}),
     "rest_starters": (rest_decided, {"rest_starters"}, {"baselines": REST_TABLE}),
+    "own_key_bench": (lambda: kb_finish().snapshot(), {"own_key_bench"}, {"baselines": KB_BASE}),
     "cold_shooting": (lambda: snap(elapsed=400, log=shots(OWN, [0] * 8)), {"cold_fg_streak"}, {}),
     "rival_hot_shooting": (lambda: snap(elapsed=400, log=shots(RIVAL, [1] * 8) + shots(RIVAL, [1] * 6, points=3, start=300)),
                            {"rival_hot_streak", "rival_3p_streak"}, {}),

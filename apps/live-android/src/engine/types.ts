@@ -123,6 +123,8 @@ export interface SnapshotPlayer {
   no?: string | null
   /** Fouls drawn. */
   fd: number
+  /** Game second she sat down at: only for whoever has played and is on the bench (#1449). */
+  left_at?: number
   stats: PlayerStats
 }
 

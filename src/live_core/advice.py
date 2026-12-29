@@ -36,7 +36,7 @@ from .rules_discipline import disqualification_rule, key_fouls_rule, rival_pair_
 from .rules_flow import after_timeout_rule, drought_rule, long_run_rule, static_rule, window_rule
 from .rules_plusminus import lineup_rule, player_rule
 from .rules_players import own_orb_rule, own_player_rule, rival_player_rule as rival_form_rule, rival_star_rule
-from .rules_rest import rest_rule
+from .rules_rest import key_bench_rule, rest_rule
 from .rules_zones import own_zone_rule, paint_rule, rival_defence_rule, rival_player_zone_rule
 from .rules_summary import edges_rule, summary_rule
 from .rules_timeout_review import timeout_followup_rule, timeout_review_rule
@@ -56,7 +56,7 @@ RULES: List[Tuple[str, Rule]] = [
     ("team_fouls", team_fouls_rule),
     ("rival_run", run_rule), ("turnover_streak", turnover_rule), ("fatigue_high", fatigue_rule),
     ("four_factors_lever", four_factors_rule), ("rival_hot_player", rival_player_rule), ("rival_zone", rival_zone_rule),
-    ("rest_starters", rest_rule),
+    ("rest_starters", rest_rule), ("own_key_bench", key_bench_rule),
     ("cold_shooting", cold_shooting_rule), ("rival_hot_shooting", rival_hot_rule), ("free_throw_cold", free_throw_rule),
     ("scoring_drought", drought_rule), ("long_run", long_run_rule), ("game_flow_windows", window_rule),
     ("rival_player_form", rival_form_rule), ("own_player_form", own_player_rule), ("rival_star_bench", rival_star_rule),

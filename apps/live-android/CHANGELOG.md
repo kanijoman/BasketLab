@@ -23,3 +23,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Mejora] El consejo de subir o bajar el ritmo sale del marcador, no de la última racha.
 - [Mejora] El aviso de tiro, balón, rebote o tiros libres dice los puntos que ya ha costado.
 - [Corrección] El aviso de una rival que concentra los puntos ya no repite el consejo.
+- [Novedad] Avisa si una jugadora clave sigue en el banquillo en un final igualado.

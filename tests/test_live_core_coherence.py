@@ -1,13 +1,13 @@
 """The alerts do not contradict each other (feedback 0.4.0, #568): «subir el ritmo» and then «bajar el ritmo», «mantener el quinteto» and then «sacar a la jugadora».
 
-A pattern for any rule, not a patch for a pair of them: some alerts take a STANCE on a topic of the game (``coherence.stance_of``: pace up/down, rotation keep/change). A new alert whose stance is the opposite
+A pattern for any rule, not a patch for a pair of them: some alerts take a STANCE on a topic of the game (``coherence.stances_of``: pace up/down, rotation keep/change, a player rest/play). A new alert whose stance is the opposite
 of one said a short while ago (``conflict_window_s``) waits unless it is more severe than that one, and when it goes ahead it says that it changes what was said.
 """
 import pytest
 
 from src.live_core import advice as advice_module
 from src.live_core.advice import Advice, AdviceEngine
-from src.live_core.coherence import stance_of
+from src.live_core.coherence import stances_of
 from src.live_core.config import RuleConfig
 from tests.builders import OWN, RIVAL, snap
 
@@ -22,6 +22,14 @@ def keep(key="own_run:1", severity="info"):
 
 def change(key="fatigue:p1", severity="warning"):
     return Advice(key=key, id="fatigue_high", severity=severity, category="rotacion", message="Ana: riesgo de fatiga alto.", evidence={"player_id": "p1"})
+
+
+def comes_back(pid="p1", severity="warning"):
+    return Advice(key=f"key_bench:{pid}", id="own_key_bench", severity=severity, category="descanso", message=f"{pid} lleva 1:00 en el banquillo.", evidence={"player_id": pid})
+
+
+def sits(pid="p1", severity="info"):
+    return Advice(key=f"pm:{pid}", id="player_plus_minus", severity=severity, category="rotacion", message=f"{pid} lleva -10. Valorar relevo.", evidence={"player_id": pid})
 
 
 def run(monkeypatch, steps):
@@ -69,16 +77,37 @@ def test_what_was_withheld_is_not_lost_it_is_said_when_the_window_is_over(monkey
     assert said == [["pace:up"], [], ["pace:down"]]
 
 
+def test_who_was_told_to_rest_is_not_told_to_come_back_a_moment_later(monkeypatch):
+    """#1449: «X: riesgo de fatiga, valorar descanso» and two minutes later «X, jugadora clave, lleva 1:00 en el banquillo». Another player may come back."""
+    window = RuleConfig().conflict_window_s
+    said, _ = run(monkeypatch, [(2000, [change()]), (2120, [comes_back(), comes_back("p2")]), (2000 + window, [comes_back()])])
+    assert said == [["fatigue:p1"], ["key_bench:p2"], ["key_bench:p1"]]
+
+
+def test_nor_the_other_way_round(monkeypatch):
+    said, _ = run(monkeypatch, [(2120, [comes_back()]), (2300, [change()])])
+    assert said == [["key_bench:p1"], []]
+
+
+def test_over_a_milder_advice_on_the_same_player_it_says_it_changes_it(monkeypatch):
+    queue = {2000: [sits()], 2120: [comes_back()]}
+    monkeypatch.setattr(advice_module, "RULES", [("fake", lambda s, ctx: queue.get(s["elapsed"], []))])
+    engine = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, config=RuleConfig())
+    engine.evaluate(snap(elapsed=2000))
+    [alert] = engine.evaluate(snap(elapsed=2120))
+    assert alert.message.endswith("Cambia lo dicho antes (4.º cuarto 6:40): entonces se aconsejó darle descanso.")
+
+
 @pytest.mark.parametrize("advice, expected", [
-    (pace("up"), ("pace", "up")), (pace("down"), ("pace", "down")),
-    (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "pace", "lever_direction": "down"}), ("pace", "down")),
-    (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "tov"}), None),
-    (keep(), ("rotation", "keep")), (change(), ("rotation", "change")),
-    (Advice("l", "lineup_net", "warning", "rotacion", "x", {}), ("rotation", "change")),
-    (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": True}), ("rotation", "keep")),
-    (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": False}), None),
-    (Advice("f", "foul_trouble", "warning", "faltas", "x", {}), None),
+    (pace("up"), [("pace", "up")]), (pace("down"), [("pace", "down")]),
+    (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "pace", "lever_direction": "down"}), [("pace", "down")]),
+    (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "tov"}), []),
+    (keep(), [("rotation", "keep")]), (change(), [("rotation", "change"), ("player:p1", "rest")]),
+    (sits(), [("rotation", "change"), ("player:p1", "rest")]), (comes_back(), [("rotation", "change"), ("player:p1", "play")]),
+    (Advice("l", "lineup_net", "warning", "rotacion", "x", {}), [("rotation", "change")]),
+    (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": True}), [("rotation", "keep")]),
+    (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": False}), []),
+    (Advice("f", "foul_trouble", "warning", "faltas", "x", {}), []),
 ])
 def test_which_alerts_take_a_stance(advice, expected):
-    found = stance_of(advice)
-    assert (found[0], found[1]) == expected if expected else found is None
+    assert [(topic, way) for topic, way, _ in stances_of(advice)] == expected
