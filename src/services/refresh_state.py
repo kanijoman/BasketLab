@@ -5,18 +5,21 @@ that fails on every run. Thresholds (the user's, 13/11/2026):
 
 * a collection is CLOSED when its last game is more than ``CLOSED_AFTER_DAYS`` old and it was up to date at its last check; it is checked again every ``RECHECK_CLOSED_EVERY_DAYS``
   days, not on every run (the current season, and anything with a recent or missing game, is checked every time);
+* a collection without ANY game has no last game to be old: it is closed the same way when its season is over and there is nothing left to ask (``nothing_left_to_ask``, #1392);
 * a stored game of the last days (``recheck_days``) is downloaded again at most once per half-day slot (``slot_of``, 12 h: decision of 03/12/2026, #1145; before, on every refresh, a weekend game ~20
   times); the mark is the slot (``2026-10-29p``: a day and ``a``/``p``), so the archive changes twice a day at most;
 * a match that fails is asked again until it has failed ``MAX_ATTEMPTS`` times over at least ``MIN_DAYS_BEFORE_UNAVAILABLE`` days; then it is «unavailable» and asked once every
   ``REVIEW_UNAVAILABLE_EVERY_DAYS`` days; if it ever arrives it is stored and forgotten here.
 
-The state is ``{"checked": day, "last_game": day, "failed": {code: {n, first, last, why, unavailable}}}`` in the ``refresh`` field of ``COLLECTION_META``: it travels in the archive, so it is saved with
+The state is ``{"checked": day, "last_game": day, "empty": true, "failed": {code: {n, first, last, why, unavailable}}}`` in the ``refresh`` field of ``COLLECTION_META``: it travels in the archive, so it is saved with
 DAYS (never times: a time would change the archive on every refresh) and always in the same order. A network failure never closes a collection.
 """
 from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
+
+from src.utils.time_utils import season_start_year
 
 META = "COLLECTION_META"
 CLOSED_AFTER_DAYS = 14
@@ -38,22 +41,34 @@ def _day(value: Any) -> Optional[date]:
 
 
 def is_closed(state: Optional[Dict[str, Any]], today: date) -> bool:
-    """True when the last game is more than ``CLOSED_AFTER_DAYS`` old and the last check was less than ``RECHECK_CLOSED_EVERY_DAYS`` ago; without both dates, never."""
+    """True when the last game is more than ``CLOSED_AFTER_DAYS`` old (or the collection is marked ``empty``) and the last check was less than ``RECHECK_CLOSED_EVERY_DAYS`` ago; without
+    a last game or that mark, or without the day of the check, never."""
     state = state or {}
     last, checked = _day(state.get("last_game")), _day(state.get("checked"))
-    if last is None or checked is None:
+    if checked is None or (last is None and state.get("empty") is not True):
         return False
-    return (today - last).days > CLOSED_AFTER_DAYS and 0 <= (today - checked).days < RECHECK_CLOSED_EVERY_DAYS
+    return (last is None or (today - last).days > CLOSED_AFTER_DAYS) and 0 <= (today - checked).days < RECHECK_CLOSED_EVERY_DAYS
 
 
-def record_check(state: Dict[str, Any], up_to_date: Optional[bool], last_game: Any, today: date) -> Dict[str, Any]:
-    """After a check: closes the collection if it is up to date and its last game is old, opens it otherwise. The failed matches are not touched."""
+def nothing_left_to_ask(season: Any, job: Dict[str, Any], fresh: Dict[str, Any], today: date) -> bool:
+    """#1392: a collection with no game stored, of a season that is over (September to August; one that cannot be read is not), whose calendar was read and lacks nothing and whose matches,
+    if FEB lists any, are ALL unavailable: one that failed for now or is not finished can still arrive."""
+    past = str(season).isdecimal() and int(season) < season_start_year(today)
+    return past and fresh.get("up_to_date") is True and fresh.get("games_in_db") == 0 and job.get("total") == len(job.get("unavailable") or [])
+
+
+def record_check(state: Dict[str, Any], up_to_date: Optional[bool], last_game: Any, today: date, empty: bool = False) -> Dict[str, Any]:
+    """After a check: closes the collection if it is up to date and its last game is old, or if it is ``empty`` (``nothing_left_to_ask``); opens it otherwise. The failed matches are not
+    touched."""
     day = _day(last_game)
+    state.pop("empty", None)
     if up_to_date is True and day is not None and (today - day).days > CLOSED_AFTER_DAYS:
         state["checked"], state["last_game"] = today.isoformat(), day.isoformat()
-    else:
-        state.pop("checked", None)
-        state.pop("last_game", None)
+        return state
+    state.pop("checked", None)
+    state.pop("last_game", None)
+    if empty:
+        state["checked"], state["empty"] = today.isoformat(), True
     return state
 
 
@@ -143,7 +158,7 @@ def report_failure(job: Dict[str, Any], state: Optional[Dict[str, Any]], code: s
 def _canonical(state: Dict[str, Any]) -> Dict[str, Any]:
     """The state in a fixed order and without empty parts: the same bytes whatever the order it was built in."""
     out: Dict[str, Any] = {}
-    for key in ("checked", "last_game"):
+    for key in ("checked", "last_game", "empty"):
         if state.get(key):
             out[key] = state[key]
     down = state.get("feb_down") or {}

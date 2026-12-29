@@ -1,10 +1,15 @@
 """Time helpers."""
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timezone
 
 
 def utc_now_naive() -> datetime:
     """Current UTC time without tzinfo (what MongoDB stores; replaces ``datetime.utcnow``)."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def season_start_year(day: date) -> int:
+    """The year the season of ``day`` starts in: a season runs from September to August."""
+    return day.year if day.month >= 9 else day.year - 1
 
 
 def end_of_day(iso_date: str) -> datetime:

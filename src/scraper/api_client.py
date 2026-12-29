@@ -8,6 +8,7 @@ from .constants import BOXSCORE_API_URL, SHOTCHART_API_URL, KEYFACTS_API_URL
 from .web_client import WebClient
 from .token_manager import TokenManager
 from .data_processor import DataProcessor
+from src.utils.time_utils import season_start_year
 
 
 class FEBApiClient:
@@ -188,7 +189,7 @@ class FEBApiClient:
         """
         try:
             dt = datetime.strptime(starttime.strip(), "%d-%m-%Y - %H:%M")
-            return str(dt.year) if dt.month >= 9 else str(dt.year - 1)
+            return str(season_start_year(dt))
         except (ValueError, AttributeError):
             return ""
 
