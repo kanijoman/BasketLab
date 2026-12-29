@@ -21,7 +21,7 @@ from src.live_core.advice_types import Advice
 from src.live_core.coherence import Coherence  # noqa: F401  (the invariants import it through the stance table)
 from src.live_core.config import RuleConfig
 from src.live_core.session import LiveSession
-from tests.engine_invariants import check_coherence, check_flow_repeats, check_runs
+from tests.engine_invariants import check_coherence, check_flow_repeats, check_runs, check_windows
 
 ROOT = Path(__file__).resolve().parent
 CATALOGUE = json.loads((ROOT / "fixtures" / "weird_games" / "index.json").read_text(encoding="utf-8"))
@@ -109,6 +109,7 @@ def test_the_alerts_of_a_real_game_keep_every_invariant(game):
     window, said, last = RuleConfig().conflict_window_s, {}, {}
     for snap, alerts in r.polls:
         check_runs(snap, alerts, r.own, r.rival)
+        check_windows(snap, alerts)
         check_flow_repeats(snap, alerts, said, r.rival)
         check_coherence(snap, alerts, last, window)
 

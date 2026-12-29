@@ -7,6 +7,7 @@ import pytest
 
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
+from src.live_core.engine import LiveEngine
 from tests.builders import OWN, RIVAL, Match, _player, pad_to_score, snap
 
 
@@ -183,6 +184,19 @@ def test_each_timeout_is_reviewed_once():
 
 def test_the_timeouts_of_long_ago_are_not_reviewed_when_the_engine_starts_late():
     assert not review(at(T + 900, RIVAL_RUN, own_timeouts=[T], period=3, remaining=300))
+
+
+@pytest.mark.parametrize("home, score", [(OWN, "9-0"), (RIVAL, "0-9")])
+@pytest.mark.parametrize("scorer, reason, balance", [(OWN, "para cortar nuestro parcial", "a favor"), (RIVAL, "para cortar el parcial rival", "en contra")])
+def test_a_review_writes_the_run_once_in_the_order_of_the_scoreboard_regression(home, score, scorer, reason, balance):
+    """Bug (#1445): with the rival as the local team the same message said «para cortar nuestro parcial (0-9)» and «parcial 9-0 a favor» (the local team goes first, #560)."""
+    match = Match()
+    for at in (100, 130, 160):
+        match.score(scorer, 3, at=at)
+    match.timeout(RIVAL if scorer == OWN else OWN, at=180)
+    [alert] = review(LiveEngine().update(match.document(home=home)))
+    run = score if scorer == OWN else score[::-1]
+    assert f"{reason} ({run})" in alert.message and f"parcial {run} {balance}" in alert.message
 
 
 def test_a_review_said_late_tells_the_score_of_the_timeout_regression():

@@ -6,7 +6,7 @@
   player). A technical of the coach or the bench is nobody's.
 * F4 ``key_fouls_close``: a key own player (``rest_important_avg_min_s`` of average minutes) with four fouls in a close finish:
   defend without risk. The closing phase raises it one level (``game_context``).
-* V2 ``rival_foul_pair``: two rival players with ``rival_pair_pf`` or more fouls on court: attack them.
+* V2 ``rival_foul_pair``: two or more rival players with ``rival_pair_pf`` or more fouls on court: attack them.
 """
 
 from __future__ import annotations
@@ -14,12 +14,14 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .advice_types import Advice, RuleContext
-from .fouls import is_disqualified
+from .fouls import can_play, is_disqualified
 from .game_context import game_phase
 from .lexicon import ending
 from .proposals import tactic_proposal
 from .rules_fouls import CRITICAL_PF, game_end_quiet
 from .windows import player_name
+
+_HOW_MANY = {2: "Dos", 3: "Tres", 4: "Cuatro", 5: "Cinco"}
 
 
 def disqualification_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
@@ -49,7 +51,7 @@ def key_fouls_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         return []
     out = []
     for pid, p in snap["players"].items():
-        if p["team_id"] != ctx.own_team_id or not p["on_court"] or p["pf"] != CRITICAL_PF:
+        if p["team_id"] != ctx.own_team_id or not p["on_court"] or p["pf"] != CRITICAL_PF or not can_play(p):
             continue
         if ((ctx.baselines.get(pid) or {}).get("avg_min") or 0) < cfg.rest_important_avg_min_s:
             continue
@@ -65,7 +67,7 @@ def rival_pair_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if not ctx.rival_team_id or game_end_quiet(snap, ctx.config.foul_quiet_last_s):
         return []        # #403: no foul alert with this little game left
     pair = sorted((pid, p) for pid, p in snap["players"].items()
-                  if p["team_id"] == ctx.rival_team_id and p["on_court"] and p["pf"] >= ctx.config.rival_pair_pf)
+                  if p["team_id"] == ctx.rival_team_id and p["on_court"] and can_play(p) and p["pf"] >= ctx.config.rival_pair_pf)
     if len(pair) < 2:
         return []
     names = ", ".join(player_name(p) for _, p in pair)
@@ -77,6 +79,6 @@ def rival_pair_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         ctx.memory["rival_pair"] = {"key": key, "at": snap["elapsed"]}
     return [Advice(
         key=key, id="rival_foul_pair", severity="warning", category="faltas",
-        message=f"Dos rivales con {ctx.config.rival_pair_pf} o más faltas en pista ({names}).",
+        message=f"{_HOW_MANY.get(len(pair), len(pair))} rivales con {ctx.config.rival_pair_pf} o más faltas en pista ({names}).",
         evidence={"player_ids": [pid for pid, _ in pair], "team_id": ctx.rival_team_id},
         proposal=[tactic_proposal(f"Atacar a {names}, que acumulan faltas")])]

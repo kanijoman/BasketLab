@@ -6,19 +6,31 @@ from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
 from .clock import game_seconds_left
-from .fouls import bonus_fouls, bonus_scope
+from .fouls import FOUL_OUT, bonus_fouls, bonus_scope, can_play, is_disqualified
+from .lexicon import ending
 from .proposals import tactic_proposal
-from .rules_fouls import FOUL_OUT, evaluate_player_fouls, game_end_quiet, warn_threshold
+from .rules_fouls import evaluate_player_fouls, game_end_quiet, warn_threshold
+
+
+def _sent_off(pid: str, p: Dict[str, Any], ctx: RuleContext, period: int) -> Advice:
+    """An own player out by sanction before her fifth foul: nothing to manage, the lineup has to be rebuilt (#1445)."""
+    return Advice(
+        key=f"foul:{pid}:disqualified", id="foul_trouble", severity="warning", category="faltas",
+        message=f"{p['name']}: descalificad{ending(ctx.config)}. Reorganizar el quinteto.",
+        evidence={"player_id": pid, "team_id": p["team_id"], "pf": p["pf"], "period": period, "disqualified": True})
 
 
 def foul_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
-    """Own players close to fouling out."""
+    """Own players close to fouling out, or out."""
     period, out = snap["period"], []
     left = game_seconds_left(period, snap["remaining"])
     if game_end_quiet(snap, ctx.config.foul_quiet_last_s):
         return out   # #403: nothing is gained by saying it with this little game left
     for pid, p in snap["players"].items():
         if p["team_id"] != ctx.own_team_id:
+            continue
+        if is_disqualified(p) and p["pf"] < FOUL_OUT:
+            out.append(_sent_off(pid, p, ctx, period))
             continue
         alert = evaluate_player_fouls(pid, p["name"], p["pf"], period, seconds_left=left,
                                       min_left_s=ctx.config.foul_min_left_s, early_notice=True, config=ctx.config)
@@ -64,7 +76,7 @@ def rival_foul_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     contact = _contact_player(snap, ctx)
     for pid, p in snap["players"].items():
         pf = p["pf"]
-        if p["team_id"] == ctx.rival_team_id and warn_threshold(period) <= pf < FOUL_OUT:
+        if p["team_id"] == ctx.rival_team_id and can_play(p) and pf >= warn_threshold(period):
             important = ((ctx.rival_baselines.get(pid) or {}).get("avg_min") or 0) >= ctx.config.rival_important_avg_min_s
             message = f"Rival {p['name']} con {pf} faltas personales."
             out.append(Advice(

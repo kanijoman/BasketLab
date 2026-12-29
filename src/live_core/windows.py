@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .clock import period_and_remaining, period_start
+from .clock import clock_text, period_and_remaining, period_start
 from .config import RuleConfig
 
 _SHOT_KINDS = ("fg2", "fg3", "ft")
@@ -52,13 +52,17 @@ def run_start(snap: Dict[str, Any], length: int) -> int:
     return max(snap["elapsed"] - length, period_start(snap.get("period", 1)))
 
 
-def recent_text(snap: Dict[str, Any], length: int) -> str:
-    """What a window of ``length`` seconds cut by ``run_start`` covered, in words: «en los últimos 5 min», or «en lo que va de cuarto (1:40)» when the period is younger."""
+def recent_text(snap: Dict[str, Any], length: int, detail: str = "") -> str:
+    """What a window of ``length`` seconds cut by ``run_start`` covered, in words: «en los últimos 5 min», «en los últimos 2:30», or «en lo que va de cuarto (1:40)» when the period is younger.
+    A ``detail`` goes in the same parentheses: «en los últimos 5 min (3 pérdidas)», «en lo que va de cuarto (1:40; 3 pérdidas)»."""
     now, period = snap["elapsed"], snap.get("period", 1)
     span = now - run_start(snap, length)
     if span >= length:
-        return f"en los últimos {length // 60} min"
-    return f"en lo que va de {'prórroga' if period > 4 else 'cuarto'} ({span // 60}:{span % 60:02d})"
+        text, notes = "en los últimos " + (clock_text(length) if length % 60 else f"{length // 60} min"), [detail]
+    else:
+        text, notes = f"en lo que va de {'prórroga' if period > 4 else 'cuarto'}", [clock_text(span), detail]
+    inside = "; ".join(note for note in notes if note)
+    return f"{text} ({inside})" if inside else text
 
 
 def window_stats(log: Iterable[Sequence[Any]], team_id: str, start: int, end: int) -> Dict[str, Any]:

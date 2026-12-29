@@ -9,6 +9,7 @@ import pytest
 
 from src.live_core.events import Event
 from src.live_prep.eval_labels import ACTION_FOR, Actions, LabelConfig, label_alert, outcome_of
+from tests.builders import Match
 
 OWN, RIVAL = "T1", "T2"
 
@@ -63,6 +64,16 @@ def test_a_substitution_forced_by_the_fifth_foul_is_not_a_decision():
     events = [ev(150, "foul", player="p1", pf=5), ev(150, "sub_out", player="p1"), ev(210, "sub_out", player="p1")]
     assert label("foul_trouble", events)["action_at"] == 210
     assert label("foul_trouble", events[:2])["label"] == "no"
+
+
+@pytest.mark.parametrize("kinds, chosen", [(("technical", "technical"), []), (("flagrant", "personal", "technical"), []), (("disqualifying",), []),
+                                           (("technical", "technical_2"), [150]), (("personal", "disruptive"), [150])])
+def test_a_substitution_forced_by_a_disqualification_is_not_a_decision_regression(kinds, chosen):
+    """#1445: the alert of a player out by sanction would count as followed: she always leaves the court."""
+    match = Match()
+    for n, kind in enumerate(kinds, start=1):
+        match.foul(OWN, "p1", at=150 - 10 * (len(kinds) - n), kind=kind)
+    assert Actions.from_game(match.substitution(OWN, "p1", "p6", at=150).document()).voluntary_sub_outs("p1") == chosen
 
 
 # --- timeouts ----------------------------------------------------------------------------

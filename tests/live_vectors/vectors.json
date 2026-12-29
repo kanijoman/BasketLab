@@ -2799,7 +2799,7 @@
        "gap_s": 300
       },
       "id": "own_drought",
-      "key": "drought:1:0",
+      "key": "drought:1:0:warning",
       "message": "Sequía de 5:00 sin anotar.",
       "proposal": [
        {
@@ -2844,7 +2844,7 @@
        "gap_s": 600
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 10:00 sin anotar.",
       "proposal": [
        {
@@ -2889,7 +2889,7 @@
        "gap_s": 900
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 15:00 sin anotar.",
       "proposal": [
        {
@@ -2933,7 +2933,7 @@
        "gap_s": 1200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 20:00 sin anotar.",
       "proposal": [
        {
@@ -2979,7 +2979,7 @@
        "gap_s": 300
       },
       "id": "own_drought",
-      "key": "drought:1:0",
+      "key": "drought:1:0:warning",
       "message": "Sequía de 5:00 sin anotar.",
       "proposal": [
        {
@@ -3007,7 +3007,7 @@
        "gap_s": 600
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 10:00 sin anotar.",
       "proposal": [
        {
@@ -3035,7 +3035,7 @@
        "gap_s": 900
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 15:00 sin anotar.",
       "proposal": [
        {
@@ -3062,7 +3062,7 @@
        "gap_s": 1200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 20:00 sin anotar.",
       "proposal": [
        {
@@ -3091,7 +3091,7 @@
        "gap_s": 1200
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 20:00 sin anotar.",
       "proposal": [
        {
@@ -3153,7 +3153,7 @@
        "gap_s": 900
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 15:00 sin anotar.",
       "proposal": [
        {
@@ -3265,7 +3265,7 @@
        "gap_s": 600
       },
       "id": "own_drought",
-      "key": "drought:2:600",
+      "key": "drought:2:600:critical",
       "message": "Sequía de 10:00 sin anotar.",
       "proposal": [
        {
@@ -4200,7 +4200,7 @@
        "gap_s": 2150
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 35:50 sin anotar.",
       "proposal": [
        {
@@ -4252,7 +4252,7 @@
        "gap_s": 2100
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 35:00 sin anotar.",
       "proposal": [
        {
@@ -4283,7 +4283,7 @@
        "gap_s": 1700
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 28:20 sin anotar.",
       "proposal": [
        {
@@ -4309,7 +4309,7 @@
        "gap_s": 2200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 36:40 sin anotar (4 pérdidas).",
       "proposal": [
        {
@@ -4375,7 +4375,7 @@
        "gap_s": 1700
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 28:20 sin anotar.",
       "proposal": [
        {
@@ -4401,7 +4401,7 @@
        "gap_s": 2200
       },
       "id": "own_drought",
-      "key": "drought:4:1800",
+      "key": "drought:4:1800:critical",
       "message": "Sequía de 36:40 sin anotar (4 pérdidas).",
       "proposal": [
        {
@@ -4467,7 +4467,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4571,7 +4571,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4628,7 +4628,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4661,7 +4661,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4694,7 +4694,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4772,7 +4772,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4803,7 +4803,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4833,7 +4833,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {
@@ -4863,7 +4863,7 @@
        "gap_s": 1500
       },
       "id": "own_drought",
-      "key": "drought:3:1200",
+      "key": "drought:3:1200:critical",
       "message": "Sequía de 25:00 sin anotar.",
       "proposal": [
        {

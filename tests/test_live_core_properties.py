@@ -29,7 +29,7 @@ from src.live_core.config import RuleConfig
 from src.live_core.session import LiveSession
 from src.live_core.vectors import unwrap_extended_json
 from tests.builders import OWN, RIVAL, Match
-from tests.engine_invariants import check_coherence, check_flow_repeats, check_runs
+from tests.engine_invariants import check_coherence, check_flow_repeats, check_runs, check_windows
 
 settings.register_profile("ci", max_examples=40, deadline=None, derandomize=True, suppress_health_check=[HealthCheck.too_slow])
 settings.register_profile("explore", max_examples=500, deadline=None, suppress_health_check=[HealthCheck.too_slow])
@@ -140,6 +140,7 @@ def test_the_engine_keeps_its_invariants_on_any_reachable_match(generated, every
     last: Dict[str, Tuple[str, int]] = {}
     for snap, alerts in play(generated, every):
         check_runs(snap, alerts)
+        check_windows(snap, alerts)
         check_flow_repeats(snap, alerts, said)
         check_coherence(snap, alerts, last, window)
 

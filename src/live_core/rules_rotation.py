@@ -6,9 +6,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .advice_types import Advice, RuleContext
 from .config import RuleConfig
-from .fouls import is_disqualified
+from .fouls import can_play
 from .game_context import game_phase
-from .rules_fouls import FOUL_OUT
 from .rules_players import orb_dominant
 from .clock import clock_text, GAME_SECONDS, period_start
 from .windows import player_form, quarter_log, run_start, window_stats
@@ -109,11 +108,6 @@ def _stoppage_open(snap: Dict[str, Any]) -> bool:
     return any(len(e) > 2 and e[2] == "timeout" and e[0] == now for e in snap.get("log", []))
 
 
-def _can_play(player: Dict[str, Any]) -> bool:
-    """Not out of the game: fewer than five fouls and not disqualified. An injury is not in the feed."""
-    return player["pf"] < FOUL_OUT and not is_disqualified(player)
-
-
 def _lineup_is_credible(snap: Dict[str, Any], team_id: str, on_court: int) -> bool:
     """Five on court is a lineup that can be trusted. Six cannot happen. Fewer than five is a lost substitution, unless the team cannot field five (eight inscribed and the rest
     fouled out, disqualified...: playing with four is legal and unusual, #1124): then it is what it looks like."""
@@ -121,7 +115,7 @@ def _lineup_is_credible(snap: Dict[str, Any], team_id: str, on_court: int) -> bo
         return True
     if on_court > 5:
         return False
-    return sum(1 for p in snap["players"].values() if p["team_id"] == team_id and (p["on_court"] or _can_play(p))) < 5
+    return sum(1 for p in snap["players"].values() if p["team_id"] == team_id and (p["on_court"] or can_play(p))) < 5
 
 
 def fatigue_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:

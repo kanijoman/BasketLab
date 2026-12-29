@@ -4,14 +4,27 @@ Each ``check_*`` takes the snapshot and the alerts of ONE poll of ONE engine (pl
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, Tuple
 
+from src.live_core.clock import period_start
 from src.live_core.coherence import stance_of
 from tests.builders import OWN, RIVAL
 
 
 def _points(log: list, team: str) -> int:
     return sum(e[3] for e in log if e[1] == team and e[2] == "pts")
+
+
+_WINDOW = re.compile(r"en los últimos (\d+)(?::(\d\d)| min)")          # «en los últimos 5 min», «en los últimos 2:30»
+
+
+def check_windows(snap: Dict[str, Any], alerts: list) -> None:
+    """#1445: no alert tells «en los últimos 5 min» of a quarter that has had less: its window is cut at the start of the quarter."""
+    played = snap["elapsed"] - period_start(snap["period"])
+    for a in alerts:
+        for minutes, seconds in _WINDOW.findall(a.message):
+            assert int(minutes) * 60 + int(seconds or 0) <= played, f"#1445 {a.message} (el cuarto lleva {played} s)"
 
 
 FLOW_COUNTS = {"rival_turnovers": ("turnovers", "tov"), "rival_orb_window": ("orb", "orb")}

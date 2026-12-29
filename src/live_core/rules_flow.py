@@ -1,7 +1,7 @@
 """Game-flow rules (issue #242), read from the event log with ``windows``.
 
-* ``scoring_drought``: R2 own team without scoring (timeout or change of system, with the diagnosis of the window) and
-  the rival without scoring while we do (a window to run); P2 no field goal for a while although free throws went in.
+* ``scoring_drought``: R2 own team without scoring (timeout or change of system, with the diagnosis of the window; critical once more
+  when it goes on, #1445) and the rival without scoring while we do (a window to run); P2 no field goal for a while although free throws went in.
 * ``long_run``: P3 a long run against (net -10 in 5 min: timeout) and P4 a run for us (do not break the lineup).
 * ``after_timeout_scoring`` (P5, issue #249): the rival scores right after coming out of its timeouts (at least ``timeout_score_n`` of
   its ``timeout_score_min`` or more timeouts, inside ``timeout_score_window_s``): prepare a special defence of the inbound pass.
@@ -19,7 +19,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .advice_types import Advice, RuleContext
-from .proposals import tactic_proposal, timeout_proposal
+from .proposals import stop_proposal, tactic_proposal, timeout_proposal
 from .timeouts import episode, timeout_within, timeouts_left
 from .windows import field_goal_gap, names_of, points_after_turnovers, quarter_log, recent_text, run_causes, run_start, scores_after_timeouts, scoring_gap, window_stats
 from .clock import clock_text
@@ -32,14 +32,14 @@ def _quiet(snap: Dict[str, Any], ctx: RuleContext) -> bool:
 
 def _own_drought(snap: Dict[str, Any], ctx: RuleContext, gap: int) -> Advice:
     log, now, cfg = snap.get("log", []), snap["elapsed"], ctx.config
-    own = window_stats(log, ctx.own_team_id, now - gap, now)
-    rival = window_stats(log, ctx.rival_team_id or "", now - gap, now)
+    severity, start = "critical" if gap >= cfg.drought_critical_s else "warning", now - gap + 1      # the second of the last basket is not of the drought
+    own = window_stats(log, ctx.own_team_id, start, now)
+    rival = window_stats(log, ctx.rival_team_id or "", start, now)
     causes = "; ".join(c["text"] for c in run_causes(own, rival, names_of(snap), cfg))
     left = timeouts_left(snap, ctx.own_team_id)
     proposal = ([timeout_proposal(left)] if left > 0 else []) + [tactic_proposal("Cambio de sistema")]
     return Advice(
-        key=f"drought:{episode(snap, ctx.own_team_id)}", id="own_drought",
-        severity="critical" if gap >= cfg.drought_critical_s else "warning", category="gestion",
+        key=f"drought:{episode(snap, ctx.own_team_id)}:{severity}", id="own_drought", severity=severity, category="gestion",
         message=(f"Sequía de {clock_text(gap)} sin anotar" + (f" ({causes})" if causes else "")
                  + "."),
         evidence={"gap_s": gap, "causes": causes}, proposal=proposal)
@@ -76,15 +76,15 @@ def long_run_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if long_net <= -cfg.long_run_net and not _quiet(snap, ctx):
         out.append(Advice(
             key=f"long_run:{episode(snap, own)}", id="long_run", severity="warning", category="gestion",
-            message=f"Parcial largo en contra: {long_net} de diferencia en los últimos {cfg.long_run_window_s // 60} min.",
+            message=f"Parcial largo en contra: {long_net} de diferencia {recent_text(snap, cfg.long_run_window_s)}.",
             evidence={"net": long_net, "window_s": cfg.long_run_window_s},
-            proposal=[timeout_proposal(timeouts_left(snap, own))]))
+            proposal=[stop_proposal(timeouts_left(snap, own))]))
     start = run_start(snap, cfg.run_window_s)
     net = window_stats(log, own, start, now)["pts"] - window_stats(log, rival, start, now)["pts"]
     if net >= cfg.own_run_net:
         out.append(Advice(
             key=f"own_run:{episode(snap, rival)}", id="own_run", severity="info", category="gestion",
-            message=(f"Parcial a favor: +{net} de diferencia en los últimos {clock_text(cfg.run_window_s)}. No romper el quinteto "
+            message=(f"Parcial a favor: +{net} de diferencia {recent_text(snap, cfg.run_window_s)}. No romper el quinteto "
                      "y preparar la defensa tras el tiempo muerto del rival."),
             evidence={"net": net, "window_s": cfg.run_window_s}))
     return out

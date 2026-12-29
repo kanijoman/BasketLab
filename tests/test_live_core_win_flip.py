@@ -42,6 +42,12 @@ def test_a_fall_of_twenty_points_in_five_minutes_is_a_warning_with_the_numbers()
     assert "probabilidad de victoria" in a.message.lower() and "%" in a.message
 
 
+def test_it_says_how_long_the_fall_took_regression():
+    """Bug (#1445): «en los últimos 5 min» of a fall of 3:00, and 0:18 into the game. What counts is since the last time it was at its highest."""
+    [a] = flips(engine(), board(6, 1200), board(6, 1230), board(2, 1290), board(-8, 1410))
+    assert "en 3:00 (estimación)" in a.message and a.evidence["fall_s"] == 180
+
+
 def test_a_fall_that_takes_longer_than_the_window_does_not_count():
     eng = engine()
     # the same drop spread over twenty minutes, one point every minute and a half: no five-minute stretch loses 20 points

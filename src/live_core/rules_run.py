@@ -15,11 +15,10 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .advice_types import Advice, RuleContext
-from .proposals import tactic_proposal, timeout_proposal
+from .proposals import stop_proposal, tactic_proposal, timeout_proposal
 from .score_text import plain_score
 from .timeouts import episode, timeout_within, timeouts_left
 from .windows import names_of, quarter_log, recent_text, run_causes, run_start, window_stats
-from .clock import clock_text
 
 
 def _run_level(rival: int, own: int, cfg: Any) -> Optional[str]:
@@ -43,14 +42,12 @@ def run_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if level is None:
         return []
     causes = "; ".join(c["text"] for c in run_causes(own, rival, names_of(snap), cfg))
-    left = timeouts_left(snap, ctx.own_team_id)
     return [Advice(
         key=f"rival_run:{episode(snap, ctx.own_team_id)}:{level}", id="rival_run", severity=level, category="gestion",
-        message=(f"Parcial de {plain_score(snap, ctx.own_team_id, own['pts'], rival['pts'])} en contra en los últimos {clock_text(cfg.run_window_s)}"
-                 + (f" ({causes})" if causes else "") + "."),
+        message=f"Parcial de {plain_score(snap, ctx.own_team_id, own['pts'], rival['pts'])} en contra {recent_text(snap, cfg.run_window_s, causes)}.",
         evidence={"rival_points": rival["pts"], "own_points": own["pts"], "window_s": cfg.run_window_s,
                   "net": rival["pts"] - own["pts"], "causes": causes},
-        proposal=[timeout_proposal(left)] if left > 0 else [tactic_proposal("Sin tiempos muertos: cambio táctico o de defensa")],
+        proposal=[stop_proposal(timeouts_left(snap, ctx.own_team_id))],
     )]
 
 
@@ -71,8 +68,7 @@ def turnover_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         proposal.append(tactic_proposal(f"Sacar a {name} del manejo del balón", main[0], name))
     return [Advice(
         key=f"tov_streak:{episode(snap, ctx.own_team_id)}", id="turnover_streak", severity="warning", category="gestion",
-        message=(f"{own['tov']} pérdidas propias {recent_text(snap, cfg.turnover_window_s)}"
-                 + (f" ({main[1]} de {name})" if named else "") + ". Asegurar el balón."),
+        message=f"{own['tov']} pérdidas propias {recent_text(snap, cfg.turnover_window_s, f'{main[1]} de {name}' if named else '')}. Asegurar el balón.",
         evidence={"turnovers": own["tov"], "window_s": now - start, "main_player_id": main[0] if named else None},
         proposal=proposal,
     )]
