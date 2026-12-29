@@ -76,3 +76,10 @@ def test_a_file_of_the_project_or_a_word_in_a_text_is_not_a_package():
 def test_the_types_of_a_package_are_left_over_when_it_is():
     assert _unused({"d3", "@types/d3", "@types/node", "react", "@types/react"}, {"react"}) == ["d3"]
     assert _unused({"@types/d3", "react"}, {"react"}) == ["@types/d3"]
+
+
+@pytest.mark.parametrize("workspace", WORKSPACES)
+def test_the_tests_run_on_the_vite_that_builds_what_is_published(workspace):
+    """vitest 4 does not take Vite 5 and brought its own copy of the 8 (#1421): the tests ran on one and the web was built with another."""
+    packages = json.loads((ROOT / workspace / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    assert [path for path in packages if path.endswith("node_modules/vite")] == ["node_modules/vite"]

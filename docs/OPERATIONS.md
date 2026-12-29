@@ -735,6 +735,7 @@ Dos cosas se despliegan por separado: **la web** (Vercel, al integrar el PR) y *
 ### Comprobar a mano: npm audit
 
 - **Comprobar a mano**: `cd frontend && npm audit --omit=dev` (la app live: `cd apps/live-android && npm audit --omit=dev`). (#526). Con una vulnerabilidad `high` o `critical` en producción se actualiza ya, sin esperar a Dependabot: `npm audit fix`, sin `--force`, solo toca los ficheros de bloqueo (28/12/2026: 0 en producción en las dos; en desarrollo quedan las de Vite 5, #1421, y en la app la de `minimatch`, que trae la CLI de Capacitor y no se arregla sin que cambie ella).
+- **Compilación (#1421)**: las dos webs y la app usan Vite 8 (Node 20.19 o 22.12 en adelante), el mismo con el que corren los tests (`test_npm_dependencies.py` vigila que no haya dos). Los navegadores admitidos de las webs están fijados en `build.target` de `frontend/vite.config.ts` (Safari 14, Chrome 87): el valor por defecto de Vite sube con cada versión mayor y dejaría fuera tabletas antiguas.
 - **Una dependencia que nadie importa** no entra: `tests/test_npm_dependencies.py` falla si se declara una (#1422). La que se usa sin importarse (un script, un plugin de configuración) se apunta en su lista, con quién la usa. En la app, después de quitar un plugin de Capacitor, `npx cap update android`.
 
 ## Memoria (runner y equipos pequeños, 512 MB)
