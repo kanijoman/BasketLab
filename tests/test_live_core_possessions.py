@@ -168,9 +168,10 @@ def test_shooting_foul_on_a_missed_shot_does_not_end_the_possession_at_the_miss(
 
 # ---------------------------------------------------------------- technical and unsportsmanlike fouls
 
-def test_technical_free_throws_do_not_change_possession_and_are_not_a_possession():
-    """The team with the ball gets a technical; the rival shoots; the ball goes back to the original team."""
-    feed = (_Feed().tov("B", "09:55").foul("A", "09:40", "Técnica").ft("B", "09:40", True, "b").ft("B", "09:40", False, "b")
+@pytest.mark.parametrize("word", ["Técnica", "Técnica Categoría 1", "Técnica Categoría 2"])
+def test_technical_free_throws_do_not_change_possession_and_are_not_a_possession(word):
+    """The team with the ball gets a technical (of any category, #1451); the rival shoots; the ball goes back to the original team."""
+    feed = (_Feed().tov("B", "09:55").foul("A", "09:40", word).ft("B", "09:40", True, "b").ft("B", "09:40", False, "b")
             .made("A", "09:30").made("B", "09:10"))
     out, tracker = _run(feed)
 
@@ -202,8 +203,9 @@ def test_technical_on_the_shooter_does_not_hide_the_offensive_rebound():
     assert _counted(out) == [("A", "made_fg")] and out[0].orebs == 1
 
 
-def test_unsportsmanlike_trip_is_a_possession_followed_by_a_consecutive_one_without_a_break():
-    feed = (_Feed().foul("B", "09:50", "Antideportiva").ft("A", "09:50", True).ft("A", "09:50", False)
+@pytest.mark.parametrize("word", ["Antideportiva", "Flagrante"])
+def test_unsportsmanlike_trip_is_a_possession_followed_by_a_consecutive_one_without_a_break(word):
+    feed = (_Feed().foul("B", "09:50", word).ft("A", "09:50", True).ft("A", "09:50", False)
             .made("A", "09:30").made("B", "09:10"))
     out, tracker = _run(feed)
 

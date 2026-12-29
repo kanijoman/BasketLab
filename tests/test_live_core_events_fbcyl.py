@@ -45,7 +45,7 @@ def test_other_events(text, kind):
 @pytest.mark.parametrize("text, foul_type", [
     ("Falta, 3a falta", "personal"), ("Personal 2 tiros libres, 1a falta", "personal"),
     ("Antideportiva 2 tiros libres, 4a falta", "unsportsmanlike"), ("Técnica, 1a falta", "technical"),
-    ("Falta en ataque, 2a falta", "other"),
+    ("Falta en ataque, 2a falta", "offensive"),
 ])
 def test_fouls_carry_their_type_and_the_received_foul_is_not_a_second_foul(text, foul_type):
     ev = parse_move(_move(text), 0)

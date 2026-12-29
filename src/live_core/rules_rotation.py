@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .advice_types import Advice, RuleContext
 from .config import RuleConfig
+from .fouls import is_disqualified
 from .game_context import game_phase
 from .rules_fouls import FOUL_OUT
 from .rules_players import orb_dominant
@@ -109,8 +110,8 @@ def _stoppage_open(snap: Dict[str, Any]) -> bool:
 
 
 def _can_play(player: Dict[str, Any]) -> bool:
-    """Not out of the game: fewer than five fouls and not disqualified (FIBA: two unsportsmanlike, two technical or one of each). An injury is not in the feed."""
-    return player["pf"] < FOUL_OUT and player.get("unsportsmanlike", 0) + player.get("technical", 0) < 2
+    """Not out of the game: fewer than five fouls and not disqualified. An injury is not in the feed."""
+    return player["pf"] < FOUL_OUT and not is_disqualified(player)
 
 
 def _lineup_is_credible(snap: Dict[str, Any], team_id: str, on_court: int) -> bool:

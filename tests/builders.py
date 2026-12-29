@@ -162,10 +162,13 @@ class Match:
     def steal(self, team: str, at: int, player: Optional[str] = None) -> "Match":
         return self._event("steal", team, at, player_id=player or ("p1" if team == self.own else "r1"))
 
-    def foul(self, team: str, player: str, at: int, drawn_by: Optional[str] = None, kind: str = "personal") -> "Match":
-        """A foul of ``player`` (``kind``: personal, technical, unsportsmanlike); ``drawn_by`` is who suffers it (the receiver FEB writes in the line)."""
-        if kind not in ("personal", "technical", "unsportsmanlike"):
-            raise ValueError(f"una falta es personal, technical o unsportsmanlike, no {kind!r}")
+    def foul(self, team: str, player: Optional[str], at: int, drawn_by: Optional[str] = None, kind: str = "personal") -> "Match":
+        """A foul of ``player`` (``kind``: one of ``FOUL_WORDS``); ``drawn_by`` is who suffers it (the receiver FEB writes in the line). Without a player it is the coach's
+        or the bench's, which only gets technical and disqualifying ones and carries no count."""
+        if kind not in FOUL_WORDS or player is None and kind not in ("technical", "disqualifying", "disqualified"):
+            raise ValueError(f"una falta es de uno de estos tipos: {', '.join(FOUL_WORDS)} (el banquillo solo las tiene técnicas o descalificantes), no {kind!r}")
+        if player is None:
+            return self._event("foul", team, at, foul_type=kind)
         self._fouls[player] = self._fouls.get(player, 0) + 1
         return self._event("foul", team, at, player_id=player, foul_type=kind, pf_count=self._fouls[player], fouled=f"L-{drawn_by}" if drawn_by else None)
 
@@ -235,6 +238,9 @@ _ACTIONS = {"fg2": "shoot", "fg3": "shoot", "ft": "fthrow", "rebound": "rebound"
             "timeout": "timeout", "foul": "foul", "sub_in": "subst", "sub_out": "subst", "period_end": "period"}
 _BODIES = {"rebound": "REBOTE (Rebotes: 1)", "turnover": "PÉRDIDA (Pérdidas: 1)", "steal": "ROBO (Robos: 1)", "assist": "ASISTENCIA (Asistencias: 1)",
            "block": "TAPÓN (Tapones: 1)", "timeout": "Tiempo muerto", "sub_in": "Entra a pista", "sub_out": "Sale de pista"}
+# The word FEB writes after «FALTA» for each kind of foul (counted in the archive, 259,165 lines, #1451); the kinds of the FIBA rules of October 2026 are flagrant, disruptive and the category of a technical
+FOUL_WORDS = {"personal": "Personal", "offensive": "Ofensiva", "technical": "Técnica Categoría 1", "technical_2": "Técnica Categoría 2", "unsportsmanlike": "Antideportiva",
+              "flagrant": "Flagrante", "disruptive": "Disruptiva", "disqualifying": "Descalificante", "disqualified": "Enfrentamiento"}
 
 
 def _line(ev: Event) -> Dict[str, Any]:
@@ -243,7 +249,8 @@ def _line(ev: Event) -> Dict[str, Any]:
     if ev.kind in ("fg2", "fg3", "ft"):
         body = f"TIRO DE {ev.kind[-1] if ev.kind != 'ft' else 1} {'ANOTADO' if ev.made else 'FALLADO'}"
     elif ev.kind == "foul":
-        body = f"FALTA {'Técnica' if ev.foul_type == 'technical' else ev.foul_type.capitalize()} (Faltas: {ev.pf_count or 1}. Faltas de equipo: 1)"
+        who = who or f"({ev.team_id}) Entrenador: "
+        body = f"FALTA {FOUL_WORDS[ev.foul_type]}" + (f" (Faltas: {ev.pf_count or 1}. Faltas de equipo: 1)" if ev.player_id else ".")
     elif ev.kind == "period_end":
         who, body = "", f"Fin del Cuarto {ev.period}"
     else:

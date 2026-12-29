@@ -17,8 +17,9 @@ import re
 from typing import Any, Dict, List, Optional
 
 from .clock import FEB_SCHEME, Scheme, period_length, period_start
-from .events import Event, foul_type
+from .events import Event
 from .fbcyl_moves import foul_word, spanish
+from .fouls import foul_type
 
 _SHOT = re.compile(r"^(canasta|intento fallado) de ([123])$")
 

@@ -123,7 +123,7 @@ class TestLines:
         from src.live_core.events import parse_line
 
         types = [parse_line(l).foul_type for l in to_feb_document(doc)["PLAYBYPLAY"]["LINES"][-3:]]
-        assert types == ["unsportsmanlike", "technical", "other"]
+        assert types == ["unsportsmanlike", "technical", "offensive"]
 
 
 class TestShotChartAndInput:

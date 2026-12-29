@@ -59,7 +59,10 @@ Claves raíz: `HEADER, SCOREBOARD, TEAMSTATS, TICKER, OVERVIEW, PLAYBYPLAY, BANN
 
 ### PLAYBYPLAY.LINES
 - **`PLAYBYPLAY.LINES[]`** (en el documento guardado, **orden descendente por `num`**): `num`, `quarter` (str), `time` = **tiempo RESTANTE** `mm:ss`, `team` `'1'`/`'2'` (= `HEADER.TEAM[0]`/`[1]`), `idTeam`, `idPlayer`, `action` ∈ `subst, shoot, fthrow, rebound, foul, assist, lose, recovery, blockshot, period, timeout`, `text` (español), `scoreA/B` (solo en canastas; A = `TEAM[0]`), `deleted`.
-  - Textos: `Sustitución (Entra a pista|Sale de pista)`, `TIRO DE 2|3 ANOTADO (Puntos: n)|FALLADO` (los mates llegan como `MATE ANOTADO|FALLADO`, tiro de 2: #365), `FALTA Personal|Antideportiva (Faltas: n. Faltas de equipo: m)`
+  - Textos: `Sustitución (Entra a pista|Sale de pista)`, `TIRO DE 2|3 ANOTADO (Puntos: n)|FALLADO` (los mates llegan como `MATE ANOTADO|FALLADO`, tiro de 2: #365), `FALTA <tipo> (Faltas: n. Faltas de equipo: m). Tiros libres: k`
+    - tipos de falta (259.165 líneas del archivo, 29/12/2026): Personal, Ofensiva, Técnica, Antideportiva, Descalificante, Enfrentamiento y Doble; desde octubre de 2026 (reglamento FIBA nuevo) la antideportiva deja paso a **Disruptiva** y **Flagrante**, y la técnica dice su categoría («Técnica Categoría 1|2»). Las lee `live_core/fouls.py` (#1451)
+    - `Faltas de equipo: m` es la cuenta de **todo el partido**, no la del cuarto
+    - las del entrenador y el banquillo van sin `idPlayer` ni cuenta: «(EQUIPO) Entrenador: FALTA Técnica. Tiros libres: 1»; una técnica del banquillo se escribe «Banquillo: FALTA Descalificante»
     - `REBOTE (Rebotes: n)` (**sin distinguir ofensivo/defensivo**: se infiere por el último fallo
     - los **rebotes de equipo** llegan como `(EQUIPO) REBOTE (Rebotes: n)` **sin `idPlayer`**
     - el pbp con ellos suma exactamente el total del PDF
@@ -195,7 +198,7 @@ Claves: `uuid, moves[], stats` (+ `_league, _gender, _territory, _category, _com
     | 565, 566 | sin nombre en la web; 1 tiro libre | Técnica Categoría 2 (**deducido**) |
     | 540, 543 · 544, 545, 547 | «Técnica entrenador…» · «Técnica banquillo…» (sin `actorId`) | Técnica de nadie en pista |
     | 549, 563 | «Descalificante 2 tiros libres», «Descalificante compensada» | Descalificante |
-    | 171 | «Descalificante sin falta de equipo» | Descalificante que no suma para el bonus |
+    | 171 | «Descalificante sin falta de equipo» | Descalificante sin falta de equipo |
     | 200 | «Descalifcante de partido» (*sic*) | la marca GD del acta: sigue a la sanción que descalifica, no es otra |
 
     Deducido del archivo: 570, 571, 565 y 566 aparecen con el reglamento FIBA de octubre de 2026 y guardan con las demás la misma proporción que en FEB. Con dos sanciones de las que descalifican nadie sigue jugando (21 casos); con un 571 de por medio sí (6 de 18), y un jugador con 565 y una técnica solo se va con la segunda técnica.

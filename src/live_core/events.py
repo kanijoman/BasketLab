@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from .clock import FEB_SCHEME, Scheme, elapsed_seconds, parse_clock
+from .fouls import foul_type
 
 _NAME_RE = re.compile(r"^\([^)]*\)\s*([^:]+):")
 # "TIRO DE 2 ANOTADO", or "MATE ANOTADO" for a dunk (a 2-point field goal; #365)
@@ -42,7 +43,7 @@ class Event:
     name: Optional[str] = None
     made: Optional[bool] = None
     points: int = 0
-    foul_type: Optional[str] = None
+    foul_type: Optional[str] = None      # see ``fouls.foul_type``
     pf_count: Optional[int] = None
     deleted: bool = False
     text: str = ""
@@ -55,17 +56,6 @@ def _to_int(value: Any) -> Optional[int]:
         return int(str(value))
     except (TypeError, ValueError):
         return None
-
-
-def foul_type(text: str) -> str:
-    upper = text.upper()
-    if "ANTIDEPORTIVA" in upper or "FLAGRANTE" in upper:  # a flagrant foul is an unsportsmanlike one: two free throws and the ball stays (real game 2524463)
-        return "unsportsmanlike"
-    if "PERSONAL" in upper:
-        return "personal"
-    if "CNICA" in upper:  # "Técnica" (accent may be broken)
-        return "technical"
-    return "other"
 
 
 def _classify(action: str, text: str) -> Dict[str, Any]:
