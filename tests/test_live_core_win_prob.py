@@ -203,81 +203,31 @@ def test_lever_gain_by_id_for_the_alerts():
     assert set(gains) >= {"efg"} and gains["efg"] > 0
 
 
-# -- the pace lever follows who the recent pace favoured (issue #488, feedback of 0.3.2) ---------------------------------------------------
+# -- the pace lever comes from the score alone (issue #1448) --------------------------------------------------------------------------------
 #
-# The lever used to be the score alone: behind -> raise the pace, ahead -> lower it. In the Copa (end of Q3) it asked to raise a pace that had just
-# risen AND had hurt us. The rule is competitive advantage: if the pace changed in the last minutes, keep (or push) the regime that favoured us and
-# leave the one that did not; without that evidence the lever is what it was.
+# From #488 on, a change of pace in the last five minutes with a result decided the advice («seguir con el ritmo que nos favorece»), over the score. In 24,545 windows of the archive it spoke in
+# 46 %, contradicted the score in 47 % of those, and following it was worth -0.001 ± 0.091 points in the five minutes after: the change of pace hardly lasts (r = 0.13).
 
-def paced_snap(margin, recent_fga, before_fga, recent_net, elapsed=1200):
-    """The last 5 minutes have ``recent_fga`` shots per team and ``recent_net`` net points for us; the 15 minutes before, ``before_fga`` shots."""
-    s = lever_snap(margin, elapsed)
-    log = []
-    for team in (OWN, RIVAL):
-        log += [[900 + 300 * i // max(recent_fga, 1), team, "fg2", 0, "p1"] for i in range(recent_fga)]
-        log += [[900 * i // max(before_fga, 1), team, "fg2", 0, "p1"] for i in range(before_fga)]
-    gain, lose = (recent_net, 0) if recent_net > 0 else (0, -recent_net)
-    log += [[1000, OWN, "pts", gain, "p1"], [1001, RIVAL, "pts", lose, "p1"]]
-    s["log"] = log
-    return s
+def changed_pace(before, after, we_win, end=1200, baskets=(3, 3, 3)):
+    """The last 5 minutes have a miss of each team every ``after`` seconds and the game before them one every ``before``; the ``baskets`` of who wins those last minutes are the only ones."""
+    from tests.builders import Match
 
-
-def paced_levers(margin, recent_fga, before_fga, recent_net, **cfg):
-    m = model({"four_factors_prior": {}}, **cfg)
-    return by_id(m.levers(paced_snap(margin, recent_fga, before_fga, recent_net), lever_ff()))
+    match, start = Match(), end - 300
+    own, rival = match.own, match.rival
+    for first, last, every in ((0, start - before, before), (start, end - 20, after)):
+        for at in range(first, last, every):
+            match.miss(own, at=at).rebound(rival, at=at + 1).miss(rival, at=at + every // 2).rebound(own, at=at + every // 2 + 1)
+    for back, value in zip((15, 10, 5), baskets):
+        match.score(own if we_win else rival, value, at=end - back)
+    return match
 
 
-def test_a_pace_that_rose_and_hurt_us_asks_to_lower_it_even_when_behind_regression():
-    """Copa 21/10/2026, end of Q3: behind by a hard run that had arrived when the pace went up: «subir el ritmo» was the opposite of what the game said."""
-    lever = paced_levers(-8, recent_fga=14, before_fga=20, recent_net=-9)["pace"]
-    assert lever["direction"] == "down" and lever["reason"]["kind"] == "harm" and lever["gain"] > 0
-
-
-def test_a_pace_that_rose_and_favoured_us_asks_to_keep_or_raise_it_even_when_ahead():
-    lever = paced_levers(8, recent_fga=14, before_fga=20, recent_net=7)["pace"]
-    assert lever["direction"] == "up" and lever["reason"]["kind"] == "benefit"
-
-
-def test_a_pace_that_fell_and_favoured_us_asks_to_keep_it_low():
-    lever = paced_levers(-8, recent_fga=9, before_fga=40, recent_net=6)["pace"]
-    assert lever["direction"] == "down" and lever["reason"]["kind"] == "benefit"
-
-
-def test_a_pace_that_fell_and_hurt_us_asks_to_raise_it():
-    lever = paced_levers(8, recent_fga=9, before_fga=40, recent_net=-6)["pace"]
-    assert lever["direction"] == "up" and lever["reason"]["kind"] == "harm"
-
-
-def test_without_a_change_of_pace_the_lever_is_the_score_one_as_before():
-    assert paced_levers(-8, recent_fga=10, before_fga=30, recent_net=-9)["pace"]["direction"] == "up"       # same pace: behind -> raise
-    assert paced_levers(8, recent_fga=10, before_fga=30, recent_net=9)["pace"]["direction"] == "down"
-    assert "reason" not in paced_levers(-8, recent_fga=10, before_fga=30, recent_net=-9)["pace"]
-
-
-def test_a_change_of_pace_with_no_result_to_blame_it_on_is_the_score_lever():
-    lever = paced_levers(-8, recent_fga=14, before_fga=20, recent_net=1)["pace"]
-    assert lever["direction"] == "up" and "reason" not in lever
-
-
-def test_without_a_pace_to_compare_the_lever_is_what_it_was():
-    assert by_id(levers(margin=-6))["pace"]["direction"] == "up"
-    s = lever_snap(-6)
-    s["log"] = [[1190, OWN, "fg2", 0, "p1"]]                                  # too little play to measure a pace
-    assert by_id(model().levers(s, lever_ff()))["pace"]["direction"] == "up"
-
-
-def test_the_margins_that_count_as_a_change_and_as_a_result_are_in_the_configuration():
-    assert paced_levers(-8, 14, 20, -9, wp_pace_recent_delta=500.0)["pace"]["direction"] == "up"           # not a change of pace: the score lever
-    assert paced_levers(-8, 14, 20, -9, wp_pace_recent_min_net=50)["pace"]["direction"] == "up"            # not a result: the score lever
-
-
-def test_the_flip_alert_says_why_the_pace_is_advised():
-    from src.live_core.rules_winflip import _lever_text
-
-    text = _lever_text(paced_levers(-8, 14, 20, -9)["pace"])
-    assert "bajar el ritmo" in text and "perjudicó" in text and "-9" in text
-    text = _lever_text(paced_levers(8, 14, 20, 7)["pace"])
-    assert "subir el ritmo" in text and "favoreció" in text
+@pytest.mark.parametrize("before, after", [(60, 24), (20, 36)], ids=["más rápido", "más lento"])
+@pytest.mark.parametrize("we_win, direction", [(False, "up"), (True, "down")])
+def test_the_score_decides_the_pace_advice_whoever_the_last_minutes_favoured_regression(before, after, we_win, direction):
+    match = changed_pace(before, after, we_win)
+    lever = by_id(match.engine().analyze({**match.snapshot(), "home_id": None})["win_levers"])["pace"]      # nobody at home: the same game from both sides
+    assert lever["direction"] == direction and set(lever) == {"id", "direction", "gain", "gain_pts"}
 
 
 def test_in_overtime_a_one_point_lead_with_almost_a_whole_period_left_is_not_certain_regression():

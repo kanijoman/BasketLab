@@ -1,4 +1,4 @@
-# Probabilidad de victoria: el final del partido (#1446)
+# Probabilidad de victoria y palancas (#1446, #1448)
 
 Medido sobre los partidos FEB del archivo con play-by-play (2025-26 y 2026-27, 6 competiciones) cuyos dos equipos llevaban ya 3 partidos: **4.148 partidos, 170 prórrogas**. Cada partido se reproduce con el motor real (`LiveGame`) y se puntúa con el paquete que cada equipo habría tenido ese día. *Error* = log loss del local; los intervalos salen de remuestrear partidos enteros. Los parámetros se eligieron con una temporada y se comprobaron con la otra.
 
@@ -54,3 +54,18 @@ Lo sigue `live_core/ball.py` jugada a jugada. Comprobado en el archivo:
 - FEB dice cuántos tiros libres trae la falta en 205.724 de 205.782. En las personales, los que se tiran son los anunciados en el 97 %.
 - Tras una falta que además da el balón (antideportiva, flagrante, disruptiva) la siguiente jugada es del equipo que tiró en el 98-100 % de los casos. La descalificante con **un** tiro libre es la técnica que echa a quien entrena: el balón vuelve a quien lo tenía.
 - En 2025-26, en 816 de 1.666 antideportivas FEB escribe una «PÉRDIDA» de quien la hace entre la falta y sus tiros. No cambia de quién es el balón.
+
+## Ritmo: el consejo sale del marcador (#1448)
+Desde #488, si el ritmo de los 5 últimos minutos había cambiado y esos minutos habían dado un resultado, el consejo era seguir con lo que nos favoreció y dejar lo que no. Medido en 24.545 ventanas de 5 minutos:
+
+- Hablaba en 11.243 (46 %), y en el 47 % de ellas contradecía al marcador (por ejemplo, frenar yendo por detrás).
+- Seguirlo valía **−0,001 ± 0,091 puntos** por cada 10 posesiones más por 40 minutos en los 5 minutos siguientes.
+- El cambio de ritmo casi no dura: su correlación con el de los 5 minutos siguientes es 0,13.
+
+Decide solo el marcador: por detrás, más posesiones; por delante, menos. El resumen de cuarto conserva la línea del ritmo como dato, sin clave ni ajuste.
+
+| Avisos | 249 partidos FEB | 136 partidos FBCYL |
+|---|---|---|
+| `pace_control` | 301 → 252 | 86 → 76 |
+| Resúmenes de cuarto que aconsejaban ritmo | 151 → 0 (de 1.504) | 93 → 0 (de 816) |
+| `win_flip` con el ritmo como palanca | 140 → 16 (de 1.418) | 74 → 23 (de 469) |

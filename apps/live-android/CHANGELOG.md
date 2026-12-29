@@ -20,3 +20,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Corrección] Sin tiempos muertos, un parcial largo ya no propone pedir uno.
 - [Mejora] En los 2 últimos minutos la probabilidad cuenta el balón y los tiros libres.
 - [Corrección] Sin paquete, una canasta en el primer minuto ya no hunde la probabilidad.
+- [Mejora] El consejo de subir o bajar el ritmo sale del marcador, no de la última racha.

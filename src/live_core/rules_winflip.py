@@ -31,23 +31,12 @@ def _remember(ctx: RuleContext, now: int, p: float) -> List[List[float]]:
     return history
 
 
-def pace_reason_text(lever: Dict[str, Any]) -> str:
-    """Why the pace is advised when the recent pace decided it (#488): «el ritmo subió (+9) y nos perjudicó (-8 en los últimos minutos)»."""
-    reason = lever.get("reason")
-    if not reason:
-        return ""
-    moved = "subió" if reason["faster"] else "bajó"
-    effect = "nos favoreció" if reason["kind"] == "benefit" else "nos perjudicó"
-    return f"el ritmo {moved} ({reason['change']:+.0f}) y {effect} ({reason['net']:+d} en los últimos minutos)"
-
-
 def _lever_text(lever: Optional[Dict[str, Any]]) -> str:
     """The main lever as a DIAGNOSIS of what is going on, with no promised gain: what a factor shows in the game does not predict the next minutes (study of #567)."""
     if lever is None:
         return ""
     if lever["id"] == "pace":
-        why = pace_reason_text(lever)
-        return f" Palanca principal: {_PACE_TEXT.get(lever.get('direction'), 'cambiar el ritmo')}{' (' + why + ')' if why else ''}."
+        return f" Palanca principal: {_PACE_TEXT.get(lever.get('direction'), 'cambiar el ritmo')}."
     title, action = lever_words(lever["id"], lever.get("side"))      # the defence's action when the points are lost in our defence (feedback 0.5.2)
     return f" Palanca principal: {title.lower()}. {action}"
 

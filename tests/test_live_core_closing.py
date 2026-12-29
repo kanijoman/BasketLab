@@ -495,12 +495,10 @@ def test_the_interval_is_in_the_configuration():
     assert len(reminders(eng, finish(remaining=115), finish(remaining=85))) == 2
 
 
-def test_g1_says_why_when_the_recent_pace_decided_it_regression():
-    """#488: the pace advice of the finish names the result of the pace of the last minutes (who it favoured), not only the score."""
-    from src.live_core.rules_closing import pace_rule
+def test_g1_the_goal_is_the_score_even_if_the_last_minutes_went_faster_and_hurt_us_regression():
+    """#1448: four points down after a spell faster than the game before, it asked to lower the pace («salir del ritmo que nos perjudica») with 5:00 left."""
+    from tests.test_live_core_win_prob import changed_pace
 
-    lever = {"id": "pace", "direction": "down", "gain": 0.06, "gain_pts": 1.0,
-             "reason": {"kind": "harm", "faster": True, "change": 9.0, "net": -9}}
-    [alert] = pace_rule(_late(margin=-4), _pace_ctx([lever]))
-    assert "bajar el ritmo para salir del ritmo que nos perjudica (el ritmo subió (+9) y nos perjudicó (-9 en los últimos minutos))" in alert.message
-    assert alert.evidence["reason"]["kind"] == "harm" and alert.proposal[0]["message"].startswith("Bajar el ritmo")
+    match = changed_pace(60, 24, we_win=False, end=2100, baskets=(2, 2))
+    [alert] = by_id(match.engine().evaluate(match.snapshot()), "pace_control")
+    assert "subir el ritmo para forzar la remontada." in alert.message and alert.evidence["direction"] == "up" and "reason" not in alert.evidence

@@ -158,9 +158,6 @@ class RuleConfig:
     summary_comeback_deficit: int = 8
     summary_comeback_recovery: int = 8
     summary_period_net: int = 8
-    # The pace of the quarter (#419): a change of this many possessions per 40 min against the game before, going with a result of at least this many points.
-    summary_pace_delta: float = 4.0
-    summary_pace_min_net: int = 3
     summary_collapse_drop: int = 10   # the complement of the comeback: the net score fell this much from its best point within the period
     # The summary is also delivered up to this many seconds into the next period if the feed skipped the end of the previous one.
     summary_grace_s: int = 60
@@ -326,12 +323,6 @@ class RuleConfig:
     wp_end_fade_s: int = 8
     # Levers (#256): how much faster or slower the pace is tried, and the smallest probability gain worth listing.
     wp_pace_change: float = 0.10
-    # Who the recent pace favoured decides the pace advice (#488): the last ``wp_pace_recent_s`` seconds against the game before them; a change of at least
-    # ``wp_pace_recent_delta`` possessions per 40 min with a net result of at least ``wp_pace_recent_min_net`` points keeps the regime that favoured us
-    # (and leaves the one that did not); without that evidence the lever is the score one (behind: raise, ahead: lower).
-    wp_pace_recent_s: int = 300
-    wp_pace_recent_delta: float = 4.0
-    wp_pace_recent_min_net: int = 3
     wp_lever_min_gain: float = 0.01
     # Flip alert (#258): the probability of winning falls this much (0-1) within this many game-seconds. Provisional: to confirm with the
     # staff, and the probability itself is experimental in the app (#257).

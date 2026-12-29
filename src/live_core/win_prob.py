@@ -23,8 +23,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from .config import RuleConfig
 from .four_factors import WEIGHTS, points_per_unit, side_of
 from .pace import DEFAULT_PACE
-from .summary_pace import window_pace
-from .windows import window_stats
 from .clock import GAME_SECONDS, OVERTIME_LENGTH, game_length, seconds_to_play
 
 
@@ -121,40 +119,19 @@ class WinProbabilityModel:
                 row = {"id": factor, "gain": self._p(st, pts) - base, "gain_pts": pts}
                 side = side_of(four_factors.get("sides"), factor)
                 rows.append({**row, "side": side} if side else row)
-        pace = self._pace_row(snap, st, base)
+        pace = self._pace_row(st, base)
         if pace:
             rows.append(pace)
         rows = [r for r in rows if r["gain"] >= self._cfg.wp_lever_min_gain]
         return [{**r, "gain": round(r["gain"], 4), "gain_pts": round(r["gain_pts"], 2)} for r in sorted(rows, key=lambda r: -r["gain"])]
 
-    def _recent_pace(self, snap: Dict[str, Any]) -> Optional[Dict[str, float]]:
-        """How the pace of the last minutes changed against the game before and what the result of those minutes was (None without enough play)."""
-        now, window = int(snap.get("elapsed") or 0), self._cfg.wp_pace_recent_s
-        log = snap.get("log") or []
-        recent = window_pace(log, self._own, self._rival, now - window, now)
-        before = window_pace(log, self._own, self._rival, 0, now - window) if now > window else None
-        if recent is None or before is None:
-            return None
-        mine, theirs = window_stats(log, self._own, now - window, now), window_stats(log, self._rival, now - window, now)
-        return {"change": recent - before, "net": mine["pts"] - theirs["pts"], "poss": recent * window / GAME_SECONDS}
-
-    def _pace_row(self, snap: Dict[str, Any], st: Dict[str, Any], base: float) -> Optional[Dict[str, Any]]:
-        """The pace lever (#401, #488). If the pace changed in the last minutes with a result, competitive advantage decides: keep (or push) the regime that
-        favoured us, leave the one that hurt us. Otherwise the score decides: who is behind gains from more possessions, who is ahead from fewer."""
-        cfg, left = self._cfg, st["poss_left"]
-        recent = self._recent_pace(snap)
-        if recent and abs(recent["change"]) >= cfg.wp_pace_recent_delta and abs(recent["net"]) >= cfg.wp_pace_recent_min_net:
-            faster, benefited = recent["change"] > 0, recent["net"] > 0
-            up = faster == benefited                      # fast and good, or slow and bad: more pace; fast and bad, or slow and good: less
-            local_mu = abs(recent["net"]) / max(recent["poss"], 1.0) * 100        # points per 100 possessions that this regime gave or took
-            gain_pts = local_mu * left * cfg.wp_pace_change / 100
-            return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(st, gain_pts) - base, "gain_pts": gain_pts,
-                    "reason": {"kind": "benefit" if benefited else "harm", "faster": faster, "change": round(recent["change"], 1), "net": recent["net"]}}
+    def _pace_row(self, st: Dict[str, Any], base: float) -> Optional[Dict[str, Any]]:
+        """The pace lever (#401): who is behind gains from more possessions, who is ahead from fewer. The score decides alone: what the pace of the last minutes gave does not tell the next ones (#1448)."""
         if st["mean"] == 0:
             return None
         up = st["mean"] < 0
-        factor = 1 + cfg.wp_pace_change if up else 1 - cfg.wp_pace_change
-        points = st["mu"] * left * (factor - 1) / 100
+        factor = 1 + self._cfg.wp_pace_change if up else 1 - self._cfg.wp_pace_change
+        points = st["mu"] * st["poss_left"] * (factor - 1) / 100
         return {"id": "pace", "direction": "up" if up else "down", "gain": self._p(st, points, math.sqrt(factor)) - base, "gain_pts": points}
 
     def lever_gains(self, snap: Dict[str, Any], four_factors: Optional[Dict[str, Any]]) -> Dict[str, float]:
