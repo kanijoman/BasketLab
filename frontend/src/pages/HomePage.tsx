@@ -11,12 +11,11 @@ import { Clock, ChevronRight, Database, RefreshCw } from 'lucide-react'
 import { getCollectionList, type CollectionInfo } from '@/api/client'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
-import Button, { IconButton } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/Button'
 import BrandLogo from '@/components/BrandLogo'
 import CollectionPicker from '@/components/CollectionPicker'
 import { collectionLabel, levelsOf, pickCollection, type Selection } from '@/lib/collectionPicker'
 import { loadRecents, pruneRecents, saveRecent, saveRecents, type RecentCollection } from '@/lib/recents'
-import { DataUnavailable } from '@/datasource/resolve'
 import { sourceLabel } from '@/webdata/sources'
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -61,7 +60,7 @@ export default function HomePage() {
     setRecents(loadRecents())
   }, [])
 
-  const { data: collections, isLoading, isError, error, refetch } = useQuery({
+  const { data: collections, isLoading, refetch } = useQuery({
     queryKey: ['collections-list'],
     queryFn: getCollectionList,
     staleTime: 30_000,
@@ -146,14 +145,7 @@ export default function HomePage() {
               </div>
             )}
 
-            {isError && (
-              <div className="card p-6 text-center space-y-3">
-                <p className="text-sm text-bad">{error instanceof DataUnavailable ? error.message : 'No se pudieron cargar los datos.'}</p>
-                <Button variant="secondary" size="sm" onClick={() => refetch()}>Reintentar</Button>
-              </div>
-            )}
-
-            {!isLoading && !isError && collections?.length === 0 && (
+            {collections?.length === 0 && (
               <div className="card p-8 flex flex-col items-center gap-3 text-center">
                 <Database className="w-8 h-8 text-ink-faint opacity-50" />
                 <div>
@@ -165,7 +157,7 @@ export default function HomePage() {
               </div>
             )}
 
-            {!isLoading && !isError && collections && collections.length > 0 && (
+            {collections && collections.length > 0 && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <CollectionPicker list={collections} value={selection} onChange={next => setSelection(next)} />

@@ -10,6 +10,9 @@ export function cssColour(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
+/** The box of a tooltip. It breaks its lines (recharts writes `nowrap` unless told otherwise): with the name of a club in one, it left the screen of a phone (#1428). */
+export const TOOLTIP_BOX = { borderRadius: 8, fontSize: 12, whiteSpace: 'normal', maxWidth: 220 } as const
+
 export interface ChartTheme {
   series: string[]          // --chart-1..8, in order
   grid: string
@@ -23,7 +26,7 @@ export interface ChartTheme {
   faint: string
   floor: string             // the floor of the court: a raised surface
   onData: string            // ink over a bubble of data colour
-  tooltip: { backgroundColor: string; border: string; borderRadius: number; fontSize: number; color: string }
+  tooltip: typeof TOOLTIP_BOX & { backgroundColor: string; border: string; color: string }
 }
 
 /** `theme` only says for which theme they are read: the values are the ones on <html> now. */
@@ -43,7 +46,7 @@ function readChartTheme(theme: Theme): ChartTheme {
     faint: cssColour('--text-faint'),
     floor: cssColour('--surface-raised'),
     onData: cssColour('--on-data'),
-    tooltip: { backgroundColor: surface, border: `1px solid ${cssColour('--line')}`, borderRadius: 8, fontSize: 12, color: cssColour('--text') },
+    tooltip: { ...TOOLTIP_BOX, backgroundColor: surface, border: `1px solid ${cssColour('--line')}`, color: cssColour('--text') },
   }
 }
 

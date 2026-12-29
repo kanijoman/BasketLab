@@ -12,143 +12,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
 
 import { useCollection } from '@/context/CollectionContext'
-import {
-  getMatchList,
-  getMatchAnalysis,
-  type MatchSummary,
-  type MatchComparisonRow,
-} from '@/api/client'
+import { getMatchList, getMatchAnalysis, type MatchSummary } from '@/api/client'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import { Field, Select } from '@/components/ui/Field'
 import ExportButton from '@/components/ui/ExportButton'
-import { fmtVal } from './matchFormat'
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-
-const SECTION_ORDER = ['General', 'Tiro', 'Cuatro Factores', 'Posesiones', 'Avanzadas']
-
-function groupBySection(rows: MatchComparisonRow[]): Array<{ section: string; rows: MatchComparisonRow[] }> {
-  const map = new Map<string, MatchComparisonRow[]>()
-  for (const r of rows) {
-    if (!map.has(r.section)) map.set(r.section, [])
-    map.get(r.section)!.push(r)
-  }
-  return SECTION_ORDER
-    .filter(s => map.has(s))
-    .map(s => ({ section: s, rows: map.get(s)! }))
-}
-
-// ---------------------------------------------------------------------------
-// Scoreboard
-// ---------------------------------------------------------------------------
-
-function Scoreboard({
-  home, away, homeScore, awayScore,
-}: { home: string; away: string; homeScore: number; awayScore: number }) {
-  const homeWins = homeScore > awayScore
-  const awayWins = awayScore > homeScore
-
-  return (
-    <div className="card p-6 flex items-center justify-between gap-4">
-      {/* Home */}
-      <div className="flex-1 text-left">
-        <p className={`font-bold text-lg leading-tight ${homeWins ? 'text-ink' : 'text-ink-muted'}`}>
-          {home}
-        </p>
-        <p className="text-xs text-ink-faint mt-0.5">Local</p>
-      </div>
-
-      {/* Score */}
-      <div className="flex items-center gap-3 shrink-0">
-        <span className={`text-4xl font-black tabular-nums ${homeWins ? 'text-ink' : 'text-ink-muted'}`}>
-          {homeScore}
-        </span>
-        <span className="text-ink-faint font-bold text-xl">–</span>
-        <span className={`text-4xl font-black tabular-nums ${awayWins ? 'text-ink' : 'text-ink-muted'}`}>
-          {awayScore}
-        </span>
-      </div>
-
-      {/* Away */}
-      <div className="flex-1 text-right">
-        <p className={`font-bold text-lg leading-tight ${awayWins ? 'text-ink' : 'text-ink-muted'}`}>
-          {away}
-        </p>
-        <p className="text-xs text-ink-faint mt-0.5">Visitante</p>
-      </div>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Comparison table
-// ---------------------------------------------------------------------------
-
-function ComparisonTable({
-  rows, homeName, awayName,
-}: { rows: MatchComparisonRow[]; homeName: string; awayName: string }) {
-  const sections = groupBySection(rows)
-
-  return (
-    <div className="card overflow-hidden">
-      {/* Header */}
-      <div className="grid grid-cols-[1fr_2fr_1fr] gap-0 bg-surface border-b border-line">
-        <div className="px-4 py-3 text-sm font-semibold text-ink text-left truncate">{homeName}</div>
-        <div className="px-4 py-3 text-xs font-semibold text-ink-faint text-center uppercase tracking-wider">Estadística</div>
-        <div className="px-4 py-3 text-sm font-semibold text-ink text-right truncate">{awayName}</div>
-      </div>
-
-      {sections.map(({ section, rows: sRows }) => (
-        <div key={section}>
-          {/* Section header */}
-          <div className="px-4 py-1.5 bg-surface-raised/60 border-y border-line/60">
-            <span className="text-[10px] font-semibold text-ink-faint uppercase tracking-widest">{section}</span>
-          </div>
-
-          {sRows.map(row => {
-            const homeWins = row.winner === 'home'
-            const awayWins = row.winner === 'away'
-
-            return (
-              <div
-                key={row.stat_key}
-                className="grid grid-cols-[1fr_2fr_1fr] gap-0 border-b border-line/40 last:border-0 hover:bg-surface-raised/30 transition-colors"
-              >
-                {/* Home value */}
-                <div className={`px-4 py-2.5 text-sm tabular-nums font-semibold text-left ${
-                  homeWins ? 'text-ok' : awayWins ? 'text-bad' : 'text-ink-muted'
-                }`}>
-                  {homeWins && <span className="mr-1.5 text-[10px]">▶</span>}
-                  {fmtVal(row.home_value, row.stat_key)}
-                </div>
-
-                {/* Label */}
-                <div className="px-4 py-2.5 text-xs text-ink-muted text-center self-center">
-                  {row.label}
-                  {row.lower_is_better && (
-                    <span className="ml-1 text-ink-faint opacity-60" title="Menor es mejor">↓</span>
-                  )}
-                </div>
-
-                {/* Away value */}
-                <div className={`px-4 py-2.5 text-sm tabular-nums font-semibold text-right ${
-                  awayWins ? 'text-ok' : homeWins ? 'text-bad' : 'text-ink-muted'
-                }`}>
-                  {fmtVal(row.away_value, row.stat_key)}
-                  {awayWins && <span className="ml-1.5 text-[10px]">◀</span>}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      ))}
-    </div>
-  )
-}
+import ComparisonTable from './match/ComparisonTable'
+import Scoreboard from './match/Scoreboard'
 
 // ---------------------------------------------------------------------------
 // Match selector
@@ -186,17 +57,13 @@ function MatchSelector({
 }: {
   matches: MatchSummary[]
   selectedId: string | number | null
-  onSelect: (id: string | number) => void
+  onSelect: (id: string | number | null) => void
 }) {
   return (
     <Field label="Partido">
       <Select
         value={selectedId ?? ''}
-        onChange={e => {
-          const raw = e.target.value
-          const asNum = Number(raw)
-          onSelect(Number.isNaN(asNum) ? raw : asNum)
-        }}
+        onChange={e => onSelect(matches.find(m => String(m.match_id) === e.target.value)?.match_id ?? null)}      // its id as it is: a number in FEB, a text in FBCYL (#1429)
         options={[
           { value: '', label: '— Selecciona un partido —' },
           ...matches.map(m => ({ value: String(m.match_id), label: `${formatDate(m.date)} · ${m.home_team} ${m.home_score}–${m.away_score} ${m.away_team}` })),
@@ -217,7 +84,7 @@ export default function MatchAnalysisPage() {
   const exportRef = useRef<HTMLDivElement>(null)
 
   // Match list
-  const { data: matches = [], isLoading: loadingList, isError: errorList } = useQuery({
+  const { data: matches = [], isLoading: loadingList, isSuccess: listed } = useQuery({
     queryKey: ['match-list', collection?.name],
     queryFn: () => getMatchList(collection!.name),
     enabled: Boolean(collection),
@@ -278,10 +145,7 @@ export default function MatchAnalysisPage() {
             {loadingList && (
               <div className="h-10 rounded-lg bg-line/40 animate-pulse" />
             )}
-            {errorList && (
-              <p className="text-sm text-bad">Error al cargar partidos.</p>
-            )}
-            {!loadingList && !errorList && (
+            {listed && (
               <div className="grid grid-cols-[1fr_2fr] gap-2">
                 <TeamFilter
                   teams={allTeams}
@@ -318,7 +182,7 @@ export default function MatchAnalysisPage() {
 
             {/* Error */}
             {errorAnalysis && (
-              <p className="text-sm text-bad">Partido no encontrado.</p>
+              <NoData><p className="text-sm text-bad">Partido no encontrado.</p></NoData>
             )}
 
             {/* Scoreboard + table */}
@@ -346,7 +210,7 @@ export default function MatchAnalysisPage() {
               </div>
             )}
 
-            {!loadingList && matches.length === 0 && (
+            {listed && matches.length === 0 && (
               <div className="card p-10 text-center">
                 <p className="text-sm text-ink-muted">No hay partidos en esta colección.</p>
               </div>

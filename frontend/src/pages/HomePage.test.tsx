@@ -8,7 +8,8 @@ vi.mock('@/api/client', () => api)
 
 import HomePage from './HomePage'
 import { loadRecents } from '@/lib/recents'
-import { DataNotAvailable, DataUnavailable } from '@/datasource/resolve'
+import { DataUnavailable } from '@/datasource/resolve'
+import { Shell } from '@/test/queries'
 
 // Issue #666 (U5e): the home on the base components — one h1 (the brand), the competitions are links (they take you to a page), the refresh an icon button
 // with its name, the failure a Button. Opening a competition is still remembered in the recents.
@@ -54,24 +55,15 @@ describe('HomePage on the base components (issue #666)', () => {
     await waitFor(() => expect(api.getCollectionList).toHaveBeenCalledTimes(2))
   })
 
-  // Since #334 there is no server behind the list: the failure says what failed (the published data), never «el servidor»
-  it('a failing list says so and offers to retry', async () => {
-    api.getCollectionList.mockRejectedValue(new Error('boom'))
-    renderPage()
-    expect(await screen.findByText('No se pudieron cargar los datos.')).toBeInTheDocument()
+  // Since #334 there is no server behind the list: the failure says what failed (the published data), never «el servidor». The shell says it, as on any page (#1432)
+  it('a list that cannot be read is not an empty one: the failure is said once, and «Reintentar» brings it', async () => {
+    api.getCollectionList.mockRejectedValueOnce(new DataUnavailable('No se pudo conectar con los datos publicados.')).mockResolvedValue(COLLECTIONS)
+    render(<MemoryRouter><HomePage /></MemoryRouter>, { wrapper: Shell })
+    expect(await screen.findByText(/No se pudo conectar con los datos publicados\./)).toBeInTheDocument()
     expect(screen.queryByText(/servidor/i)).toBeNull()
+    expect(screen.queryByText('Base de datos vacía')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-    await waitFor(() => expect(api.getCollectionList).toHaveBeenCalledTimes(2))
-  })
-
-  it.each([
-    ['the files cannot answer', new DataNotAvailable('collections'), /no están disponibles todavía/],
-    ['the publication is down (the error of the files says why)', new DataUnavailable('No se pudo conectar con los datos publicados.'), /No se pudo conectar con los datos publicados\./],
-  ])('%s: the list shows that message, not a generic one', async (_name, error, message) => {
-    api.getCollectionList.mockRejectedValue(error)
-    renderPage()
-    expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(screen.queryByText('No se pudieron cargar los datos.')).toBeNull()
+    expect(await screen.findByRole('link', { name: /LF2 2026\/2027/ })).toBeInTheDocument()
   })
 
   it('an empty database says the data comes from the scheduled refresh and links to no administration', async () => {

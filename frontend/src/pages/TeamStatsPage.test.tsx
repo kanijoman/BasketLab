@@ -38,6 +38,30 @@ function colours(): string[] {
 
 const count = (list: string[]) => list.reduce<Record<string, number>>((acc, c) => ({ ...acc, [c]: (acc[c] ?? 0) + 1 }), {})
 
+// #1432: the average of no team is not zero; the cards said «0.0» with a filter that leaves nobody, while the table loaded and when it could not be read
+describe('TeamStatsPage: the cards of the averages', () => {
+  const cards = () => ['Pos. por partido', 'OER Medio', 'PPP Medio'].map(label => screen.getByText(label).closest('.card')!.textContent!.replace(label, ''))
+  beforeEach(() => {
+    api.getTeamConsistency.mockReset().mockResolvedValue({ own: {}, rival: {} })
+    api.getTeamStats.mockReset()
+  })
+
+  it('have no figure when there is no team to average', async () => {
+    api.getTeamStats.mockResolvedValue({ team_stats: [], opponent_stats: [] })
+    renderPage('/?result=won')
+    expect(cards()).toEqual(['—', '—', '—'])                                          // while it loads
+    await screen.findByText('Sin resultados')
+    expect(cards()).toEqual(['—', '—', '—'])
+  })
+
+  it('average the teams of the table', async () => {
+    api.getTeamStats.mockResolvedValue({ team_stats: [{ ...row('Alfa', 80), possessions_per_game: 70, offensive_rating: 110 }, { ...row('Bravo', 70), possessions_per_game: 74, offensive_rating: 100 }], opponent_stats: [] })
+    renderPage()
+    await screen.findByText('Alfa')
+    expect(cards()).toEqual(['72.0', '105.0', '75.0'])
+  })
+})
+
 describe('TeamStatsPage: the colours of the quartiles follow the table that is shown (issue #601)', () => {
   beforeEach(() => {
     api.getTeamStats.mockReset().mockResolvedValue({ team_stats: rows(80), opponent_stats: rows(70) })

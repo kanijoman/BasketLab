@@ -51,6 +51,21 @@ describe('DataTable header groups', () => {
   })
 })
 
+describe('the count of rows', () => {
+  it('says how many there are, and how many of them pass the search', async () => {
+    render(<DataTable columns={FLAT} data={[...DATA, { name: 'Equipo B', a: 4, b: 5, c: 6 }]} searchPlaceholder="Buscar" />)
+    expect(screen.getByText('2 filas')).toBeInTheDocument()
+    await userEvent.type(screen.getByPlaceholderText('Buscar'), 'nadie')
+    expect(await screen.findByText('0 filas de 2')).toBeInTheDocument()
+  })
+
+  // #1432: under a table that could not be read, or was still being read, it said «0 filas»
+  it.each([['with nothing to count', false], ['while it loads', true]])('is not there %s', (_name, loading) => {
+    render(<DataTable columns={FLAT} data={[]} loading={loading} />)
+    expect(screen.queryByText(/filas/)).toBeNull()
+  })
+})
+
 describe('DataTable quartile colours', () => {
   const rows = [{ team: 'A', v: 1 }, { team: 'B', v: 2 }, { team: 'C', v: 3 }, { team: 'D', v: 4 }]
   const columns: ColumnDef<(typeof rows)[number], unknown>[] = [{ id: 'team', accessorKey: 'team', header: 'Equipo' }, { id: 'v', accessorKey: 'v', header: 'V' }]
@@ -175,5 +190,32 @@ describe('DataTable sortable headers (issue #777)', () => {
   it('the button shows where the focus is', () => {
     render(<DataTable columns={COLUMNS} data={ROWS} searchable={false} />)
     expect(within(header('Equipo')).getByRole('button').className).toMatch(/focus-visible:ring/)
+  })
+})
+
+// Issue #1433: a row that opens something answered the mouse only. What opens it is a button on its name, so it has a place for the focus and a name for the screen reader.
+describe('the rows that open something', () => {
+  const narrow = (matches: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: matches && query.includes('max-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([['the table', false], ['the cards of a phone', true]])('in %s, Enter, the space bar and a press on the name open it once; a press on the rest of the row, too', async (_name, phone) => {
+    narrow(phone)
+    const user = userEvent.setup()
+    const open = vi.fn()
+    render(<DataTable columns={FLAT} data={DATA} searchable={false} onRowClick={row => open(row.original.name)} />)
+    const button = screen.getByRole('button', { name: 'Equipo A' })
+    button.focus()
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+    await user.click(button)
+    expect(open).toHaveBeenCalledTimes(3)
+    await user.click(screen.getByText('1'))
+    expect(open.mock.calls).toEqual(Array(4).fill(['Equipo A']))
+  })
+
+  it.each([[false], [true]])('a row that opens nothing has no button (phone: %s)', phone => {
+    narrow(phone)
+    render(<DataTable columns={FLAT} data={DATA} searchable={false} />)
+    expect(screen.queryByRole('button', { name: 'Equipo A' })).toBeNull()
   })
 })

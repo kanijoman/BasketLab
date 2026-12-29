@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from './axe'
+import { expectToFit } from './fit'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -65,8 +66,7 @@ test('with enough games the page draws the whole analysis, and the card takes up
   await expect(card.getByRole('button', { name: 'Añadir condición' })).toHaveCount(0)      // three is the most a question has
   await expect(card.getByRole('heading', { name: /^Nuestros puntos: más de \d+, Sus puntos: más de \d+ y Nuestro acierto de tiro \(eFG\): más del [\d,]+ %$/ })).toBeVisible()
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(overflow).toBeLessThanOrEqual(0)                                                   // nothing scrolls sideways at 390 px, with the three conditions and their table
+  await expectToFit(page)                                                                    // with the three conditions and their table
   expect(errors).toEqual([])
 })
 

@@ -37,6 +37,13 @@ describe('the manifest', () => {
     expect((await c.loadManifest()).schema).toBe(1)
   })
 
+  // #1432: the connection may go while a file is on its way, which is when a big one spends its time
+  it('a download that is cut half way is unavailable, as one that never started, and says so in words of the reader', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, text: async () => { throw new TypeError('network error') } })) as unknown as typeof fetch
+    await expect(client().fetchText('rows/any.json')).rejects.toBeInstanceOf(TestUnavailable)
+    await expect(client().loadManifest()).rejects.toThrow('No se pudo conectar con los datos publicados.')
+  })
+
   it('a base without the final slash gets it, and moving it forgets what was loaded', async () => {
     const c = client()
     await c.loadManifest()

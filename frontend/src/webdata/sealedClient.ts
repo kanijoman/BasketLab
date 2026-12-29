@@ -78,15 +78,11 @@ export function createSealedClient<M extends SealedManifest>(options: SealedClie
     const cache = file === MANIFEST ? null : await openCache()
     const kept = await cache?.match(url).catch(() => undefined)
     if (kept) return kept.text()
-    let res: Response
-    try {
-      res = await fetch(url)
-    } catch {
-      throw new Unavailable('No se pudo conectar con los datos publicados.')
-    }
+    const unreachable = () => { throw new Unavailable('No se pudo conectar con los datos publicados.') }
+    const res = await fetch(url).catch(unreachable)
     if (res.status === 404) throw new Gone(file)
     if (!res.ok) throw new Unavailable(`Los datos publicados no responden (HTTP ${res.status}).`)
-    const text = await res.text()
+    const text = await res.text().catch(unreachable)            // the connection may also go half way through the file
     if (cache) void keep(cache, url, new Response(text))        // not waited for: the reader has its file now, and writing several MB must not delay it
     return text
   }

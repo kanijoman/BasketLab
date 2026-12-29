@@ -16,6 +16,7 @@ import { useForecast } from '@/forecast/useForecast'
 import { useCollection } from '@/context/CollectionContext'
 import EmptyState from '@/components/ui/EmptyState'
 import ExportButton from '@/components/ui/ExportButton'
+import NoData from '@/components/ui/NoData'
 import PageHeader from '@/components/ui/PageHeader'
 import PageTransition from '@/components/ui/PageTransition'
 import Spinner from '@/components/ui/Spinner'
@@ -57,7 +58,7 @@ export default function PreviaPage() {
 
   const header = <PageHeader title="Previa del partido" subtitle={collection?.label} icon={Crosshair} />
   if (isLoading || (!model && !error)) return <PageTransition><div className="space-y-4">{header}<Spinner /></div></PageTransition>
-  if (error) return <PageTransition><div className="space-y-4">{header}<p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 p-3 text-sm text-bad">{error instanceof Error ? error.message : String(error)}</p></div></PageTransition>
+  if (error) return <PageTransition><div className="space-y-4">{header}<NoData><p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 p-3 text-sm text-bad">{error instanceof Error ? error.message : String(error)}</p></NoData></div></PageTransition>
   if (!calendar) return <PageTransition><div className="space-y-4">{header}<EmptyState icon={CalendarX2} title="Esta competición todavía no tiene el calendario publicado." description="La previa necesita los partidos que quedan por jugar." /></div></PageTransition>
 
   const csv = detail && fixture ? previewCsv(detail, question, fixture.rivalName) : []

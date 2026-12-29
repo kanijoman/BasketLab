@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
 import { addRight, parseInvite, type Right } from '@live-package/rights'
-import { loadSourceFreshness, loadWebCollectionInfos, loadWebImages, loadWebConsistency, loadWebRivalAdjusted, loadWebMembers, loadReportTeams, loadScoutingScopes, loadWebReport, loadWebDerived, loadWebInOut, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRotations, loadWebRows, loadWebScouting, loadWebShots, resetWebData, setDataBase, WebDataUnavailable, publishedSectionsOf } from './client'
+import { loadSourceFreshness, loadWebCollectionInfos, loadWebImages, loadWebConsistency, loadWebRivalAdjusted, loadWebMembers, loadReportTeams, loadScoutingScopes, loadWebReport, loadWebDerived, loadWebInOut, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRotations, loadWebRows, loadWebScouting, loadWebShots, resetWebData, setDataBase, WebDataNotPublished, WebDataUnavailable, publishedSectionsOf } from './client'
 import { FBCYL, FEB, readPublished as read, serveWebData, WEB_BASE as BASE, wholeManifest, type WebDataHost } from '@/test/webDataHost'
 
 // The browser side of `web-data` (issues #328, #639), tested against a REAL publication of the exporter (`tests/local_vectors/web_data`, made by
@@ -86,18 +86,30 @@ describe('the reports of web-data, opened in the browser', () => {
     expect((await loadReportTeams(FEB)).map(t => t.name)).toEqual(['Zeta', 'alfa', 'Ñandú', 'álamo'])
   })
 
-  it('a competition or team that is not published is unavailable (the caller falls back to the API), not an access problem', async () => {
-    await expect(loadWebReport('NO_SUCH_COMPETITION', '1', 'own')).rejects.toBeInstanceOf(WebDataUnavailable)
-    await expect(loadWebReport(FEB, '999', 'own')).rejects.toBeInstanceOf(WebDataUnavailable)
-    await expect(loadReportTeams('NO_SUCH_COMPETITION')).rejects.toBeInstanceOf(WebDataUnavailable)
+  it('a competition, a team or a section that is not published is said to be so, which is not an access problem', async () => {
+    await expect(loadWebReport('NO_SUCH_COMPETITION', '1', 'own')).rejects.toBeInstanceOf(WebDataNotPublished)
+    await expect(loadWebReport(FEB, '999', 'own')).rejects.toBeInstanceOf(WebDataNotPublished)
+    await expect(loadReportTeams('NO_SUCH_COMPETITION')).rejects.toBeInstanceOf(WebDataNotPublished)
+    await expect(loadWebRows('NO_SUCH_COMPETITION')).rejects.toBeInstanceOf(WebDataNotPublished)
+    resetWebData()
+    const manifest = wholeManifest()
+    delete manifest.inout
+    host.override['index.json'] = JSON.stringify(manifest)
+    await expect(loadWebInOut(FEB)).rejects.toBeInstanceOf(WebDataNotPublished)
   })
 
-  it('refuses a manifest of another schema, or a host that is down, as unavailable', async () => {
-    host.override['index.json'] = JSON.stringify({ ...JSON.parse(read('index.json')), schema: 99 })
-    await expect(loadWebReport(FEB, '101', 'own')).rejects.toBeInstanceOf(WebDataUnavailable)
-    resetWebData()
-    host.override = { 'index.json': null }
-    await expect(loadWebReport(FEB, '101', 'own')).rejects.toBeInstanceOf(WebDataUnavailable)
+  // #1432: every page took one for the other, and without a connection it said the competition had no data
+  it.each([
+    ['a manifest of another schema', () => { host.override['index.json'] = JSON.stringify({ ...JSON.parse(read('index.json')), schema: 99 }) }],
+    ['a host that does not answer', () => { host.override['index.json'] = null }],
+    ['no connection', () => { globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) }],
+  ])('%s is unavailable, never «not published»', async (_name, breakIt) => {
+    breakIt()
+    for (const load of [() => loadWebReport(FEB, '101', 'own'), () => loadWebRows(FEB), () => loadWebShots(FEB), () => publishedSectionsOf(FEB)]) {
+      const failure = await load().catch(error => error)
+      expect(failure).toBeInstanceOf(WebDataUnavailable)
+      expect(failure).not.toBeInstanceOf(WebDataNotPublished)
+    }
   })
 })
 
@@ -394,9 +406,8 @@ describe('the sections a competition has published', () => {
     expect((await publishedSectionsOf(FEB)).has('assist_connections')).toBe(false)
   })
 
-  it('an unreachable publication lists nothing instead of failing: the pages that need data stay hidden', async () => {
-    host.override['index.json'] = null
-    expect((await publishedSectionsOf(FEB)).size).toBe(0)
+  it('a competition that is not published has none', async () => {
+    expect((await publishedSectionsOf('NO_SUCH_COMPETITION')).size).toBe(0)
   })
 })
 

@@ -9,6 +9,11 @@ describe('StatCard — rendering', () => {
     expect(screen.getByText('OER Medio')).toBeInTheDocument()
   })
 
+  it('its label is never cut: in the match preview it is what says which probability it is (#1428)', () => {
+    render(<StatCard label="Probabilidad de victoria" value="85 %" />)
+    expect(screen.getByText('Probabilidad de victoria').className).not.toMatch(/truncate|line-clamp/)
+  })
+
   it('displays the value', () => {
     render(<StatCard label="PPP" value="82.5" />)
     expect(screen.getByText('82.5')).toBeInTheDocument()

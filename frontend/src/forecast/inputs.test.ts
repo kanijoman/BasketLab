@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetLocalData } from '@/localdata/source'
-import { resetWebData, setDataBase, setExtDataBase } from '@/webdata/client'
+import { resetWebData, setDataBase, setExtDataBase, WebDataUnavailable } from '@/webdata/client'
 import { getForecastInputs } from '@/api/forecast'
 import { localForecastInputs } from './inputs'
 import { EXT_BASE, FBCYL, FEB, NCAA, readPublished, serveBoth, serveWebData, WEB_BASE, wholeManifest, type WebDataHost } from '@/test/webDataHost'
@@ -61,6 +61,15 @@ describe('the inputs of a competition', () => {
     for (const row of manifest.rows) delete row.gender
     host.override['index.json'] = JSON.stringify(manifest)
     expect((await localForecastInputs(FEB))!.gender).toBeUndefined()
+  })
+
+  // #1432: without the seeds every team starts at 0, and without the calendar the page says there is none: a forecast that is another one, or a false statement, and no word of the failure
+  it.each(['seeds', 'calendar'])('are not made without the %s when they are published and cannot be read', async section => {
+    const manifest = wholeManifest()
+    const entry = (manifest[section] as Array<{ collection: string; file: string }>).find(e => e.collection === FEB)!
+    host.override['index.json'] = JSON.stringify(manifest)
+    host.override[entry.file] = null
+    await expect(localForecastInputs(FEB)).rejects.toBeInstanceOf(WebDataUnavailable)
   })
 
   it('are nothing for a competition that is not published', async () => {

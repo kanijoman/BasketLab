@@ -9,6 +9,7 @@ import { ScopedAccessError } from '@live-package/crypto'
 import type { ShotRawData, ShotZoneData, TeamFilters } from '@/api/client'
 import { tableSvg } from '@/lib/weeklyTables'
 import type { Court } from '@/lib/courts'
+import { isUnread } from '@/datasource/resolve'
 import {
   ADV_HEADERS, BASIC_HEADERS, CONSISTENCY_HEADERS, LAST_MATCH_HEADERS, advancedRows, basicRows, comparativeAdvancedRows, comparativeBasicRows, consistencyRows, lastMatchRows, playerRows,
   type Comparative, type CVTable, type PlayerMode, type Row,
@@ -55,12 +56,12 @@ const nameOf = (team: Row): string => String(team.team_name ?? team._id ?? '')
 /** The files being made: `put` draws an SVG as the PNG at a path, and a drawing the browser cannot make leaves that file out. */
 type Put = (path: string, svg: string) => Promise<void>
 
-/** A read that cannot be had is left out of the report (as the server's per-section `try`); a missing key is the reader's to solve, not a hole in the report. */
+/** What is not there is left out of the report (as the server's per-section `try`); a missing key and what cannot be read (#1432) are the reader's to solve, not a hole in the report. */
 async function tolerant<T>(read: () => Promise<T>, otherwise: T): Promise<T> {
   try {
     return await read()
   } catch (error) {
-    if (error instanceof ScopedAccessError) throw error
+    if (error instanceof ScopedAccessError || isUnread(error)) throw error
     return otherwise
   }
 }

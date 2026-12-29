@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
+import { expectToFit } from '../e2e/fit'
 import type { PersonLink, PersonLinksDocument } from '../src/market/reviewQueue'
-import { ANA, enc, expectToFit, FBCYL_LINKED, LONG_NAME, LONG_TEAM, LONG_TRAIL, open, serveDecisions, serveTalent, WIDTHS } from './support'
+import { ANA, enc, FBCYL_LINKED, LONG_NAME, LONG_TEAM, LONG_TRAIL, open, serveDecisions, serveTalent, WIDTHS } from './support'
 
 // The administrator of the project says in the profile of a person that one of its links is somebody else (#1413), over the links of the real publication. What it checks is what only a browser knows: where the focus goes
 // when the button pressed is no longer there, a real double click, that the way there from the top of the profile gets there, and that long names fit.

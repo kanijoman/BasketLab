@@ -3,7 +3,7 @@
  * Genera el informe de scouting (PDF) de CUALQUIER equipo de la competición a partir de sus partidos, evaluados con el motor
  * del directo, y lo muestra en pantalla antes de descargarlo. Trabajo previo semanal, solo en la web y solo FEB por ahora.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download, FileSearch } from 'lucide-react'
 
@@ -154,9 +154,7 @@ export default function ScoutingRivalPage() {
   const [rival, setRival] = useState('')
   const [own, setOwn] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
-  const [scopes, setScopes] = useState<ScoutingScope[]>([])          // what is published for the rival chosen (none: the report is generated)
   const [scope, setScope] = useState<ScoutingScope>('liga')
-  const [scopesOf, setScopesOf] = useState('')                          // the rival the scopes above belong to: until it is the chosen one, nothing is known yet
   const [downloading, setDownloading] = useState(false)
 
   const { data: teams = [] } = useQuery<TeamEntry[]>({
@@ -166,18 +164,14 @@ export default function ScoutingRivalPage() {
     staleTime: 10 * 60_000,
   })
 
-  // What is published for the rival (issue #638): Liga, Copa or both. Without it (dataset off, nothing published, no cup games) the page works as always.
-  useEffect(() => {
-    let current = true
-    setScopes([])
-    setScope('liga')
-    const known = (found: ScoutingScope[]) => { if (current) { setScopes(found); setScopesOf(rival) } }
-    if (col && rival) getScoutingScopes(col, rival).then(known, () => known([]))
-    return () => { current = false }
-  }, [col, rival])
+  // What is published for the rival (issue #638): Liga, Copa or both. Until it is read nothing is known, and if it cannot be the shell says so (#1432): that is not a rival without scouting.
+  const { data: scopes = [], isSuccess: isKnown } = useQuery({
+    queryKey: ['scouting-scopes', col, rival],
+    queryFn: () => getScoutingScopes(col, rival),
+    enabled: Boolean(col && rival),
+  })
 
   const sameTeam = rival !== '' && rival === own
-  const isKnown = scopesOf === rival                                            // it waits to know whether the scouting is published (instant when it is off)
   const unpublished = Boolean(rival) && !sameTeam && isKnown && scopes.length === 0 // the scouting is published only where a club of interest plays (NCAA never): not a matter of time (#1364)
   const ready = Boolean(rival) && !sameTeam && isKnown && !unpublished
   const running = phase.kind === 'running'
@@ -231,7 +225,7 @@ export default function ScoutingRivalPage() {
               </p>
               <div className="grid sm:grid-cols-2 gap-4">
                 <Field label="Equipo a analizar">
-                  <Select value={rival} onChange={e => setRival(e.target.value)} disabled={running}>
+                  <Select value={rival} onChange={e => { setRival(e.target.value); setScope('liga') }} disabled={running}>
                     <option value="">— Selecciona —</option>
                     {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </Select>

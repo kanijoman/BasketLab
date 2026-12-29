@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { expectToFit, open, PAGES, serveTalent, WIDTHS } from './support'
+import { expectToFit } from '../e2e/fit'
+import { open, PAGES, serveTalent, WIDTHS } from './support'
 
 // The layout of every page of Talent on a small phone (320), a phone (412) and a desktop (1280): the page never scrolls sideways and nothing sticks out of the screen except what scrolls on
 // purpose (a table in its own scrolling region). It is what was checked by hand in #1004: a screen-reader-only text stretched the page of the comparator, a table showed two columns.

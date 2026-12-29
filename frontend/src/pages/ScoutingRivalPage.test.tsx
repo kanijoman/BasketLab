@@ -18,6 +18,8 @@ vi.mock('@/context/CollectionContext', () => ({ useCollection: () => ({ collecti
 import ScoutingRivalPage from './ScoutingRivalPage'
 import { ScopedAccessError } from '@live-package/crypto'
 import { loadRights } from '@live-package/rights'
+import { DataUnavailable } from '@/datasource/resolve'
+import { Shell } from '@/test/queries'
 
 const REPORT = {
   team: { id: '2', name: 'Equipo B' }, own_team: { id: '1', name: 'Equipo A' }, sample_games: 6, low_sample: false, notices: [],
@@ -270,6 +272,17 @@ describe('ScoutingRivalPage: published scouting by scope (issue #638)', () => {
     expect(screen.queryByText(/vuelve más tarde/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /generar informe/i })).toBeDisabled()
     expect(scouting.getPublishedScouting).not.toHaveBeenCalled()
+  })
+
+  it('a publication that cannot be read is not a competition without scouting: it says the failure, and «Reintentar» goes on (#1432)', async () => {
+    scouting.getScoutingScopes.mockRejectedValueOnce(new DataUnavailable('No se pudo conectar con los datos publicados.')).mockResolvedValue(['liga'])
+    render(<MemoryRouter><ScoutingRivalPage /></MemoryRouter>, { wrapper: Shell })
+    await screen.findAllByRole('option', { name: 'Equipo B' })
+    fireEvent.change(screen.getByLabelText(/equipo a analizar/i), { target: { value: '2' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con los datos publicados.')
+    expect(screen.queryByText(/no tiene scouting publicado/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /generar informe/i })).toBeEnabled())
   })
 
   it('without a key it asks for an invitation, and the one pasted unlocks it without leaving the page', async () => {

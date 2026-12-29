@@ -3,8 +3,8 @@
 // The root (schema 2, #1140) lists the competitions with what the lists read of each and the file of its own manifest (`competitions/`); a page loads the root and the manifest of its
 // competition. The whole manifest of schema 1 is still understood. Reports are sealed by scope: this opens them with the open key the manifest publishes while the beta lasts and with the invitations
 // (rights) of the reader. Unlocking is the live app's (`@live-package`): one implementation until the shared interface (#330).
-// Everything here answers `WebDataUnavailable` when the data cannot be had (host down, schema unknown, not published) so that the caller says there is no answer (no
-// fallback to the API, #334), and lets `ScopedAccessError` through: «you have no key for this» is not «try the API».
+// Everything here answers `WebDataUnavailable` when the data cannot be read (host down, schema unknown, damaged) and `WebDataNotPublished` when it was read and is not there (#1432), and lets
+// `ScopedAccessError` through: «you have no key for this» is neither.
 import { createSealedClient, Gone, type Sealed as SealedOf } from './sealedClient'
 import { sourceOf } from './sources'
 import type { ReportMode, TeamReport } from '@/api/teamReport'
@@ -23,8 +23,13 @@ export const SCHEMA = WEB_DATA_SCHEMA
 const DEFAULT_BASE = 'https://raw.githubusercontent.com/kanijoman/BasketLab/web-data/'
 const DEFAULT_EXT_BASE = 'https://raw.githubusercontent.com/kanijoman/BasketLab/web-data-ext/'
 
-/** The data cannot be had from `web-data`: there is no answer (the API is not asked in its place). */
+/** The data cannot be had from `web-data`: there is no answer (nothing is asked in its place). */
 export class WebDataUnavailable extends DataUnavailable {}
+
+/** The publication was read and does not have it. */
+export class WebDataNotPublished extends WebDataUnavailable {
+  override readonly notPublished = true
+}
 
 // The shape of the manifest and of the report indexes is generated from the Python contract (`src/local_data/contract.py`, issue #328)
 export type { FileEntry, ReportEntry, ReportIndex, ReportIndexEntry, RowsEntry, SourceFreshness, Wrap, WebDataManifest } from './contract.generated'
@@ -116,7 +121,7 @@ async function competitionOf(collection: string): Promise<CompetitionFiles> {
 
 async function reportIndexOf(collection: string): Promise<{ manifest: WebManifest; index: ReportIndex }> {
   const { manifest, reports } = await competitionOf(collection)
-  if (!reports) throw new WebDataUnavailable('Esta competición no tiene informes publicados.')
+  if (!reports) throw new WebDataNotPublished('Esta competición no tiene informes publicados.')
   return { manifest, index: await loadIndex(reports, publication(collection)) }
 }
 
@@ -135,14 +140,14 @@ type Sealed = SealedOf<WebManifest>
 async function sealedFile(collection: string, find: (entry: ReportEntry) => boolean): Promise<Sealed> {
   const { manifest, index } = await reportIndexOf(collection)
   const entry = index.reports.find(find)
-  if (!entry) throw new WebDataUnavailable('Este informe no está publicado.')
+  if (!entry) throw new WebDataNotPublished('Este informe no está publicado.')
   return { manifest, wraps: entry.wraps, text: await publication(collection).fetchText(entry.file) }
 }
 
 /** The sealed rows of a competition (`rows/`), with the manifest they came from. */
 async function sealedRows(collection: string): Promise<Sealed> {
   const { manifest, rows: entry } = await competitionOf(collection)
-  if (!entry) throw new WebDataUnavailable('Esta competición no tiene datos publicados.')
+  if (!entry) throw new WebDataNotPublished('Esta competición no tiene datos publicados.')
   return { manifest, wraps: entry.wraps, text: await publication(collection).fetchText(entry.file) }
 }
 
@@ -150,7 +155,7 @@ async function sealedRows(collection: string): Promise<Sealed> {
 async function sealedSection(section: SectionName, collection: string, missing: string): Promise<Sealed> {
   const { manifest, sections } = await competitionOf(collection)
   const entry = sections[section]
-  if (!entry) throw new WebDataUnavailable(missing)
+  if (!entry) throw new WebDataNotPublished(missing)
   return { manifest, wraps: entry.wraps, text: await publication(collection).fetchText(entry.file) }
 }
 
@@ -258,18 +263,10 @@ export interface PublishedAssistConnections {
 }
 export const loadWebAssistConnections = (collection: string) => loadWebSection<PublishedAssistConnections>('assist_connections', collection, 'Esta competición no tiene las conexiones de asistencia publicadas.')
 
-/** The sections a competition has published (`rows`, `shots`, `assist_connections`…), read from the manifest; empty when the publication cannot be read (issue #780: the pages that need a section stay hidden). */
+/** The sections a competition has published (`rows`, `shots`, `assist_connections`…), read from the manifest (issue #780). @throws WebDataUnavailable the publication cannot be read: that is not having none (#1432). */
 export async function publishedSectionsOf(collection: string): Promise<Set<string>> {
-  const sections = new Set<string>()
-  try {
-    const { rows, reports, sections: own } = await competitionOf(collection)
-    if (rows) sections.add('rows')
-    if (reports) sections.add('reports')
-    for (const key of Object.keys(own)) sections.add(key)
-  } catch {
-    sections.clear()
-  }
-  return sections
+  const { rows, reports, sections } = await competitionOf(collection)
+  return new Set([...(rows ? ['rows'] : []), ...(reports ? ['reports'] : []), ...Object.keys(sections)])
 }
 
 /** The per-game counters of the lineups of every team of a competition (`lineups/`), issue #686: the browser merges them into the tables of Combinaciones. */

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { blockStorage } from '@/test/blockedStorage'
 import { recallTeam, rememberTeam } from './myTeamMemory'
 
 beforeEach(() => { localStorage.clear() })
@@ -21,8 +22,8 @@ describe('the team the staff chose (#882)', () => {
   })
 
   it('does not fail when the storage is blocked', () => {
-    const get = Storage.prototype.getItem
-    Storage.prototype.getItem = () => { throw new Error('blocked') }
-    try { expect(recallTeam()).toBeNull(); expect(() => rememberTeam({ comp: 'a', team: 'b' })).not.toThrow() } finally { Storage.prototype.getItem = get }
+    blockStorage('localStorage')
+    expect(recallTeam()).toBeNull()
+    expect(() => rememberTeam({ comp: 'a', team: 'b' })).not.toThrow()
   })
 })

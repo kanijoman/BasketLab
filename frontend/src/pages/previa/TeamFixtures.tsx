@@ -9,16 +9,16 @@ export default function TeamFixtures({ fixtures, selected, onSelect }: { fixture
   return (
     <ul aria-label="Próximos partidos" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {fixtures.map(f => (
-        <li key={f.code}>
+        <li key={f.code} className="min-w-0">
           <Button
             data-testid="fixture" variant="ghost" aria-pressed={f.code === selected} onClick={() => onSelect(f.code)}
             className={cn('w-full justify-start gap-2 text-left border', f.code === selected ? 'border-accent bg-accent/10' : 'border-line')}
           >
             <span className="flex min-w-0 flex-col items-start gap-0.5">
               <span className="text-xs text-ink-muted">Jornada {f.round} · {f.live ? 'En juego' : whenText(f.start)}</span>
-              <span className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={f.court === 'own' ? 'accent' : 'neutral'}>{courtText(f.court)}</Badge>
-                <span className="truncate text-sm font-medium text-ink">{f.rivalName}</span>
+              <span className="flex max-w-full items-center gap-1.5">
+                <Badge tone={f.court === 'own' ? 'accent' : 'neutral'} className="shrink-0">{courtText(f.court)}</Badge>
+                <span className="min-w-0 break-words text-sm font-medium leading-tight text-ink">{f.rivalName}</span>
               </span>
             </span>
           </Button>

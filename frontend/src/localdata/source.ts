@@ -1,6 +1,6 @@
-// The local data source (issue #327, step 2): the tables of the web computed from the files `run_local_export.py` writes, instead of the API.
-// The web reads it and nothing else (the API was retired, epic #1199). Every function answers `null` when it cannot (switch off,
-// competition not exported, no player rows, file missing or of another format) so that `fromSource` says there is no answer (it never asks the API in its place, #334).
+// The local data source (issue #327, step 2): the tables of the web computed on the device from the published files. The web reads it and nothing else (the API was retired, epic #1199).
+// Every function answers `null` when the files do not have it (competition not published, no player rows, a file of another format) so that `fromSource` says there is no answer, and
+// lets a file that cannot be read fail: they are not the same (#1432).
 import type { AssistConnections } from '@/api/assistConnections'
 import type { InOutResult, LineupRow, PlayerStat } from '@/api/client'
 import { aggregatePlayers, type PlayerGameRow, type PlayerTableFilter } from './aggregatePlayers'
@@ -20,7 +20,8 @@ import { shotRaw, shotZones, type ShotFilter, type Shots } from './shots'
 import type { MatchAnalysis, MatchSummary, PossessionStat, RotationResult, TeamConsistencyResponse, ShotRawData, ShotZoneData } from '@/api/client'
 import { collectionList } from './collections'
 import { clearMemos, memo, type Memo } from './memo'
-import { loadWebCollectionInfos, loadWebAssistConnections, loadWebCollections, loadWebConsistency, loadWebDerived, loadWebInOut, loadWebMembers, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRivalAdjusted, loadWebRotations, loadWebRows, loadWebShots, WebDataUnavailable, type PublishedAssistConnections, type PublishedConsistency, type PublishedInOut, type PublishedMatches, type PublishedRivalAdjusted, type PublishedPossessionCsv, type PublishedPossessions, type Rotations } from '@/webdata/client'
+import { loadWebCollectionInfos, loadWebAssistConnections, loadWebCollections, loadWebConsistency, loadWebDerived, loadWebInOut, loadWebMembers, loadWebLineups, loadWebMatches, loadWebPossessionCsv, loadWebPossessions, loadWebRivalAdjusted, loadWebRotations, loadWebRows, loadWebShots, type PublishedAssistConnections, type PublishedConsistency, type PublishedInOut, type PublishedMatches, type PublishedRivalAdjusted, type PublishedPossessionCsv, type PublishedPossessions, type Rotations } from '@/webdata/client'
+import { isNotPublished, isUnread } from '@/datasource/resolve'
 
 const FORMAT = 1
 
@@ -65,15 +66,25 @@ function loadIndex(): Promise<IndexEntry[] | null> {
   return indexLoad
 }
 
-/** The rows of the publication (`rows/` of web-data, sealed by competition: the open key of the beta or the invitations of the reader), issue #673. `null` if it is not
- *  published; a reader without the key gets the access error (it is not «try elsewhere»). */
-async function publishedRows(name: string): Promise<Competition | null> {
+/** What a file of the publication says, or `null` when the competition does not have it published (or it is of another format). A file that cannot be read fails, and so does a reader without the key. */
+async function publishedOrNull<T extends { format: number }>(load: Promise<T>): Promise<T | null> {
   try {
-    const data = await loadWebRows(name)
+    const data = await load
     return data.format === FORMAT ? data : null
   } catch (error) {
-    if (error instanceof WebDataUnavailable) return null
+    if (isNotPublished(error)) return null
     throw error
+  }
+}
+
+/** The answer of the publication or, where it has none or cannot be read, the one of the manual export: in development, there may be one. Without either, what the publication said. */
+async function orExported<T>(answer: Promise<T | null>, exported: () => Promise<T | null>): Promise<T | null> {
+  try {
+    return (await answer) ?? (await exported())
+  } catch (error) {
+    const own = isUnread(error) ? await exported() : null
+    if (own === null) throw error
+    return own
   }
 }
 
@@ -100,8 +111,9 @@ async function listed<T>(collection: string, items: T[], teamOf: (item: T) => un
   return members ? items.filter(item => members.has(String(teamOf(item)))) : items
 }
 
+/** The rows of a competition: the published ones (`rows/` of web-data, sealed by competition: the open key of the beta or the invitations of the reader), issue #673. */
 export function loadCompetition(name: string): Promise<Competition | null> {
-  return competitions.get(name, () => publishedRows(name).then(published => published ?? exportedRows(name)))
+  return competitions.get(name, () => orExported(publishedOrNull(loadWebRows(name)), () => exportedRows(name)))
 }
 
 /** `{team_stats, opponent_stats}` of the competition with the filters, or `null` to use the API. */
@@ -177,15 +189,8 @@ export async function localMultiPlayerStats(collections: string[]): Promise<Play
   return mergeByKey(Object.fromEntries(tables.map((t, i) => [collections[i], t as unknown as Array<Record<string, unknown>>])), 'player_name') as unknown as PlayerStat[]
 }
 
-/** The competitions of the publication, as `GET /collections/list` lists them (issue #705); `null` to use the API (the dataset is off or nothing is published). */
-export async function localCollectionList(): Promise<CollectionInfo[] | null> {
-  try {
-    return collectionList(await loadWebCollectionInfos())
-  } catch (error) {
-    if (error instanceof WebDataUnavailable) return null
-    throw error
-  }
-}
+/** The competitions of the publication (issue #705). */
+export const localCollectionList = async (): Promise<CollectionInfo[]> => collectionList(await loadWebCollectionInfos())
 
 /** The team names of a competition, as `GET /collections/?collection=` lists them (`distinct`, sorted: by code unit); `null` to use the API (the dataset is off or the competition is not published). */
 export async function localTeamNames(collection: string): Promise<string[] | null> {
@@ -194,16 +199,10 @@ export async function localTeamNames(collection: string): Promise<string[] | nul
   return [...new Set((await listed(collection, data.team_rows, row => row.team_id)).map(row => row.team_name))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
-/** The phases of a competition among the published ones (the names of the manifest; the manual export in development), or `null` to use the API. */
+/** The phases of a competition among the published ones (the names of the manifest; the manual export in development). */
 export async function localSiblingCollections(collection: string): Promise<string[] | null> {
-  let names: string[] | null = null
-  try {
-    names = await loadWebCollections()
-  } catch (error) {
-    if (!(error instanceof WebDataUnavailable)) throw error
-    names = (await loadIndex())?.map(c => c.name) ?? null
-  }
-  return names ? siblingCollections(collection, names) : null
+  const names = await orExported(loadWebCollections(), async () => (await loadIndex())?.map(c => c.name) ?? null)
+  return names && siblingCollections(collection, names)
 }
 
 /** Evolución (issue #672): the competition-wide rolling and cumulative averages by game number, as `GET /teams/{collection}/competition-evolution`, or `null` to use the
@@ -216,12 +215,7 @@ export async function localCompetitionEvolution(collection: string, stat: string
 }
 
 /** The `DERIVED` of each game of a competition (the published `derived/`; there is no manual export of it), or `null` if it is not published. A reader without the key gets the access error. */
-function loadDerived(name: string): Promise<Derived | null> {
-  return derivedLoads.get(name, () => loadWebDerived(name).then(data => (data.format === FORMAT ? data : null), error => {
-    if (error instanceof WebDataUnavailable) return null
-    throw error
-  }))
-}
+const loadDerived = (name: string): Promise<Derived | null> => loadOnce(derivedLoads, name, loadWebDerived)
 
 /** One of the pbp tables of the competition (issue #676), or `null` to use the API (the dataset is off or the competition has no published `DERIVED`). */
 async function pbpTable<T>(collection: string, table: (derived: Derived) => T): Promise<T | null> {
@@ -243,10 +237,7 @@ export const localDerivedCoverage = (collection: string): Promise<DerivedCoverag
 
 /** A file of the publication that is read once per competition and kept; `null` if it is not published, the access error for a reader without the key (#684, #685). */
 function loadOnce<T extends { format: number }>(cache: Memo<T>, name: string, load: (name: string) => Promise<T>): Promise<T | null> {
-  return cache.get(name, () => load(name).then(data => (data.format === FORMAT ? data : null), error => {
-    if (error instanceof WebDataUnavailable) return null
-    throw error
-  }))
+  return cache.get(name, () => publishedOrNull(load(name)))
 }
 
 /** Tiros (issue #685): the zones of a team, a player or the league, with their rating against the league, as `GET /shots/{collection}`; `null` to use the API. */

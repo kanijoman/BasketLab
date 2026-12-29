@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { blockStorage } from '@/test/blockedStorage'
 import { addCandidate, canonicalCandidates, candidateIds, isCandidate, MAX_CANDIDATES, MAX_NOTE, moveCandidate, parseCandidates, removeCandidate, setNote, setStatus, tidyNote, type Candidate } from './candidates'
 import { forgetCandidates, recallCandidates, rememberCandidates } from './candidatesMemory'
 
@@ -78,7 +79,7 @@ describe('what is read back from the browser', () => {
 })
 
 describe('the memory of this browser', () => {
-  beforeEach(() => { localStorage.clear(); vi.restoreAllMocks() })
+  beforeEach(() => { localStorage.clear() })
 
   it('remembers the list across reads and forgets it', () => {
     expect(recallCandidates()).toEqual([])
@@ -100,8 +101,7 @@ describe('the memory of this browser', () => {
   })
 
   it('blocked storage does not break the page: nothing is remembered, nothing throws', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    blockStorage('localStorage')
     expect(recallCandidates()).toEqual([])
     expect(() => rememberCandidates([c('feb:1')])).not.toThrow()
   })

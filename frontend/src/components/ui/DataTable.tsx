@@ -29,6 +29,8 @@ import ExportButton, { type ExportOptions } from '@/components/ui/ExportButton'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import DataTableCards from './DataTableCards'
 import EmptyState from './EmptyState'
+import NoData from './NoData'
+import RowButton from './RowButton'
 import Spinner from './Spinner'
 
 const DENSITY = { compact: 'py-1', normal: 'py-1.5', comfortable: 'py-2.5' } as const
@@ -258,6 +260,7 @@ export default function DataTable<TData>({
                   >
                     {row.getVisibleCells().map((cell, i) => {
                       const qClass = cellClass(cell)
+                      const content = flexRender(cell.column.columnDef.cell, cell.getContext())
                       return (
                         <td
                           key={cell.id}
@@ -269,7 +272,7 @@ export default function DataTable<TData>({
                             qClass,
                           )}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {i === 0 && onRowClick ? <RowButton onPress={() => onRowClick(row)}>{content}</RowButton> : content}
                         </td>
                       )
                     })}
@@ -279,18 +282,16 @@ export default function DataTable<TData>({
           </tbody>
         </table>
 
-        {empty && <EmptyState title="Sin resultados" description={emptyMessage} />}
+        {empty && <NoData><EmptyState title="Sin resultados" description={emptyMessage} /></NoData>}
       </div>}
 
-      {/* Row count */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+      {/* Row count: with nothing to count (it loads, or could not be read, #1432) there is no «0 filas» */}
+      {data.length > 0 && (
         <p className="text-xs text-ink-faint">
           {table.getRowModel().rows.length} filas
           {data.length !== table.getRowModel().rows.length && ` de ${data.length}`}
         </p>
-
-
-      </div>
+      )}
     </div>
   )
 }

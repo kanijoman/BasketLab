@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
-import { expectToFit, open, serveTalent, WIDTHS } from './support'
+import { expectToFit } from '../e2e/fit'
+import { open, serveTalent, WIDTHS } from './support'
 
 // The session of the staff in the header (#988, epic #1360). The preview serves the page for every path, so with no routes of the server the control draws nothing (the other specs run like that);
 // here the server answers: «Entrar» without a session and a club with a very long name with one. Nothing sticks out of the screen at 320/412/1280 and axe finds nothing in either theme.

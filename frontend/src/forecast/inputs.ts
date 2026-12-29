@@ -2,7 +2,8 @@
 // files: the API has no predictive any more.
 import { loadCompetition } from '@/localdata/source'
 import type { Competition } from '@/localdata/competition'
-import { loadWebCollectionInfos, WebDataUnavailable } from '@/webdata/client'
+import { loadWebCollectionInfos } from '@/webdata/client'
+import { isNotPublished } from '@/datasource/resolve'
 import { loadWebCalendar, type Calendar } from '@/webdata/calendar'
 import { loadWebRatings, type SeasonRatings } from '@/webdata/ratings'
 import { loadWebSeeds, type SeasonSeeds } from '@/webdata/seeds'
@@ -19,11 +20,12 @@ export interface ForecastInputs {
   seeds: SeasonSeeds | null
 }
 
+/** What the competition has published, or nothing when it has none. One that cannot be read is a failure: without its seeds or its ratings the forecast would be another one, with no word of it (#1432). */
 async function orNothing<T>(read: () => Promise<T>): Promise<T | undefined> {
   try {
     return await read()
   } catch (error) {
-    if (error instanceof WebDataUnavailable) return undefined
+    if (isNotPublished(error)) return undefined
     throw error
   }
 }

@@ -16,6 +16,7 @@ import { downloadTeamReportPdf, getReportTeams, getTeamReport, type ReportMode }
 import { ScopedAccessError } from '@live-package/crypto'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import Button from '@/components/ui/Button'
 import { Field, Select } from '@/components/ui/Field'
 import EmptyState from '@/components/ui/EmptyState'
@@ -104,7 +105,7 @@ export default function TeamReportPage() {
               </p>
             )}
             {needsKey && <AccessPanel onUnlocked={() => void refetch()} />}
-            {error && !needsKey && <p className="text-sm text-bad">{(error as Error).message}</p>}
+            {error && !needsKey && <NoData><p className="text-sm text-bad">{(error as Error).message}</p></NoData>}
             {!teamId && <p className="text-sm text-ink-muted">Elige un equipo para generar el informe.</p>}
             {report && !isFetching && (
               <>

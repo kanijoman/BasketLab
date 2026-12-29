@@ -13,7 +13,7 @@ import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
 import Button, { IconButton } from '@/components/ui/Button'
 import ExportButton from '@/components/ui/ExportButton'
-import { EXPORT_HIDE_ATTR, EXPORT_ONLY_ATTR } from '@/lib/exportDom'
+import RowButton from '@/components/ui/RowButton'
 import {
   streamLineupAnalysis,
   LINEUP_PERIODS,
@@ -21,82 +21,11 @@ import {
   type LineupRow, type GameLogEntry,
 } from '@/api/client'
 import { fmtDiff, fmtStat } from './lineupFormat'
+import PlayerAvatar from './lineups/PlayerAvatar'
 
 /** Stats where lower values are better (sort ascending). */
 const REVERSE_STATS = new Set(['drtg', 'tov_pct'])
 const ALL_STAT_OPTIONS = LINEUP_STAT_GROUPS.flatMap(g => g.options)
-
-/** Deterministic hue (0-360) derived from a player name string. */
-function nameHue(name: string): number {
-  let h = 0
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff
-  return h % 360
-}
-
-/** Extract 2-letter initials from a player name.
- *  Handles "SURNAME, NAME" (FBCYL) and "Name Surname" (FEB) formats. */
-function initials(name: string): string {
-  if (!name || name.startsWith('Player ')) return '?'
-  const commaIdx = name.indexOf(',')
-  if (commaIdx !== -1) {
-    // "APELLIDO [APELLIDO2], NOMBRE [NOMBRE2]"
-    const given  = name.slice(commaIdx + 1).trim()
-    const family = name.slice(0, commaIdx).trim()
-    return ((given[0] ?? '') + (family[0] ?? '')).toUpperCase()
-  }
-  // Space-separated "Nombre Apellido"
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? '') + (parts[parts.length - 1]?.[0] ?? '')).toUpperCase()
-}
-
-/** Circular initials chip. `exportOnly` chips are hidden on screen and revealed in exports. */
-function InitialsChip({ name, exportOnly = false }: { name: string; exportOnly?: boolean }) {
-  return (
-    <span
-      title={name}
-      {...(exportOnly ? { [EXPORT_ONLY_ATTR]: '' } : {})}
-      className="items-center justify-center rounded-full text-white font-semibold select-none cursor-default flex-shrink-0"
-      style={{
-        display: exportOnly ? 'none' : 'inline-flex',
-        width: 28, height: 28, fontSize: 10,
-        background: `hsl(${nameHue(name)},55%,45%)`,
-        border: '2px solid rgb(var(--surface-rgb) / 0.4)',
-      }}
-    >
-      {initials(name)}
-    </span>
-  )
-}
-
-/** Small circular avatar chip: shows player photo with initials fallback + name tooltip.
- *  Photos come from a cross-origin CDN and cannot be rasterised by html2canvas, so
- *  a hidden initials chip is rendered next to the photo and swapped in on export. */
-function PlayerAvatar({ name, photoUrl }: { name: string; photoUrl?: string }) {
-  const [imgFailed, setImgFailed] = useState(false)
-
-  if (photoUrl && !imgFailed) {
-    return (
-      <>
-        <span
-          title={name}
-          {...{ [EXPORT_HIDE_ATTR]: '' }}
-          className="inline-flex items-center justify-center rounded-full overflow-hidden flex-shrink-0 cursor-default border-2 border-line"
-          style={{ width: 28, height: 28 }}
-        >
-          <img
-            src={photoUrl}
-            alt={name}
-            className="w-full h-full object-cover"
-            onError={() => setImgFailed(true)}
-          />
-        </span>
-        <InitialsChip name={name} exportOnly />
-      </>
-    )
-  }
-
-  return <InitialsChip name={name} />
-}
 
 /** Empty-state text that reflects the minimums actually applied (0 = no minimum). */
 function emptyMessage(minMinutes: number, minGames: number): string {
@@ -292,6 +221,7 @@ export default function LineupsPage() {
   function renderRow(row: LineupRow, idx: number, group: 'top' | 'bottom') {
     const compositeIdx = group === 'top' ? idx : n + idx
     const isSelected = compositeIdx === selectedIdx
+    const toggle = () => setSelectedIdx(isSelected ? null : compositeIdx)
     const val = row[activeStat] as number | undefined
     const ref = group === 'top' ? topRef : bottomRef
     const diff = rowDiff(val, ref)
@@ -307,19 +237,15 @@ export default function LineupsPage() {
     return (
       <tr
         key={compositeIdx}
-        onClick={() => setSelectedIdx(isSelected ? null : compositeIdx)}
+        onClick={toggle}
         className={`cursor-pointer transition-colors ${rowCls} ${isSelected ? 'outline outline-2 outline-focus' : ''}`}
       >
         <td className="px-3 py-2 font-medium text-ink text-xs">
-          <div className="flex flex-wrap items-center gap-1">
-            {(row.players as string[]).map((name, i) => (
-              <PlayerAvatar
-                key={i}
-                name={name}
-                photoUrl={(row.player_photo_urls as string[] | undefined)?.[i]}
-              />
-            ))}
-          </div>
+          <RowButton onPress={toggle} pressed={isSelected} label={row.players.join(', ')}>
+            <span className="flex flex-wrap items-center gap-1">
+              {row.players.map((name, i) => <PlayerAvatar key={i} name={name} photoUrl={row.player_photo_urls?.[i]} />)}
+            </span>
+          </RowButton>
         </td>
         <td className="px-3 py-2 text-center text-ink-muted">{row.minutes?.toFixed(1)}</td>
         <td className="px-3 py-2 text-center text-ink-muted">{row.games_played ?? '\u2014'}</td>

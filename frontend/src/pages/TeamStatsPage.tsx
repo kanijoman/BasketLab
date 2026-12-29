@@ -9,6 +9,7 @@
  */
 import { teamColumn } from '@/components/ui/TeamCell'
 import NoCollection from '@/components/ui/NoCollection'
+import NoData from '@/components/ui/NoData'
 import Tabs from '@/components/ui/Tabs'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import { useMemo, useRef, useState } from 'react'
@@ -88,8 +89,9 @@ function buildCols(
 
 // -- Helpers -------------------------------------------------------------------
 
-function mean(rows: TeamStat[], key: keyof TeamStat): number {
-  if (!rows.length) return 0
+/** The average of the teams, or `null` with none: it is not zero (#1432). */
+function mean(rows: TeamStat[], key: keyof TeamStat): number | null {
+  if (!rows.length) return null
   const sum = rows.reduce((s, r) => s + ((r[key] as number) ?? 0), 0)
   return sum / rows.length
 }
@@ -122,7 +124,7 @@ function RivalAdjPanel() {
   const [statKey, setStatKey] = useState('net_rtg')
   const tableRef = useRef<HTMLDivElement>(null)
 
-  const { data, isLoading, isError } = useQuery<RivalAdjustedResult>({
+  const { data, isLoading } = useQuery<RivalAdjustedResult>({
     queryKey:  ['rival-adjusted', collection?.name],
     queryFn:   () => getRivalAdjusted(collection!.name),
     enabled:   Boolean(collection),
@@ -169,7 +171,6 @@ function RivalAdjPanel() {
       </div>
 
       {isLoading && <Loader2 className="animate-spin text-accent-text w-6 h-6" />}
-      {isError   && <p className="text-bad text-sm">Error al cargar los datos.</p>}
 
       {tableData.length > 0 && (
         <div ref={tableRef} className="overflow-x-auto rounded-lg border border-line">
@@ -207,15 +208,15 @@ function RivalAdjPanel() {
         </div>
       )}
 
-      {!isLoading && !isError && insufficientGames && (
+      {insufficientGames && (
         <p className="text-warn text-sm">
           La colección tiene muy pocos partidos (mínimo 5 por equipo) para calcular un ajuste por rival fiable.
           Con muestras pequeñas los cálculos generan resultados circulares que distorsionan los datos.
         </p>
       )}
 
-      {!isLoading && !isError && !hasRawData && (
-        <p className="text-ink-faint text-sm">Sin datos disponibles para esta colección.</p>
+      {!isLoading && !hasRawData && (
+        <NoData><p className="text-ink-faint text-sm">Sin datos disponibles para esta colección.</p></NoData>
       )}
     </div>
   )
@@ -340,10 +341,10 @@ export default function TeamStatsPage() {
         <div className="grid grid-cols-3 gap-3">
           {(() => {
             // the difference with the season, in the unit of each figure (#608)
-            const diff = (now: number, season: number | undefined) => (seasonHighlights && season !== undefined ? now - season : undefined)
+            const diff = (now: number | null, season: number | null | undefined) => (now != null && season != null ? now - season : undefined)
             return (
               <>
-                <StatCard label="Pos/Partido" value={fmt(highlights.pos)} delta={diff(highlights.pos, seasonHighlights?.pos)} />
+                <StatCard label="Pos. por partido" value={fmt(highlights.pos)} delta={diff(highlights.pos, seasonHighlights?.pos)} />
                 <StatCard label="OER Medio" value={fmt(highlights.oer)} tone="ok" delta={diff(highlights.oer, seasonHighlights?.oer)} />
                 <StatCard label="PPP Medio" value={fmt(highlights.ppg)} delta={diff(highlights.ppg, seasonHighlights?.ppg)} />
               </>

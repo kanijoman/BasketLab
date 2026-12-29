@@ -9,7 +9,7 @@ import { isOffered, usePublishedSections } from '@/lib/useVisibleNav'
 export default function RequirePublished({ requires, children }: { requires: PageRequirement; children: ReactNode }) {
   const { collection } = useParams<{ collection?: string }>()
   const sections = usePublishedSections(collection, true)
-  if (sections === null) return null          // still finding out: neither the page nor the notice
+  if (sections === null) return null          // not known (yet, or because it could not be read: the shell says so, #1432): neither the page nor the notice
   if (isOffered(requires, sections)) return <>{children}</>
   return (
     <div className="space-y-3">

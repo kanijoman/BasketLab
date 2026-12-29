@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axeViolations } from '../e2e/axe'
-import { expectToFit, open, serveTalent, WIDTHS } from './support'
+import { expectToFit } from '../e2e/fit'
+import { open, serveTalent, WIDTHS } from './support'
 
 // Who gives access to Talent (#1395): the clubs, for the administrator of the project, and the people of a club, for its administrator. The rest of Talent runs with no server, so here `/api/talent` is a small one in
 // memory; what the real one does is in `ClubsPage.test.tsx` and `MembersPage.test.tsx`. Here goes what only a browser knows: the clipboard, where the focus goes, a real double click, and that long names fit.

@@ -7,6 +7,7 @@ import { useCollection } from '@/context/CollectionContext'
 import { courtOf } from '@/lib/courts'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import Spinner from '@/components/ui/Spinner'
 import { Select } from '@/components/ui/Field'
 import PassersTable from './conexiones/PassersTable'
@@ -75,7 +76,7 @@ export default function ConexionesPage() {
         {collection?.isFbcyl && (
           <p className="text-sm text-ink-muted">El play-by-play de FBCYL está anotado por los clubes y puede tener errores: las conexiones son orientativas.</p>
         )}
-        {error && <p role="alert" className="text-bad text-sm bg-bad/10 border border-bad/30 rounded-lg p-3">{error instanceof Error ? error.message : String(error)}</p>}
+        {error && <NoData><p role="alert" className="text-bad text-sm bg-bad/10 border border-bad/30 rounded-lg p-3">{error instanceof Error ? error.message : String(error)}</p></NoData>}
         {isFetching && !data && <Spinner />}
 
         {data && data.total_baskets === 0 && <p className="text-sm text-ink-muted">Sin canastas registradas para este equipo en esta competición.</p>}

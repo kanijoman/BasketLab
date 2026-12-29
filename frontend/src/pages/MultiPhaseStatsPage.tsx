@@ -7,8 +7,10 @@
  *   Equipos → Básico | Avanzado
  *   Jugadores → tabla básica
  */
+import { playerColumn } from '@/components/ui/PlayerCell'
 import { teamColumn } from '@/components/ui/TeamCell'
 import NoCollection from '@/components/ui/NoCollection'
+import NoData from '@/components/ui/NoData'
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { type ColumnDef } from '@tanstack/react-table'
@@ -65,21 +67,6 @@ function buildTeamCols(defs: ColDef[]): ColumnDef<TeamStat, unknown>[] {
 // Player column builders
 // ---------------------------------------------------------------------------
 
-function playerNameCol(): ColumnDef<PlayerStat, unknown> {
-  return {
-    id: 'player_name',
-    accessorKey: 'player_name',
-    size: 160,
-    header: 'Jugador',
-    cell: ({ getValue }) => (
-      <span className="font-medium text-ink whitespace-nowrap">
-        {getValue() as string}
-      </span>
-    ),
-    enableSorting: true,
-  }
-}
-
 function buildPlayerNumCol(
   key: keyof PlayerStat,
   header: string,
@@ -100,7 +87,7 @@ function buildPlayerNumCol(
 }
 
 const PLAYER_COLS: ColumnDef<PlayerStat, unknown>[] = [
-  playerNameCol(),
+  playerColumn<PlayerStat>(),
   teamColumn<PlayerStat>({ compact: true }),
   buildPlayerNumCol('games_played',      'PJ',   { decimals: 0, size: 44 }),
   buildPlayerNumCol('minutes_per_game',  'MIN',  { size: 52 }),
@@ -116,7 +103,7 @@ const PLAYER_COLS: ColumnDef<PlayerStat, unknown>[] = [
 ]
 
 const PLAYER_ADV_COLS: ColumnDef<PlayerStat, unknown>[] = [
-  playerNameCol(),
+  playerColumn<PlayerStat>(),
   teamColumn<PlayerStat>({ compact: true }),
   buildPlayerNumCol('games_played',              'PJ',   { decimals: 0, size: 44 }),
   buildPlayerNumCol('minutes_per_game',          'MIN',  { size: 52 }),
@@ -281,9 +268,11 @@ export default function MultiPhaseStatsPage() {
         {loadingSiblings ? (
           <div className="h-8 rounded-full bg-line/40 w-48 animate-pulse" />
         ) : siblings.length === 0 ? (
-          <p className="text-sm text-ink-muted">
-            No se encontraron colecciones hermanas para <strong>{collection.name}</strong>.
-          </p>
+          <NoData>
+            <p className="text-sm text-ink-muted">
+              No se encontraron colecciones hermanas para <strong>{collection.name}</strong>.
+            </p>
+          </NoData>
         ) : (
           <div className="card p-4 space-y-2">
             <p className="text-xs text-ink-faint font-medium uppercase tracking-wide">Fases a combinar</p>
@@ -335,9 +324,7 @@ export default function MultiPhaseStatsPage() {
                   exportOptions={{ filename: 'multifase_equipos' }}
                 />
               ) : (
-                <p className="text-sm text-ink-muted text-center py-8">
-                  No hay datos de equipo disponibles.
-                </p>
+                <NoData><p className="text-sm text-ink-muted text-center py-8">No hay datos de equipo disponibles.</p></NoData>
               )
             )}
 
@@ -354,9 +341,7 @@ export default function MultiPhaseStatsPage() {
                   exportOptions={{ filename: `multifase_jugadores_${playerStatTab}` }}
                 />
               ) : (
-                <p className="text-sm text-ink-muted text-center py-8">
-                  No hay datos de jugadores disponibles.
-                </p>
+                <NoData><p className="text-sm text-ink-muted text-center py-8">No hay datos de jugadores disponibles.</p></NoData>
               )
             )}
           </>

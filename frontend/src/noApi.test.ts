@@ -20,6 +20,7 @@ describe('the web without the API', () => {
     ['the address of the API', /\/api\/v1|VITE_API_BASE|\bAPI_BASE\b/],
     ['the data=api mode', /data=api|=== 'api'|!== 'local'/],
     ['a fallback to the server in fromSource', /fromSource\([^)]*\(\)\s*=>\s*get</],
+    ['the documentation of the API, which the server used to show (#1427)', /(href|to)=["']\/docs/],
     ['the HTTP helpers of the API client', /import \{[^}]*\b(get|post|downloadBlob)\b[^}]*\} from '\.\/http'/],
   ])('no module mentions %s', (_name, pattern) => {
     const offenders = sources.filter(s => pattern.test(s.text)).map(s => s.path)

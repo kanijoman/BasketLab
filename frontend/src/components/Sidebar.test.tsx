@@ -7,9 +7,10 @@ vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<
 
 import Sidebar, { MobileNav } from './Sidebar'
 import { NAV_ITEMS } from '@/lib/nav'
+import { Queries } from '@/test/queries'
 
 const at = (path: string, ui: React.ReactNode) => render(
-  <MemoryRouter initialEntries={[path]}><Routes><Route path="/:collection/*" element={ui} /></Routes></MemoryRouter>)
+  <MemoryRouter initialEntries={[path]}><Routes><Route path="/:collection/*" element={ui} /></Routes></MemoryRouter>, { wrapper: Queries })
 
 beforeEach(() => {
   localStorage.clear()

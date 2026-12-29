@@ -10,6 +10,7 @@ import { useByPeriod, useDerivedCoverage, usePointsByOrigin, useSituations, useT
 import DataTable from '@/components/ui/DataTable'
 import PageTransition from '@/components/ui/PageTransition'
 import PageHeader from '@/components/ui/PageHeader'
+import NoData from '@/components/ui/NoData'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import Tabs from '@/components/ui/Tabs'
 import { useCollection } from '@/context/CollectionContext'
@@ -91,14 +92,14 @@ export default function PbpAnalysisPage() {
   let body: React.ReactNode
   if (current.isLoading) {
     body = <div className="card p-16 flex justify-center"><div className="w-8 h-8 border-2 border-secondary-text border-t-transparent rounded-full animate-spin" /></div>
-  } else if (current.isError) {
-    body = <Notice>No se han podido cargar los datos: {(current.error as Error | null)?.message ?? 'error desconocido'}</Notice>
   } else if (!current.data || current.data.length === 0) {
     body = (
-      <Notice>
-        Sin datos del play-by-play para esta colección. Solo los partidos con el campo DERIVED de la versión actual tienen
-        estas cifras: se rellena solo tras cada actualización del archivo, o con <code>python run_backfill_derived.py</code> en local.
-      </Notice>
+      <NoData>
+        <Notice>
+          Sin datos del play-by-play para esta colección. Solo los partidos con el campo DERIVED de la versión actual tienen
+          estas cifras: se rellena solo tras cada actualización del archivo, o con <code>python run_backfill_derived.py</code> en local.
+        </Notice>
+      </NoData>
     )
   } else if (tab === 'origin') {
     body = (

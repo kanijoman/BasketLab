@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScopedAccessError } from '@live-package/crypto'
-import { localByPeriod, localPlayerStats, localPointsByOrigin, localRivalAdjusted, localSituations, localTeamComparison, localTimeoutEffects, localTeamNames, localTeamStats, resetLocalData } from './source'
-import { loadWebDerived, loadWebMembers, loadWebRivalAdjusted, loadWebRows, WebDataUnavailable } from '@/webdata/client'
+import { localByPeriod, localCollectionList, localPlayerStats, localPointsByOrigin, localRivalAdjusted, localShotZones, localSiblingCollections, localSituations, localTeamComparison, localTimeoutEffects, localTeamNames, localTeamStats, resetLocalData } from './source'
+import { loadWebCollectionInfos, loadWebCollections, loadWebDerived, loadWebMembers, loadWebRivalAdjusted, loadWebRows, loadWebShots, WebDataNotPublished, WebDataUnavailable } from '@/webdata/client'
 import pbpVectors from '../../../tests/local_vectors/pbp_feb.json'
 import teams from '../../../tests/local_vectors/team_stats_feb.json'
 import players from '../../../tests/local_vectors/players_feb.json'
@@ -9,7 +9,9 @@ import fbcylTeams from '../../../tests/local_vectors/team_stats_fbcyl.json'
 import fbcylPlayers from '../../../tests/local_vectors/players_fbcyl.json'
 
 // The published rows come from `webdata/client`; here they are not published unless a test says so (the manual export `local-data/` is the fallback).
-vi.mock('@/webdata/client', async importOriginal => ({ ...(await importOriginal<object>()), loadWebRows: vi.fn(), loadWebMembers: vi.fn(), loadWebDerived: vi.fn(), loadWebRivalAdjusted: vi.fn() }))
+vi.mock('@/webdata/client', async importOriginal => ({
+  ...(await importOriginal<object>()), loadWebRows: vi.fn(), loadWebMembers: vi.fn(), loadWebDerived: vi.fn(), loadWebRivalAdjusted: vi.fn(), loadWebShots: vi.fn(), loadWebCollections: vi.fn(), loadWebCollectionInfos: vi.fn(),
+}))
 
 // The local data source (issue #327, step 2): the web reads the exported files instead of the API when `?data=local` is on, and says so
 // (null) whenever it cannot answer, so that the caller falls back to the API instead of showing an empty table.
@@ -34,7 +36,7 @@ function serve(files: Record<string, unknown> = FILES) {
 
 beforeEach(() => {
   localStorage.clear(); resetLocalData(); window.history.replaceState(null, '', '/')
-  vi.mocked(loadWebRows).mockReset().mockRejectedValue(new WebDataUnavailable('no publicado'))
+  vi.mocked(loadWebRows).mockReset().mockRejectedValue(new WebDataNotPublished('no publicado'))
   vi.mocked(loadWebMembers).mockReset().mockResolvedValue(null)
 })
 const realFetch = globalThis.fetch
@@ -83,7 +85,7 @@ describe('local tables', () => {
     expect(await localTeamStats(FBCYL, {})).toEqual({ team_stats: [], opponent_stats: [] })
   })
 
-  it('answers null when the files cannot be fetched, and tries again next time (a failed load is not cached)', async () => {
+  it('answers null when there is no export either, and tries again next time (what is not there is not cached)', async () => {
     serve({});
     expect(await localTeamStats(FEB, {})).toBeNull()
     serve()
@@ -126,6 +128,37 @@ describe('the rows of the publication', () => {
     serve({});
     vi.mocked(loadWebRows).mockResolvedValue({ format: 99, collection: FEB, league: 'feb', games: 1, team_rows: [], player_rows: null } as never)
     expect(await localTeamStats(FEB, {})).toBeNull()
+  })
+})
+
+// #1432: «it is not published» (`null`: the page says there is none) and «it could not be read» are not the same answer. Taking one for the other, every page said the competition had no data when the connection went.
+describe('a publication that cannot be read (issue #1432)', () => {
+  const DOWN = new WebDataUnavailable('No se pudo conectar con los datos publicados.')
+  beforeEach(() => serve({}))
+
+  it.each([
+    ['the rows', () => vi.mocked(loadWebRows), () => localTeamStats(FEB, {})],
+    ['the play by play', () => vi.mocked(loadWebDerived), () => localPointsByOrigin(FEB)],
+    ['a file read once and kept (the shots)', () => vi.mocked(loadWebShots), () => localShotZones(FEB, {})],
+    ['the phases of the competition', () => vi.mocked(loadWebCollections), () => localSiblingCollections(FEB)],
+    ['the list of competitions', () => vi.mocked(loadWebCollectionInfos), () => localCollectionList()],
+  ] as const)('%s: the failure reaches the page', async (_name, reader, ask) => {
+    reader().mockReset().mockRejectedValue(DOWN)
+    await expect(ask()).rejects.toBe(DOWN)
+  })
+
+  it('is asked again the next time: a failure is not remembered', async () => {
+    vi.mocked(loadWebRows).mockReset().mockRejectedValueOnce(DOWN).mockResolvedValue({ format: 1, collection: FEB, league: 'feb', games: 12, team_rows: teams.rows, player_rows: null } as never)
+    await expect(localTeamStats(FEB, {})).rejects.toBe(DOWN)
+    expect((await localTeamStats(FEB, {}))?.team_stats).toHaveLength(4)
+  })
+
+  it('is replaced by the manual export where there is one (development without a connection)', async () => {
+    serve()
+    vi.mocked(loadWebRows).mockReset().mockRejectedValue(DOWN)
+    vi.mocked(loadWebCollections).mockReset().mockRejectedValue(DOWN)
+    expect((await localTeamStats(FEB, {}))?.team_stats).toHaveLength(4)
+    expect(await localSiblingCollections(FEB)).toContain(FEB)
   })
 })
 

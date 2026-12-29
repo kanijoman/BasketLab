@@ -84,7 +84,7 @@ export default function ComparativasPage() {
   const needsDates = by === 'period' && !from && !to
   const range = by === 'period' ? { ...(from ? { from } : {}), ...(to ? { to } : {}) } : undefined
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['team-comparison', collection?.name, by, from, to],
     queryFn: () => getTeamComparison(collection!.name, by, range),
     enabled: Boolean(collection) && !needsDates,
@@ -127,7 +127,6 @@ export default function ComparativasPage() {
         )}
 
         {needsDates && <p className="text-sm text-ink-faint">Elige un tramo (desde y/o hasta, o un atajo) para compararlo con el resto de la temporada.</p>}
-        {isError && <p className="text-bad text-sm">Error al cargar los datos.</p>}
 
         {data && (
           <p className="text-xs text-ink-faint">

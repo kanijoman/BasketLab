@@ -63,6 +63,7 @@ describe('PlayerStatsPage on the base components (issue #192)', () => {
     expect(screen.getByText('LF Challenge')).toBeInTheDocument()
     expect(screen.getByText(/Selecciona un equipo/)).toBeInTheDocument()
     expect(api.getPlayerStats).not.toHaveBeenCalled()
+    expect(screen.queryByText('0 jugadores')).toBeNull()                            // nobody has been counted yet (#1432)
   })
 
   it('the team filter is a labelled select; choosing a team loads its players', async () => {

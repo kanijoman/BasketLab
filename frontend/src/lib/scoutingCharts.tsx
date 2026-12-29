@@ -3,7 +3,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { PAPER } from '@design/paper'
 import FibaCourtSVG from '@/components/ui/FibaCourtSVG'
-import type { ChartTheme } from '@/lib/chartTheme'
+import { TOOLTIP_BOX, type ChartTheme } from '@/lib/chartTheme'
 import type { Court } from '@/lib/courts'
 import type { ShotRawData, ShotZoneData } from '@/api/client'
 import { svgSize } from '@/lib/svgImage'
@@ -14,7 +14,7 @@ export function paperChartTheme(): ChartTheme {
     series: [PAPER.heatHot, PAPER.heatCool, PAPER.ok, PAPER.warn, PAPER.own, PAPER.conceded, PAPER.bad, PAPER.muted],
     grid: PAPER.line, axis: PAPER.muted, reference: PAPER.faint, surface: PAPER.surface,
     ok: PAPER.ok, warn: PAPER.warn, bad: PAPER.bad, text: PAPER.ink, faint: PAPER.faint, floor: PAPER.surfaceRaised, onData: PAPER.onData,
-    tooltip: { backgroundColor: PAPER.surface, border: `1px solid ${PAPER.line}`, borderRadius: 8, fontSize: 12, color: PAPER.ink },
+    tooltip: { ...TOOLTIP_BOX, backgroundColor: PAPER.surface, border: `1px solid ${PAPER.line}`, color: PAPER.ink },
   }
 }
 

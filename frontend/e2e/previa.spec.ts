@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { axeViolations } from './axe'
+import { expectToFit } from './fit'
 import { COLLECTION, servePublication } from './publication'
 
 // The preview of the match (issue #849) in a real browser against the REAL publication of the exporter (tests/local_vectors/web_data), served in place of the `web-data` branch: choose a team, see its
@@ -34,8 +35,7 @@ test('choose a team, see its calendar, choose the match and read the forecast, o
   await expect(fixtures.nth(1)).toHaveAttribute('aria-pressed', 'true')
   expect(await page.getByTestId('preview-title').textContent()).not.toBe(first)
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(overflow).toBeLessThanOrEqual(0)                                           // nothing scrolls sideways at 390 px
+  await expectToFit(page)
   expect(errors).toEqual([])
 })
 
