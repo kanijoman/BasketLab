@@ -1,9 +1,10 @@
 /** The Boxscore tab (issue #593): the box score of one team at a time, normal or advanced, the player's name fixed while the figures scroll sideways, the players on court
  *  marked, each figure tinted by how far it is from the average of its player, and the last action that changed a box score highlighted like the score is. */
 import { useRef, useState, type CSSProperties } from 'react'
-import type { BoxscoreEntry, Snapshot, TeamRef } from '../../engine/types'
+import type { BoxscoreEntry, Scoresheet, Snapshot, TeamRef } from '../../engine/types'
+import { BASIC_SCORESHEET } from '../ScoresheetNotice'
 import { orderTeams } from '../teams'
-import { ADVANCED_COLUMNS, NORMAL_COLUMNS, cellText, deviationOf, highlightFor, playerRowLabel, playerRows, teamRows, type Column, type Mode, type Row } from './model'
+import { cellText, columnsOf, deviationOf, highlightFor, playerRowLabel, playerRows, teamRows, type Column, type Mode, type Row } from './model'
 
 interface Props {
   snapshot?: Snapshot | null
@@ -14,6 +15,7 @@ interface Props {
   rival: TeamRef
   /** Local team id from the engine. */
   homeId?: string | null
+  scoresheet?: Scoresheet
 }
 
 /** Beyond this the figure is far from his average: it also gets an arrow, so the colour is not the only sign. */
@@ -43,7 +45,7 @@ function Cell({ column, row, hit, seq }: { column: Column; row: Row; hit: boolea
   )
 }
 
-export default function BoxscoreTab({ snapshot, entries, teams, own, rival, homeId }: Props) {
+export default function BoxscoreTab({ snapshot, entries, teams, own, rival, homeId, scoresheet }: Props) {
   const { home, away } = orderTeams(own, rival, homeId ?? snapshot?.home_id)
   const [teamId, setTeamId] = useState(own.id)
   const [mode, setMode] = useState<Mode>('normal')
@@ -57,7 +59,7 @@ export default function BoxscoreTab({ snapshot, entries, teams, own, rival, home
   }
   const rows = playerRows(snapshot, shown.id, entries)
   const { team, totals } = teamRows(snapshot, shown.id, rows, teams?.[shown.id])
-  const columns = mode === 'normal' ? NORMAL_COLUMNS : ADVANCED_COLUMNS
+  const columns = columnsOf(mode, scoresheet)
   const news = (id: string) => fresh && last.team_id === id && id !== shown.id && last.seq !== viewed[id]
   const choose = (id: string) => { setTeamId(id); setViewed(v => ({ ...v, [id]: last?.seq ?? 0 })) }
   const body = (row: Row) => {
@@ -96,11 +98,12 @@ export default function BoxscoreTab({ snapshot, entries, teams, own, rival, home
           </thead>
           <tbody>
             {rows.map(body)}
-            {mode === 'normal' && body(team)}
+            {mode === 'normal' && scoresheet !== 'basic' && body(team)}
             {body(totals)}
           </tbody>
         </table>
       </div>
+      {scoresheet === 'basic' && <p className="detail bx-legend">{BASIC_SCORESHEET}</p>}
       <p className="detail bx-legend">Verde: mejor que su media esperada por los minutos jugados; rojo: peor (en pérdidas y faltas, más es peor). Totales: frente al rival. Sin color: sin media con la que comparar.</p>
     </section>
   )

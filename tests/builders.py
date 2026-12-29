@@ -70,6 +70,10 @@ def ids(advices):
     return [a.id for a in advices]
 
 
+def by_id(advices, advice_id):
+    return [a for a in advices if a.id == advice_id]
+
+
 def _pts(t, team, v):
     return [t, team, "pts", v]
 

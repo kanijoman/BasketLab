@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from .advice_types import Advice, RuleContext
 from .clock import period_and_remaining, period_length, period_start
 from .proposals import tactic_proposal
+from .scoresheet import is_basic
 from .summary_cause import cause_key, fouls_key
 from .score_text import header_score, score_text
 from .summary_pace import pace_facts, pace_key, pace_line
@@ -42,7 +43,7 @@ def _pct(made: int, attempts: int) -> float:
 
 
 def _turnovers(f: Facts) -> Optional[Tuple[str, str]]:
-    if f["own"]["tov"] - f["rival"]["tov"] >= f["cfg"].summary_tov_diff:
+    if not f["basic"] and f["own"]["tov"] - f["rival"]["tov"] >= f["cfg"].summary_tov_diff:
         return f"Pérdidas: {f['own']['tov']} vs {f['rival']['tov']}", "Asegurar el balón en la salida de pista"
     return None
 
@@ -227,7 +228,7 @@ def _facts(snap: Dict[str, Any], ctx: RuleContext, start: int, end: int, periods
     worst, net = _net_range(log, ctx.own_team_id, rival, start, end)
     drop, drop_to, drop_from, drop_net = _net_drop(log, ctx.own_team_id, rival, start, end)
     rise, rise_from = _net_rise(log, ctx.own_team_id, rival, start, end)
-    return {"cfg": ctx.config, "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
+    return {"cfg": ctx.config, "basic": is_basic(snap), "own": window_stats(log, ctx.own_team_id, start, end), "rival": window_stats(log, rival, start, end),
             "scorer": (name, pts), "fouls": sum(own_fouls.get(str(p), 0) for p in periods), "worst_net": worst, "net": net,
             "rival_fouls": sum(rival_fouls.get(str(p), 0) for p in periods), "window_s": end - start, "baselines": ctx.team_baselines,
             "trouble": _foul_trouble(snap, ctx, periods),

@@ -220,6 +220,9 @@ export interface WinLever {
 /** What the engine says of a reading of the FBCYL streaming: the output of the update, or ``stale`` when the reading goes back against the best seen (issue #446) and there is nothing to show. */
 export type StreamingOutput = EngineOutput | { stale: true }
 
+/** ``basic``: the match is kept without rebounds, assists, steals, blocks, turnovers or fouls suffered (src/live_core/scoresheet.py, issue #1440); absent with a full one. */
+export type Scoresheet = 'basic'
+
 export interface EngineOutput {
   snapshot: Snapshot
   alerts: Alert[]
@@ -230,6 +233,7 @@ export interface EngineOutput {
     boxscore?: Record<string, BoxscoreEntry>
     /** Deviation of the totals of each team against the rival's, by team id (#699). */
     boxscore_teams?: Record<string, Record<string, number | null>>
+    scoresheet?: Scoresheet
   }
   /** Whether the teams of the package are the teams of the match (issue #417); when not, there are no alerts nor analysis. */
   package_match?: { ok: boolean; expected: string[]; found: string[] }
@@ -304,6 +308,8 @@ export interface PostMatchReport {
   lineups: { best: ReportLineup[]; worst: ReportLineup[] }
   players: { top: ReportPlayer[]; bottom: ReportPlayer[] }
   four_factors: { own: ReportFactors; rival: ReportFactors }
+  /** With a basic one the turnover and rebound factors say nothing. */
+  scoresheet?: Scoresheet
   team: Record<'own' | 'rival', { possessions: number; rating: number; factors: ReportFactors; stats: Record<string, number> }>
   went_well: string[]
   to_improve: string[]

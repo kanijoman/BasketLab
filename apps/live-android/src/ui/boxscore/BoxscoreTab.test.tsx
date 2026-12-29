@@ -173,6 +173,25 @@ describe('BoxscoreTab (issue #593)', () => {
     })
   })
 
+  describe('a basic scoresheet (issue #1440): what nobody writes is not a column of zeros', () => {
+    const headers = () => screen.getAllByRole('columnheader').map(h => h.textContent)
+
+    it('leaves only what it writes, in the normal and in the advanced table, and says why', () => {
+      render(view({ scoresheet: 'basic' }))
+      expect(headers()).toEqual(['Jugador', 'Min', 'Pts', 'T2', 'T3', 'TC', 'TL', 'FC', '+/-'])
+      expect(screen.queryByText('Equipo')).toBeNull()                          // its row is what nobody owns: the rebounds and turnovers of the team
+      expect(screen.getByText(/acta básica/i).textContent).toMatch(/rebotes, asistencias, robos, tapones, pérdidas ni faltas recibidas/)
+      fireEvent.click(screen.getByRole('radio', { name: 'Avanzada' }))
+      expect(headers()).toEqual(['Jugador', 'Min', '+/-', 'Usg%', 'eFG%', 'TS%', 'FTr', '3Pr'])
+    })
+
+    it('a full one keeps every column and says nothing', () => {
+      render(view())
+      expect(headers()).toEqual(expect.arrayContaining(['RO', 'RD', 'RT', 'As', 'Rec', 'Tap', 'Per', 'FR', 'Val']))
+      expect(screen.queryByText(/acta básica/i)).toBeNull()
+    })
+  })
+
   it('without a match yet it says so instead of an empty table', () => {
     render(view({ snapshot: undefined }))
     expect(screen.getByText(/sin partido/i)).toBeTruthy()

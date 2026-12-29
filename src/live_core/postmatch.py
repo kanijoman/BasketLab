@@ -20,6 +20,7 @@ from .engine import _events, _roster, _teams
 from .four_factors import factors, possessions
 from .postmatch_text import explain_run, strengths_and_weaknesses
 from .rules_summary import period_keys
+from .scoresheet import is_basic
 from .summary_pace import pace_facts, pace_line
 from .state import LiveGame
 from .windows import window_stats
@@ -264,6 +265,7 @@ def build_report(doc: Dict[str, Any], own_team_id: str, alerts: Optional[Sequenc
         "runs": [_run_row(r, baskets, snap, own_team_id, rival, cfg) for r in find_runs(scores, own_team_id, rival)],
         "lineups": _lineups(snap, own_team_id), "players": _players(snap, own_team_id), "team": team,
         "four_factors": {"own": team["own"]["factors"], "rival": team["rival"]["factors"]},
+        **({"scoresheet": "basic"} if is_basic(snap) else {}),
     }
     report["evolution"]["narrative"] = _narrative(report["evolution"])
     report["went_well"], report["to_improve"] = strengths_and_weaknesses(report, snap, own_team_id, rival)

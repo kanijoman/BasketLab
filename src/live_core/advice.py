@@ -21,6 +21,7 @@ from .four_factors_model import FourFactorsModel
 from .recent_timeout import adapt_for_recent_timeout
 from .lineup_settle import LINEUP_RULES, lineup_unsettled
 from .score_settle import RECENT_ACTION_RULES, log_lags
+from .scoresheet import NEEDS_FULL, is_basic, season_is_basic
 from .win_prob import WinProbabilityModel
 from .game_context import adjust_for_phase, game_phase, kept_when_decided
 from .pace import PaceModel
@@ -105,6 +106,7 @@ class AdviceEngine:
                         lineups=lineup_table)
             if own_team_id else None
         )
+        self._basic_season = season_is_basic(baselines or {}, rival_baselines or {})
         self._last: Dict[str, int] = {}
         self._streak: Dict[str, int] = {}   # key -> consecutive evaluations it has appeared in (alerts that ask to confirm)
         self._coherence = Coherence()
@@ -130,6 +132,8 @@ class AdviceEngine:
     def analyze(self, snapshot: Dict[str, Any]) -> Dict[str, Any]:
         """Non-alert insights for the UI cards (Four Factors, lever, projection, game pace)."""
         analysis: Dict[str, Any] = {}
+        if is_basic(snapshot, self._basic_season):
+            analysis["scoresheet"] = "basic"         # the app hides what it does not write and says so (#1440)
         result = self._model.evaluate(snapshot) if self._model else None
         if result:
             analysis["four_factors"] = result
@@ -183,10 +187,13 @@ class AdviceEngine:
                    if cfg.enabled("game_context") else None)
         streaks: Dict[str, int] = {}
         settled = not lineup_unsettled(snapshot)
+        basic = is_basic(snapshot)
         waiting = log_lags(snapshot, self._ctx.own_team_id, self._ctx.rival_team_id or "", self._lag, cfg.log_lag_max_s)
         for rule_id, rule in RULES:
             if not cfg.enabled(rule_id) or (rule_id in LINEUP_RULES and not settled):
                 continue       # who is on court may be stale until the lines of the stoppage arrive (#413)
+            if basic and rule_id in NEEDS_FULL:
+                continue       # nobody writes what the rule counts (#1440)
             if waiting and rule_id in RECENT_ACTION_RULES:
                 continue       # the log is behind the scoreboard: the last actions are not all there yet (#564)
             for raw in rule(snapshot, self._ctx):

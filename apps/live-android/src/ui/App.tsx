@@ -22,6 +22,7 @@ import { ClusterClock } from './alertClusters'
 import DemoControls, { SAMPLE, mmss, type DemoSource } from './DemoControls'
 import MatchLibrary from './MatchLibrary'
 import Scoreboard from './Scoreboard'
+import ScoresheetNotice from './ScoresheetNotice'
 import LiveConnect from './LiveConnect'
 import { useLiveFeed, type FeedTiming } from '../feed/useLiveFeed'
 import type { HttpGet } from '../feed/febClient'
@@ -456,6 +457,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
       </section>
 
       <FormationStatus formation={out?.analysis?.formation} own={own} rival={rival} />
+      <ScoresheetNotice scoresheet={out?.analysis?.scoresheet} />
 
       {liveMode && (
         <LiveConnect matchCode={pkg.match?.code ?? null} state={live.state} running={live.running} awake={live.awake} lag={live.lag}
@@ -478,7 +480,7 @@ export default function App({ engine: injected, loadDemo = loadDemoData, loadMan
       <BrandHeader />
       {play.state && !live.running && <PlayUpdateBanner state={play.state} onAction={() => { void (play.state?.status === 'downloaded' ? play.restart() : play.start()) }} />}
       <div role="tabpanel" key={tab} className="tab-fade" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'partido' ? matchTab : tab === 'boxscore' ? <BoxscoreTab snapshot={snap} entries={out?.analysis?.boxscore} teams={out?.analysis?.boxscore_teams} own={own} rival={rival} homeId={snap?.home_id ?? meta?.home_id} /> : tab === 'paquetes' ? panelOf(library) : aboutTab}
+        {tab === 'partido' ? matchTab : tab === 'boxscore' ? <BoxscoreTab snapshot={snap} entries={out?.analysis?.boxscore} teams={out?.analysis?.boxscore_teams} own={own} rival={rival} homeId={snap?.home_id ?? meta?.home_id} scoresheet={out?.analysis?.scoresheet} /> : tab === 'paquetes' ? panelOf(library) : aboutTab}
       </div>
       <TabBar active={tab} onChange={setTab} />
     </main>

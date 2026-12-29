@@ -1,5 +1,5 @@
 /** The box score as a table (issue #593): which rows a team has, which columns and what each cell says. Pure functions of the snapshot and of ``analysis.boxscore``. */
-import type { AdvancedKey, BoxscoreEntry, LastStat, PlayerStats, Snapshot } from '../../engine/types'
+import type { AdvancedKey, BoxscoreEntry, LastStat, PlayerStats, Scoresheet, Snapshot } from '../../engine/types'
 
 export type Mode = 'normal' | 'advanced'
 
@@ -121,6 +121,12 @@ export const ADVANCED_COLUMNS: Column[] = [
   advanced('orb_pct', '%RO', 'Porcentaje de rebotes ofensivos disponibles capturados por el jugador', 'orb'),
   advanced('pie', 'PIE%', 'Impacto relativo del jugador en el partido (Player Impact Estimate)', 'pie'),
 ]
+
+/** What a basic scoresheet does not write, and the figures made of it (issue #1440): a column of zeros would be read as zeros. */
+const NOT_IN_A_BASIC_ONE = new Set(['ro', 'rd', 'rt', 'ast', 'stl', 'blk', 'tov', 'fr', 'val', 'orating', 'drating', 'net_rtg', 'ast_pct', 'tov_pct', 'stl_pct', 'blk_pct', 'drb_pct', 'orb_pct', 'pie'])
+
+export const columnsOf = (mode: Mode, scoresheet?: Scoresheet): Column[] =>
+  (mode === 'normal' ? NORMAL_COLUMNS : ADVANCED_COLUMNS).filter(c => scoresheet !== 'basic' || !NOT_IN_A_BASIC_ONE.has(c.id))
 
 export const cellText = (column: Column, row: Row): string => column.text(row)
 

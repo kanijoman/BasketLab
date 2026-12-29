@@ -91,7 +91,7 @@ class WinProbabilityModel:
         prior = self._base.get("four_factors_prior") or {}
         per_unit = points_per_unit(snap["teams"][self._own]["stats"])
         rows: List[Dict[str, Any]] = []
-        for factor in WEIGHTS:
+        for factor in (f for f in WEIGHTS if f not in four_factors.get("missing", ())):
             shortfall = prior.get(factor, 0.0) - four_factors["shrunk"][factor]
             if shortfall > 0:
                 pts = per_unit[factor] * shortfall * left / 100

@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional
 from .clock import GAME_SECONDS
 from .config import RuleConfig
 from .four_factors import DEFAULT_SD, WEIGHTS, differentials, factors, lever_sides, points_per_unit, possessions, shrink
+from .scoresheet import MISSING_FACTORS, is_basic
 
 _REQUIRED_STATS = ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", "tov", "pts")
 
@@ -47,7 +48,8 @@ class FourFactorsModel:
 
         shrunk = {k: shrink(raw[k], prior.get(k, 0.0), n, n0[k]) for k in WEIGHTS}
         z = {k: (shrunk[k] - mean.get(k, 0.0)) / sd[k] for k in WEIGHTS}
-        contributions = {k: WEIGHTS[k] * z[k] for k in WEIGHTS}
+        missing = MISSING_FACTORS if is_basic(snap) else ()        # what nobody writes is neither a virtue nor a deficit (#1440)
+        contributions = {k: 0.0 if k in missing else WEIGHTS[k] * z[k] for k in WEIGHTS}
         score = sum(contributions.values())
         pts100 = {k: points_per_unit(own)[k] * shrunk[k] for k in WEIGHTS}
         pts100_raw = {k: points_per_unit(own)[k] * raw[k] for k in WEIGHTS}   # without the shrinkage towards the prior
@@ -66,6 +68,7 @@ class FourFactorsModel:
             "score": round(score, 4), "lever": lever,
             "expected_net_rtg": round(self._cfg.ff_beta * score, 3),
             "projection": self._project(snap, n, score),
+            **({"missing": list(missing)} if missing else {}),
         }
 
     def _project(self, snap: Dict[str, Any], n: float, score: float) -> Dict[str, Any]:

@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Sequence, Tuple
 
 from .config import RuleConfig
+from .scoresheet import MISSING_FACTORS
 from .windows import run_causes, scores_after_timeouts
 
 FACTOR_GAP = 0.03          # a Four Factors difference of this size (3 points of the rate) is worth saying
@@ -66,6 +67,8 @@ def _factor_lines(report: Dict[str, Any]) -> Tuple[List[str], List[str]]:
     improve: List[str] = []
     own, rival = report["four_factors"]["own"], report["four_factors"]["rival"]
     for key, label in _FACTOR.items():
+        if report.get("scoresheet") == "basic" and key in MISSING_FACTORS:
+            continue
         diff = own[key] - rival[key]
         better = -diff if key in _LOWER_IS_BETTER else diff
         if abs(better) >= FACTOR_GAP:
