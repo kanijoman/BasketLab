@@ -125,8 +125,8 @@ def get_example(db: MongoDBHandler, collection: str):
 
 ## Decisiones tomadas (no re-debatir; razón, fecha y excepciones en [docs/DECISIONS.md](docs/DECISIONS.md))
 Stack: MongoDB + aggregation pipelines (sin SQL ni ORM) · pymongo síncrono · React/Vite · fpdf2 + python-docx · matplotlib (precisión FIBA) · motor live en biblioteca estándar con Pyodide en la tablet · sin LLMs.
-- **App live**: release automática cada viernes por la mañana, el staff actualiza con el botón; acceso a paquetes por alcances (#410), `access.mode` `legacy` hasta la release que lee el índice v2; caminos no felices ya implementados (#219, #220), pendientes de tablet real.
-- **API eliminada** (27/11/2026, #1199; antes #334): `src/api`, `run_api.py` y `?data=api` ya no existen; **sin Render ni alojamiento** en el repositorio.
+- **App live**: release automática cada viernes por la mañana, el staff actualiza con el botón; acceso a paquetes por alcances (#410), `access.mode` `legacy` hasta la release que lee el índice v2; caminos no felices ya implementados (#219, #220), pendientes de tablet real. Faltas: FIBA de 10/2026 (#1451).
+- **API eliminada** (27/11/2026, #1199): `src/api`, `run_api.py` y `?data=api` ya no existen; **sin Render ni alojamiento**.
 - **Competiciones** (#435, #724): un solo catálogo, `config/competitions.json`.
 - **Predictivo en el navegador** (épicas #841, #935): TS sobre `web-data`, siempre probabilidad condicional, nunca promesa; sin ascensos, descensos ni playoffs; sin pista neutral (el local declarado es el local, #1174); σ fija por familia y pista local aprendida del margen (medido, #1171, #1220); ratings sembrados por `teamCode` (#1168, DECISIONS).
 - **BasketLab Talent** (épica #872): app aparte; identidad por el `idPlayer` de FEB; cuentas y lectura por club (#895, #1375); sin NCAA D2 (#1312).
