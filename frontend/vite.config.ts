@@ -35,7 +35,9 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     outDir: 'dist',
-    ...(mode === 'market' ? { rollupOptions: { input: path.resolve(__dirname, 'market.html') } } : {}),
+    // The browsers of Vite 5: those of Vite 8 would leave out Safari 14 and 15, which an old tablet of a club may have (#1421)
+    target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
+    ...(mode === 'market' ? { rolldownOptions: { input: path.resolve(__dirname, 'market.html') } } : {}),
   },
   test: {
     globals: true,

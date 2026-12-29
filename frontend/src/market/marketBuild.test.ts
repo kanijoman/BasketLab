@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '..', '..')
 interface Plugin { name?: string; writeBundle?: (this: object, options: { dir?: string }, bundle: object) => void }
-interface Built { build: { rollupOptions?: { input?: string } }; plugins: Array<Plugin | Plugin[]> }
+interface Built { build: { rolldownOptions?: { input?: string } }; plugins: Array<Plugin | Plugin[]> }
 type Config = (env: { mode: string; command: string }) => Built
 
 /** The config is read with a dynamic import by path: it belongs to the node project of tsconfig, not to the one of src/. */
@@ -33,8 +33,8 @@ describe('market.html', () => {
 
 describe('vite build', () => {
   it('builds index.html for Analytics and market.html only for --mode market', async () => {
-    expect((await loadBuild('production')).build.rollupOptions?.input).toBeUndefined()
-    expect(String((await loadBuild('market')).build.rollupOptions?.input)).toMatch(/market\.html$/)
+    expect((await loadBuild('production')).build.rolldownOptions?.input).toBeUndefined()
+    expect(String((await loadBuild('market')).build.rolldownOptions?.input)).toMatch(/market\.html$/)
   })
 
   it('leaves index.html (and no market.html) in dist after writing the Talent bundle, regression: the hook of the first version ran before Vite emitted the page', async () => {
