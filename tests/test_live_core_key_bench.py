@@ -22,8 +22,8 @@ FIVE = ("g1", "w1", "w2", "b1", "g3")
 RIVALS = ("r1", "r2", "r3", "r4", "r5")
 
 
-def finish(margin=2, out_at=2160, now=2220, who="g1", into="g2", fouls=0, five=FIVE, sanction=None):
-    """A game with ``margin`` for us in which the five have scored alike, ``who`` sits down at ``out_at`` (game second) and the last play is at ``now``."""
+def finish(margin=2, out_at=2160, now=2220, who="g1", into="g2", fouls=0, five=FIVE, sanction=None, stays=False):
+    """A game with ``margin`` for us in which the five have scored alike, ``who`` has ``fouls`` and sits down at ``out_at`` (game second) unless she ``stays``, and the last play is at ``now``."""
     match = Match().lineup(OWN, five).lineup(RIVAL, RIVALS)
     for i, pid in enumerate(2 * five):
         match.score(OWN, 2, at=60 + 20 * i, player=pid).score(RIVAL, 2, at=70 + 20 * i, player="r1")
@@ -36,7 +36,7 @@ def finish(margin=2, out_at=2160, now=2220, who="g1", into="g2", fouls=0, five=F
         value = 2 if points in (2, 4) else 3
         match.score(ahead, value, at=1730, player=five[-1] if ahead == OWN else "r1")
         points -= value
-    if who:
+    if who and not stays:
         match.substitution(OWN, who, into, at=out_at)
     return play(match, now)
 

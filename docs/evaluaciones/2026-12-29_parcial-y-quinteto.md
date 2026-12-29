@@ -34,13 +34,13 @@ El aviso decía «El quinteto en pista lleva −6 en 3:00. Valorar cambio». Lo 
 No es un experimento: quien entrena no cambia cuando ve que la cosa se arregla. Pero si cambiar ayudara, algo se vería, y va al revés. El aviso queda como información, sin consejo, sin relevos propuestos y sin contradecir a «no romper el quinteto».
 
 ## Los avisos vecinos
-Medidos igual, y sin cambios todavía. La diferencia del marcador en los 2:30 siguientes:
+Medidos igual. La diferencia del marcador en los 2:30 siguientes:
 
 | Aviso | Casos | Si se sigue el consejo antes de 1 min | Si no |
 |---|---|---|---|
 | «Valorar relevo» (una jugadora con −8 en su tramo) | 22.333 | −0,08 ± 0,12 | +0,13 ± 0,05 |
 | «No romper el quinteto» (parcial nuestro de +8) | 6.946 | −0,16 ± 0,12 | −0,37 ± 0,13 |
 
-«No romper el quinteto» va en la buena dirección, aunque por muy poco. «Valorar relevo» tiene el mismo defecto que el del quinteto.
+«No romper el quinteto» va en la buena dirección, aunque por muy poco, y se queda como está. «Valorar relevo» tenía el mismo defecto que el del quinteto: desde el 29/12/2026 también es solo un dato (#1456).
 
 Los márgenes (±) son del 95 %.

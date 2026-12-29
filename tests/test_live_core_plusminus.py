@@ -86,11 +86,13 @@ def test_r9_the_season_of_the_quintet_in_the_package_is_added_when_it_has_enough
 
 # --- J7: the player -----------------------------------------------------------------------------------------------------
 
-def test_j7_a_player_very_negative_in_his_stint_is_to_be_replaced_with_the_recommender_proposal():
+def test_j7_a_player_very_negative_in_his_stint_is_a_fact_and_asks_for_nothing():
+    """#1456: in 22,333 cases of the archive the team did -0.08 +- 0.12 in the next 2:30 when she was relieved within a minute and +0.13 +- 0.05 when she stayed: nothing supports «valorar relevo»."""
     s = stage(net=0, seconds=60, stint_pm={"g1": -9}, stint=300)
     [alert] = by_id(engine(baselines=TABLE).evaluate(s), "player_plus_minus")
-    assert alert.severity == "info" and alert.category == "rotacion" and "Guard Uno" in alert.message and "-9" in alert.message
-    assert alert.evidence["player_id"] == "g1" and any(p["type"] == "sub" and p["out_id"] == "g1" for p in alert.proposal)
+    assert (alert.message, alert.severity, alert.category) == ("Guard Uno lleva -9 desde que entró (5:00 en pista).", "info", "rotacion")
+    assert alert.evidence == {"player_id": "g1", "team_id": OWN, "stint_pm": -9, "stint_s": 300}
+    assert alert.proposal == [] and stances_of(alert) == []          # nobody to bring in, and it does not contradict «no romper el quinteto»
 
 
 @pytest.mark.parametrize("pm, stint", [(-7, 300), (-9, 239), (3, 300)])
@@ -108,9 +110,10 @@ def test_j7_the_bench_does_not_count_and_it_is_said_once_per_stint():
     assert not by_id(e.evaluate(stage(net=0, seconds=70, stint_pm={"g1": -10}, stint=310, elapsed=1210)), "player_plus_minus")
 
 
-def test_the_alerts_are_json_serialisable():
-    [alert] = by_id(engine(baselines=TABLE).evaluate(stage(net=0, seconds=60, stint_pm={"g1": -9}, stint=300)), "player_plus_minus")
-    assert alert.proposal and json.loads(json.dumps(alert.proposal)) == alert.proposal
+@pytest.mark.parametrize("advice_id, kw", [("lineup_net", {}), ("player_plus_minus", dict(net=0, seconds=60, stint_pm={"g1": -9}, stint=300))])
+def test_the_alerts_are_json_serialisable(advice_id, kw):
+    [alert] = by_id(engine(baselines=TABLE).evaluate(stage(**kw)), advice_id)
+    assert json.loads(json.dumps(alert.evidence)) == alert.evidence
 
 
 def test_the_lineup_key_is_the_sorted_ids_joined():

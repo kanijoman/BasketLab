@@ -28,10 +28,6 @@ def comes_back(pid="p1", severity="warning"):
     return Advice(key=f"key_bench:{pid}", id="own_key_bench", severity=severity, category="descanso", message=f"{pid} lleva 1:00 en el banquillo.", evidence={"player_id": pid})
 
 
-def sits(pid="p1", severity="info"):
-    return Advice(key=f"pm:{pid}", id="player_plus_minus", severity=severity, category="rotacion", message=f"{pid} lleva -10. Valorar relevo.", evidence={"player_id": pid})
-
-
 def run(monkeypatch, steps):
     """``steps``: (elapsed, [advices the rules give at that moment]); returns what the engine says at each one."""
     queue = {}
@@ -90,7 +86,8 @@ def test_nor_the_other_way_round(monkeypatch):
 
 
 def test_over_a_milder_advice_on_the_same_player_it_says_it_changes_it(monkeypatch):
-    queue = {2000: [sits()], 2120: [comes_back()]}
+    """The fatigue of somebody on a streak is only information (``rules_rotation``)."""
+    queue = {2000: [change(severity="info")], 2120: [comes_back()]}
     monkeypatch.setattr(advice_module, "RULES", [("fake", lambda s, ctx: queue.get(s["elapsed"], []))])
     engine = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, config=RuleConfig())
     engine.evaluate(snap(elapsed=2000))
@@ -103,8 +100,8 @@ def test_over_a_milder_advice_on_the_same_player_it_says_it_changes_it(monkeypat
     (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "pace", "lever_direction": "down"}), [("pace", "down")]),
     (Advice("w", "win_flip", "warning", "probabilidad", "x", {"lever": "tov"}), []),
     (keep(), [("rotation", "keep")]), (change(), [("rotation", "change"), ("player:p1", "rest")]),
-    (sits(), [("rotation", "change"), ("player:p1", "rest")]), (comes_back(), [("rotation", "change"), ("player:p1", "play")]),
-    (Advice("l", "lineup_net", "info", "rotacion", "x", {}), []),          # a fact, not an advice (#1450)
+    (comes_back(), [("rotation", "change"), ("player:p1", "play")]),
+    (Advice("l", "lineup_net", "info", "rotacion", "x", {}), []), (Advice("p", "player_plus_minus", "info", "rotacion", "x", {"player_id": "p1"}), []),          # facts, not advice (#1450, #1456)
     (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": True}), [("rotation", "keep")]),
     (Advice("t", "timeout_followup", "info", "gestion", "x", {"worked": False}), []),
     (Advice("f", "foul_trouble", "warning", "faltas", "x", {}), []),

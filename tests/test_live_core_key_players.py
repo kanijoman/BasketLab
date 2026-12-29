@@ -22,7 +22,8 @@ USUAL = {"g1": (1500, 14, 16), "w1": (1300, 12, 14), "b1": (1400, 8, 9), "d1": (
 
 def row(seconds, points, valuation, games=10):
     """A player of the package (``live_prep.package_builder``): the seconds per game and the rest per 40 minutes."""
-    return {"games": games, "avg_min": seconds, "impact40": {"pts": points * 2400 / seconds}, "val_per40": valuation * 2400 / seconds}
+    return {"games": games, "avg_min": seconds, "val_per40": valuation * 2400 / seconds,
+            "impact40": {"pts": points * 2400 / seconds, "orb": 1.5, "stl": 1.4, "ast": 3.5, "fg3m": 1.7, "fta": 3.5}}
 
 
 SEASON = {pid: row(*usual) for pid, usual in USUAL.items()}
@@ -54,6 +55,13 @@ def test_who_plays_most_is_not_key_if_she_does_not_make_the_points_or_the_valuat
 def test_a_good_night_of_a_reserve_does_not_make_her_key_but_carrying_the_team_does():
     assert top(game(scorers=("w2", "w2", "g1", "w1", "b1"))) == ["g1", "w1"]               # two of every five points
     assert top(game(scorers=("w2", "w2", "w2", "g1", "b1"))) == ["g1", "w2"]               # three, and w1 none after 35 minutes
+
+
+def test_today_counts_by_what_has_been_played_of_the_match():
+    """The rival's star is looked for from the first minute (#1456): the same three of every five points say nothing after five of them. g1: (10 x 0.195 + 3 x 0.10 + 3/7 x 0.20) / 13.43."""
+    early = game(scorers=("w2", "w2", "w2", "g1", "b1"), until=300)
+    assert top(early) == ["g1", "w1"]
+    assert weights(game(until=300).snapshot(), OWN, SEASON)["g1"] == pytest.approx(0.1742, abs=1e-4)
 
 
 def test_whoever_leaves_injured_early_gives_her_place_to_the_next_one():

@@ -67,13 +67,12 @@
     },
     {
      "alerts": [
-      "star_out:1949844:1",
       "summary:1",
       "timeout_review:982047:470",
       "timeout_followup:982047:470"
      ],
      "digests": {
-      "alerts": "1ac686a8b68fe1d16d478ea0f0e30bbdd69d47c54b7dcdffaf766eaed6ae6ce0",
+      "alerts": "bfe8ea6e9c92850fadf222f3b6506decdb5b5dadc17ba0d378d486bf2621c765",
       "analysis": "19a58fc63a05d71b7d8e615fd466e89489d1b15135f03906093fea96ac8d06a0",
       "snapshot": "9c5ef0d6952bd44c19b016532dadf2e17ffa1d51f4bbfaf6b2bae6e1494309d1"
      },

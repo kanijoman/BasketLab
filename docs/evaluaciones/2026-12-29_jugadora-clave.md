@@ -1,8 +1,8 @@
-# Quién es la jugadora clave (#1449)
+# Quién es la jugadora clave (#1449, #1456)
 
 El aviso «X, jugadora clave, lleva 1:00 en el banquillo» tomaba a las dos con más minutos por partido. El usuario lo encontró débil (29/12/2026): los minutos dicen en quién confía quien entrena, no cuánto aporta la jugadora. Se ha medido qué definición elige mejor.
 
-**Resultado:** clave son las dos con más **peso** en su equipo, la media de su parte de los minutos, los puntos y la valoración. Elige mejor que los minutos y que cualquier estadística suelta.
+**Resultado:** clave son las dos con más **peso** en su equipo, la media de su parte de los minutos, los puntos y la valoración. Elige mejor que los minutos y que cualquier estadística suelta. La misma definición sirve para la estrella del rival desde el primer minuto, si lo de hoy cuenta en proporción a lo jugado.
 
 ## Cómo se ha medido
 4.906 partidos FEB sénior con play-by-play (2025-26 y 2026-27), en orden y usando para cada uno solo los anteriores (al menos 3 por equipo). En los 2.809 casos de un equipo con 6 puntos o menos de diferencia a falta de 5:00 se mira qué hacen desde ahí hasta el final las dos jugadoras que elige cada definición.
@@ -30,11 +30,11 @@ El rendimiento en finales igualados suena a lo más directo, pero una jugadora a
 ## La fórmula
 Para los minutos, los puntos y la valoración:
 
-`(partidos × su parte en un partido suyo + 3 × 0,10 + 3 × su parte de hoy) / (partidos + 6)`
+`(partidos × su parte en un partido suyo + 3 × 0,10 + hoy × su parte de hoy) / (partidos + 3 + hoy)`
 
 El peso es la media de las tres (`live_core/key_players.py`).
 
-- **Hoy cuenta como tres partidos.** Sube los puntos del 38,9 % al 40,0 %, y quien se ha ido lesionada pronto deja su sitio a la siguiente. Contar solo el partido de hoy elige peor que los minutos.
+- **Hoy cuenta como tres partidos** desde el 35:00, y antes en proporción a lo jugado. Sube los puntos del 38,9 % al 40,0 %, y quien se ha ido lesionada pronto deja su sitio a la siguiente. Contar solo el partido de hoy elige peor que los minutos.
 - **Todas parten de tres partidos de reserva** (la décima parte del equipo), para que dos partidos buenos no basten a principio de temporada.
 - **Con acta básica (FBCYL) no se usa la valoración**, porque le faltan rebotes, asistencias y robos. En 443 casos con 10 puntos o menos, la valoración sola elige a dos que meten el 26 % de los puntos, los minutos el 37 % y minutos con puntos el 43 %.
 
@@ -59,6 +59,28 @@ No hace falta un peso mínimo: las dos primeras de un equipo muy repartido (peso
 | Lleva 10:00 o más sentada | 6 % | 4 % |
 
 Con el motor real y el paquete que cada equipo habría tenido (238 casos de 9 grupos) salen 0,49 por equipo y final. El 9 % son con 4 faltas, y en tres de cada cuatro propone por quién entraría.
+
+## La estrella del rival, en cualquier momento
+«X, su jugadora clave, sale a banquillo» elegía a la de más puntos por partido de toda la plantilla, que en el 12 % de los partidos no jugaba. En 8.348 casos (un equipo en un partido) se mira qué parte de los puntos y de la aportación de su equipo hace la elegida desde cada momento hasta el final:
+
+| Definición | 3:00 | 10:00 | 20:00 | 30:00 | 35:00 |
+|---|---|---|---|---|---|
+| Más puntos por partido (la anterior) | 15,7 / 16,8 | 15,8 / 16,8 | 16,1 / 17,1 | 15,9 / 16,7 | 16,9 / 17,9 |
+| Peso, con hoy como 3 partidos desde el principio | 15,4 / 17,6 | 16,8 / 19,6 | 17,5 / 20,6 | 17,6 / 20,5 | 18,8 / 21,8 |
+| **Peso, con hoy en proporción a lo jugado (elegida)** | **16,8 / 19,7** | **17,3 / 20,3** | **17,7 / 20,9** | **17,5 / 20,4** | **18,8 / 21,8** |
+
+En el descanso gana 1,6 ± 0,1 puntos porcentuales de los puntos. Contar hoy como tres partidos desde el salto empeora los primeros minutos: dos canastas pesaban como media temporada.
+
+La clave puede cambiar durante el partido, así que el motor recuerda quién estaba en pista de todo el equipo: una salida se dice cuando ocurre o no se dice.
+
+Con el motor real y el paquete que cada equipo habría tenido (718 casos de 9 grupos):
+
+| | Antes | Con peso |
+|---|---|---|
+| Salidas de su clave avisadas, por equipo y partido | 2,5 | 3,1 |
+| Partidos en que no se nombra a nadie | 14 % | 1 % |
+| Partidos en que se nombra a más de una | 0 % | 31 % |
+| «Clave con 4 faltas», por equipo y final igualado | 0,83 | 0,35 |
 
 ## Lo que no dice
 No se ha medido si hacer caso al aviso mejora el resultado. «Con − sin» mezcla las causas: faltas, lesiones y lo que quien entrena veía ese día.

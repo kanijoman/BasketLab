@@ -9,19 +9,21 @@
 * ``own_orb_player`` (J8, issue #251): an own player on court with ``orb_player_min`` or more offensive rebounds and ``orb_player_excess``
   above what her minutes and her usual rate give: keep her on court (the fatigue warning of that player goes down a level too, see
   ``rules_rotation``). It is said again every ``orb_player_min`` rebounds.
-* ``rival_star_bench``: V1 the rival's key player (the most production: minutes x points per 40 in the package) leaves
-  the court (the moment to press; for good if he is fouled out or disqualified, #1445) and comes back with fouls (attack him). It
-  remembers who was on court in ``ctx.memory``, so it needs evaluations in order, as the engine does.
+* ``rival_star_bench``: V1 the rival's key player (the one with most weight today, ``key_players.rival_key``, #1456) leaves the court (the
+  moment to press; for good if he is fouled out or disqualified, #1445) and comes back with fouls (attack him). It remembers who was on
+  court in ``ctx.memory``, so it needs evaluations in order, as the engine does; of the whole team, because the key player changes during
+  the match and an exit is told when it happens or never.
 
 Streaks of one player are said once per player and period; thresholds are provisional, in ``RuleConfig``.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .advice_types import Advice, RuleContext
 from .fouls import can_play
+from .key_players import rival_key
 from .lexicon import jugador, object_pronoun
 from .proposals import tactic_proposal
 from .clock import GAME_SECONDS, period_start
@@ -126,34 +128,34 @@ def own_player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     return out
 
 
-def _key_players(ctx: RuleContext) -> List[str]:
-    """The rival players with the most production (average seconds x points per 40) in the package."""
-    scored = [(((b.get("avg_min") or 0) * ((b.get("impact40") or {}).get("pts") or 0)), pid)
-              for pid, b in ctx.rival_baselines.items()]
-    return [pid for score, pid in sorted(scored, key=lambda item: (-item[0], item[1])) if score > 0][:ctx.config.rival_key_n]
+def _rival_moves(snap: Dict[str, Any], ctx: RuleContext) -> Dict[str, Tuple[bool, int]]:
+    """The rival players who have changed place since the last evaluation: ``pid -> (on court now, times she has left it)``."""
+    memory, moves = ctx.memory.setdefault("rival_star", {}), {}
+    for pid, p in snap["players"].items():
+        if p["team_id"] != ctx.rival_team_id:
+            continue
+        was_on, exits = memory.get(pid, (p["on_court"], 0))
+        if was_on != p["on_court"]:
+            exits += was_on
+            moves[pid] = (p["on_court"], exits)
+        memory[pid] = (p["on_court"], exits)
+    return moves
 
 
 def rival_star_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
-    if not ctx.rival_team_id:
-        return []
-    memory, out = ctx.memory.setdefault("rival_star", {}), []
-    for pid in _key_players(ctx):
-        p = snap["players"].get(pid)
-        if not p or p["team_id"] != ctx.rival_team_id:
+    moves, out = _rival_moves(snap, ctx), []
+    for pid in rival_key(snap, ctx) if moves else []:
+        if pid not in moves:
             continue
-        before = memory.get(pid)
-        exits = (before or {}).get("exits", 0) + (1 if before and before["on"] and not p["on_court"] else 0)
-        memory[pid] = {"on": p["on_court"], "exits": exits}
-        if before is None:
-            continue
-        if before["on"] and not p["on_court"]:
+        p, (on_court, exits) = snap["players"][pid], moves[pid]
+        if not on_court:
             where, press = ("sale a banquillo", f"Apretar mientras {player_name(p)} descansa") if can_play(p) else ("queda fuera del partido", f"Apretar: el rival ya no tiene a {player_name(p)}")
             out.append(Advice(
                 key=f"star_out:{pid}:{exits}", id="rival_star_out", severity="info", category="rival",
                 message=f"{player_name(p)}, su {jugador(ctx.config)} clave, {where}.",
                 evidence={"player_id": pid, "team_id": p["team_id"], "pf": p["pf"]},
                 proposal=[tactic_proposal(press, pid, player_name(p))]))
-        elif not before["on"] and p["on_court"] and p["pf"] >= ctx.config.key_return_pf:
+        elif p["pf"] >= ctx.config.key_return_pf:
             out.append(Advice(
                 key=f"star_back:{pid}:{exits}", id="rival_star_back", severity="warning", category="rival",
                 message=f"{player_name(p)}, su {jugador(ctx.config)} clave, vuelve a pista con {p['pf']} faltas: atac{'ar' + object_pronoun(ctx.config)} desde el primer ataque.",

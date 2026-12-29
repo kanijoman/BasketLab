@@ -64,9 +64,9 @@ class RuleConfig:
     # Rest in a decided game: a player is important with at least this average and this many seconds played today.
     rest_important_avg_min_s: int = 1200
     rest_important_today_s: int = 600
-    # A key own player on the bench in a close finish (#1449, agreed with the user on 29/12/2026): one of the ``key_bench_n`` with most weight in the team today (``key_players``), seated for
+    # Our key players: the ones with most weight in the team today (``key_players``; agreed with the user on 29/12/2026, #1449, #1456). One of them on the bench in a close finish: seated for
     # ``key_bench_s`` or more, with ``key_bench_left_s`` or less of the game to play and the margin of a close game (``close_margin``).
-    key_bench_n: int = 2
+    own_key_n: int = 2
     key_bench_s: int = 60
     key_bench_left_s: int = 300
     decided_remaining_s: int = 480

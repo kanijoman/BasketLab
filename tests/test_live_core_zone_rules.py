@@ -76,6 +76,12 @@ def test_z2_a_zone_where_we_score_far_below_what_is_expected_says_to_change_the_
     assert alert.proposal[0]["type"] == "tactic" and "selección" in alert.proposal[0]["message"].lower()
 
 
+def test_z2_a_cold_rim_is_a_fact_and_does_not_ask_for_fewer_shots_there():
+    """#1456: at 2/9 from the rim it said «menos tiros desde el aro», the zone with most points per shot of the league in every package of ``tests/recordings`` (1.23-1.39)."""
+    [alert] = by_id(engine().evaluate(zone_snap(own={"restricted_area": cell(9, 2, 4)})), "own_zone_cold")
+    assert alert.message.startswith("Desde el aro solo 2/9 (0.44 puntos por tiro") and alert.proposal == []
+
+
 def test_z2_it_needs_seven_attempts_and_a_deficit():
     assert not by_id(engine().evaluate(zone_snap(own={"left_wing_three": cell(6, 0, 0)})), "own_zone_cold")
     assert not by_id(engine().evaluate(zone_snap(own={"left_wing_three": cell(4, 0, 0)})), "own_zone_cold")

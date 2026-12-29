@@ -4,7 +4,7 @@
   depend on it (#1450). If the package has the quintet's season (at least ``lineup_season_min_s`` together) its net rating per 40 minutes is added.
 * J7 ``player_plus_minus``: a player on court is ``pm_player_net`` (8) points or more down since he came in, after ``pm_player_min_s``
   (4:00) of stint, and at least ``pm_player_gap`` (3) worse than his teammates on court (if the whole quintet is down it is a lineup
-  problem, which R9 covers, and J7 stays quiet while the R9 alert is there): consider his relief, with the recommender's proposal.
+  problem, which R9 covers, and J7 stays quiet while the R9 alert is there). A fact too: the team does no better when he is relieved (#1456).
 
 Both are said once per stint (the key carries the second it began). Thresholds are provisional, in ``RuleConfig``.
 """
@@ -16,10 +16,6 @@ from typing import Any, Dict, List, Optional
 from .advice_types import Advice, RuleContext
 from .lineups import lineup_key
 from .clock import clock_text
-
-
-def _swaps(snap: Dict[str, Any], ctx: RuleContext, player_id: str) -> List[Dict[str, Any]]:
-    return ctx.recommender.suggest_swaps(snap, player_id) if ctx.recommender is not None else []
 
 
 def _lineup_is_down(now: Optional[Dict[str, Any]], cfg: Any) -> bool:
@@ -61,7 +57,6 @@ def player_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
             continue
         out.append(Advice(
             key=f"pm:{pid}:{snap['elapsed'] - p['stint']}", id="player_plus_minus", severity="info", category="rotacion",
-            message=f"{p['name'].strip()} lleva {pm:+d} desde que entró ({clock_text(p['stint'])} en pista). Valorar relevo.",
-            evidence={"player_id": pid, "team_id": p["team_id"], "stint_pm": pm, "stint_s": p["stint"]},
-            proposal=_swaps(snap, ctx, pid)))
+            message=f"{p['name'].strip()} lleva {pm:+d} desde que entró ({clock_text(p['stint'])} en pista).",
+            evidence={"player_id": pid, "team_id": p["team_id"], "stint_pm": pm, "stint_s": p["stint"]}))
     return out

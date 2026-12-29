@@ -27,3 +27,6 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Mejora] El parcial en contra avisa con 0-7 sin respuesta y es crítico con 0-9.
 - [Mejora] El quinteto que va perdiendo se dice como dato, sin pedir un cambio.
 - [Corrección] El análisis de un tiempo muerto nombra el mismo parcial que su aviso.
+- [Mejora] Clave es quien más pesa hoy: también en las 4 faltas del cierre y en el rival.
+- [Mejora] Una jugadora con más/menos muy malo se dice como dato, sin pedir su relevo.
+- [Corrección] Un mal día en el aro ya no aconseja tirar menos desde ahí.

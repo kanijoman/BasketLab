@@ -18,6 +18,7 @@ from tests.builders import OWN, RIVAL, Match, by_id
 from tests.live_helpers import TABLE
 
 RIVALS = ["r1", "r2", "r3", "r4", "r5"]
+KEY = {"games": 10, "avg_min": 1500, "impact40": {"pts": 24.0, "orb": 1.5, "stl": 1.4, "ast": 3.5, "fg3m": 1.7, "fta": 3.5}}          # the only one with a season: the key player
 
 
 def alerts(match, advice_id, **kw):
@@ -77,7 +78,7 @@ def test_a_key_player_out_by_sanction_does_not_defend_without_risk_regression(ki
     match = Match().lineup(OWN, ["p1", "p2", "p3", "p4", "p5"]).score(OWN, 2, at=100).foul(OWN, "p1", at=200).foul(OWN, "p1", at=300)
     for i, kind in enumerate(kinds):
         match.foul(OWN, "p1", at=2300 + 10 * i, kind=kind)
-    assert bool(alerts(match, "key_fouls_close", baselines={"p1": {"name": "p1", "avg_min": 1700}})) == said
+    assert bool(alerts(match, "key_fouls_close", baselines={"p1": KEY})) == said
 
 
 @pytest.mark.parametrize("fouls, out", [(("personal",) * 5, True), (("technical", "technical"), True), (("personal",) * 4, False)])
@@ -85,7 +86,7 @@ def test_the_key_rival_who_is_out_does_not_rest_regression(fouls, out):
     match = Match().lineup(RIVAL, RIVALS)
     for i, kind in enumerate(fouls):
         match.foul(RIVAL, "r1", at=1300 + 20 * i, kind=kind)
-    engine = match.engine(rival_baselines={"r1": {"name": "r1", "avg_min": 1500, "impact40": {"pts": 24.0, "orb": 1.5, "stl": 1.4, "ast": 3.5, "fg3m": 1.7, "fta": 3.5}}})
+    engine = match.engine(rival_baselines={"r1": KEY})
     engine.evaluate(match.snapshot())
     [alert] = by_id(engine.evaluate(match.substitution(RIVAL, "r1", "r6", at=1500).snapshot()), "rival_star_out")
     said = alert.message + alert.proposal[0]["message"]

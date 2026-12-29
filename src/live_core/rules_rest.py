@@ -5,7 +5,7 @@ the lowest profiles can play. Winning it is a warning; losing it is information 
 keep their best players on court). One alert per important player and game. The category ``descanso`` is not shifted by the
 phase (``game_context.PHASE_SHIFT``): the severity here is the one the rule means.
 
-``own_key_bench`` is the other way round: the game is close, little is left and one of our two key players (``key_players``) is
+``own_key_bench`` is the other way round: the game is close, little is left and one of our two key players (``key_players.own_key``) is
 on the bench. It is a warning, or information with four fouls (the coach is saving her). Once per player and period.
 """
 
@@ -17,11 +17,10 @@ from .advice_types import Advice, RuleContext
 from .clock import clock_text, game_seconds_left
 from .fouls import can_play
 from .game_context import game_phase
-from .key_players import key_players
+from .key_players import own_key
 from .lexicon import jugador
 from .proposals import tactic_proposal
 from .rules_fouls import CRITICAL_PF
-from .scoresheet import is_basic
 from .windows import player_name
 
 
@@ -84,7 +83,7 @@ def key_bench_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if margin is None:
         return []
     out: List[Advice] = []
-    key = key_players(snap, ctx.own_team_id, ctx.baselines, ctx.config.key_bench_n, basic=ctx.basic_season or is_basic(snap))
+    key = own_key(snap, ctx)
     for pid in key:
         p = snap["players"][pid]
         seated = snap["elapsed"] - p["left_at"] if "left_at" in p else 0
