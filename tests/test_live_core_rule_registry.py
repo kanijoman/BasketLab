@@ -11,7 +11,9 @@ from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig, unknown_rule_ids
 from tests.builders import BASE, OWN, RIVAL, _player, _stats, ff_snap, snap
 from tests.test_live_core_rival_alerts import BASELINES as RIVAL_BASELINES, rival_snap
-from tests.test_live_core_players import basket as pl_basket, impact as pl_impact, pl_snap, player as pl_player
+from tests.test_live_core_players import basket as pl_basket, pl_snap, player as pl_player
+from tests.test_live_core_rival_star import SEASON as RS_SEASON, rivals as rs_game, seated as rs_seated
+from tests.test_live_core_key_bench import BASE as KB_BASE, finish as kb_finish
 from tests.test_live_core_closing import end_of as cl_end_of, finish as cl_finish, pace_late as cl_pace_late, pts as cl_pts
 from tests.test_live_core_plusminus import stage as pm_stage
 from tests.test_live_core_zone_rules import cell as zr_cell, player as zr_player, zone_snap as zr_snap
@@ -25,7 +27,7 @@ from tests.test_live_core_timeout_review import RIVAL_RUN as tr_run, T as tr_t, 
 from tests.test_live_core_win_flip import board as wf_board
 
 EXPECTED_IDS = ("foul_trouble", "rival_foul_trouble", "formation_lineup", "team_fouls", "rival_run", "turnover_streak",
-                "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters",
+                "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters", "own_key_bench",
                 "cold_shooting", "rival_hot_shooting", "free_throw_cold",
                 "scoring_drought", "long_run", "game_flow_windows",
                 "rival_player_form", "own_player_form", "rival_star_bench",
@@ -95,6 +97,7 @@ SCENARIOS = {
     "rival_hot_player": (lambda: rival_snap({"orb": 4}), {"rival_hot_player"}, {"rival_baselines": RIVAL_BASELINES}),
     "rival_zone": (_zone, {"rival_zone"}, {}),
     "rest_starters": (rest_decided, {"rest_starters"}, {"baselines": REST_TABLE}),
+    "own_key_bench": (lambda: kb_finish().snapshot(), {"own_key_bench"}, {"baselines": KB_BASE}),
     "cold_shooting": (lambda: snap(elapsed=400, log=shots(OWN, [0] * 8)), {"cold_fg_streak"}, {}),
     "rival_hot_shooting": (lambda: snap(elapsed=400, log=shots(RIVAL, [1] * 8) + shots(RIVAL, [1] * 6, points=3, start=300)),
                            {"rival_hot_streak", "rival_3p_streak"}, {}),
@@ -105,14 +108,11 @@ SCENARIOS = {
                                                                          pl_basket(RIVAL, "r1", 380, 2)]), {"rival_hot_run"}, {}),
     "own_player_form": (lambda: pl_snap({"p1": pl_player("Ana", OWN)}, [pl_basket(OWN, "p1", 250, 3), pl_basket(OWN, "p1", 310, 2),
                                                                       pl_basket(OWN, "p1", 380, 2)]), {"own_hot_player"}, {}),
-    "rival_star_bench": (lambda: [snap(elapsed=300, players={"r1": pl_player("Rita", RIVAL)}),
-                                  snap(elapsed=330, players={"r1": pl_player("Rita", RIVAL, on_court=False)})],
-                         {"rival_star_out"}, {"rival_baselines": {"r1": {"name": "Rita", "avg_min": 1500, "impact40": pl_impact(24.0)}}}),
+    "rival_star_bench": (lambda: [rs_game().snapshot(), rs_seated(rs_game()).snapshot()], {"rival_star_out"}, {"rival_baselines": RS_SEASON}),
     "disqualification": (lambda: snap(elapsed=400, players={"p1": sa_player("Ana", OWN, unsportsmanlike=1)}), {"disqualification_risk"}, {}),
     "timeout_budget": (lambda: sa_evaluate_snap(period=4, elapsed=2200, remaining=200), {"timeout_budget"}, {}),
     "first_half_timeouts": (lambda: sa_evaluate_snap(period=2, elapsed=1100, remaining=100), {"first_half_timeouts"}, {}),
-    "key_fouls_close": (lambda: sa_evaluate_snap(period=4, elapsed=2300, remaining=100, score={OWN: 60, RIVAL: 58},
-                                                 players={"g1": sa_player("Guard Uno", OWN, pf=4)}), {"key_fouls_close"}, {"baselines": REST_TABLE}),
+    "key_fouls_close": (lambda: kb_finish(fouls=4, stays=True, now=2300).snapshot(), {"key_fouls_close"}, {"baselines": KB_BASE}),
     "rival_foul_pair": (lambda: snap(elapsed=400, players={"r1": sa_player("Rita", RIVAL, pf=3), "r2": sa_player("Rosa", RIVAL, pf=4)}),
                         {"rival_foul_pair"}, {}),
     "closing_briefing": (lambda: cl_finish(), {"closing_briefing"}, {}),

@@ -4,8 +4,8 @@
   (FIBA: two flagrant, two technicals of category 1, or one of each; see ``fouls``). For an own player it is a warning (defend without risk); for a
   rival it is information (he can be provoked). The counters come from ``state`` (``unsportsmanlike``, flagrant ones included, and ``technical`` of each
   player). A technical of the coach or the bench is nobody's.
-* F4 ``key_fouls_close``: a key own player (``rest_important_avg_min_s`` of average minutes) with four fouls in a close finish:
-  defend without risk. The closing phase raises it one level (``game_context``).
+* F4 ``key_fouls_close``: one of our two key players (``key_players.own_key``: with the average of minutes there were six, #1456) on court with four fouls in a
+  close finish: defend without risk. The closing phase raises it one level (``game_context``).
 * V2 ``rival_foul_pair``: two or more rival players with ``rival_pair_pf`` or more fouls on court: attack them.
 """
 
@@ -16,6 +16,7 @@ from typing import Any, Dict, List
 from .advice_types import Advice, RuleContext
 from .fouls import can_play, is_disqualified
 from .game_context import game_phase
+from .key_players import own_key
 from .lexicon import ending
 from .proposals import tactic_proposal
 from .rules_fouls import CRITICAL_PF, game_end_quiet
@@ -50,10 +51,9 @@ def key_fouls_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     if not cfg.enabled("game_context") or game_phase(snap, ctx.own_team_id, ctx.rival_team_id, cfg)["phase"] != "close_late":
         return []
     out = []
-    for pid, p in snap["players"].items():
-        if p["team_id"] != ctx.own_team_id or not p["on_court"] or p["pf"] != CRITICAL_PF or not can_play(p):
-            continue
-        if ((ctx.baselines.get(pid) or {}).get("avg_min") or 0) < cfg.rest_important_avg_min_s:
+    for pid in own_key(snap, ctx):
+        p = snap["players"][pid]
+        if not p["on_court"] or p["pf"] != CRITICAL_PF or not can_play(p):
             continue
         out.append(Advice(
             key=f"key_fouls:{pid}", id="key_fouls_close", severity="warning", category="faltas",

@@ -4,8 +4,10 @@ Found reviewing Leon-Unibasket: the end of Q3 and of Q4 said "Remontada: de -9 a
 quarter. A key of a period measures the period (from where it started to where it went), and the pace of the quarter is data in the
 summary (against the quarters before and the usual one of both teams) instead of a recommendation to "keep the pace" nobody measured.
 """
+import pytest
+
 from src.live_core.advice import AdviceEngine
-from tests.builders import OWN, RIVAL
+from tests.builders import OWN, RIVAL, Match
 from tests.test_live_core_closing import by_id, end_of, flat, pts
 
 STARTS = {1: 0, 2: 600, 3: 1200, 4: 1800}
@@ -77,33 +79,23 @@ def test_and_against_the_usual_pace_of_both_teams_when_the_package_has_it():
     assert alert.evidence["pace"]["own_habit40"] == 70.0 and alert.evidence["pace"]["before40"] is None
 
 
-def test_a_much_faster_quarter_that_we_won_says_to_keep_the_pace_with_the_numbers():
-    alert = summary(3, flat(both(1, 15), both(2, 15), both(3, 20), scored(OWN, 1250, 3)))
-    assert "pace" in alert.evidence["keys"]
-    assert "Mantener el ritmo alto" in alert.evidence["adjustments"][0] and alert.proposal[0]["message"].startswith("Mantener el ritmo alto")
-    assert "Ritmo: 80 posesiones por 40 min frente a 60 antes" in alert.message
+def quarter(match, period, shots, winner=None):
+    """``shots`` possessions of each team, all missed and rebounded by the other but for three baskets of the ``winner``."""
+    for i in range(2 * shots):
+        team, other, at = (OWN, RIVAL, STARTS[period] + 10 + 14 * i) if i % 2 == 0 else (RIVAL, OWN, STARTS[period] + 10 + 14 * i)
+        if team == winner and i < 6:
+            match.score(team, 2, at=at)
+        else:
+            match.miss(team, at=at).rebound(other, at=at + 2)
+    return match.period_end(period)
 
 
-def test_a_slower_quarter_that_we_lost_asks_for_a_faster_one():
-    alert = summary(3, flat(both(1, 20), both(2, 20), both(3, 14), scored(RIVAL, 1250, 3)))
-    assert "pace" in alert.evidence["keys"] and alert.proposal[0]["message"].startswith("Subir el ritmo")
-
-
-def test_a_faster_quarter_that_we_lost_asks_to_lower_the_pace_not_to_raise_it_regression():
-    """#488 (Copa, end of Q3): the quarter was faster than the game before and we lost it: the pace hurt us, so the advice is the opposite one."""
-    alert = summary(3, flat(both(1, 15), both(2, 15), both(3, 20), scored(RIVAL, 1250, 3)))      # faster, and lost
-    assert "pace" in alert.evidence["keys"] and "Ritmo más alto que antes" in alert.message and "perdió" in alert.message
-    assert alert.proposal[0]["message"].startswith("Bajar el ritmo") and not any(p["message"].startswith("Subir el ritmo") for p in alert.proposal)
-
-
-def test_a_slower_quarter_that_we_won_asks_to_keep_the_pace_low():
-    alert = summary(3, flat(both(1, 20), both(2, 20), both(3, 14), scored(OWN, 1250, 3)))
-    assert "pace" in alert.evidence["keys"] and alert.proposal[0]["message"].startswith("Mantener el ritmo bajo")
-
-
-def test_a_change_of_pace_with_a_tied_quarter_is_data_not_a_key():
-    alert = summary(3, flat(both(1, 15), both(2, 15), both(3, 20)))
-    assert "pace" not in alert.evidence["keys"] and "Ritmo: 80 posesiones por 40 min" in alert.message
+@pytest.mark.parametrize("winner", [OWN, RIVAL, None])
+@pytest.mark.parametrize("before, now, said", [(15, 20, "Ritmo: 80 posesiones por 40 min frente a 60 antes"), (20, 14, "Ritmo: 56 posesiones por 40 min frente a 80 antes")])
+def test_the_pace_of_the_quarter_is_data_and_never_a_key_nor_an_advice_regression(before, now, said, winner):
+    """#1448: «Mantener el ritmo alto que nos ha favorecido» asked to go on with something that does not predict the next minutes. The line of the summary stays."""
+    [alert] = by_id(quarter(quarter(quarter(Match(), 1, before), 2, before), 3, now, winner).evaluate(), "period_summary")
+    assert said in alert.message and "pace" not in alert.evidence["keys"]
     assert not any("ritmo" in p["message"].lower() for p in alert.proposal)
 
 

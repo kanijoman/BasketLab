@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional, Tuple
 
 from . import clutch as clutch_mod
+from .ball import BallTracker
 from .clock import REGULATION_PERIODS, period_length, period_start
 from .events import Event
 from .fouls import bonus_fouls, bonus_scope, is_team_foul
@@ -104,7 +105,7 @@ class LiveGame:
         self.last_stat: Optional[Dict[str, Any]] = None     # the last action that changed a player's box score (the tab highlights it, #593)
         self.last_event: Optional[Dict[str, Any]] = None   # {kind, elapsed, text, period, remaining, team_id} of the last line applied (lineup_settle.py, #413; the app shows the text, #490)
         self._last_miss_team: Optional[str] = None
-        self.ball: Optional[Dict[str, Any]] = None        # who has the ball now: {team_id, since, why}; an indicator for the scoreboard (#497)
+        self.ball = BallTracker(list(self.teams))         # who has the ball now and the free throws that wait (#497, #1446)
         self._in_clutch = False   # is the event being applied inside the clutch window (margin before it)?
         self.lineups = LineupTracker(list(self.teams))
         self.possessions = PossessionCounters(list(self.teams))   # exact possessions and points by origin (#357)
@@ -163,7 +164,7 @@ class LiveGame:
             self.period, self.remaining, self.elapsed = ev.period, ev.remaining, ev.elapsed
         self.last_num = ev.num
         self.last_event = {"kind": ev.kind, "elapsed": ev.elapsed, "text": ev.text, "period": ev.period, "remaining": ev.remaining, "team_id": ev.team_id}
-        self._move_ball(ev)
+        self.ball.feed(ev)
         player = self._player_for(ev)
         team = self.teams.get(ev.team_id) if ev.team_id else None
         if ev.player_id and ev.license:
@@ -196,31 +197,6 @@ class LiveGame:
     def _other(self, team_id: Optional[str]) -> Optional[str]:
         others = [t for t in self.teams if t != team_id]
         return others[0] if len(self.teams) == 2 and team_id in self.teams and len(others) == 1 else None
-
-    def _move_ball(self, ev: Event) -> None:
-        """Who has the ball after ``ev`` (an indicator read from the last events, not the exact possessions of ``possessions.py``): the rival after a made
-        basket or a turnover, nobody after a miss until the rebound, the rebounder or the stealer, the shooter during free throws; nothing at a period boundary."""
-        team, kind = ev.team_id, ev.kind
-        if len(self.teams) != 2:
-            return
-        owner = why = None
-        if kind in ("period_start", "period_end"):
-            self.ball = None
-            return
-        if kind in ("fg2", "fg3") and ev.made:
-            owner, why = self._other(team), "made_basket"
-        elif kind in ("fg2", "fg3"):
-            owner, why = None, "miss"
-        elif kind == "ft":
-            owner, why = team, "free_throw"
-        elif kind == "turnover":
-            owner, why = self._other(team), "turnover"
-        elif kind in ("rebound", "steal"):
-            owner, why = team, kind
-        else:
-            return          # fouls, substitutions, timeouts, assists...: the ball does not change hands
-        if kind != "ft" or team is not None:
-            self.ball = {"team_id": owner, "since": ev.elapsed, "why": why}
 
     def _player_for(self, ev: Event) -> Optional[_Player]:
         if not ev.player_id or ev.kind not in _PLAYER_KINDS:
@@ -414,6 +390,7 @@ class LiveGame:
                 "pf_by_period": {str(k): v for k, v in sorted(p.pf_by_period.items())},
                 "clutch": dict(p.clutch), "q4": dict(p.q4), "pm": p.pm, "stint_pm": p.stint_pm, "fd": drawn.get(pid, 0),
                 **({"flagrant": p.flagrants} if p.flagrants else {}), **({"disqualified": True} if p.out else {}),
+                **({"left_at": p.left_at} if not p.on_court and p.left_at >= 0 else {}),       # since when whoever has played is on the bench (#1449)
             }
         teams = {
             tid: {
@@ -428,7 +405,7 @@ class LiveGame:
             "last_num": self.last_num, "last_event": dict(self.last_event) if self.last_event else None, "last_stat": dict(self.last_stat) if self.last_stat else None, "score": dict(self.score), "teams": teams, "players": players,
             "log": [list(e) for e in self.log],
             "possessions": self.possessions.snapshot(),
-            "ball": dict(self.ball) if self.ball else None,
+            "ball": self.ball.snapshot(),
             # the first team of FEB's header is the local one; the session JSON sorts keys, so say it explicitly
             "home_id": next(iter(self.teams), None),
             **self.lineups.snapshot(),

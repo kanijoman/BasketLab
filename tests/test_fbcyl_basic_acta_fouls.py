@@ -95,14 +95,25 @@ def test_every_code_of_a_foul_is_a_foul_of_its_player_in_the_two_readers(code, t
     assert parse_move(move(code, text), 0).kind == "foul"
 
 
-@pytest.mark.parametrize("code, text, who", [(540, "Técnica entrenador 1 tiro libre", "Entrenador"), (543, "Técnica entrenador compensada", "Entrenador"),
-                                             (544, "Técnica banquillo 1 tiro libre", "Banquillo"), (545, "Técnica banquillo 2 tiros libres", "Banquillo"),
-                                             (547, "Técnica banquillo compensada", "Banquillo")])
-def test_a_technical_of_the_bench_is_nobodys_foul_and_says_who_as_feb_does(code, text, who):
+@pytest.mark.parametrize("code, text, who, penalty", [(540, "Técnica entrenador 1 tiro libre", "Entrenador", 1), (543, "Técnica entrenador compensada", "Entrenador", None),
+                                                      (544, "Técnica banquillo 1 tiro libre", "Banquillo", 1), (545, "Técnica banquillo 2 tiros libres", "Banquillo", 2),
+                                                      (547, "Técnica banquillo compensada", "Banquillo", None)])
+def test_a_technical_of_the_bench_is_nobodys_foul_and_says_who_as_feb_does(code, text, who, penalty):
     line = lines_of(move(code, text, actor=0))[0]
     event = parse_line(line)
     assert (event.kind, event.foul_type, event.player_id) == ("foul", "technical", None)
-    assert line["text"] == f"(A) {who}: FALTA Técnica."
+    assert line["text"] == f"(A) {who}: FALTA Técnica." + ("" if penalty is None else f" Tiros libres: {penalty}")
+
+
+@pytest.mark.parametrize("code, text, penalty", [(531, "Falta, 1a falta", None), (159, "Personal, 1a falta", 0), (160, "Personal 1 tiro libre, 1a falta", 1), (161, "Personal 2 tiros libres, 1a falta", 2),
+                                                 (162, "Personal 3 tiros libres, 1a falta", 3), (163, "Personal TL Comp, 1a falta", None), (109, "Falta en ataque, 1a falta", 0),
+                                                 (537, "Falta tècnica 1 tir lliure, 1a falta", 1), (571, "571, 1a falta", 2), (565, "565, 1a falta", 1), (999, "999, 1a falta", None)])
+def test_a_foul_says_its_free_throws_as_feb_does_when_its_code_does(code, text, penalty):
+    """#1446: who has the ball after a foul depends on them. Primera Nacional Femenina writes 531 «Falta» for every foul, and nobody says it; a penalty that cancels another one is not a foul without
+    free throws, which gives the ball to who suffers it."""
+    line = lines_of(move(code, text))[0]
+    assert parse_line(line).free_throws == penalty
+    assert line["text"].endswith(").") if penalty is None else line["text"].endswith(f"). Tiros libres: {penalty}")
 
 
 @pytest.mark.parametrize("code, text", [(110, "Falta recibida"), (178, "Salto ganado"), (106, "Pérdida"), (113, "Tiempo muerto"), (100, "Mate")])

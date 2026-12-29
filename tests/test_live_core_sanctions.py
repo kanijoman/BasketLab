@@ -3,16 +3,15 @@ budget, F4 a key player with four fouls in a close finish, V2 two rivals with th
 
 FIBA: a player is disqualified with two unsportsmanlike fouls, two technical fouls, or one of each.
 """
-import copy
 import json
 
 import pytest
 
-from live_helpers import TABLE
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
 from src.live_core.engine import LiveEngine
 from tests.builders import OWN, RIVAL, snap
+from tests.test_live_core_key_bench import BASE as KEY_BASE, finish
 
 RULE_GROUPS = ("disqualification", "timeout_budget", "key_fouls_close", "rival_foul_pair")
 
@@ -130,23 +129,26 @@ def test_f2_each_warning_is_said_once():
 
 # --- F4: a key player with four fouls in a close finish ---------------------------------------------------------------
 
-def key_snapshot(pf=4, avg_min=1500, margin=2, remaining=100):
-    table = copy.deepcopy(TABLE)
-    table["g1"]["avg_min"] = avg_min
-    players = {"g1": player("Guard Uno", OWN, pf=pf)}
-    return dict(players=players, baselines=table, period=4, elapsed=2200, remaining=remaining, score={OWN: 60, RIVAL: 60 - margin})
+def key_fouls(baselines=KEY_BASE, **kw):
+    """What is said with 1:40 to play and two points ahead, when ``who`` (g1) is on court with ``fouls`` (4)."""
+    match = finish(**{**dict(fouls=4, stays=True, now=2300), **kw})
+    return by_id(match.evaluate(baselines=baselines), "key_fouls_close")
 
 
-def test_f4_a_key_player_with_four_fouls_in_a_close_finish_defends_without_risk():
-    [alert] = by_id(evaluate(**key_snapshot()), "key_fouls_close")
-    assert alert.category == "faltas" and alert.severity == "critical"          # warning raised by the closing stretch
-    assert "Guard Uno" in alert.message and "cierre" in alert.message
+@pytest.mark.parametrize("who", ["g1", "w1"])
+def test_f4_one_of_the_two_key_players_with_four_fouls_in_a_close_finish_defends_without_risk(who):
+    [alert] = key_fouls(who=who)
+    assert (alert.message, alert.category, alert.severity) == (f"{who} (clave) con 4 faltas en el cierre igualado.", "faltas", "critical")          # warning raised by the closing stretch
     assert alert.proposal[0]["type"] == "tactic" and "sin riesgo" in alert.proposal[0]["message"].lower()
 
 
-@pytest.mark.parametrize("kw", [dict(pf=3), dict(avg_min=600), dict(margin=15), dict(remaining=130), dict(remaining=400)])
+@pytest.mark.parametrize("kw", [
+    dict(fouls=3), dict(margin=15), dict(now=2270), dict(now=2000), dict(baselines={}),
+    dict(who="b1"),                                                    # the third, 23 minutes a game: with the average of minutes alone six of a team were key (#1456)
+    dict(who="d1", five=("g1", "w1", "d1", "b1", "g3")),               # who plays most and neither scores nor adds
+], ids=["3 faltas", "15 arriba", "a 2:10", "aún pronto", "sin temporada", "la tercera", "la que más juega"])
 def test_f4_it_needs_a_key_player_four_fouls_and_a_close_finish(kw):
-    assert not by_id(evaluate(**key_snapshot(**kw)), "key_fouls_close")
+    assert not key_fouls(**kw)
 
 
 # --- V2: two rivals with three fouls on court -----------------------------------------------------------------------------

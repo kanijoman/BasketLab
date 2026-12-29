@@ -1,5 +1,4 @@
-"""Players on a streak and the rival's key player (issue #244): J1 hot rival, J2 rival dependence, J3 own hot player,
-J4 own cold player with a high volume, V1 the rival's key player on the bench.
+"""Players on a streak (issue #244): J1 hot rival, J2 rival dependence, J3 own hot player, J4 own cold player with a high volume. V1, the rival's key player: ``test_live_core_rival_star.py``.
 
 Streaks read the event log with a player: ``[elapsed, team_id, kind, value, player_id]``.
 """
@@ -10,7 +9,7 @@ import pytest
 from src.live_core.advice import RULES, AdviceEngine
 from src.live_core.config import RULE_IDS, RuleConfig
 from src.live_core.windows import player_form
-from tests.builders import OWN, RIVAL, snap
+from tests.builders import OWN, RIVAL, Match, snap
 
 STATS0 = {k: 0 for k in ("fg2m", "fg2a", "fg3m", "fg3a", "ftm", "fta", "orb", "drb", "tov", "stl", "ast", "blk")}
 
@@ -45,7 +44,7 @@ def by_id(advices, advice_id):
 
 
 def test_the_rules_are_registered_and_can_be_switched_off():
-    for rule_id in ("rival_player_form", "own_player_form", "rival_star_bench"):
+    for rule_id in ("rival_player_form", "own_player_form"):
         assert rule_id in RULE_IDS and rule_id in [rid for rid, _ in RULES]
     off = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, config=RuleConfig(rules_off=("rival_player_form",)))
     log = [basket(RIVAL, "r1", 300, 3), basket(RIVAL, "r1", 330, 2), basket(RIVAL, "r1", 360, 2)]
@@ -98,10 +97,13 @@ def test_j1_it_is_about_the_rival_and_is_said_once_per_player_and_period():
 # --- J2: dependence on one rival player --------------------------------------------------------------------
 
 def test_j2_more_than_forty_percent_of_the_rival_points_with_twelve_or_more_says_to_deny_the_ball():
-    players = {"r1": player("Rita", RIVAL, pts=14), "r2": player("Rosa", RIVAL, pts=10)}
-    [alert] = by_id(evaluate(players, elapsed=1200, score={OWN: 30, RIVAL: 30}), "rival_dependence")
+    match = Match()
+    for i, name in enumerate("Rita Rosa Rita Raquel Rita Rosa Rita Rosa Raquel Rita Rosa Rita Raquel Rosa Rita".split()):          # 14, 10 and 6 of the 30 points
+        match.score(OWN, 2, at=60 + 70 * i).score(RIVAL, 2, at=90 + 70 * i, player={"Rita": "r1", "Rosa": "r2", "Raquel": "r3"}[name], name=name)
+    [alert] = by_id(match.evaluate(), "rival_dependence")
     assert alert.severity == "info" and alert.category == "rival" and "Rita" in alert.message and "47 %" in alert.message
     assert alert.proposal[0]["type"] == "tactic" and alert.proposal[0]["player_id"] == "r1"
+    assert alert.proposal[0]["message"] == "Negar el balón a Rita" and "negar" not in alert.message.lower()          # said once, in the proposal (#421)
 
 
 @pytest.mark.parametrize("pts, team", [(11, 24), (12, 31), (10, 20)])
@@ -169,56 +171,6 @@ def test_j4_without_a_baseline_it_says_nothing_and_is_said_once_per_player_and_p
     e = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, baselines=USUAL)
     assert by_id(evaluate({"p1": player("Ana", OWN, stats=stats)}, eng=e), "own_cold_player")
     assert not by_id(evaluate({"p1": player("Ana", OWN, stats=stats)}, elapsed=420, eng=e), "own_cold_player")
-
-
-# --- V1: the rival's key player on the bench -------------------------------------------------------------------------
-
-def impact(pts):
-    return {"pts": pts, "orb": 1.5, "stl": 1.4, "ast": 3.5, "fg3m": 1.7, "fta": 3.5}   # the six metrics of the package
-
-
-RIVAL_TABLE = {"r1": {"name": "Rita", "avg_min": 1500, "impact40": impact(24.0)},
-               "r2": {"name": "Rosa", "avg_min": 1200, "impact40": impact(8.0)}}
-
-
-def star_engine():
-    return AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, rival_baselines=RIVAL_TABLE)
-
-
-def test_v1_when_the_key_rival_sits_it_is_the_moment_to_press_and_nothing_is_said_before():
-    e = star_engine()
-    on = {"r1": player("Rita", RIVAL), "r2": player("Rosa", RIVAL)}
-    assert not by_id(evaluate(on, elapsed=300, eng=e), "rival_star_out")
-    off = {"r1": player("Rita", RIVAL, on_court=False), "r2": player("Rosa", RIVAL)}
-    [alert] = by_id(evaluate(off, elapsed=330, eng=e), "rival_star_out")
-    assert alert.severity == "info" and alert.category == "rival" and "Rita" in alert.message and "apretar" in alert.proposal[0]["message"].lower()
-    assert not by_id(evaluate(off, elapsed=360, eng=e), "rival_star_out")
-
-
-def test_v1_the_key_player_is_the_one_with_most_production_not_the_one_with_most_minutes():
-    e = star_engine()
-    evaluate({"r1": player("Rita", RIVAL), "r2": player("Rosa", RIVAL)}, elapsed=300, eng=e)
-    out = evaluate({"r1": player("Rita", RIVAL), "r2": player("Rosa", RIVAL, on_court=False)}, elapsed=330, eng=e)
-    assert not by_id(out, "rival_star_out")
-
-
-def test_v1_if_he_comes_back_with_fouls_it_says_to_attack_him_and_each_exit_is_a_new_alert():
-    e = star_engine()
-    evaluate({"r1": player("Rita", RIVAL)}, elapsed=300, eng=e)
-    first = by_id(evaluate({"r1": player("Rita", RIVAL, on_court=False)}, elapsed=330, eng=e), "rival_star_out")
-    clean = evaluate({"r1": player("Rita", RIVAL, pf=2)}, elapsed=400, eng=e)
-    assert not by_id(clean, "rival_star_back")
-    evaluate({"r1": player("Rita", RIVAL, on_court=False, pf=3)}, elapsed=430, eng=e)
-    [back] = by_id(evaluate({"r1": player("Rita", RIVAL, pf=3)}, elapsed=500, eng=e), "rival_star_back")
-    assert back.severity == "warning" and "3 faltas" in back.message and back.proposal[0]["player_id"] == "r1"
-    again = by_id(evaluate({"r1": player("Rita", RIVAL, on_court=False, pf=3)}, elapsed=560, eng=e), "rival_star_out")
-    assert first and again and first[0].key != again[0].key
-
-
-def test_v1_without_rival_baselines_there_is_no_key_player():
-    e = AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL)
-    evaluate({"r1": player("Rita", RIVAL)}, elapsed=300, eng=e)
-    assert not by_id(evaluate({"r1": player("Rita", RIVAL, on_court=False)}, elapsed=330, eng=e), "rival_star_out")
 
 
 def test_the_alerts_are_json_serialisable():

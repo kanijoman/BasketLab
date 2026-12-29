@@ -94,8 +94,9 @@ export interface Snapshot {
   last_event?: { kind: string; elapsed: number; text?: string; period?: number; remaining?: number; team_id?: string | null } | null
   /** Exact possessions of the closed possessions and points by origin (live_possessions.py); null without two teams. No alert uses it yet. */
   possessions?: PossessionsSnapshot | null
-  /** Who has the ball after the last line (null before the first one or between periods); team_id null = loose ball after a miss. */
-  ball?: { team_id: string | null; since: number; why: string } | null
+  /** Who has the ball after the last line (null before the first one or between periods); team_id null = loose ball after a miss. While free throws wait it is the shooter's, with how many
+   *  are left for each team and who has it afterwards (null: whoever takes the rebound) (#1446). */
+  ball?: { team_id: string | null; since: number; why: string; free_throws?: Record<string, number>; then?: string | null } | null
   [key: string]: unknown
 }
 
@@ -122,6 +123,8 @@ export interface SnapshotPlayer {
   no?: string | null
   /** Fouls drawn. */
   fd: number
+  /** Game second she sat down at: only for whoever has played and is on the bench (#1449). */
+  left_at?: number
   stats: PlayerStats
 }
 
@@ -206,10 +209,12 @@ export interface WinProb {
   reliable: boolean
 }
 
-/** What moves the win probability in our favour (issue #256): a Four Factors factor or the pace. */
+/** Where the game is being lost and what can still be won there (issues #256, #1447): the Four Factors, the costliest first, and then the pace. */
 export interface WinLever {
   id: 'efg' | 'tov' | 'orb' | 'ftr' | 'pace' | string
-  /** Probability gain (0-1) if the factor goes back to its usual level, or with the pace change. */
+  /** Factor levers: the points it has cost so far against the usual level of the matchup. */
+  cost_pts?: number
+  /** Probability (0-1) that can still be won: the part of a factor's deviation that lasts (none in the free throws), or the pace change. */
   gain: number
   gain_pts: number
   /** Pace only: who is behind wants it faster ('up'), who is ahead slower ('down'). */

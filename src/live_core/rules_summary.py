@@ -20,7 +20,7 @@ from .proposals import tactic_proposal
 from .scoresheet import is_basic
 from .summary_cause import cause_key, fouls_key
 from .score_text import header_score, score_text
-from .summary_pace import pace_facts, pace_key, pace_line
+from .summary_pace import pace_facts, pace_line
 from .windows import of_periods, player_points, window_stats
 
 _TITLES = {1: "Fin del 1.er cuarto", 2: "Descanso", 3: "Fin del 3.er cuarto"}
@@ -111,11 +111,6 @@ def _comeback(f: Facts) -> Optional[Tuple[str, str]]:
     return None
 
 
-def _pace(f: Facts) -> Optional[Tuple[str, str]]:
-    cfg = f["cfg"]
-    return pace_key(f["pace"], f["own"]["pts"] - f["rival"]["pts"], cfg.summary_pace_delta, cfg.summary_pace_min_net)
-
-
 _PERIOD_NAMES = {1: "1.er cuarto", 2: "2.º cuarto", 3: "3.er cuarto", 4: "4.º cuarto"}
 
 
@@ -159,7 +154,7 @@ def _period_net(f: Facts) -> Optional[Tuple[str, str]]:
 
 
 _CANDIDATES: List[Tuple[str, _Candidate]] = [
-    ("comeback", _comeback), ("collapse", _collapse), ("cause", _cause), ("pace", _pace), ("turnovers", _turnovers), ("rival_orb", _rival_orb), ("rival_scorer", _rival_scorer), ("own_ft", _own_ft),
+    ("comeback", _comeback), ("collapse", _collapse), ("cause", _cause), ("turnovers", _turnovers), ("rival_orb", _rival_orb), ("rival_scorer", _rival_scorer), ("own_ft", _own_ft),
     ("own_threes", _own_threes), ("rival_threes", _rival_threes), ("own_fg", _own_fg), ("fouls", _fouls),
     ("no_cause", _no_cause), ("period_net", _period_net),
 ]

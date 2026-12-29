@@ -8,7 +8,7 @@ import re
 from typing import Any, Dict, Tuple
 
 from src.live_core.clock import period_start
-from src.live_core.coherence import stance_of
+from src.live_core.coherence import stances_of
 from tests.builders import OWN, RIVAL
 
 
@@ -47,7 +47,9 @@ def check_runs(snap: Dict[str, Any], alerts: list, own_id: str = OWN, rival_id: 
             field, kind = FLOW_COUNTS[a.id]
             assert a.evidence[field] <= _count(log, rival_id, kind), f"0.5.2 {a.message} (en el cuarto: {_count(log, rival_id, kind)})"
         if a.id == "rival_run":
-            assert a.evidence["rival_points"] <= rival and a.evidence["own_points"] <= own, f"#515 {a.message} (en el cuarto: {own}-{rival})"
+            answered = max((e[0] for e in log if e[1] == own_id and e[2] == "pts"), default=-1)
+            since = _points([e for e in log if e[0] > answered], rival_id)
+            assert a.evidence["rival_points"] <= since, f"#515 #1450 {a.message} (desde nuestro último punto del cuarto: {since})"
         elif a.id == "own_run":
             assert a.evidence["net"] <= own, f"#515 {a.message} (el equipo lleva {own} en el cuarto)"
         elif a.id == "long_run":
@@ -75,7 +77,7 @@ def check_coherence(snap: Dict[str, Any], alerts: list, last: Dict[str, Tuple[st
     changes what was said, in one of its alerts: once the change is said, the alerts after it in the same poll agree with it (five «riesgo de
     fatiga» after a «no romper el quinteto»: the first one carries the note)."""
     now = snap["elapsed"]
-    stances = [(a, s) for a, s in ((a, stance_of(a)) for a in alerts) if s]
+    stances = [(a, s) for a in alerts for s in stances_of(a)]
     for topic in {s[0] for _, s in stances}:
         here = [(a, s) for a, s in stances if s[0] == topic]
         before = last.get(topic)

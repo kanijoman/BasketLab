@@ -19,7 +19,7 @@ from .score_text import own_first, plain_score
 from .rules_rotation import _level as fatigue_level, fatigue_index
 from .timeout_review import proposals_for, reason_of, well_and_bad
 from .timeouts import timeouts_left
-from .windows import names_of, of_periods, window_stats
+from .windows import names_of, of_periods, unanswered_run, window_stats
 
 _ORDINAL = {1: "1.er cuarto", 2: "2.º cuarto", 3: "3.er cuarto", 4: "4.º cuarto"}
 
@@ -64,9 +64,10 @@ def timeout_review_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
         mine, theirs = window_stats(quarter, team, start, at), window_stats(quarter, other, start, at)
         own_w, rival_w = (mine, theirs) if team == own else (theirs, mine)
         tired = _tired(snap, ctx, team)
-        kind, reason, who = reason_of(team, own, rival, mine, theirs, log, at, remaining, [n for _, n in tired], cfg, own_first(snap, own))
+        unanswered = window_stats(quarter, other, unanswered_run(quarter, team, at, period_start(period), cfg.run_window_s)[1], at)["pts"]
+        kind, reason, who = reason_of(team, own, rival, mine, theirs, log, at, remaining, [n for _, n in tired], cfg, own_first(snap, own), unanswered)
         ids = [pid for pid, _ in tired] if who else None
-        well, bad = well_and_bad(own_w, rival_w, cfg, own_first(snap, own))
+        well, bad = well_and_bad(own_w, rival_w, cfg, own_first(snap, own), run_told=kind == "run")
         score = plain_score(snap, own, *(window_stats(log, tid, 0, at)["pts"] for tid in (own, rival)))       # the one of the timeout: the review may come later (#1453)
         text = (f"Tiempo muerto {'propio' if team == own else 'del rival'} ({_when(at)}, {score}): {reason}."
                 + (f" Ha ido bien: {'; '.join(well)}." if well else "") + (f" Ha ido mal: {'; '.join(bad)}." if bad else ""))

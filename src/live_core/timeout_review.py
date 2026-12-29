@@ -34,12 +34,14 @@ def _run_score(own_w: Dict[str, Any], rival_w: Dict[str, Any], own_first: bool) 
 
 
 def reason_of(team: str, own: str, rival: str, mine: Dict[str, Any], theirs: Dict[str, Any], log: List[Any], now: int, remaining: int,
-              tired: List[str], cfg: RuleConfig, own_first: bool = True) -> Tuple[str, str, Optional[List[str]]]:
-    """``(kind, text, names)``: why ``team`` called the timeout, from the window before it. ``mine``/``theirs`` are the window of the team and of the other one."""
-    net = mine["pts"] - theirs["pts"]
-    score = _run_score(*((mine, theirs) if team == own else (theirs, mine)), own_first)
+              tired: List[str], cfg: RuleConfig, own_first: bool = True, unanswered: int = 0) -> Tuple[str, str, Optional[List[str]]]:
+    """``(kind, text, names)``: why ``team`` called the timeout, from the window before it. ``mine``/``theirs`` are the window of the team and of the other one; ``unanswered``, the points of the
+    other one since the last of the team: the run its alert tells (``run_points``) is the reason, whatever was scored before it (#1450)."""
+    net, alone = mine["pts"] - theirs["pts"], unanswered >= cfg.run_points
+    pair = ({"pts": 0}, {"pts": unanswered}) if alone else (mine, theirs)
+    score = _run_score(*(pair if team == own else pair[::-1]), own_first)
     run = ("run", ("para cortar el parcial rival (" + score + ")") if team == own else ("para cortar nuestro parcial (" + score + ")"), None)
-    if net <= -cfg.timeout_run_net:
+    if alone or net <= -cfg.timeout_run_net:
         return run
     if 0 < remaining <= cfg.timeout_last_possession_s:
         return "last_possession", "para preparar la última posesión del cuarto", None
@@ -62,11 +64,11 @@ def reason_of(team: str, own: str, rival: str, mine: Dict[str, Any], theirs: Dic
     return "none", "sin motivo claro: descanso o preparar una jugada", None
 
 
-def well_and_bad(own_w: Dict[str, Any], rival_w: Dict[str, Any], cfg: RuleConfig, own_first: bool = True) -> Tuple[List[str], List[str]]:
-    """What went well and what went badly for US in the window (two lines each at most)."""
+def well_and_bad(own_w: Dict[str, Any], rival_w: Dict[str, Any], cfg: RuleConfig, own_first: bool = True, run_told: bool = False) -> Tuple[List[str], List[str]]:
+    """What went well and what went badly for US in the window (three lines each at most); the balance of points is left out when the reason of the timeout is already the run (#1450)."""
     well: List[str] = []
     bad: List[str] = []
-    net = own_w["pts"] - rival_w["pts"]
+    net = 0 if run_told else own_w["pts"] - rival_w["pts"]
     if net >= cfg.timeout_good_net:
         well.append(f"parcial {_run_score(own_w, rival_w, own_first)} a favor")
     elif net <= -cfg.timeout_good_net:

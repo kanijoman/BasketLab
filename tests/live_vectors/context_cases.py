@@ -43,8 +43,8 @@ def context_cases(case):
             out.append(case("context.phase", {"snapshot": ctx_snap(period, remaining, margin), "own": OWN, "rival": RIVAL,
                                               "config": cfg}))
     out.append(case("context.phase", {"snapshot": ctx_snap(4, 100, 30), "own": OWN, "rival": None, "config": None}))
-    run = [[2000, RIVAL, "pts", 3], [2040, RIVAL, "pts", 2], [2090, RIVAL, "pts", 3]]
-    later = [[2300, RIVAL, "pts", 3], [2340, RIVAL, "pts", 2], [2390, RIVAL, "pts", 3]]
+    run = [[2000, RIVAL, "pts", 3], [2040, RIVAL, "pts", 3], [2090, RIVAL, "pts", 3]]
+    later = [[2300, RIVAL, "pts", 3], [2340, RIVAL, "pts", 3], [2390, RIVAL, "pts", 3]]
     turnovers = [[2100 + 20 * i, OWN, "tov", 1] for i in range(4)]
     sequences = {
         # decided, then the game reopens, then decided again after the re-arm

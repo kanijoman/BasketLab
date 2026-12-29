@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional
 
 from .clock import GAME_SECONDS, seconds_to_play
 from .config import RuleConfig
+from .pace import DEFAULT_PACE
 from .four_factors import DEFAULT_SD, WEIGHTS, differentials, factors, lever_sides, points_per_unit, possessions, shrink
 from .scoresheet import MISSING_FACTORS, is_basic
 
@@ -54,6 +55,7 @@ class FourFactorsModel:
         score = sum(contributions.values())
         pts100 = {k: points_per_unit(own)[k] * shrunk[k] for k in WEIGHTS}
         pts100_raw = {k: points_per_unit(own)[k] * raw[k] for k in WEIGHTS}   # without the shrinkage towards the prior
+        cost_pts = {k: round(-v * n / 100, 1) + 0.0 for k, v in pts100_raw.items()}       # what each one has cost against the rival so far, in points of the scoreboard (#1447)
 
         deficits = {k: v for k, v in contributions.items() if v < 0 and pts100[k] < 0}
         lever = min(deficits, key=deficits.get) if deficits else None
@@ -64,7 +66,7 @@ class FourFactorsModel:
             "factors_own": _round(factors(own, rival)),
             "factors_rival": _round(factors(rival, own)),
             "diffs": _round(raw), "shrunk": _round(shrunk), "z": _round(z),
-            "contributions": _round(contributions), "pts100": _round(pts100), "pts100_raw": _round(pts100_raw),
+            "contributions": _round(contributions), "pts100": _round(pts100), "pts100_raw": _round(pts100_raw), "cost_pts": cost_pts,
             "sides": lever_sides(self._base.get("team_levels"), factors(own, rival), factors(rival, own), points_per_unit(own)),
             "score": round(score, 4), "lever": lever,
             "expected_net_rtg": round(self._cfg.ff_beta * score, 3),
@@ -76,9 +78,8 @@ class FourFactorsModel:
         margin_now = snap["score"][self._own] - snap["score"][self._rival]
         elapsed = snap["elapsed"]
         observed_pace40 = n / elapsed * GAME_SECONDS if elapsed else 0.0
-        prior_pace40 = self._base.get("pace_per_40")
         w = min(1.0, elapsed / GAME_SECONDS)
-        pace40 = w * observed_pace40 + (1 - w) * prior_pace40 if prior_pace40 else observed_pace40
+        pace40 = w * observed_pace40 + (1 - w) * float(self._base.get("pace_per_40") or DEFAULT_PACE)      # without a usual pace the average one: a basket in 3 seconds is no pace (#1446)
         poss_remaining = pace40 * seconds_to_play(snap) / GAME_SECONDS
         projected = margin_now + self._cfg.ff_beta * score * poss_remaining / 100
         return {"margin_now": margin_now, "pace40": round(pace40, 1),

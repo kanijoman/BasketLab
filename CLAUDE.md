@@ -45,7 +45,7 @@ Evitar: arreglar un bug sin test de regresión previo · añadir feature y tests
 
 | Tocas… | Ejecuta |
 |---|---|
-| `src/live_core`, `live_prep`, `pbp` | `pytest --no-cov -n auto tests/test_live_core*.py tests/test_live_prep*.py tests/test_rule_eval*.py tests/test_docs_consistency.py tests/test_live_vectors*.py` (≈ 2 min: la selección por área dejó pasar dos fallos que esta tanda cazó) y, si cambian vectores o paquetes, `cd apps/live-android && npm run test:run`. Tras regenerar vectores, **revisa el diff de `vectors.json`**: solo debe cambiar lo esperado |
+| `src/live_core`, `live_prep`, `pbp` | `pytest --no-cov -n auto tests/test_live_core*.py tests/test_live_prep*.py tests/test_rule_eval*.py tests/test_docs_consistency.py tests/test_*vectors*.py` (≈ 3 min; si cambian los avisos, `tests/local_vectors/generate_web_data.py`) y, si cambian vectores o paquetes, `cd apps/live-android && npm run test:run`. Tras regenerar vectores, **revisa el diff de `vectors.json`**: solo debe cambiar lo esperado |
 | `tests/builders.py` o un helper de tests | los tests que lo usan (`grep -rl`) |
 | `frontend/` | `vitest run <ruta>` |
 | docs o `CLAUDE.md` | `pytest --no-cov tests/test_docs_consistency.py` |
@@ -125,10 +125,10 @@ def get_example(db: MongoDBHandler, collection: str):
 
 ## Decisiones tomadas (no re-debatir; razón, fecha y excepciones en [docs/DECISIONS.md](docs/DECISIONS.md))
 Stack: MongoDB + aggregation pipelines (sin SQL ni ORM) · pymongo síncrono · React/Vite · fpdf2 + python-docx · matplotlib (precisión FIBA) · motor live en biblioteca estándar con Pyodide en la tablet · sin LLMs.
-- **App live**: release automática cada viernes por la mañana, el staff actualiza con el botón; acceso a paquetes por alcances (#410), `access.mode` `legacy` hasta la release que lee el índice v2; caminos no felices ya implementados (#219, #220), pendientes de tablet real. Faltas: FIBA de 10/2026 (#1451).
+- **App live**: release automática cada viernes por la mañana, el staff actualiza con el botón; paquetes por alcances (#410), `access.mode` `legacy` hasta la release que lee el índice v2; caminos no felices hechos (#219, #220), pendientes de tablet real. Faltas: FIBA 10/2026 (#1451); probabilidad y palancas: #1446-#1448.
 - **API eliminada** (27/11/2026, #1199): `src/api`, `run_api.py` y `?data=api` ya no existen; **sin Render ni alojamiento**.
 - **Competiciones** (#435, #724): un solo catálogo, `config/competitions.json`.
-- **Predictivo en el navegador** (épicas #841, #935): TS sobre `web-data`, siempre probabilidad condicional, nunca promesa; sin ascensos, descensos ni playoffs; sin pista neutral (el local declarado es el local, #1174); σ fija por familia y pista local aprendida del margen (medido, #1171, #1220); ratings sembrados por `teamCode` (#1168, DECISIONS).
+- **Predictivo en el navegador** (épicas #841, #935): TS sobre `web-data`, probabilidad condicional, nunca promesa; sin ascensos, descensos ni playoffs; sin pista neutral (el local declarado es el local, #1174); σ fija por familia y pista local aprendida del margen (#1171, #1220); ratings sembrados por `teamCode` (#1168, DECISIONS).
 - **BasketLab Talent** (épica #872): app aparte; identidad por el `idPlayer` de FEB; cuentas y lectura por club (#895, #1375); sin NCAA D2 (#1312).
 - **Local-first** (#326): la web lee la rama `web-data`; no hay API de respaldo (#1199).
 - **Producto** (26/10/2026): web multiusuario con niveles de acceso y app Android como cliente; el modelo se decide en #591 antes de cuentas (#153).

@@ -31,23 +31,12 @@ def _remember(ctx: RuleContext, now: int, p: float) -> List[List[float]]:
     return history
 
 
-def pace_reason_text(lever: Dict[str, Any]) -> str:
-    """Why the pace is advised when the recent pace decided it (#488): «el ritmo subió (+9) y nos perjudicó (-8 en los últimos minutos)»."""
-    reason = lever.get("reason")
-    if not reason:
-        return ""
-    moved = "subió" if reason["faster"] else "bajó"
-    effect = "nos favoreció" if reason["kind"] == "benefit" else "nos perjudicó"
-    return f"el ritmo {moved} ({reason['change']:+.0f}) y {effect} ({reason['net']:+d} en los últimos minutos)"
-
-
 def _lever_text(lever: Optional[Dict[str, Any]]) -> str:
     """The main lever as a DIAGNOSIS of what is going on, with no promised gain: what a factor shows in the game does not predict the next minutes (study of #567)."""
     if lever is None:
         return ""
     if lever["id"] == "pace":
-        why = pace_reason_text(lever)
-        return f" Palanca principal: {_PACE_TEXT.get(lever.get('direction'), 'cambiar el ritmo')}{' (' + why + ')' if why else ''}."
+        return f" Palanca principal: {_PACE_TEXT.get(lever.get('direction'), 'cambiar el ritmo')}."
     title, action = lever_words(lever["id"], lever.get("side"))      # the defence's action when the points are lost in our defence (feedback 0.5.2)
     return f" Palanca principal: {title.lower()}. {action}"
 
@@ -64,8 +53,8 @@ def win_flip_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     drop = before - current["p"]
     if drop < ctx.config.wp_flip_drop:
         return []
-    levers = model.levers(snap, four_factors)
-    lever, fall = levers[0] if levers else None, snap["elapsed"] - at
+    lever = next((row for row in model.levers(snap, four_factors) if row["gain"] > 0), None)      # the costliest one that can still be corrected: the free throws correct themselves (#1447)
+    fall = snap["elapsed"] - at
     return [Advice(
         key="win_flip", id="win_flip", severity="warning", category="probabilidad",
         message=(f"La probabilidad de victoria ha caído de {before:.0%} a {current['p']:.0%} en {clock_text(fall)} (estimación).{_lever_text(lever)}"),

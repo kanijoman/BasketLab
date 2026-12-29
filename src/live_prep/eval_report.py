@@ -114,7 +114,7 @@ def _coach_section(c: Dict[str, Any]) -> List[str]:
     t, s, d = c["timeouts"], c["stints"], c["droughts"]
     out = ["## Comportamiento de los entrenadores", "",
            f"- **Tiempos muertos**: {t['total']} ({_num(t['per_team_game'], 2)} por equipo y partido). "
-           f"Tras 8 puntos rivales sin respuesta en 2:30: {_pct(t['after_rival_unanswered_8'])}; tras +6 neto: "
+           f"Tras 7 puntos rivales sin respuesta en 2:30: {_pct(t['after_rival_run_7'])}; tras +6 neto: "
            f"{_pct(t['after_rival_net_run_6'])}; tras 4 pérdidas en 5 min: {_pct(t['after_four_turnovers'])}.",
            f"- **Relevos voluntarios**: {s['n']}; mediana {_mmss(s['median_s'])}, p75 {_mmss(s['p75_s'])}, "
            f"p90 {_mmss(s['p90_s'])}; más de 7:00 en pista: {_pct(s['share_over_420'])}.",

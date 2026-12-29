@@ -53,8 +53,8 @@
      ],
      "digests": {
       "alerts": "c082e7c8ba9320b1941f39395c651f5bb45a1897016fb4e7b5659d2faddda419",
-      "analysis": "aaee388df2a882d4777db41d487b6b678b6823fee93f1914c1465d6676a07677",
-      "snapshot": "88822d4886f231c733e8041914e4ea5058d46ed934655f7d201b621d604db552"
+      "analysis": "44392083261902cbe7bb4700cb949f4d2c4484937179d784fcc619bf082e262f",
+      "snapshot": "40172dc482555bbde370871324e69ef9c5b013cf3612d21cad0c8bda4ff1d961"
      },
      "elapsed": 300,
      "lever": "ftr",
@@ -67,15 +67,14 @@
     },
     {
      "alerts": [
-      "star_out:1949844:1",
       "summary:1",
       "timeout_review:982047:470",
       "timeout_followup:982047:470"
      ],
      "digests": {
-      "alerts": "837b0a720be99a5e511141236d7ee5b2d5c52ee3ddcd957f4d097efbc4405ad2",
-      "analysis": "a79e130f4a12ea91f2a929afb148cec54804f7b663b49998d4f6595412bad472",
-      "snapshot": "dc0fbb7580dcba3972d4478a438d9e91c750630082282947a0912f2c12d0a2f9"
+      "alerts": "bfe8ea6e9c92850fadf222f3b6506decdb5b5dadc17ba0d378d486bf2621c765",
+      "analysis": "19a58fc63a05d71b7d8e615fd466e89489d1b15135f03906093fea96ac8d06a0",
+      "snapshot": "9c5ef0d6952bd44c19b016532dadf2e17ffa1d51f4bbfaf6b2bae6e1494309d1"
      },
      "elapsed": 600,
      "lever": "ftr",
@@ -92,8 +91,8 @@
      ],
      "digests": {
       "alerts": "980e4e892794d5215941a9cc3b939660ac8e16f0c8501fcf5f4a4f51ce6f54b9",
-      "analysis": "a9e507f0523aaab3af3d024f916b7e6fd1dfd977978a45f82872c546bbb63542",
-      "snapshot": "0b00fe9b10ae4d3dd6da57ecf147e4e2c98863dac1da75df65f88b2ad3de7370"
+      "analysis": "8baf04bb53df6f7ffcf418d64990cf2a398da3475d7e4af7ef44f2a1d10c4f6a",
+      "snapshot": "98a2096fc4f2c4bcd90f4601c6ac4d8b32bec9657ee4eacde77113cf2d412bca"
      },
      "elapsed": 900,
      "lever": "ftr",
@@ -118,9 +117,9 @@
       "timeout_review:981204:1195"
      ],
      "digests": {
-      "alerts": "62a8355df0a04ee52aa40978dade46d777e99f9629d5bc8b537c3395d3998f2f",
-      "analysis": "d2594852e28f57ea0046a005a9c7ccc19f6d91a273db0a0e1fd6c0793b88f25c",
-      "snapshot": "244c7e77d59fbb8ea4c2e963f344bcd1118860a02ea28558663ca930af47eb82"
+      "alerts": "2b760067e8c8d09f2ca46164b9f0ab6aec7db01b724efc8666f2032b520a1c54",
+      "analysis": "d98ba2486cd71d32d9702579edd29b8ce58fa7a491306223f752a0a3e8d84f42",
+      "snapshot": "da7f16a218c77fe44a5ffe72469e29330ae0235e0b970d5960cdeaaf6e1fbfed"
      },
      "elapsed": 1200,
      "lever": "ftr",
@@ -135,8 +134,8 @@
      "alerts": [],
      "digests": {
       "alerts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "analysis": "5f4cb7477ee928a1983345a727ae60206c2643d8b75bbc26abcd4091b4afae09",
-      "snapshot": "e9cdc3665b29da3fc65c73a68a723c37e207dee497e6ffc3a45f8a1fc505ca16"
+      "analysis": "7d4d20a4eafa8e7cf75e215748a134928d0b9c9e9ecbc139fa3d1187d96a37ea",
+      "snapshot": "8a1039536ced9aa2e76900da12c92fcf2e6d58a7dfa6936b048f8fcd91cbcc58"
      },
      "elapsed": 1350,
      "lever": "ftr",
@@ -156,9 +155,9 @@
       "timeout_review:981204:1603"
      ],
      "digests": {
-      "alerts": "7b67a82c435ce443d1b7598c4f941bd75153473197f3a00936fa6d41c8f020e0",
-      "analysis": "2da9aaac4b8ddeb26cf773789044616ce0a8a3b11f95c997f29cc058e5a0f725",
-      "snapshot": "411d5470791f296e7221490c7f9758281d96e0923fb98833d2a75f0eb9944b3a"
+      "alerts": "2059f0657f31808f2ec3dbb4f5e3f31c9d7162941ec136a1851d6708ae427825",
+      "analysis": "601cfb7a28267cf426343c8e9dbbb92c2db556179237c9112391941c8e588e28",
+      "snapshot": "6e7d6b48ea44ab8194c4705080f2b4cea10ec9a7b1176388ea5de8ca5666adc4"
      },
      "elapsed": 1800,
      "lever": "ftr",
@@ -173,8 +172,8 @@
      "alerts": [],
      "digests": {
       "alerts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "analysis": "9076901e921abb83817ae347839c5fcb1c2c12f093353ba3dc3729fe9c22ec3a",
-      "snapshot": "1bb1f02af24ad7bfb673900efb093ee451d8336828238e7292dcbe50e2de6643"
+      "analysis": "d05c7ea61ee11be08c4b8261f2e4eda99af6cab880a134e51acd629fc9ed4bb2",
+      "snapshot": "49a38541730a94d822d106f0c8cbfa06d0aea52828b7fd2d08033d97c67e9d7b"
      },
      "elapsed": 1800,
      "lever": "ftr",
@@ -193,8 +192,8 @@
      ],
      "digests": {
       "alerts": "3a7f24339ca25b5b8da537692b2ff137c8b849f050d8162f18f2d84f1f21754e",
-      "analysis": "c3ac44905ba8f04358ca0a5b77511d00a592e045962b9293ccd4e29e52859c93",
-      "snapshot": "ba7d6c15a401bed3e49ee13e3c0fd42deb442c91b06aed48cbb6d8a48add6a16"
+      "analysis": "26e381b2f0c89379c36624b37c453eb9240300a19bf3997385cd643af5027d9e",
+      "snapshot": "c163333abf45a157a631ef12baf394f964802df2797c76cda0b062c12c3e24bd"
      },
      "elapsed": 2100,
      "lever": "ftr",
@@ -212,8 +211,8 @@
      ],
      "digests": {
       "alerts": "ba8374941a4f4a29df0f48481c911cb648251080bcc5a9ad844dbeb0e503ba27",
-      "analysis": "bd0f6a9a4099a6103a6a806a2e200c8249177b5baf63b062d89a8c0a2f3c64d8",
-      "snapshot": "518ac05954b9678ff59868128ae13eb497078e2343de9c749a6e6783f82c9575"
+      "analysis": "59fccba5a6fd32fe2cfd4d88c1bb9aab26e303d4bcd3ea5d002d0e984f35e625",
+      "snapshot": "7cee2f057b7da3e415d77969ac1c052e06732f2fac6d479cbdecb0dcad470728"
      },
      "elapsed": 2340,
      "lever": "tov",
@@ -233,8 +232,8 @@
      ],
      "digests": {
       "alerts": "a186e1c54d6141741f3cbefdfea551398ccab7462db7d53e4ebf6629c8cebb4e",
-      "analysis": "94d436c5448cf31b941ebb5662525a92fdd62ac2be92b4a88440bbdc2c0db64c",
-      "snapshot": "2c61c2193f186ac84f61afb9949ee3944faed1094ddb12b7b189c4448dd537c2"
+      "analysis": "3a5288f757f83fc3f9c57724362036071ce541604d01a4396fe60427e084edff",
+      "snapshot": "570b8a1498582fecf4725b9aeca19d007f6ce681ef926108a9bbf9a5313a90d5"
      },
      "elapsed": 2400,
      "lever": "tov",
@@ -310,6 +309,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "sub_in",
     "license": null,
     "made": null,
@@ -328,6 +328,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "sub_out",
     "license": null,
     "made": null,
@@ -346,6 +347,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "fg2",
     "license": null,
     "made": true,
@@ -364,6 +366,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "fg3",
     "license": null,
     "made": false,
@@ -382,6 +385,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "fg2",
     "license": null,
     "made": true,
@@ -400,6 +404,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "fg2",
     "license": null,
     "made": false,
@@ -418,6 +423,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "ft",
     "license": null,
     "made": true,
@@ -436,6 +442,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "ft",
     "license": null,
     "made": false,
@@ -454,6 +461,7 @@
     "elapsed": 870,
     "foul_type": "personal",
     "fouled": null,
+    "free_throws": 2,
     "kind": "foul",
     "license": null,
     "made": null,
@@ -472,6 +480,7 @@
     "elapsed": 870,
     "foul_type": "unsportsmanlike",
     "fouled": null,
+    "free_throws": 2,
     "kind": "foul",
     "license": null,
     "made": null,
@@ -490,6 +499,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "rebound",
     "license": null,
     "made": null,
@@ -508,6 +518,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "turnover",
     "license": null,
     "made": null,
@@ -526,6 +537,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "turnover",
     "license": null,
     "made": null,
@@ -544,6 +556,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "steal",
     "license": null,
     "made": null,
@@ -562,6 +575,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "assist",
     "license": null,
     "made": null,
@@ -580,6 +594,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "block",
     "license": null,
     "made": null,
@@ -598,6 +613,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "timeout",
     "license": null,
     "made": null,
@@ -616,6 +632,7 @@
     "elapsed": 1800,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "period_start",
     "license": null,
     "made": null,
@@ -634,6 +651,7 @@
     "elapsed": 2400,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "period_end",
     "license": null,
     "made": null,
@@ -652,6 +670,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "fg2",
     "license": null,
     "made": false,
@@ -670,6 +689,7 @@
     "elapsed": 870,
     "foul_type": null,
     "fouled": null,
+    "free_throws": null,
     "kind": "other",
     "license": null,
     "made": null,
@@ -1008,6 +1028,12 @@
      "orb": 0.1278,
      "tov": 0.0847
     },
+    "cost_pts": {
+     "efg": -3.3,
+     "ftr": -2.3,
+     "orb": -2.8,
+     "tov": -1.4
+    },
     "diffs": {
      "efg": 0.028,
      "ftr": 0.0548,
@@ -1031,9 +1057,9 @@
     "possessions": 67.8,
     "projection": {
      "margin_now": -5,
-     "pace40": 135.6,
-     "poss_remaining": 67.8,
-     "projected_margin": -2.9
+     "pace40": 102.8,
+     "poss_remaining": 51.4,
+     "projected_margin": -3.41
     },
     "pts100": {
      "efg": 3.0527,
@@ -1069,6 +1095,12 @@
      "ftr": 0.043,
      "orb": 0.14,
      "tov": 0.0712
+    },
+    "cost_pts": {
+     "efg": -3.3,
+     "ftr": -2.3,
+     "orb": -2.8,
+     "tov": -1.4
     },
     "diffs": {
      "efg": 0.028,
@@ -1132,6 +1164,12 @@
      "orb": 0.14,
      "tov": 0.0712
     },
+    "cost_pts": {
+     "efg": -3.3,
+     "ftr": -2.3,
+     "orb": -2.8,
+     "tov": -1.4
+    },
     "diffs": {
      "efg": 0.028,
      "ftr": 0.0548,
@@ -1194,6 +1232,12 @@
      "orb": 0.14,
      "tov": 0.0712
     },
+    "cost_pts": {
+     "efg": -3.3,
+     "ftr": -2.3,
+     "orb": -2.8,
+     "tov": -1.4
+    },
     "diffs": {
      "efg": 0.028,
      "ftr": 0.0548,
@@ -1255,6 +1299,12 @@
      "ftr": 0.043,
      "orb": 0.14,
      "tov": 0.0712
+    },
+    "cost_pts": {
+     "efg": -3.3,
+     "ftr": -2.3,
+     "orb": -2.8,
+     "tov": -1.4
     },
     "diffs": {
      "efg": 0.028,
@@ -3293,6 +3343,7 @@
         "orb": 0.0,
         "tov": -0.4422
        },
+       "cost_pts": 8.8,
        "factors_own": {
         "efg": 0.4833,
         "ftr": 0.2333,
@@ -3312,7 +3363,7 @@
       },
       "id": "four_factors_lever",
       "key": "lever:tov:1:2",
-      "message": "Balón: perdemos el 25% de nuestras posesiones frente al 13% del rival: nos cuesta unos 9 puntos cada 100 posesiones. Pérdidas: asegurar el balón.",
+      "message": "Balón: perdemos el 25% de nuestras posesiones frente al 13% del rival: nos ha costado unos 9 puntos. Pérdidas: asegurar el balón.",
       "proposal": [
        {
         "balance_delta": {
@@ -4174,14 +4225,14 @@
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "net": 8,
+       "net": 9,
        "own_points": 0,
-       "rival_points": 8,
+       "rival_points": 9,
        "window_s": 150
       },
       "id": "rival_run",
       "key": "rival_run:4:1800:critical",
-      "message": "Parcial de 0-8 en contra en los últimos 2:30.",
+      "message": "Parcial de 0-9 en contra en 2:30.",
       "proposal": [
        {
         "left": 3,
@@ -4226,14 +4277,14 @@
       "confirm": 1,
       "evidence": {
        "causes": "",
-       "net": 8,
+       "net": 9,
        "own_points": 0,
-       "rival_points": 8,
+       "rival_points": 9,
        "window_s": 150
       },
       "id": "rival_run",
       "key": "rival_run:4:1800:critical",
-      "message": "Parcial de 0-8 en contra en los últimos 2:30.",
+      "message": "Parcial de 0-9 en contra en 2:30.",
       "proposal": [
        {
         "left": 3,
@@ -31133,7 +31184,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31146,7 +31197,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31194,7 +31245,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31207,7 +31258,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31255,7 +31306,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31268,7 +31319,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31316,7 +31367,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31329,7 +31380,7 @@
         2340,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2390,
@@ -31391,7 +31442,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31404,7 +31455,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31452,7 +31503,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31465,7 +31516,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31513,7 +31564,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31526,7 +31577,7 @@
         2040,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2090,
@@ -31574,7 +31625,7 @@
         0,
         "T2",
         "pts",
-        52,
+        51,
         null
        ],
        [
@@ -31587,7 +31638,7 @@
         2340,
         "T2",
         "pts",
-        2
+        3
        ],
        [
         2390,

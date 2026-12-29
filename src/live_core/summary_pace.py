@@ -2,13 +2,13 @@
 
 The summary used to ask to "keep the pace" without measuring it. Here the pace of the summarised window is computed from the event
 log (possessions = FGA - ORB + TOV + 0.44 FTA, the mean of both teams, per 40 minutes, as ``pace.py`` does for the whole game) and put
-next to the quarters before it and the usual pace of both teams (package baselines). A recommendation about the pace only comes when
-the numbers back it. Standard library only.
+next to the quarters before it and the usual pace of both teams (package baselines). It is a description and never an advice: the pace that
+went with a good quarter says nothing about the next one (#1448). Standard library only.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence
 
 from .four_factors import FT_POSSESSION_COST
 from .windows import of_periods, window_stats
@@ -53,18 +53,3 @@ def pace_line(pace: Optional[Dict[str, Optional[float]]]) -> str:
     if pace["own_habit40"] is not None and pace["rival_habit40"] is not None:
         text += f" (habitual: {pace['own_habit40']:.0f} el nuestro y {pace['rival_habit40']:.0f} el rival)"
     return text + "."
-
-
-def pace_key(pace: Optional[Dict[str, Optional[float]]], net: int, delta: float, min_net: int) -> Optional[Tuple[str, str]]:
-    """A key when the pace changed and the result of the quarter says who it favoured (#488): faster and won, or slower and won, keeps that regime;
-    faster and lost, or slower and lost, leaves it (competitive advantage, not the score alone)."""
-    if not pace or pace["before40"] is None:
-        return None
-    change = pace["per40"] - pace["before40"]
-    if abs(change) < delta or abs(net) < min_net:
-        return None
-    word, result = ("alto", "ganó") if change > 0 and net > 0 else ("alto", "perdió") if change > 0 else ("bajo", "ganó") if net > 0 else ("bajo", "perdió")
-    key = f"Ritmo más {word} que antes ({change:+.0f}) y el cuarto se {result} ({net:+d})"
-    if change > 0:
-        return key, ("Mantener el ritmo alto que nos ha favorecido" if net > 0 else "Bajar el ritmo: el cuarto más rápido nos ha perjudicado, atacar más tiempo cada posesión")
-    return key, ("Mantener el ritmo bajo que nos ha favorecido" if net > 0 else "Subir el ritmo: el cuarto ha sido más lento que los anteriores")

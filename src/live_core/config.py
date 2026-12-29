@@ -12,7 +12,7 @@ from .clutch import CLOSE_MARGIN
 # ``rule_config["rules_off"]``. ``team_fouls`` covers both team_fouls_bonus and rival_near_bonus.
 RULE_IDS: Tuple[str, ...] = (
     "foul_trouble", "rival_foul_trouble", "formation_lineup", "team_fouls", "rival_run", "turnover_streak",
-    "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters",
+    "fatigue_high", "four_factors_lever", "rival_hot_player", "rival_zone", "rest_starters", "own_key_bench",
     "cold_shooting", "rival_hot_shooting", "free_throw_cold", "scoring_drought", "long_run", "game_flow_windows",
     "rival_player_form", "own_player_form", "rival_star_bench",
     "disqualification", "timeout_budget", "first_half_timeouts", "key_fouls_close", "rival_foul_pair",
@@ -64,6 +64,11 @@ class RuleConfig:
     # Rest in a decided game: a player is important with at least this average and this many seconds played today.
     rest_important_avg_min_s: int = 1200
     rest_important_today_s: int = 600
+    # Our key players: the ones with most weight in the team today (``key_players``; agreed with the user on 29/12/2026, #1449, #1456). One of them on the bench in a close finish: seated for
+    # ``key_bench_s`` or more, with ``key_bench_left_s`` or less of the game to play and the margin of a close game (``close_margin``).
+    own_key_n: int = 2
+    key_bench_s: int = 60
+    key_bench_left_s: int = 300
     decided_remaining_s: int = 480
     close_margin: int = CLOSE_MARGIN          # the close game of the clutch window too (``clutch.CLOSE_MARGIN``)
     close_remaining_s: int = 120   # 2:00 since #932 (feedback 2536159); it was 4:00
@@ -158,9 +163,6 @@ class RuleConfig:
     summary_comeback_deficit: int = 8
     summary_comeback_recovery: int = 8
     summary_period_net: int = 8
-    # The pace of the quarter (#419): a change of this many possessions per 40 min against the game before, going with a result of at least this many points.
-    summary_pace_delta: float = 4.0
-    summary_pace_min_net: int = 3
     summary_collapse_drop: int = 10   # the complement of the comeback: the net score fell this much from its best point within the period
     # The summary is also delivered up to this many seconds into the next period if the feed skipped the end of the previous one.
     summary_grace_s: int = 60
@@ -237,9 +239,9 @@ class RuleConfig:
     timeout_rival_answer_net: int = 4
     # Team fouls: the next foul after this many in a period puts the opponent in the bonus.
     team_foul_bonus: int = 4
-    # Scoring run against us: opponent points with no answer inside the window.
-    run_points: int = 8
-    run_net_info: int = 6   # net points of a run that is already information (issue #241)
+    # Scoring run against us: opponent points since our last one, inside the window (#1450).
+    run_points: int = 7
+    run_critical_points: int = 9
     run_window_s: int = 150
     # Own turnovers inside the window.
     turnover_streak: int = 5
@@ -316,14 +318,22 @@ class RuleConfig:
     wp_sigma: float = 12.0
     wp_n0: float = 120.0
     wp_home_adv: float = 4.0
-    # Levers (#256): how much faster or slower the pace is tried, and the smallest probability gain worth listing.
+    # The end (#1446, 4,148 games): with ``wp_end_s`` or less left of the game or of an overtime the model counts who has the ball (``wp_ball_pts`` points), the free throws that wait (each at
+    # ``wp_ft_pct``), a spread of its own (``wp_end_sd`` points: the last possessions are not like the others) and the overtime a tie brings. The ball and the spread fade away in the last
+    # ``wp_end_fade_s`` (0: they count whole to the last second). ``wp_end_s = 0`` leaves only the clock at zero, where the free throws that wait decide.
+    wp_end_s: int = 120
+    wp_ball_pts: float = 0.5
+    wp_ft_pct: float = 0.72
+    wp_end_sd: float = 1.0
+    wp_end_fade_s: int = 8
+    # Levers (#256, #1447). A factor is one, in the list and in the alert, when it has cost at least ``lever_min_cost_pts`` points (2: as many alerts as before). What can still be won with it is the part of its deviation
+    # that lasts, possessions / (possessions + n0), measured between halves in 9,818 team-games; the free throws have no n0 because theirs corrects itself. The pace is tried ``wp_pace_change``
+    # faster or slower and listed from ``wp_lever_min_gain`` of probability.
+    lever_min_cost_pts: float = 2.0
+    wp_lever_n0_efg: float = 740.0
+    wp_lever_n0_tov: float = 550.0
+    wp_lever_n0_orb: float = 450.0
     wp_pace_change: float = 0.10
-    # Who the recent pace favoured decides the pace advice (#488): the last ``wp_pace_recent_s`` seconds against the game before them; a change of at least
-    # ``wp_pace_recent_delta`` possessions per 40 min with a net result of at least ``wp_pace_recent_min_net`` points keeps the regime that favoured us
-    # (and leaves the one that did not); without that evidence the lever is the score one (behind: raise, ahead: lower).
-    wp_pace_recent_s: int = 300
-    wp_pace_recent_delta: float = 4.0
-    wp_pace_recent_min_net: int = 3
     wp_lever_min_gain: float = 0.01
     # Flip alert (#258): the probability of winning falls this much (0-1) within this many game-seconds. Provisional: to confirm with the
     # staff, and the probability itself is experimental in the app (#257).

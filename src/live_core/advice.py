@@ -36,7 +36,7 @@ from .rules_discipline import disqualification_rule, key_fouls_rule, rival_pair_
 from .rules_flow import after_timeout_rule, drought_rule, long_run_rule, static_rule, window_rule
 from .rules_plusminus import lineup_rule, player_rule
 from .rules_players import own_orb_rule, own_player_rule, rival_player_rule as rival_form_rule, rival_star_rule
-from .rules_rest import rest_rule
+from .rules_rest import key_bench_rule, rest_rule
 from .rules_zones import own_zone_rule, paint_rule, rival_defence_rule, rival_player_zone_rule
 from .rules_summary import edges_rule, summary_rule
 from .rules_timeout_review import timeout_followup_rule, timeout_review_rule
@@ -56,7 +56,7 @@ RULES: List[Tuple[str, Rule]] = [
     ("team_fouls", team_fouls_rule),
     ("rival_run", run_rule), ("turnover_streak", turnover_rule), ("fatigue_high", fatigue_rule),
     ("four_factors_lever", four_factors_rule), ("rival_hot_player", rival_player_rule), ("rival_zone", rival_zone_rule),
-    ("rest_starters", rest_rule),
+    ("rest_starters", rest_rule), ("own_key_bench", key_bench_rule),
     ("cold_shooting", cold_shooting_rule), ("rival_hot_shooting", rival_hot_rule), ("free_throw_cold", free_throw_rule),
     ("scoring_drought", drought_rule), ("long_run", long_run_rule), ("game_flow_windows", window_rule),
     ("rival_player_form", rival_form_rule), ("own_player_form", own_player_rule), ("rival_star_bench", rival_star_rule),
@@ -100,14 +100,14 @@ class AdviceEngine:
         games_played = ((team_baselines or {}).get("sample_games") or {}).get("own")
         self._recommender = (Recommender(own_team_id, baselines, cfg, roster=roster, lineups=lineup_table, games_played=games_played)
                              if own_team_id and baselines else None)
+        self._last: Dict[str, int] = {}
         self._ctx = (
             RuleContext(own_team_id, rival_team_id, cfg, baselines or {}, self._model,
                         rival_baselines or {}, impact_league or {}, zone_ref or {}, roster or {}, self._recommender,
-                        pace=self._pace, team_baselines=team_baselines or {}, win_prob=self._win_prob,
+                        said=self._last, pace=self._pace, team_baselines=team_baselines or {}, win_prob=self._win_prob,
                         lineups=lineup_table, basic_season=self._basic_season)
             if own_team_id else None
         )
-        self._last: Dict[str, int] = {}
         self._streak: Dict[str, int] = {}   # key -> consecutive evaluations it has appeared in (alerts that ask to confirm)
         self._coherence = Coherence()
         self._lag = ScoreLag()              # how far the log is from the scoreboard (score_settle)

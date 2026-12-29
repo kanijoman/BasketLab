@@ -17,7 +17,7 @@ from src.live_core.package import PreparationPackage
 from src.live_core.rules_lineup import departure_note
 from src.live_core.session import LiveSession
 from tests.builders import OWN, RIVAL, Match
-from tests.test_live_core_players import RIVAL_TABLE, by_id, evaluate, player
+from tests.test_live_core_rival_star import back as star_back, rivals, said, seated, star_engine
 
 RECORDINGS = Path(__file__).parent / "recordings"
 
@@ -40,24 +40,14 @@ class TestLexicon:
 
 
 class TestAlerts:
-    def engine(self, gender):
-        return AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL, rival_baselines=RIVAL_TABLE, config=RuleConfig(gender=gender))
-
-    def key_player_out(self, gender):
-        eng = self.engine(gender)
-        evaluate({"r1": player("Rita", RIVAL), "r2": player("Rosa", RIVAL)}, elapsed=300, eng=eng)
-        return by_id(evaluate({"r1": player("Rita", RIVAL, on_court=False), "r2": player("Rosa", RIVAL)}, elapsed=330, eng=eng), "rival_star_out")[0]
-
-    def test_the_key_player_of_the_rival_is_a_jugadora_only_in_women_competitions(self):
-        assert "su jugadora clave" in self.key_player_out("F").message
-        assert "su jugador clave" in self.key_player_out("M").message and "su jugador clave" in self.key_player_out("").message
-
-    def test_the_return_with_fouls_agrees_with_the_gender(self):
-        for gender, who, obj in (("F", "jugadora", "atacarla"), ("M", "jugador", "atacarlo"), ("", "jugador", "atacarlo")):
-            eng = self.engine(gender)
-            evaluate({"r1": player("Rita", RIVAL, on_court=False, pf=4), "r2": player("Rosa", RIVAL)}, elapsed=300, eng=eng)
-            [alert] = by_id(evaluate({"r1": player("Rita", RIVAL, pf=4), "r2": player("Rosa", RIVAL)}, elapsed=330, eng=eng), "rival_star_back")
-            assert f"su {who} clave" in alert.message and obj in alert.message
+    @pytest.mark.parametrize("gender, who, obj", [("F", "jugadora", "atacarla"), ("M", "jugador", "atacarlo"), ("", "jugador", "atacarlo")])
+    def test_the_key_player_of_the_rival_who_sits_down_and_comes_back_with_fouls_agrees_with_the_competition(self, gender, who, obj):
+        match = rivals(fouls=4)
+        engine = star_engine(match, gender=gender)
+        assert said(engine, match) == []
+        [out] = said(engine, seated(match))
+        [in_again] = said(engine, star_back(match))
+        assert f"su {who} clave" in out.message and f"su {who} clave" in in_again.message and obj in in_again.message
 
     def test_the_formation_note_says_without_her_or_him(self):
         snap = {"players": {"a": {"name": "Ana", "team_id": OWN, "on_court": True}}}

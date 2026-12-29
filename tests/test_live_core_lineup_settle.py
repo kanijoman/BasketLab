@@ -23,7 +23,7 @@ from tests.live_replay import replay_times
 from tests.test_live_core_rule_registry import SCENARIOS, _engine
 
 RECORDINGS = Path(__file__).parent / "recordings"
-LINEUP_RULES = ("fatigue_high", "player_plus_minus", "lineup_net", "rest_starters", "formation_lineup")   # #481: the formation rule too
+LINEUP_RULES = ("fatigue_high", "player_plus_minus", "lineup_net", "rest_starters", "own_key_bench", "formation_lineup")   # #481: the formation rule too
 STOPPAGES = ("timeout", "foul", "ft", "sub_in", "sub_out", "period_end")
 
 

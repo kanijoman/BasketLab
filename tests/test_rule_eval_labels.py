@@ -103,6 +103,13 @@ def test_the_lever_alert_is_followed_when_one_of_the_proposed_players_comes_in()
     assert label("four_factors_lever", [ev(160, "sub_in", player="p9")], proposal=[])["label"] == "no"
 
 
+def test_the_key_player_on_the_bench_is_followed_when_she_comes_in():
+    """#1449: the named player comes back to the court; a team mate does not count."""
+    assert label("own_key_bench", [ev(160, "sub_in", player="p1")])["label"] == "seguida"
+    assert label("own_key_bench", [ev(160, "sub_in", player="p3")])["label"] == "no"
+    assert label("own_key_bench", [ev(160, "sub_out", player="p1")])["label"] == "no"
+
+
 # --- rules without an action -------------------------------------------------------------
 
 @pytest.mark.parametrize("rule", ["rival_hot_player", "rival_zone", "team_fouls_bonus", "rival_foul_trouble", "brand_new_rule"])

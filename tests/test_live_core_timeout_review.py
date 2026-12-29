@@ -186,17 +186,18 @@ def test_the_timeouts_of_long_ago_are_not_reviewed_when_the_engine_starts_late()
     assert not review(at(T + 900, RIVAL_RUN, own_timeouts=[T], period=3, remaining=300))
 
 
-@pytest.mark.parametrize("home, score", [(OWN, "9-0"), (RIVAL, "0-9")])
-@pytest.mark.parametrize("scorer, reason, balance", [(OWN, "para cortar nuestro parcial", "a favor"), (RIVAL, "para cortar el parcial rival", "en contra")])
-def test_a_review_writes_the_run_once_in_the_order_of_the_scoreboard_regression(home, score, scorer, reason, balance):
+@pytest.mark.parametrize("home", [OWN, RIVAL])
+@pytest.mark.parametrize("scorer, points, said", [
+    (OWN, 3, "para cortar nuestro parcial ({})"), (RIVAL, 3, "para cortar el parcial rival ({})"),                          # the run is the reason...
+    (OWN, 1, "sin anotar el rival. Ha ido bien: parcial {} a favor"), (RIVAL, 1, "sin anotar. Ha ido mal: parcial {} en contra")])   # ...or the balance next to another one
+def test_a_review_writes_the_run_in_the_order_of_the_scoreboard_regression(home, scorer, points, said):
     """Bug (#1445): with the rival as the local team the same message said «para cortar nuestro parcial (0-9)» and «parcial 9-0 a favor» (the local team goes first, #560)."""
     match = Match()
-    for at in (100, 130, 160):
-        match.score(scorer, 3, at=at)
+    for at in (100, 130, 150, 160):
+        match.score(scorer, points, at=at)
     match.timeout(RIVAL if scorer == OWN else OWN, at=180)
     [alert] = review(LiveEngine().update(match.document(home=home)))
-    run = score if scorer == OWN else score[::-1]
-    assert f"{reason} ({run})" in alert.message and f"parcial {run} {balance}" in alert.message
+    assert said.format(f"{4 * points}-0" if scorer == home else f"0-{4 * points}") in alert.message
 
 
 def test_a_review_said_late_tells_the_score_of_the_timeout_regression():
@@ -271,14 +272,25 @@ def test_a_run_older_than_the_window_is_still_no_reason():
 @pytest.mark.parametrize("against", [0, 1, 2, 3, 4, 5])
 def test_the_reason_and_the_run_of_the_text_agree_regression(called_by, against):
     """León - Extremadura 2524511 (feedback 0.8.0, #1213): the rival stopped the game after a 7-2 against it and the review said «sin motivo claro» next to «parcial 7-2 a favor»:
-    the reason needed 6 net points and the good/bad balance 4. A run the text calls a run is the reason."""
+    the reason needed 6 net points and the good/bad balance 4. A run the text calls a run (4 points or more) is the reason, and is said once (#1450)."""
     caller, other = (OWN, RIVAL) if called_by == "own" else (RIVAL, OWN)
     match = Match().lineup(OWN, ["a", "b", "c", "d", "e"], at=640).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"], at=640)      # fresh from the bench: tiredness is not the reason
     match.score(other, 2, 660).miss(other, 675).score(other, 3, 690).miss(other, 705).score(other, 2, 720)      # 7 points in 5 shots: a run, not «scores everything»
     for i in range(against):
         match.score(caller, 1, 740 + i)
     [alert] = [a for a in match.timeout(caller, T).evaluate() if a.id == "timeout_review"]
-    if any(line.startswith("parcial") for line in alert.evidence["well"] + alert.evidence["bad"]):
-        assert alert.evidence["reason"] == "run" and "sin motivo claro" not in alert.message
-    else:
-        assert alert.evidence["reason"] != "run"
+    run = 7 - against >= 4
+    assert (alert.evidence["reason"] == "run", alert.message.count("parcial"), "sin motivo claro" in alert.message) == (run, int(run), not run)
+
+
+@pytest.mark.parametrize("called_by, said", [("own", "para cortar el parcial rival (0-7)"), ("rival", "para cortar nuestro parcial (7-0)")])
+@pytest.mark.parametrize("before", [(), (2,), (2, 2), (3, 3, 2)])
+def test_a_timeout_after_an_unanswered_run_is_to_stop_it_whatever_came_before_regression(called_by, said, before):
+    """#1450: the run alert counts from the last point of the team and the review counted the whole 2:30, so a 0-7 in 1:10 was «sin motivo claro» if we had scored 4 points just before it."""
+    caller, other = (OWN, RIVAL) if called_by == "own" else (RIVAL, OWN)
+    match = Match().lineup(OWN, ["a", "b", "c", "d", "e"], at=620).lineup(RIVAL, ["r1", "r2", "r3", "r4", "r5"], at=620)
+    for i, points in enumerate(before):
+        match.score(caller, points, 650 + 10 * i)
+    [alert] = [a for a in match.score(other, 3, 690).score(other, 2, 710).score(other, 2, 730).timeout(caller, T).evaluate() if a.id == "timeout_review"]
+    assert alert.evidence["reason"] == "run" and said in alert.message
+    assert alert.message.count("parcial") == 1, "the balance of the 2:30 (2-7) next to the run (0-7) reads like another run"

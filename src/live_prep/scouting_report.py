@@ -75,6 +75,7 @@ ALERTS: Dict[str, Any] = {
     "timeout_budget": ("Gestión de los tiempos muertos", "exploit", None),
     "first_half_timeouts": ("Tiempos muertos sin usar al descanso", "exploit", None),
     "rest_starters": ("Descanso de {los_titulares} en partido decidido", "exploit", None),
+    "own_key_bench": ("{Jugadores} clave en el banquillo en un final igualado", "exploit", None),
     "pace_control": ("Control del ritmo", "neutralize", None),
     "points_off_turnovers": ("Puntos del rival tras sus pérdidas", "exploit", None),
     "formation_lineup": ("Alineación indebida ({jugadores} de formación)", "exploit", None),

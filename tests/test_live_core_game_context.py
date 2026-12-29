@@ -149,8 +149,8 @@ def test_a_normal_game_changes_nothing():
 
 # --- in the engine ------------------------------------------------------------------------
 
-RUN_LOG = [[2000, RIVAL, "pts", 3], [2040, RIVAL, "pts", 2], [2090, RIVAL, "pts", 3]]   # 0-8 against, before 2100
-RUN_KEY = "rival_run:4:1800:critical"   # the run alert is keyed by episode (the 4th period, no timeout) and level (#241)
+RUN_LOG = [[2000, RIVAL, "pts", 3], [2040, RIVAL, "pts", 3], [2090, RIVAL, "pts", 3]]   # 0-9 against, before 2100
+RUN_KEY = "rival_run:4:1800:critical"   # the run alert is keyed by where the run starts (the 4th period: we have not scored in it) and its level (#1450)
 
 
 def engine(**kw):
@@ -178,7 +178,7 @@ def test_the_phase_does_not_repeat_what_the_staff_already_saw():
     eng = engine()
     assert run_alerts(eng, mk(4, 300, margin=-10, log=RUN_LOG)) == [(RUN_KEY, "critical", None)]
     assert run_alerts(eng, mk(4, 290, margin=-22, log=RUN_LOG)) == []            # same alert, 10 s later: not again
-    later = [[2300, RIVAL, "pts", 3], [2340, RIVAL, "pts", 2], [2390, RIVAL, "pts", 3]]       # another 0-8 run, same episode
+    later = [[2300, RIVAL, "pts", 3], [2340, RIVAL, "pts", 2], [2390, RIVAL, "pts", 3]]       # more of the same run: we have not scored
     assert run_alerts(eng, mk(4, 0, margin=-22, log=later)) == []              # nothing repeats by time any more (#241)
 
 

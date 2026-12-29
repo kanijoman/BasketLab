@@ -1,7 +1,8 @@
 """Shot-zone rules for our own team and the rival's defence (issue #247), on the zone families of ``rules_rival``.
 
 * Z1 ``own_zone_hot`` and Z2 ``own_zone_cold`` / ``own_zone_selection`` (rule ``own_zones``): a zone where we score well above or well
-  below what is expected (our season in the package shrunk to the league, ``rules_rival._expected``), or too many mid-range shots.
+  below what is expected (our season in the package shrunk to the league, ``rules_rival._expected``), or too many mid-range shots. A cold
+  rim is a fact without an advice: it is still the best place to shoot from (#1456).
 * Z3 ``rival_concedes_zone`` (``rival_defence_zones``): a zone the rival concedes in the season (``tables.zones.rival_conceded``, at
   least ``zone_concede_excess`` points per shot above the league, with enough season shots) and where we already score live.
 * Z4 ``rival_player_zone`` (``rival_zone_player``): a rival player hot from one zone (shots per player: the SHOTCHART jersey numbers
@@ -21,7 +22,7 @@ from .rules_rival import _MIN_REFERENCE_SHOTS, _ZONE_TEXT, _expected
 from .zones import default_family_pps, family_totals, zone_family
 
 PAINT_ZONES = ("restricted_area", "key_area")
-SELECTION_FAMILY = "media distancia"
+RIM_FAMILY, SELECTION_FAMILY = "aro", "media distancia"
 
 
 def _pps(cell: Dict[str, int]) -> float:
@@ -50,7 +51,7 @@ def own_zone_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
             out.append(Advice(
                 key=f"zone_own:{family}:cold", id="own_zone_cold", severity="info", category="four_factors",
                 message=f"Desde {label} solo {makes}/{attempts} ({pps:.2f} puntos por tiro; lo habitual {expected_pps:.2f}).",
-                evidence=base, proposal=[tactic_proposal(f"Cambiar la selección de tiro: menos tiros desde {label}")]))
+                evidence=base, proposal=[] if family == RIM_FAMILY else [tactic_proposal(f"Cambiar la selección de tiro: menos tiros desde {label}")]))
         share = attempts / total
         if (family == SELECTION_FAMILY and attempts >= cfg.zone_min_share_attempts and share >= cfg.zone_share
                 and share - expected_share >= cfg.zone_share_excess):
