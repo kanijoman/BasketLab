@@ -92,8 +92,8 @@ class TestProjection:
         assert with_habits["projected_possessions"] == without["projected_possessions"]
         assert "projected40" not in with_habits and "expected40" not in with_habits  # no blend any more
 
-    def test_overtime_has_nothing_left_to_project(self):
-        out = model().evaluate(snap(elapsed=2700, own=90, rival=90))
+    def test_a_finished_overtime_has_nothing_left_to_project(self):
+        out = model().evaluate({**snap(elapsed=2700, own=90, rival=90), "period": 5})
         assert out["projected_possessions"] == pytest.approx(90.0)
         assert out["current40"] == pytest.approx(90 / 2700 * 2400)
 

@@ -731,7 +731,8 @@ La competición exige al menos **2 jugadoras de formación en pista en todo mome
   - Sin Four Factors responde solo con el prior y el ritmo esperado, con `reliable=false`.
   - Las posesiones que quedan salen de la proyección de los Four Factors o, si no hay, del `pace_per_40` del paquete (70 por defecto).
   - **Previa (#1298)**: antes del primer documento (FBCYL solo lo tiene con el primer movimiento; FEB, unos minutos antes del saque) la tarjeta enseña la probabilidad del prior: `LiveSession.meta["preview_win_prob"]` (calculada al arrancar la sesión sobre un partido vacío, con el local primero según `competition_meta.match.home`, con un motor y unas reglas aparte, sin tocar los de la sesión; `null` si no sale). La app la muestra mientras `out` es nulo («Antes del partido: solo el valor previo…») y la sustituye por la del motor con el primer documento.
-  - En el minuto 40 el resultado es el signo del margen (empate 50 %); **no se modela la prórroga**.
+  - **Lo que queda** (`clock.seconds_to_play`, el mismo para la probabilidad, la proyección de los Four Factors y la del ritmo; #1122, #1444): el resto de los 40 minutos o, en una prórroga, el resto de **ese** periodo; con el reloj a cero, una prórroga entera si hay empate y nada si alguien ha ganado (100 % o 0 %). Por eso en una prórroga empatada siguen contando el prior y la pista, y las palancas siguen saliendo: en 199 prórrogas del archivo el local ganó el 37 % de las que se esperaba que perdiera por más de 5 puntos y el 59 % de las que se esperaba que ganara de 5 a 10.
+  - Antes de que llegue, la prórroga no se cuenta: los últimos segundos de un partido empatado son casi el 50 %.
 
 ### Prior en el paquete (#567) y arrastre de la temporada anterior (#825, #862)
 - **Prior en el paquete** (#567, estudio del 26/10/2026):
@@ -941,7 +942,7 @@ Informe en PDF, **solo en la web** (trabajo previo semanal, no en el partido), d
   - **habitual** = media de temporada de cada equipo por separado (`baselines.pace_own_per_40`/`pace_rival_per_40`, calculada al generar el paquete sobre los partidos de cada equipo; `sample_games` da el tamaño de la muestra);
   - FBCYL (#1302): el partido se lee de Mongo con proyección y el documento adaptado no trae totales de caja; `game_sources._fbcyl_adapt` calcula `game_pace` sobre el documento guardado (la proyección incluye los totales de equipo que usa) y lo deja en `PACE_KEY`, que el constructor lee antes de `game_pace`. Un ritmo ilegible (0) no entra en la media.
   - **+/-** (`delta_own`, `delta_rival`) = ritmo actual − habitual;
-  - **proyección** (`projected_possessions`, por equipo) = **extrapolación pura**: posesiones vistas + ritmo actual × tiempo de juego restante (sin mezclar con los habituales; en tiempo reglamentario equivale al ritmo actual por 40 min; en prórroga no queda nada por proyectar).
+  - **proyección** (`projected_possessions`, por equipo) = **extrapolación pura**: posesiones vistas + ritmo actual × tiempo de juego restante (sin mezclar con los habituales; en tiempo reglamentario equivale al ritmo actual por 40 min; en una prórroga queda lo que falta de ella, #1444).
   - No es fiable hasta `RuleConfig.pace_min_elapsed_s` (300 s): en Zamora–León (real: 69,1 posesiones por equipo) la proyección daba 44,9 a los 3 min, 63,3 a los 5, 65,0 a los 10, 67,2 a los 15 y 69,1 a los 30. Paquetes anteriores sin los habituales dan `null` en ellos (la app muestra «—»).
   - App: `ui/PaceCard` bajo el marcador (ritmo actual, «Proyección final: ≈ N posesiones por equipo» y dos filas con +/- en color y «más rápido / más lento / como siempre» con margen de 1 posesión; «Calculando…» hasta ser fiable). Solo ritmo: no proyecta puntos totales.
 

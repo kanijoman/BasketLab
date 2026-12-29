@@ -2,11 +2,13 @@
 
 The final margin is modelled as Normal(margin now + mu * possessions left / 100, sd^2 * fraction of the game left):
 ``mu`` is the expected net rating per 100 possessions for the rest of the game, ``sd`` the spread of a whole game's
-margin. P(win) = Phi(mean / sd); a tie at the end splits the overtime 50/50. ``mu`` blends the pre-game prior (the
-matchup's net rating from the package plus home court) with what the game shows (the Four Factors' expected net
-rating), the latter weighted by the possessions played against ``wp_n0``.
+margin. P(win) = Phi(mean / sd). ``mu`` blends the pre-game prior (the matchup's net rating from the package plus home
+court) with what the game shows (the Four Factors' expected net rating), the latter weighted by the possessions played
+against ``wp_n0``.
 
-Overtime is not modelled: once the 40 minutes are played the result is the sign of the margin (a tie is 50 %).
+What is left (``clock.seconds_to_play``) is the rest of the 40 minutes; in an overtime, the rest of that period; with the
+clock at zero, a whole overtime if the score is level and nothing if somebody won (p is 1 or 0). The chance of an
+overtime is not counted before it comes (the last seconds of a level game are close to 50 %).
 Everything is O(1) and standard library only.
 """
 
@@ -20,8 +22,7 @@ from .four_factors import WEIGHTS, points_per_unit, side_of
 from .pace import DEFAULT_PACE
 from .summary_pace import window_pace
 from .windows import window_stats
-from .clock import GAME_SECONDS, REGULATION_PERIODS
-
+from .clock import GAME_SECONDS, seconds_to_play
 
 
 def phi(x: float) -> float:
@@ -46,10 +47,7 @@ class WinProbabilityModel:
         if self._own not in score or self._rival not in score:
             return None
         margin = score[self._own] - score[self._rival]
-        # in an overtime (period > 4) what is left is what is left of THAT period, not the regulation time that is over (#1122)
-        in_overtime = int(snap.get("period") or 0) > REGULATION_PERIODS and snap.get("remaining") is not None
-        left = max(0, int(snap["remaining"])) if in_overtime else max(0, GAME_SECONDS - snap["elapsed"])
-        fraction = left / GAME_SECONDS
+        fraction = seconds_to_play(snap) / GAME_SECONDS
         ff = four_factors or {}
         played = float(ff.get("possessions", 0.0))
         weight = played / (played + self._cfg.wp_n0) if played + self._cfg.wp_n0 else 0.0

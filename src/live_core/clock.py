@@ -7,7 +7,7 @@ overtimes (period >= 5) last 5. "Elapsed" is seconds since tip-off.
 from __future__ import annotations
 
 import re
-from typing import NamedTuple, Optional
+from typing import Any, Dict, NamedTuple, Optional
 
 REGULATION_PERIODS = 4
 REGULATION_LENGTH = 600
@@ -44,6 +44,14 @@ def game_seconds_left(period: int, remaining: int) -> int:
     """Seconds of play left in the game: what is left of ``period`` plus the regulation periods still to play."""
     later = sum(period_length(p) for p in range(period + 1, REGULATION_PERIODS + 1))
     return max(0, remaining) + later
+
+
+def seconds_to_play(snap: Dict[str, Any]) -> int:
+    """Seconds of play a snapshot still has ahead, what every projection counts (#1444): the rest of the 40 minutes or, in an overtime, of that period (nobody knows whether there
+    will be another one); with the clock at zero and the score level, the whole overtime that comes."""
+    left = max(0, game_length(snap.get("period") or 1) - snap["elapsed"])
+    score = list((snap.get("score") or {}).values())
+    return left or (OVERTIME_LENGTH if len(score) == 2 and score[0] == score[1] else 0)
 
 
 def period_start(period: int, scheme: Scheme = FEB_SCHEME) -> int:

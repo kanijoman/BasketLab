@@ -3,10 +3,10 @@
 Pace = average possessions of both teams per 40 game-minutes (possessions = FGA - ORB + TOV + 0.44*FTA, the
 project-wide formula). It is compared with the HABITUAL pace of our team and of the rival (season means that
 travel in the package baselines: ``pace_own_per_40`` / ``pace_rival_per_40``).
-The projection is a plain extrapolation: the possessions seen so far plus the pace so far times the game time
-left (so in regulation the projected total per team equals the current pace per 40 min). It does not use the
-habits, which keeps it transparent and valid with old packages; the first minutes are noisy, hence
-``RuleConfig.pace_min_elapsed_s``.
+The projection is a plain extrapolation: the possessions seen so far plus the pace so far times the time left
+(``clock.seconds_to_play``: in regulation the projected total per team equals the current pace per 40 min, in an
+overtime what is left is the overtime). It does not use the habits, which keeps it transparent and valid with old
+packages; the first minutes are noisy, hence ``RuleConfig.pace_min_elapsed_s``.
 Standard library only, O(1) over the snapshot.
 """
 
@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from .clock import GAME_SECONDS, seconds_to_play
 from .config import RuleConfig
-from .four_factors import GAME_SECONDS, possessions
+from .four_factors import possessions
 
 DEFAULT_PACE = 70.0      # possessions per 40 minutes when the pace of the matchup (or of the package) is not known: the ONE default (#1166)
 
@@ -49,7 +50,6 @@ class PaceModel:
         current = n / elapsed * GAME_SECONDS
         habit_own = self._base.get("pace_own_per_40")
         habit_rival = self._base.get("pace_rival_per_40") if self._rival else None  # no rival, no comparison
-        remaining = max(0, GAME_SECONDS - elapsed)
         sample = self._base.get("sample_games") or {}
         return {
             "reliable": elapsed >= self._cfg.pace_min_elapsed_s,
@@ -58,6 +58,6 @@ class PaceModel:
             "habit_own40": habit_own, "habit_rival40": habit_rival,
             "delta_own": _round(current - habit_own) if habit_own else None,
             "delta_rival": _round(current - habit_rival) if habit_rival else None,
-            "projected_possessions": _round(n + current * remaining / GAME_SECONDS),
+            "projected_possessions": _round(n + current * seconds_to_play(snap) / GAME_SECONDS),
             "sample_games": {"own": sample.get("own"), "rival": sample.get("rival")},
         }

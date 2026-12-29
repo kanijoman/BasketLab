@@ -12,3 +12,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Corrección] El bonus cuenta todas las faltas de jugadora y sigue en la prórroga.
 - [Corrección] Una canasta sobre la bocina cuenta solo en el cuarto que acaba.
 - [Corrección] Rachas y resumen de cuarto esperan si al acta le falta una canasta del marcador.
+- [Corrección] En una prórroga empatada la probabilidad de ganar ya no es siempre del 50 %.

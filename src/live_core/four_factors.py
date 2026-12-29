@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from .clock import GAME_SECONDS  # noqa: F401  (re-exported: pace and summary_cause import it from here)
+from .clock import GAME_SECONDS  # noqa: F401  (re-exported: summary_cause and the scouting import it from here)
 
 WEIGHTS = {"efg": 0.40, "tov": 0.25, "orb": 0.20, "ftr": 0.15}
 FT_POSSESSION_COST = 0.44
