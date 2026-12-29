@@ -20,7 +20,7 @@ from .four_factors import side_of
 from .four_factors_model import FourFactorsModel
 from .recent_timeout import adapt_for_recent_timeout
 from .lineup_settle import LINEUP_RULES, lineup_unsettled
-from .score_settle import RECENT_ACTION_RULES, log_lags
+from .score_settle import QUARTER_END_RULES, RECENT_ACTION_RULES, ScoreLag
 from .scoresheet import NEEDS_FULL, is_basic, season_is_basic
 from .win_prob import WinProbabilityModel
 from .game_context import adjust_for_phase, game_phase, kept_when_decided
@@ -110,7 +110,7 @@ class AdviceEngine:
         self._last: Dict[str, int] = {}
         self._streak: Dict[str, int] = {}   # key -> consecutive evaluations it has appeared in (alerts that ask to confirm)
         self._coherence = Coherence()
-        self._lag: Dict[str, Any] = {}      # the log is behind the scoreboard (score_settle): what is being waited for, and the offset that became normal
+        self._lag = ScoreLag()              # how far the log is from the scoreboard (score_settle)
         self._count: Dict[str, int] = {}
 
     @classmethod
@@ -188,13 +188,13 @@ class AdviceEngine:
         streaks: Dict[str, int] = {}
         settled = not lineup_unsettled(snapshot)
         basic = is_basic(snapshot)
-        waiting = log_lags(snapshot, self._ctx.own_team_id, self._ctx.rival_team_id or "", self._lag, cfg.log_lag_max_s)
+        behind, apart = self._lag.read(snapshot, self._ctx.own_team_id, self._ctx.rival_team_id or "", cfg.log_lag_max_s)
         for rule_id, rule in RULES:
             if not cfg.enabled(rule_id) or (rule_id in LINEUP_RULES and not settled):
                 continue       # who is on court may be stale until the lines of the stoppage arrive (#413)
             if basic and rule_id in NEEDS_FULL:
                 continue       # nobody writes what the rule counts (#1440)
-            if waiting and rule_id in RECENT_ACTION_RULES:
+            if (behind and rule_id in RECENT_ACTION_RULES) or (apart and snapshot["remaining"] == 0 and rule_id in QUARTER_END_RULES):
                 continue       # the log is behind the scoreboard: the last actions are not all there yet (#564)
             for raw in rule(snapshot, self._ctx):
                 advice = adjust_for_phase(raw, context) if context else raw

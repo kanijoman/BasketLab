@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from src.live_core.advice import AdviceEngine
 from src.live_core.clock import clock_text, period_and_remaining, period_length, period_start
@@ -54,8 +54,7 @@ def snap(elapsed=600, period=None, players=None, fouls_by_period=None, log=None)
 
 
 def pad_to_score(log, score):
-    """The log of a snapshot whose header says ``score`` (team -> points): a log that holds fewer points than the header is a play-by-play that is behind it, a state the engine
-    waits in (score_settle). A fixture that only wants a header score gets the missing points as one early basket per team, so it describes a state of a settled game."""
+    """The log of a snapshot whose ``score`` (team -> points) is written by hand: the engine counts the score from the log, so the missing points go in as one early basket per team."""
     padding = []
     for team, header in (score or {}).items():
         have = sum(e[3] for e in log if e[1] == team and e[2] == "pts")
@@ -194,7 +193,9 @@ class Match:
             raise ValueError(f"el periodo {period} ya había terminado: el reloj está en {self._now} s")
         self._num += 1
         self._now = end
-        self.game.apply(Event(num=self._num, period=period, remaining=0, elapsed=end, kind="period_end"))
+        event = Event(num=self._num, period=period, remaining=0, elapsed=end, kind="period_end")
+        self.events.append(event)
+        self.game.apply(event)
         return self
 
     def lineup(self, team: str, players: Iterable[str], at: int = 0) -> "Match":
@@ -225,17 +226,22 @@ class Match:
 
     # -- the FEB document of the match ------------------------------------------------------------------------------------------------
 
-    def document(self) -> Dict[str, Any]:
-        """The match as FEB serves it: a document with the play-by-play lines (newest first, as the feed lists them) that ``LiveEngine`` and the sessions read."""
+    def document(self, ahead: Optional[Dict[str, int]] = None, clock: Optional[Tuple[int, int]] = None, home: Optional[str] = None) -> Dict[str, Any]:
+        """The match as FEB serves it: a document with the play-by-play lines (newest first, as the feed lists them) that ``LiveEngine`` and the sessions read.
+
+        The header is the scoreboard: the points of the lines and the clock of the last one unless the test says otherwise. ``ahead`` (team -> points): what the scoreboard has over the
+        play-by-play, which comes later (negative: behind it); ``clock``: its period and seconds remaining; ``home``: the local team, the first of the header (own)."""
         players: Dict[str, str] = {}
         for ev in self.events:
             if ev.player_id and ev.team_id:
                 players.setdefault(ev.player_id, ev.team_id)
-        last = self.events[-1] if self.events else None
+        last, points = (self.events[-1] if self.events else None), self.game.snapshot()["score"]
+        quarter, remaining = clock or ((last.period, last.remaining) if last else (1, 600))
+        teams = (self.own, self.rival) if home in (None, self.own) else (self.rival, self.own)
         return {
-            "HEADER": {"TEAM": [{"id": self.own, "name": self.own}, {"id": self.rival, "name": self.rival}],
-                       "quarter": last.period if last else 1, "time": clock_text(last.remaining) if last else "10:00"},
-            "BOXSCORE": {"TEAM": [{"id": team, "PLAYER": [{"id": pid, "name": pid} for pid, owner in players.items() if owner == team]} for team in (self.own, self.rival)]},
+            "HEADER": {"TEAM": [{"id": team, "name": team, "pts": str(points[team] + (ahead or {}).get(team, 0))} for team in teams],
+                       "quarter": quarter, "time": clock_text(remaining)},
+            "BOXSCORE": {"TEAM": [{"id": team, "PLAYER": [{"id": pid, "name": pid} for pid, owner in players.items() if owner == team]} for team in teams]},
             "PLAYBYPLAY": {"LINES": [_line(ev) for ev in reversed(self.events)]},
         }
 

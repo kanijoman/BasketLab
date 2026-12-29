@@ -79,7 +79,10 @@ export interface Snapshot {
   remaining: number
   /** Game-seconds since tip-off. */
   elapsed: number
+  /** The points of the play-by-play. */
   score: Record<string, number>
+  /** The points of FEB's header, the score on the court: a basket ahead of `score` until its line arrives; null when the document does not say it, or at 0-0 (#1443). */
+  scoreboard?: Record<string, number> | null
   /** Local team (the first of FEB's header): the engine says it because the JSON boundary sorts keys. */
   home_id?: string | null
   teams: Record<string, { name: string; fouls_game: number; stats?: PlayerStats & { tov_team?: number; pts?: number } }>

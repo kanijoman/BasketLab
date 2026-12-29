@@ -106,6 +106,14 @@ def test_each_document_looks_like_a_live_one():
     assert {p["id"] for p in players} == {"a1", "b1"} and all("pts" not in p for p in players)  # roster only
 
 
+def test_the_header_says_the_points_of_the_lines_served_not_the_final_score_regression():
+    """The demos of the app are made with these documents: their scoreboard said the final score from the tip-off (#1443)."""
+    finished = game(LOGGED)
+    said = [{t["id"]: t["pts"] for t in p.doc["HEADER"]["TEAM"]} for p in finished_game_polls(finished, latency_s=40, poll_s=10)]
+    assert said == [{A: "0", B: "0"}, {A: "2", B: "0"}, {A: "2", B: "2"}, {A: "4", B: "2"}]
+    assert [t["pts"] for t in finished["HEADER"]["TEAM"]] == ["4", "2"]                       # the finished game is not touched
+
+
 def test_the_shot_chart_is_cut_at_the_last_visible_line():
     shots = [{"quarter": "1", "t": "09:30", "x": "10", "y": "20", "team": "0", "m": "1", "player": "1"},
              {"quarter": "1", "t": "08:00", "x": "10", "y": "20", "team": "0", "m": "0", "player": "1"}]

@@ -11,3 +11,4 @@ Una línea por cada cambio que el staff nota en la app, en español llano y sin 
 - [Corrección] El aviso de descalificación sigue las normas de 2026: flagrantes y técnicas de cat. 1.
 - [Corrección] El bonus cuenta todas las faltas de jugadora y sigue en la prórroga.
 - [Corrección] Una canasta sobre la bocina cuenta solo en el cuarto que acaba.
+- [Corrección] Rachas y resumen de cuarto esperan si al acta le falta una canasta del marcador.

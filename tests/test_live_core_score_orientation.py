@@ -2,23 +2,30 @@
 
 Unicaja - León, 1st quarter: the scoreboard said 24-22 and the end-of-quarter notice said 22-26 (a scoring correction of the table left the log with other points
 than the header). And the partial must read in the same direction as the game score, not always with our team first.
+
+The scoreboard is the header of FEB's document, so the summary is asked with documents, polled like the app does (#1443: written by hand in the snapshot, nobody saw that the engine did not read it).
 """
 import pytest
 
 from src.live_core.advice import AdviceEngine
+from src.live_core.engine import LiveEngine
 from src.live_core.score_text import score_text
-from tests.builders import OWN, RIVAL
-from tests.test_live_core_closing import by_id, end_of, flat, pts
+from tests.builders import OWN, RIVAL, Match, by_id
 
 
-def summary(period, log, header=None, home=None, elapsed_late=0):
-    snapshot = end_of(period, [flat(*log)], remaining=0)
-    if header:
-        snapshot["score"] = dict(header)
-    if home:
-        snapshot["home_id"] = home
-    snapshot["elapsed"] += elapsed_late
-    [alert] = by_id(AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL).evaluate(snapshot), "period_summary")
+def first_quarter(*baskets):
+    match = Match()
+    for team, at, points in baskets:
+        match.score(team, points, at=at)
+    return match
+
+
+def summary(match, ahead=None, home=None, clock=(1, 0)):
+    """What is said at the end of the first quarter. The difference between the scoreboard and the log, if any, has been there since the 5:00: it is a correction, not a delay."""
+    engine, rules = LiveEngine(), AdviceEngine(own_team_id=OWN, rival_team_id=RIVAL)
+    for moment in ((1, 300), clock):
+        alerts = rules.evaluate(engine.update(match.document(ahead=ahead, clock=moment, home=home)))
+    [alert] = by_id(alerts, "period_summary")
     return alert
 
 
@@ -41,26 +48,23 @@ def test_a_difference_against_us_is_signed_for_us_in_both_orders():
 # --- the summary ------------------------------------------------------------------------------------------------------------------------------
 
 def test_the_summary_uses_the_score_of_the_header_when_the_log_disagrees_regression():
-    """The log has 22-26 (a basket of the table was corrected afterwards) but FEB's header, what the staff sees on the scoreboard, says 24-22."""
-    log = [pts(OWN, 100, 3), pts(RIVAL, 200, 3), pts(OWN, 300, 2), pts(RIVAL, 400, 3), pts(OWN, 450, 3)]       # 8-6 by the log; the header says 24-22
-    alert = summary(1, log, header={OWN: 24, RIVAL: 22}, home=OWN)
-    assert "marcador 24-22 (+2)" in alert.message and "1.er cuarto 24-22 (+2)" in alert.message
-    assert alert.evidence["score"] == {"own": 24, "rival": 22}
-    assert alert.evidence["log_score"] == {"own": 8, "rival": 6}            # what the log said, kept for the diagnosis
+    """The log has 6-8 (a basket of the table was corrected afterwards) but FEB's header, what the staff sees on the scoreboard, says 8-5."""
+    match = first_quarter((OWN, 100, 3), (RIVAL, 150, 3), (RIVAL, 200, 3), (OWN, 250, 3), (RIVAL, 290, 2))
+    alert = summary(match, ahead={OWN: 2, RIVAL: -3})
+    assert "marcador 8-5 (+3)" in alert.message and "1.er cuarto 8-5 (+3)" in alert.message
+    assert alert.evidence["score"] == {"own": 8, "rival": 5}
+    assert alert.evidence["log_score"] == {"own": 6, "rival": 8}            # what the log said, kept for the diagnosis
 
 
 def test_the_summary_reads_like_the_scoreboard_when_the_rival_is_the_local_team():
-    log = [pts(OWN, 100, 3), pts(RIVAL, 200, 3)]
-    alert = summary(1, log, header={OWN: 22, RIVAL: 24}, home=RIVAL)
-    assert "marcador 24-22 (+2 para nosotros)" not in alert.message          # 22 is ours: the local (rival) 24 goes first
-    assert "marcador 24-22 (-2 para nosotros)" in alert.message
+    alert = summary(first_quarter((OWN, 100, 3), (RIVAL, 200, 3)), ahead={RIVAL: 2}, home=RIVAL)
+    assert "marcador 5-3 (-2 para nosotros)" in alert.message                # 3 is ours: the local (rival) 5 goes first
 
 
 def test_a_header_that_is_still_zero_or_belongs_to_the_next_period_is_not_used():
-    log = [pts(OWN, 100, 3), pts(RIVAL, 200, 2)]
-    assert "marcador 3-2 (+1)" in summary(1, log, header={OWN: 0, RIVAL: 0}).message                       # no header yet (an old or minimal snapshot)
-    late = summary(1, log, header={OWN: 9, RIVAL: 7}, elapsed_late=30)                                       # polled 30 s into the next period: its points are in the header
-    assert "marcador 3-2 (+1)" in late.message
+    match = first_quarter((OWN, 100, 3), (RIVAL, 200, 2))
+    assert "marcador 3-2 (+1)" in summary(match, ahead={OWN: -3, RIVAL: -2}).message                       # a header that never says the points (0-0 all along)
+    assert "marcador 3-2 (+1)" in summary(match, ahead={OWN: 6, RIVAL: 5}, clock=(2, 570)).message          # polled 30 s into the next period: its points are in the header
 
 
 # --- the timeouts --------------------------------------------------------------------------------------------------------------------------

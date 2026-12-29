@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Tuple
 
-# the header's score is the one on the scoreboard; it can be used for a period end only while it is still that end (a late poll has the next period's points in it)
+from .clock import period_length, period_start
+from .windows import of_periods
+
+# the scoreboard can be used for a period end only while it is still that end (a late poll has points of the next period that the log may not have yet)
 HEADER_FRESH_S = 10
 
 
@@ -31,9 +34,12 @@ def plain_score(snap: Dict[str, Any], own_id: str, own_pts: int, rival_pts: int)
     return f"{own_pts}-{rival_pts}" if own_first(snap, own_id) else f"{rival_pts}-{own_pts}"
 
 
-def header_score(snap: Dict[str, Any], own_id: str, rival_id: str, end: int) -> Optional[Tuple[int, int]]:
-    """``(own, rival)`` of FEB's header when it can stand for the score at ``end`` (it has points and the snapshot is within ``HEADER_FRESH_S`` of that moment)."""
-    header = snap.get("score") or {}
-    if own_id not in header or rival_id not in header or sum(header.values()) <= 0 or snap["elapsed"] - end > HEADER_FRESH_S:
+def header_score(snap: Dict[str, Any], own_id: str, rival_id: str, period: int) -> Optional[Tuple[int, int]]:
+    """``(own, rival)`` of the scoreboard (FEB's header) at the end of ``period``, when it can still say it: the snapshot is within ``HEADER_FRESH_S`` of that end. What the log
+    already has of the next period is not of the one that ended (#1443)."""
+    board, end = snap.get("scoreboard") or {}, period_start(period) + period_length(period)
+    if own_id not in board or rival_id not in board or snap["elapsed"] - end > HEADER_FRESH_S:
         return None
-    return int(header[own_id]), int(header[rival_id])
+    later = [e for e in of_periods(snap.get("log", []), period + 1, snap["period"]) if e[2] == "pts"]
+    own, rival = (board[team] - sum(e[3] for e in later if e[1] == team) for team in (own_id, rival_id))
+    return own, rival

@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from .clock import parse_clock
 from .events import Event, parse_line
 from .jerseys import infer_numbers
+from .score_settle import scoreboard_of
 from .shots import ShotTracker
 from .state import LiveGame
 from .zones import court_of
@@ -110,6 +111,7 @@ class LiveEngine:
         self._deleted: Set[int] = set()
         self._last_order: Tuple[int, int] = (-1, -1)  # (clock, number) of the last line applied: a new line that belongs before it is a late one, the game is rebuilt in clock order
         self._box_dorsals: Dict[str, Dict[str, str]] = {}  # the jersey numbers of the box score of the last document that was followed
+        self._scoreboard: Optional[Dict[str, int]] = None  # the points of its header
 
     def _is_stale(self, events: List[Event]) -> bool:
         """A document that is older than what was applied (a stale copy of the feed, an empty answer): every line applied that it lacks comes AFTER its last line, and what it has is what
@@ -147,7 +149,7 @@ class LiveEngine:
                 self._game.apply(event)
                 self._applied[event.num] = hash(event)
                 self._last_order = max(self._last_order, _order(event))
-        self._box_dorsals = _dorsals(doc)
+        self._box_dorsals, self._scoreboard = _dorsals(doc), scoreboard_of(doc)
         self._sync_clock(doc)
         self._shots.update(doc.get("SHOTCHART"))
         return self._output()
@@ -161,7 +163,7 @@ class LiveEngine:
         for pid, number in inferred.items():
             if pid in snapshot["players"] and snapshot["players"][pid]["no"] is None:
                 snapshot["players"][pid]["no"] = number
-        return {**snapshot, "zones": self._shots.snapshot(), "zone_players": self._shots.player_snapshot()}
+        return {**snapshot, "scoreboard": self._scoreboard, "zones": self._shots.snapshot(), "zone_players": self._shots.player_snapshot()}
 
     def _merge_dorsals(self, from_box: Dict[str, Dict[str, str]], inferred: Dict[str, str]) -> Dict[str, Dict[str, str]]:
         """Team id -> jersey number -> player id: the box score's, completed with the inferred numbers it does not have (a number of the box score is never taken over)."""

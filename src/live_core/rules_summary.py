@@ -278,7 +278,7 @@ def summary_rule(snap: Dict[str, Any], ctx: RuleContext) -> List[Advice]:
     rival_id = ctx.rival_team_id or ""
     log_score = _points_of(snap, ctx, 1, period)                                                                     # the game, up to the end of the period, by the log
     # what the staff sees on the scoreboard wins over the log when both are at the end of the period: a correction of the table can leave the log with other points (#560)
-    header = header_score(snap, ctx.own_team_id, rival_id, end)
+    header = header_score(snap, ctx.own_team_id, rival_id, period)
     score = header or log_score
     if header and period <= 2:
         own, rival = score                                                                                           # the first quarter and the first half start at 0-0

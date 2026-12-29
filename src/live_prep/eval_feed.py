@@ -23,7 +23,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 from src.live_core.clock import elapsed_seconds, parse_clock
 from src.live_core.events import parse_line
 from src.live_core.recorded_feed import RecordedFeed
-from src.live_core.replay import LIVE_STATUS, roster_only_boxscore
+from src.live_core.replay import LIVE_STATUS, roster_only_boxscore, running_score
 
 LIVE_STATUS_TEXT = "EN DIRECTO (EVALUACION)"
 LOG_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -104,6 +104,7 @@ class _Timeline:
                 best = e
             self.top_elapsed.append(best.elapsed)
             self.top_event.append(best)
+        self.points = list(running_score(events))      # per prefix: the score its lines say
         self._game, self._roster = game, roster_only_boxscore(game) if events else {}
         self._shots, self._shot_chart = _shot_index(game), game.get("SHOTCHART") or {}
 
@@ -113,10 +114,10 @@ class _Timeline:
         return self.top_elapsed[n - 1] if n else 0
 
     def document(self, k: int) -> Dict[str, Any]:
-        """The document with the first ``k`` lines, as FEB served it."""
-        last, cut = self.top_event[k - 1], self.top_elapsed[k - 1]
-        header = {**(self._game.get("HEADER") or {}), "status": LIVE_STATUS, "statusText": LIVE_STATUS_TEXT,
-                  "quarter": str(last.period), "time": _clock_text(last.remaining)}
+        """The document with the first ``k`` lines, as FEB served it (its scoreboard says the points of those lines, not the final score of the game: #1443)."""
+        last, cut, points, final = self.top_event[k - 1], self.top_elapsed[k - 1], self.points[k - 1], self._game.get("HEADER") or {}
+        header = {**final, "status": LIVE_STATUS, "statusText": LIVE_STATUS_TEXT, "quarter": str(last.period), "time": _clock_text(last.remaining),
+                  "TEAM": [{**team, "pts": str(points.get(str(team["id"]), 0))} for team in final.get("TEAM", [])]}
         return {
             "HEADER": header, "BOXSCORE": self._roster,
             "PLAYBYPLAY": {**(self._game.get("PLAYBYPLAY") or {}), "LINES": self.lines[:k]},
