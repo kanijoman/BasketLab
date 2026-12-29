@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional
 from src.scraper.web_client import FebServerError
 
 from src.services.refresh_state import (CLOSED_AFTER_DAYS, MAX_OUTAGE_RUNS, MAX_ATTEMPTS, MIN_DAYS_BEFORE_UNAVAILABLE, RECHECK_CLOSED_EVERY_DAYS, REVIEW_UNAVAILABLE_EVERY_DAYS, clear_outage, is_closed, load_state, record_outage,
-                                        record_check, save_state)
+                                        nothing_left_to_ask, record_check, save_state)
 
 DEFAULT_CONFIG = "config/competitions.json"
 
@@ -234,7 +234,8 @@ def _refresh_one(db: Any, entry: RefreshEntry, scraper: Optional[Any], check: Ca
         item["freshness"] = forgive_no_data(check(job["collection"]), job, now())
         state = load_state(db, job["collection"])
         clear_outage(state)                                                    # FEB answered: no more memory of an outage (#1146)
-        record_check(state, item["freshness"].get("up_to_date"), item["freshness"].get("last_game"), today)
+        fresh = item["freshness"]
+        record_check(state, fresh.get("up_to_date"), fresh.get("last_game"), today, empty=nothing_left_to_ask(entry.season_value, job, fresh, today))
         save_state(db, job["collection"], state)
     except FebServerError as exc:
         return _outage(db, [name], label, exc, today)                           # FEB is down, the page did not change: defer, count the runs (#1146)
@@ -344,7 +345,7 @@ def to_markdown(report: List[Dict[str, Any]], limits: str = "") -> str:
     closed = [r["collection"] for r in report if r.get("closed")]
     if closed:
         shown = ", ".join(closed[:10]) + (f" y {len(closed) - 10} más" if len(closed) > 10 else "")
-        out += [f"## Colecciones cerradas: {len(closed)}", f"- Sin comprobar este refresco (último partido de hace más de {CLOSED_AFTER_DAYS} días y al día; se comprueban cada {RECHECK_CLOSED_EVERY_DAYS} días): {shown}", ""]
+        out += [f"## Colecciones cerradas: {len(closed)}", f"- Sin comprobar este refresco (último partido de hace más de {CLOSED_AFTER_DAYS} días y al día, o de una temporada pasada y sin ningún partido que pedir; se comprueban cada {RECHECK_CLOSED_EVERY_DAYS} días): {shown}", ""]
     down = [r for r in report if r.get("deferred") and r.get("reason") == "feb_unavailable"]
     if down:
         out += [f"## Aplazadas porque la FEB no responde: {len(down)}",

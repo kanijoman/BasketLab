@@ -125,6 +125,83 @@ class TestClosedCollections:
         assert "cerrada" in text.lower() and NAME in text and "Error" not in text
 
 
+class TestCollectionsWithoutAnyGame:
+    """#1392: 62 of the 82 FEB collections checked on every refresh had no game at all, so no last game to be old, and never closed: phases FEB lists and nobody played, and youth
+    championships whose matches never had a boxscore. One of a PAST season with nothing left to ask closes like the rest; one of the current season never does."""
+
+    PAST = "LF_CHALLENGE_LF_CHALLENGE_2025_A"
+
+    def _run(self, db, scraper, fresh=None, now=NOW, season="2025", **kw):
+        entry = RefreshEntry(**{**ENTRY, "season_value": season, "year": season, "season_label": f"LF CHALLENGE {season}"})
+        return refresh_all(db, [entry], scraper=scraper, freshness=fresh or self._empty(), now=lambda: now, **kw)
+
+    @staticmethod
+    def _empty(up_to_date=True, missing=(), games=0):
+        return lambda collection: {**_fresh(up_to_date, None, missing)(collection), "games_in_db": games, "calendar_results": len(missing)}
+
+    def test_a_phase_nobody_played_of_a_past_season_is_checked_once_a_week_regression(self):
+        db = _db()
+        first = self._run(db, _scraper([]))
+        assert not first[0].get("closed") and load_state(db, self.PAST) == {"checked": "2026-11-13", "empty": True}
+        again = _scraper([])
+        report = self._run(db, again, _never, now=NOW + timedelta(days=6))
+        again.get_page_content.assert_not_called()
+        again.get_matches.assert_not_called()
+        assert report[0]["closed"] is True and needs_attention(report) is False
+        assert "sin ningún partido que pedir" in to_markdown(report)
+        due = _scraper([])
+        self._run(db, due, now=NOW + timedelta(days=7))
+        due.get_matches.assert_called_once()
+
+    def test_a_collection_with_all_its_matches_unavailable_closes_only_once_they_are_regression(self):
+        db = _db()
+        for day in range(6):
+            assert "checked" not in load_state(db, self.PAST)
+            self._run(db, _failing(), self._empty(missing=["9"]), now=NOW + timedelta(days=day))
+        state = load_state(db, self.PAST)
+        assert state["empty"] is True and state["checked"] == "2026-11-18" and state["failed"]["9"]["unavailable"] is True
+
+    def test_the_monthly_review_of_its_unavailable_matches_still_happens_and_a_game_that_arrives_ends_the_mark(self):
+        db = _db()
+        for day in range(6):
+            self._run(db, _failing(), self._empty(missing=["9"]), now=NOW + timedelta(days=day))
+        arrived = _scraper(["9"])
+        self._run(db, arrived, _fresh(last_game="2026-03-01T12:00"), now=NOW + timedelta(days=5 + 30))
+        arrived.fetch_boxscore.assert_called_once()
+        assert load_state(db, self.PAST) == {"checked": "2026-12-18", "last_game": "2026-03-01"}
+
+    @pytest.mark.parametrize("season, now, closes", [
+        ("2026", NOW, False), ("2027", NOW, False),                          # the current season (its next phase is empty until it is played) and one that has not started
+        ("2025", datetime(2026, 8, 31, 12, 0), False), ("2025", datetime(2026, 9, 1, 12, 0), True),            # a season runs from September to August
+        ("2020", NOW, True), ("", NOW, False), ("2025/26", NOW, False),      # a season that cannot be read is never guessed to be past
+    ])
+    def test_only_a_past_season_closes(self, season, now, closes):
+        db = _db()
+        self._run(db, _scraper([]), now=now, season=season)
+        states = [d.get("refresh") or {} for d in _meta(db).find({})]
+        assert any("checked" in s for s in states) is closes
+
+    @pytest.mark.parametrize("fresh", [{"up_to_date": None}, {"missing": ["7"]}, {"games": 3}])
+    def test_an_unreadable_calendar_a_played_match_that_is_missing_or_stored_games_without_date_never_close_it(self, fresh):
+        db = _db()
+        self._run(db, _scraper([]), self._empty(**fresh))
+        assert "checked" not in load_state(db, self.PAST)
+
+    @pytest.mark.parametrize("scraper", [lambda: _failing(), lambda: _failing(reason="Connection reset"), lambda: _scraper(["9"], in_progress=["9"])])
+    def test_a_match_that_can_still_arrive_never_closes_it(self, scraper):
+        db = _db()
+        self._run(db, scraper())
+        assert "checked" not in load_state(db, self.PAST)
+
+    def test_force_checks_it_anyway_and_an_empty_one_that_stops_being_so_opens(self):
+        db = _db()
+        self._run(db, _scraper([]))
+        forced = _scraper([])
+        self._run(db, forced, self._empty(missing=["7"]), force=True)
+        forced.get_matches.assert_called_once()
+        assert load_state(db, self.PAST) == {}
+
+
 class TestMetaKeepsTheStateWhenTheSelectionIsSavedAgain:
     def test_saving_the_scrape_selection_does_not_erase_the_refresh_state_regression(self):
         """``save_feb_meta`` used ``replace_one``: on every scrape it would have wiped the state this file keeps."""
