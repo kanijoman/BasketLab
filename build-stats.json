@@ -1,0 +1,247 @@
+{
+ "publication": "live-packages",
+ "seconds": 427.9,
+ "sections": {
+  "package": {
+   "seconds": 46.1,
+   "computed": 12,
+   "reused": 0
+  },
+  "rounds": {
+   "seconds": 301.4,
+   "computed": 93,
+   "reused": 0
+  }
+ },
+ "competitions": {
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_A": 0.4,
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_B": 0.7,
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_C": 0.6,
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_D": 0.6,
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_E": 0.6,
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_F": 0.6,
+  "COPA_ESPAÑA_2026_2027_FASE_DE_GRUPOS_G": 0.6,
+  "COPA_ESPAÑA_2026_2027_Play-offs_1_16_Final": 1.1,
+  "COPA_ESPAÑA_2026_2027_Play-offs_1_4_Final": 1.1,
+  "COPA_ESPAÑA_2026_2027_Play-offs_1_8_Final": 6.5,
+  "FBCYL_1ª_DIV_CADETE_FEM_-_FASE_PREVIA_CLASIFICACIÓN-2ª_FASE_-_ELIMINATORIAS_G7260_2026_": 0.5,
+  "FBCYL_1ª_DIV_CADETE_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_A_G7249_2026_": 0.4,
+  "FBCYL_1ª_DIV_CADETE_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_B_G7250_2026_": 0.5,
+  "FBCYL_1ª_DIV_CADETE_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_C_G7251_2026_": 0.4,
+  "FBCYL_1ª_DIV_CADETE_MASC_-_FASE_PREVIA_CLASIFICACIÓN-2ª_FASE_-_ELIMINATORIAS_G7261_2026_": 0.5,
+  "FBCYL_1ª_DIV_CADETE_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_A_G7245_2026_": 0.5,
+  "FBCYL_1ª_DIV_CADETE_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_B_G7246_2026_": 0.4,
+  "FBCYL_1ª_DIV_CADETE_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_C_G7247_2026_": 0.4,
+  "FBCYL_1ª_DIV_INF_FEM_-_FASE_PREVIA_CLASIFICACIÓN-2ª_FASE_-_ELIMINATORIAS_G7262_2026_": 0.4,
+  "FBCYL_1ª_DIV_INF_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_A_G7252_2026_": 0.5,
+  "FBCYL_1ª_DIV_INF_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_B_G7253_2026_": 0.5,
+  "FBCYL_1ª_DIV_INF_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_C_G7254_2026_": 0.4,
+  "FBCYL_1ª_DIV_INF_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_A_G7248_2026_": 0.4,
+  "FBCYL_1ª_FASE-GRUPO_A-1_2026_": 2.9,
+  "FBCYL_1ª_FASE-GRUPO_A-2_2026_": 2.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A1_G7284_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_CAD_MAS-GRUPO_A2_G7285_2026_": 1.4,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A1_G7286_2026_": 1.4,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ªDIV_INF_MAS-GRUPO_A2_G7287_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A1_G7294_2026_": 1.3,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_CAD_FEM_-GRUPO_A2_G7295_2026_": 1.6,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A1_G7296_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_1ª_DIV_INF_FEM_-GRUPO_A2_G7297_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_A_G7436_2026_": 1.3,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_B_G7437_2026_": 1.8,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_FEM-GRUPO_C_G7438_2026_": 1.6,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_A_G7428_2026_": 1.7,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_B_G7429_2026_": 1.8,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ªDIV_CAD_MAS-GRUPO_C_G7430_2026_": 2.4,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_A_G7434_2026_": 1.3,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_FEM-GRUPO_B_G7435_2026_": 1.2,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_A_G7426_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_2ª_DIV_JUN_MAS-GRUPO_B_G7427_2026_": 1.6,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A1_G7282_2026_": 1.4,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_LUEMC_MASC-GRUPO_A2_G7283_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A1_G7292_2026_": 1.5,
+  "FBCYL_1ª_FASE_-_LIGA_REGULAR_UEMC_FEM-GRUPO_A2_G7293_2026_": 1.3,
+  "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_A_G7279_2026_": 1.7,
+  "FBCYL_1ª_FASE_1ª_DIV_MASCULINA-GRUPO_B_G7280_2026_": 1.7,
+  "FBCYL_F4_PREINFANTIL_FEMENINA-F4_FEM_G7270_2026_": 0.4,
+  "FBCYL_F4_PREINFANTIL_MASCULINA-F4_MASC_G7269_2026_": 0.4,
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_A_G7275_2026_": 0.9,
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_B_G7276_2026_": 0.6,
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_C_G7277_2026_": 0.9,
+  "FBCYL_FASE_1_-_CLASIFICACION_-_MINIBASKET_MASCULINO-GRUPO_D_G7278_2026_": 1.0,
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_A_G7271_2026_": 0.8,
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_B_G7272_2026_": 1.0,
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_C_G7273_2026_": 1.2,
+  "FBCYL_FASE_1_CLASIFICACION_MINI_FEM-GRUPO_D_G7274_2026_": 1.1,
+  "FBCYL_LIGA_UEMC_JUNIOR_FEM_-_FASE_PREVIA_CLASIFICACIÓN-2ª_FASE_-_ELIMINATORIAS_G7259_2026_": 0.5,
+  "FBCYL_LIGA_UEMC_JUNIOR_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_A_G7242_2026_": 0.4,
+  "FBCYL_LIGA_UEMC_JUNIOR_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_B_G7243_2026_": 0.5,
+  "FBCYL_LIGA_UEMC_JUNIOR_FEM_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_C_G7244_2026_": 0.4,
+  "FBCYL_LIGA_UEMC_JUNIOR_MASC_-_FASE_PREVIA_CLASIFICACIÓN-2ª_FASE_-_ELIMINATORIAS_G7258_2026_": 0.4,
+  "FBCYL_LIGA_UEMC_JUNIOR_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_A_G7239_2026_": 0.4,
+  "FBCYL_LIGA_UEMC_JUNIOR_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_B_G7240_2026_": 0.4,
+  "FBCYL_LIGA_UEMC_JUNIOR_MASC_-_FASE_PREVIA_CLASIFICACIÓN-GRUPO_C_G7241_2026_": 0.4,
+  "FBCYL_SENIOR_FBCYL_FEMENINO_-_1ª_FASE_LR-UNICO_G7424_2026_": 1.2,
+  "LF_CHALLENGE_2026_2027_Liga_Regular_Único": 18.9,
+  "LF_ENDESA_2026_2027_Liga_Regular_Único": 15.6,
+  "LF_ENDESA_2026_2027_Supercopa_1_2_Final": 1.6,
+  "LF_ENDESA_2026_2027_Supercopa_Final": 1.7,
+  "LIGA_U_2026_2027_2ª_FASE_Grupo_A": 7.6,
+  "LIGA_U_2026_2027_2ª_FASE_Grupo_B": 7.7,
+  "LIGA_U_2026_2027_LIGA_REGULAR_GRUPO_A": 0.7,
+  "LIGA_U_2026_2027_LIGA_REGULAR_GRUPO_B": 0.7,
+  "LIGA_U_2026_2027_PLAY-OUT_2ºB-6ºA": 0.7,
+  "LIGA_U_2026_2027_PLAY-OUT_5ºA-3ºB": 0.7,
+  "L_F_-2_2026_2027_Liga_Regular_A": 11.2,
+  "L_F_-2_2026_2027_Liga_Regular_B": 11.8,
+  "PRIMERA_FEB_2026_2027_Liga_Regular_Único": 17.1,
+  "SEGUNDA_FEB_2026_2027_Liga_Regular_A": 23.5,
+  "SEGUNDA_FEB_2026_2027_Liga_Regular_B": 24.2,
+  "TERCERA_FEB_2026_2027_Liga_Regular_A-A": 12.8,
+  "TERCERA_FEB_2026_2027_Liga_Regular_A-B": 23.1,
+  "TERCERA_FEB_2026_2027_Liga_Regular_B-A": 12.3,
+  "TERCERA_FEB_2026_2027_Liga_Regular_B-B": 11.9,
+  "TERCERA_FEB_2026_2027_Liga_Regular_C-A": 12.1,
+  "TERCERA_FEB_2026_2027_Liga_Regular_C-B": 12.3,
+  "TERCERA_FEB_2026_2027_Liga_Regular_D-A": 10.9,
+  "TERCERA_FEB_2026_2027_Liga_Regular_D-B": 10.7,
+  "TERCERA_FEB_2026_2027_Liga_Regular_E-A": 11.8,
+  "TERCERA_FEB_2026_2027_Liga_Regular_E-B": 11.7
+ },
+ "slowest": [
+  {
+   "competition": "PRIMERA_FEB_2026_2027_Liga_Regular_Único",
+   "section": "rounds",
+   "seconds": 17.1
+  },
+  {
+   "competition": "LF_ENDESA_2026_2027_Liga_Regular_Único",
+   "section": "rounds",
+   "seconds": 15.6
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_A-A",
+   "section": "rounds",
+   "seconds": 12.8
+  },
+  {
+   "competition": "SEGUNDA_FEB_2026_2027_Liga_Regular_B",
+   "section": "rounds",
+   "seconds": 12.6
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_B-A",
+   "section": "rounds",
+   "seconds": 12.3
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_C-B",
+   "section": "rounds",
+   "seconds": 12.3
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_A-B",
+   "section": "rounds",
+   "seconds": 12.2
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_C-A",
+   "section": "rounds",
+   "seconds": 12.1
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_B-B",
+   "section": "rounds",
+   "seconds": 11.9
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_E-A",
+   "section": "rounds",
+   "seconds": 11.8
+  },
+  {
+   "competition": "L_F_-2_2026_2027_Liga_Regular_B",
+   "section": "rounds",
+   "seconds": 11.8
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_E-B",
+   "section": "rounds",
+   "seconds": 11.7
+  },
+  {
+   "competition": "SEGUNDA_FEB_2026_2027_Liga_Regular_A",
+   "section": "rounds",
+   "seconds": 11.6
+  },
+  {
+   "competition": "L_F_-2_2026_2027_Liga_Regular_A",
+   "section": "rounds",
+   "seconds": 11.2
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_D-A",
+   "section": "rounds",
+   "seconds": 10.9
+  },
+  {
+   "competition": "TERCERA_FEB_2026_2027_Liga_Regular_D-B",
+   "section": "rounds",
+   "seconds": 10.7
+  },
+  {
+   "competition": "LIGA_U_2026_2027_2ª_FASE_Grupo_B",
+   "section": "rounds",
+   "seconds": 7.7
+  },
+  {
+   "competition": "LIGA_U_2026_2027_2ª_FASE_Grupo_A",
+   "section": "rounds",
+   "seconds": 7.6
+  },
+  {
+   "competition": "LF_CHALLENGE_2026_2027_Liga_Regular_Único",
+   "section": "rounds",
+   "seconds": 7.3
+  },
+  {
+   "competition": "COPA_ESPAÑA_2026_2027_Play-offs_1_8_Final",
+   "section": "rounds",
+   "seconds": 6.5
+  }
+ ],
+ "size": {
+  "files": 69,
+  "bytes": 6440054,
+  "folders": {
+   ".": {
+    "files": 1,
+    "bytes": 201955
+   },
+   "1008631": {
+    "files": 3,
+    "bytes": 170561
+   },
+   "1008857": {
+    "files": 3,
+    "bytes": 198453
+   },
+   "1008978": {
+    "files": 3,
+    "bytes": 186121
+   },
+   "1010490": {
+    "files": 3,
+    "bytes": 188465
+   },
+   "frontend": {
+    "files": 1,
+    "bytes": 45
+   },
+   "rounds": {
+    "files": 55,
+    "bytes": 5494454
+   }
+  }
+ }
+}
